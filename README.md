@@ -10,6 +10,9 @@ Think of the Windows "Ark Server Manager", but as a web page you can open from a
 - **Start / Stop / Restart** that never cuts off a save: in-game countdown, `SaveWorld`, wait until the save file has
   finished writing, then exit. Refuses to stop if the save doesn't finish.
 - **Save world** button (rate-limited), **live server log** panel, server status.
+- **Players & console**: who's online (refreshes every 15 s), message everyone in game, run any admin command
+  over RCON and see the reply, kick and ban with a confirmation. Shutdown commands are blocked in the console
+  (use Stop/Restart). Every admin action is recorded in `<server>/manager-admin.log`.
 - Python 3 standard library only. No installs, no accounts, no paid tiers.
 
 > Status: in active use on a couple of private servers. Not yet released publicly; no license chosen yet.
@@ -92,6 +95,11 @@ python3 editor/build.py          # rebuilds ark-settings-editor.html
 python3 editor/build.py --check  # fails if the built file is out of date
 ```
 Commit both the source and the rebuilt `ark-settings-editor.html`.
+
+Tests (no docker or game server needed; uses a fake RCON server):
+```bash
+python3 tests/test_players.py
+```
 
 ## Safety rules the code follows
 

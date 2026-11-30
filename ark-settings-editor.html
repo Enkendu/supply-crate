@@ -7,6 +7,7 @@
 <style>
 :root{--bg:#14161a;--panel:#1c1f25;--panel2:#23272f;--line:#2e333d;--text:#e6e8eb;--muted:#9aa1ad;--accent:#e8a23a;--accent2:#f3c06b;--ok:#4cb782;--warn:#e5c07b;--bad:#e06c75;--chg:#3a3220}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Ubuntu,sans-serif}
 button,input,select,textarea{font:inherit;color:inherit}
 header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:10px 16px;background:#101216;border-bottom:1px solid var(--line)}
@@ -88,7 +89,19 @@ textarea{width:100%;background:#111317;border:1px solid var(--line);border-radiu
 .modlist{display:flex;flex-direction:column;gap:6px;width:100%}
 .modlist .m{display:flex;gap:6px;align-items:center}
 .modlist .m input{flex:1}
-@media (max-width:820px){.layout{grid-template-columns:1fr}nav{display:none}.row{grid-template-columns:1fr}}
+.pl{width:100%;border-collapse:collapse;background:var(--panel);border-radius:8px;overflow:hidden}
+.pl th,.pl td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left}
+.pl th{color:var(--muted);font-weight:550;font-size:12px}
+.pl td.a{text-align:right;white-space:nowrap}
+.pl .key{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted)}
+.btn.danger{border-color:#6b2d34;color:#ff9aa3}.btn.danger:hover{background:#3a2226}
+.tin{flex:1;min-width:200px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:8px 10px}
+.con{background:#0b0d10;border:1px solid var(--line);border-radius:8px;height:300px;overflow:auto;padding:8px 12px;font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;word-break:break-word;color:#cfd5dd;margin-bottom:10px}
+.con .c{color:#f3c06b}.con .e{color:#ff8c95}.con .t{color:#6c7380;font-size:11px}
+.help{font-size:12px;color:var(--muted)}
+@media (max-width:820px){.layout{grid-template-columns:1fr;height:auto}nav{display:none}main{overflow:visible;padding:12px 12px 80px}.row{grid-template-columns:1fr}
+  header{flex-wrap:wrap;gap:8px;padding:8px 10px}header .where{display:none}header .sp{display:none}header .btn{padding:6px 10px}
+  .pl th:first-child,.pl td:first-child{display:none}.pl td,.pl th{padding:7px 6px}.pl .key{word-break:break-all}.tin{min-width:0}}
 </style>
 </head>
 <body>
@@ -98,6 +111,7 @@ textarea{width:100%;background:#111317;border:1px solid var(--line);border-radiu
   <span class="sp"></span>
   <select class="btn" id="serverSel" hidden title="Choose a server"></select>
   <span class="chip" id="srvState" hidden></span>
+  <button class="btn" id="btnPlayers" hidden title="Who's online, message everyone, admin console, kick and ban">Players</button>
   <button class="btn" id="btnLog" hidden title="Live server output, like docker logs -f">Server log</button>
   <button class="btn" id="btnSaveWorld" hidden title="Save the world now (players keep playing)">Save world</button>
   <button class="btn" id="btnStart" hidden>Start</button>
@@ -224,6 +238,7 @@ const $ = s=>document.querySelector(s);
 const esc = s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const CAT_ORDER = [...new Set(CATALOG.map(c=>c.c))];
 const KNOWN = new Set(CATALOG.map(c=>c.k.toLowerCase()));
+const PLAYERS_PAGE = 'Players & console';
 const PAGES_EXTRA = ['Stats multipliers','Lists & overrides','Other settings in your files','Raw files'];
 
 function locs(c){ // [[fileId, section]]
@@ -258,7 +273,9 @@ function guessType(v){ if(/^(true|false)$/i.test(v)) return 'b'; if(/^-?\d+$/.te
 function nav(){
   const count = cat => CATALOG.filter(c=>c.c===cat && matches(c)).length;
   const changed = cat => CATALOG.filter(c=>c.c===cat && !sameAsDefault(c,readVal(c))).length;
-  let h = '<h3>Settings</h3>';
+  let h = '';
+  if(S.mode==='api' && S.server) h += `<h3>Server</h3><a class="${S.cat===PLAYERS_PAGE?'on':''}" data-cat="${PLAYERS_PAGE}"><span>${PLAYERS_PAGE}</span><span class="n">${PL.data?.online?PL.data.players.length+' online':''}</span></a>`;
+  h += '<h3>Settings</h3>';
   for(const cat of CAT_ORDER){ const ch=S.G||S.M?changed(cat):0;
     h += `<a class="${S.cat===cat?'on':''}" data-cat="${esc(cat)}"><span>${esc(cat)}</span><span>${ch?`<span class="d">${ch}✎</span> `:''}<span class="n">${count(cat)}</span></span></a>`; }
   h += '<h3>Advanced</h3>';
@@ -446,6 +463,9 @@ function render(){
   nav();
   const has = S.G||S.M;
   const main = $('#main');
+  plTimer(S.cat===PLAYERS_PAGE);
+  $('#btnPlayers').textContent = S.cat===PLAYERS_PAGE ? 'Settings' : 'Players';
+  if(S.cat===PLAYERS_PAGE && S.mode==='api' && S.server){ main.innerHTML = pagePlayers(); plWire(); updateSave(); return; }
   if(!has){ main.innerHTML = welcome(); updateSave(); return; }
   if(S.cat==='Stats multipliers') main.innerHTML = pageStats();
   else if(S.cat==='Lists & overrides') main.innerHTML = pageLists();
@@ -584,7 +604,7 @@ async function apiInit(){
   let j; try{ j = await api('api/servers'); }catch{ return false; }
   S.mode='api'; S.servers=j.servers;
   ['openDir','openFiles'].forEach(id=>$('#'+id).hidden=true);
-  ['serverSel','srvState','btnLog','btnSaveWorld','btnStart','btnStop','btnRestart'].forEach(id=>$('#'+id).hidden=false);
+  ['serverSel','srvState','btnPlayers','btnLog','btnSaveWorld','btnStart','btnStop','btnRestart'].forEach(id=>$('#'+id).hidden=false);
   $('#serverSel').innerHTML = S.servers.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
   $('#serverSel').onchange = async e=>{ if(changedFiles().length && !confirm('Discard unsaved changes?')){ e.target.value=S.server; return; } await loadServer(e.target.value); };
   if(!j.docker) toast('Docker isn’t reachable by the manager, so server status is unknown. Run it as a user in the docker group.',true);
@@ -603,7 +623,8 @@ async function loadServer(id){
     S.M = new Ini(j.files.M ?? '[/script/shootergame.shootergamemode]\n');
     S.env = j.files.env!=null ? new Env(j.files.env) : null;
     $('#where').textContent = id;
-    if(!PAGES_EXTRA.includes(S.cat) && !CAT_ORDER.includes(S.cat)) S.cat='Administration';
+    if(S.server!==PL.srv){ PL.srv=S.server; PL.data=null; PL.out=[]; }
+    if(!PAGES_EXTRA.includes(S.cat) && !CAT_ORDER.includes(S.cat) && S.cat!==PLAYERS_PAGE) S.cat='Administration';
     render(); refreshStatus();
     if(!$('#logPanel').hidden && LOG.srv!==id) logConnect();
   }catch(err){ toast('Could not load server: '+err.message,true); }
@@ -661,6 +682,103 @@ async function serverAction(action){
     refreshStatus();
   }catch(err){ toast(err.message,true); }
 }
+
+/* ---------- players & admin console ---------- */
+const PL = { srv:null, data:null, out:[], hist:[], hi:-1, timer:null, busy:false };
+const RISKY = /^\s*(destroy|kill|ban|kick|clear|wipe|forcetame|settimeofday|slomo|giveexp)/i;
+function plTimer(on){
+  if(on && !PL.timer){ PL.timer=setInterval(()=>{ if(!document.hidden) plRefresh(); },15000); }
+  if(!on && PL.timer){ clearInterval(PL.timer); PL.timer=null; }
+}
+function plAgo(t){ const s=Math.max(0,Math.round(Date.now()/1000-t)); return s<5?'just now':s<60?`${s} s ago`:`${Math.round(s/60)} min ago`; }
+function plTable(){
+  const d=PL.data;
+  if(!d) return '<div class="empty">Checking who’s online…</div>';
+  if(!d.online) return `<div class="note warn">${esc(d.message||'The server isn’t answering RCON.')}</div>`;
+  if(!d.players.length) return '<div class="empty">Nobody is online right now.</div>';
+  return `<table class="pl"><thead><tr><th>#</th><th>Name</th><th>Player ID</th><th></th></tr></thead><tbody>` +
+    d.players.map((p,i)=>`<tr><td>${p.n}</td><td>${esc(p.name)}</td><td><span class="key">${esc(p.id)}</span> <button class="btn small" data-copy="${i}" title="Copy ID">Copy</button></td>
+      <td class="a"><button class="btn small" data-kick="${i}">Kick</button> <button class="btn small danger" data-ban="${i}">Ban</button></td></tr>`).join('') + '</tbody></table>';
+}
+function plCount(){ const d=PL.data; return !d?'':!d.online?'(offline)':`(${d.players.length})`; }
+function plPaint(){
+  if(S.cat!==PLAYERS_PAGE) return;
+  const l=$('#plist'); if(!l) return;
+  l.innerHTML=plTable(); $('#plCount').textContent=plCount();
+  $('#plChecked').textContent = PL.data?.checked ? `Updated ${plAgo(PL.data.checked)} · refreshes every 15 s` : '';
+  l.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{ const id=PL.data.players[b.dataset.copy].id;
+    try{ await navigator.clipboard.writeText(id); toast('Copied '+id); }catch{ prompt('Player ID:',id); } });
+  l.querySelectorAll('[data-kick]').forEach(b=>b.onclick=()=>plPunish('kick',PL.data.players[b.dataset.kick]));
+  l.querySelectorAll('[data-ban]').forEach(b=>b.onclick=()=>plPunish('ban',PL.data.players[b.dataset.ban]));
+  const a=$('#nav a[data-cat="'+PLAYERS_PAGE+'"] .n'); if(a) a.textContent = PL.data?.online ? PL.data.players.length+' online' : '';
+}
+async function plRefresh(){
+  if(S.mode!=='api'||!S.server||PL.busy) return;
+  PL.busy=true; const srv=S.server;
+  try{ const j=await api(`api/servers/${encodeURIComponent(srv)}/players`); if(srv===S.server){ PL.data=j; plPaint(); } }
+  catch(err){ if(srv===S.server){ PL.data={online:false,players:[],message:err.message,checked:Date.now()/1000}; plPaint(); } }
+  finally{ PL.busy=false; }
+}
+async function plPunish(kind,p){
+  const msg = kind==='ban'
+    ? `Ban ${p.name}?\n\nID: ${p.id}\n\nThey are kicked now and can’t rejoin until unbanned (console: UnbanPlayer ${p.id}).`
+    : `Kick ${p.name}?\n\nID: ${p.id}\n\nThey are removed from the server but can rejoin.`;
+  if(!confirm(msg)) return;
+  try{ const j=await api(`api/servers/${encodeURIComponent(S.server)}/${kind}`,{method:'POST',body:JSON.stringify({id:p.id,name:p.name})});
+    plOut('c','> '+j.command); plOut('',j.reply||'(no reply)');
+    toast(`${kind==='ban'?'Banned':'Kicked'} ${p.name}.`); setTimeout(plRefresh,1500);
+  }catch(err){ toast(err.message,true); plOut('e',err.message); }
+}
+function plOut(cls,text){
+  PL.out.push({cls,text,t:new Date()}); if(PL.out.length>500) PL.out.shift();
+  const c=$('#conOut'); if(!c) return;
+  const d=document.createElement('div'); d.className=cls; d.textContent=text; c.appendChild(d); c.scrollTop=c.scrollHeight;
+}
+async function plRun(cmd){
+  cmd=(cmd||'').trim(); if(!cmd) return;
+  if(RISKY.test(cmd) && !confirm(`Run this command on ${S.servers.find(s=>s.id===S.server)?.name||S.server}?\n\n${cmd}\n\nThis can change or remove things in the game.`)) return;
+  if(PL.hist.at(-1)!==cmd) PL.hist.push(cmd); PL.hi=-1;
+  plOut('c','> '+cmd);
+  const btn=$('#conRun'); if(btn) btn.disabled=true;
+  try{ const j=await api(`api/servers/${encodeURIComponent(S.server)}/rcon`,{method:'POST',body:JSON.stringify({command:cmd})}); plOut('',j.reply||'(no reply)'); if(/^\s*(kick|ban)/i.test(cmd)) setTimeout(plRefresh,1500); }
+  catch(err){ plOut('e',err.message); }
+  finally{ if(btn) btn.disabled=false; }
+}
+function pagePlayers(){
+  const name=esc(S.servers.find(s=>s.id===S.server)?.name||S.server);
+  return `<h2 style="margin-top:4px">Players online <span id="plCount">${plCount()}</span></h2>
+  <div class="toolbar"><span class="help" id="plChecked"></span><span style="flex:1"></span><button class="btn small" id="plRefresh">Refresh now</button></div>
+  <div id="plist">${plTable()}</div>
+  <h2>Message everyone</h2>
+  <div class="toolbar"><input class="tin" id="bcMsg" maxlength="400" placeholder="Shows in game chat for everyone on ${name}"><button class="btn primary" id="bcSend">Send</button></div>
+  <h2>Admin console</h2>
+  <div class="note">Runs any ARK admin command over RCON and shows the reply, for example <code>GetChat</code>, <code>SetMessageOfTheDay Welcome!</code> or <code>UnbanPlayer &lt;ID&gt;</code>. Commands that change or remove things ask first. Shutdown commands are blocked: use Stop or Restart so the world is saved safely. Actions are recorded in <code>manager-admin.log</code> in the server folder.</div>
+  <div class="con" id="conOut"></div>
+  <div class="toolbar"><input class="tin" id="conCmd" placeholder="Type a command, then Enter (↑/↓ for history)" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn primary" id="conRun">Run</button></div>
+  <div class="toolbar"><span class="help">Quick:</span>${['ListPlayers','GetChat','GetGameLog'].map(c=>`<button class="btn small" data-quick="${c}">${c}</button>`).join('')}<button class="btn small" id="conClear">Clear output</button></div>`;
+}
+function plWire(){
+  const c=$('#conOut'); for(const o of PL.out){ const d=document.createElement('div'); d.className=o.cls; d.textContent=o.text; c.appendChild(d); } c.scrollTop=c.scrollHeight;
+  plPaint(); plRefresh();
+  $('#plRefresh').onclick=()=>{ plRefresh(); };
+  const send=async()=>{ const i=$('#bcMsg'), m=i.value.trim(); if(!m) return;
+    if(!confirm(`Send this to everyone on the server?\n\n${m}`)) return;
+    $('#bcSend').disabled=true;
+    try{ await api(`api/servers/${encodeURIComponent(S.server)}/broadcast`,{method:'POST',body:JSON.stringify({message:m})}); toast('Message sent.'); plOut('c','> ServerChat '+m); i.value=''; }
+    catch(err){ toast(err.message,true); }
+    finally{ $('#bcSend').disabled=false; } };
+  $('#bcSend').onclick=send; $('#bcMsg').onkeydown=e=>{ if(e.key==='Enter') send(); };
+  const ci=$('#conCmd');
+  $('#conRun').onclick=()=>{ const v=ci.value; ci.value=''; plRun(v); ci.focus(); };
+  ci.onkeydown=e=>{
+    if(e.key==='Enter'){ e.preventDefault(); $('#conRun').click(); }
+    else if(e.key==='ArrowUp' && PL.hist.length){ e.preventDefault(); PL.hi = PL.hi<0? PL.hist.length-1 : Math.max(0,PL.hi-1); ci.value=PL.hist[PL.hi]; }
+    else if(e.key==='ArrowDown' && PL.hi>=0){ e.preventDefault(); PL.hi++; if(PL.hi>=PL.hist.length){ PL.hi=-1; ci.value=''; } else ci.value=PL.hist[PL.hi]; }
+  };
+  document.querySelectorAll('[data-quick]').forEach(b=>b.onclick=()=>plRun(b.dataset.quick));
+  $('#conClear').onclick=()=>{ PL.out=[]; $('#conOut').innerHTML=''; };
+}
+$('#btnPlayers').onclick=()=>{ if(S.cat===PLAYERS_PAGE) S.cat=S.prevCat||'Administration'; else { S.prevCat=S.cat; S.cat=PLAYERS_PAGE; } render(); $('#main').scrollTop=0; };
 /* ---------- live server log ---------- */
 const LOG = { es:null, paused:false, held:[], srv:null };
 function logStatus(text,cls){ const l=$('#logLive'); l.textContent=text; l.className='live'+(cls?' '+cls:''); }

@@ -3,7 +3,8 @@
 
 Serves ark-settings-editor.html and lets it read/write each server's
 config/GameUserSettings.ini, config/Game.ini and server.env directly, plus
-start/stop the server with its start.sh / stop.sh.
+start/stop the server with its start.sh / stop.sh, and talk to it over RCON
+(player list, broadcast, admin console, kick/ban).
 
 No installs needed: Python 3 standard library only.
 
@@ -29,6 +30,64 @@ JOBS = {}            # server id -> {"action","started","proc","log"}
 JOBS_LOCK = threading.Lock()
 LAST_SAVE = {}       # server id -> time the last manual save started
 SAVE_COOLDOWN = 60   # seconds between manual saves
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import rcon as rconlib  # noqa: E402  (rcon.py lives next to this file)
+
+RCON_LOCKS = {}      # server id -> lock, so one server only gets one RCON connection at a time
+RCON_LOCKS_GUARD = threading.Lock()
+PLAYERS_CACHE = {}   # server id -> (time, result), shared by every open browser tab
+PLAYERS_TTL = 5
+PLAYER_ID = re.compile(r"[0-9A-Za-z]{5,40}")   # Steam IDs are 17 digits; Epic (crossplay) IDs are 32 hex characters
+# Console commands that would shut the server down without the safe save -> use Stop/Restart instead.
+BLOCKED_COMMANDS = {"doexit", "quit", "exit"}
+
+
+def rcon_lock(sid):
+    with RCON_LOCKS_GUARD:
+        return RCON_LOCKS.setdefault(sid, threading.Lock())
+
+
+def rcon_run(sid, folder, command, timeout=15):
+    """Run one RCON command; returns the reply text. Raises RuntimeError with a readable message."""
+    try:
+        port, pw, _ = rconlib.server_info(folder)
+    except SystemExit as e:            # ADMIN_PASSWORD missing
+        raise RuntimeError(str(e))
+    except OSError as e:
+        raise RuntimeError(f"Can't read server.env / compose.yaml: {e}")
+    with rcon_lock(sid):
+        try:
+            r = rconlib.Rcon(port, pw, timeout=5)
+        except PermissionError as e:
+            raise RuntimeError(str(e))
+        except OSError as e:
+            raise RuntimeError(f"RCON not reachable on port {port} (is the server running and fully started?): {e}")
+        try:
+            return r.cmd(command, timeout=timeout)
+        except (OSError, ConnectionError) as e:
+            raise RuntimeError(f"RCON error: {e}")
+        finally:
+            r.close()
+
+
+def parse_players(text):
+    """ListPlayers reply -> [{"n": 0, "name": ..., "id": ...}]. Lines look like '0. Some Name, 76561198000000000'."""
+    out = []
+    for line in text.splitlines():
+        m = re.match(r"\s*(\d+)\.\s+(.*),\s*([0-9A-Za-z]{5,40})\s*$", line)
+        if m:
+            out.append({"n": int(m.group(1)), "name": m.group(2).strip(), "id": m.group(3)})
+    return out
+
+
+def admin_log(folder, who, text):
+    """Keep a record of admin actions (kick, ban, broadcast, console) in <server>/manager-admin.log."""
+    try:
+        with open(os.path.join(folder, "manager-admin.log"), "a", encoding="utf-8") as f:
+            f.write(f"[{datetime.datetime.now():%Y-%m-%d %H:%M:%S}] {who} {text}\n")
+    except OSError:
+        pass
 
 
 def default_root():
@@ -248,6 +307,12 @@ class Handler(BaseHTTPRequestHandler):
             if not d:
                 return
             return self.stream_logs(d)
+        m = re.fullmatch(r"/api/servers/([^/]+)/players", path)
+        if m:
+            d = self.server_dir(m.group(1))
+            if not d:
+                return
+            return self.send_json(200, self.players(m.group(1), d))
         m = re.fullmatch(r"/api/servers/([^/]+)/job", path)
         if m:
             if not self.server_dir(m.group(1)):
@@ -363,6 +428,67 @@ class Handler(BaseHTTPRequestHandler):
                 if p.poll() is None:
                     p.kill()
 
+    def players(self, sid, d):
+        hit = PLAYERS_CACHE.get(sid)
+        if hit and time.time() - hit[0] < PLAYERS_TTL:
+            return hit[1]
+        ctr = container_name(d)
+        state = container_state(ctr) if ctr else None
+        # state None means docker isn't reachable or the container doesn't exist yet; just try RCON.
+        if state and state != "running":
+            res = {"online": False, "players": [], "message": "The server is stopped."}
+        else:
+            try:
+                reply = rcon_run(sid, d, "ListPlayers")
+                res = {"online": True, "players": parse_players(reply), "raw": reply}
+            except RuntimeError as e:
+                job = job_info(sid)
+                starting = job and job["running"] and job["action"] in ("start", "restart")
+                res = {"online": False, "players": [],
+                       "message": "The server is starting. Players show up once it accepts RCON." if starting else str(e)}
+        res["checked"] = time.time()
+        PLAYERS_CACHE[sid] = (time.time(), res)
+        return res
+
+    def admin_action(self, sid, d, kind):
+        try:
+            data = self.body_json()
+        except (ValueError, json.JSONDecodeError) as e:
+            return self.send_json(400, {"error": str(e)})
+        who = self.client_address[0]
+        if kind == "rcon":
+            command = " ".join(str(data.get("command") or "").split("\n")).strip()
+            if not command:
+                return self.send_json(400, {"error": "Type a command first."})
+            if len(command) > 1000:
+                return self.send_json(400, {"error": "Command is too long."})
+            if command.split()[0].lower() in BLOCKED_COMMANDS:
+                return self.send_json(400, {"error": "Use the Stop or Restart button instead: it warns players and waits for the save to finish."})
+            log_text = f"console: {command}"
+        elif kind == "broadcast":
+            msg = " ".join(str(data.get("message") or "").split())
+            if not msg:
+                return self.send_json(400, {"error": "Type a message first."})
+            if len(msg) > 400:
+                return self.send_json(400, {"error": "Message is too long (400 characters max)."})
+            command, log_text = f"ServerChat {msg}", f"broadcast: {msg}"
+        else:  # kick / ban / unban
+            pid = str(data.get("id") or "").strip()
+            if not PLAYER_ID.fullmatch(pid):
+                return self.send_json(400, {"error": "That doesn't look like a player ID (Steam or Epic)."})
+            name = str(data.get("name") or "")[:80]
+            command = {"kick": "KickPlayer", "ban": "BanPlayer", "unban": "UnbanPlayer"}[kind] + " " + pid
+            log_text = f"{kind}: {pid}" + (f" ({name})" if name else "")
+        try:
+            reply = rcon_run(sid, d, command, timeout=30)
+        except RuntimeError as e:
+            admin_log(d, who, f"{log_text}  -> FAILED: {e}")
+            return self.send_json(502, {"error": str(e)})
+        admin_log(d, who, log_text)
+        if kind in ("kick", "ban"):
+            PLAYERS_CACHE.pop(sid, None)
+        return self.send_json(200, {"reply": reply, "command": command})
+
     def open_terminal(self, d):
         if self.client_address[0] not in ("127.0.0.1", "::1"):
             return self.send_json(400, {"error": "“Open in terminal” only works in a browser on the server PC itself."})
@@ -434,6 +560,10 @@ class Handler(BaseHTTPRequestHandler):
         if mt:
             d = self.server_dir(mt.group(1))
             return self.open_terminal(d) if d else None
+        ma = re.fullmatch(r"/api/servers/([^/]+)/(rcon|broadcast|kick|ban|unban)", urlparse(self.path).path)
+        if ma:
+            d = self.server_dir(ma.group(1))
+            return self.admin_action(ma.group(1), d, ma.group(2)) if d else None
         m = re.fullmatch(r"/api/servers/([^/]+)/(start|stop|restart|save|forcestop)", urlparse(self.path).path)
         if not m:
             return self.send_json(404, {"error": "Not found"})
