@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARK Server Settings</title>
+<style>
+:root{--bg:#14161a;--panel:#1c1f25;--panel2:#23272f;--line:#2e333d;--text:#e6e8eb;--muted:#9aa1ad;--accent:#e8a23a;--accent2:#f3c06b;--ok:#4cb782;--warn:#e5c07b;--bad:#e06c75;--chg:#3a3220}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Ubuntu,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:10px 16px;background:#101216;border-bottom:1px solid var(--line)}
+header h1{font-size:16px;margin:0;font-weight:650;letter-spacing:.2px}
+header .where{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:38vw}
+header .sp{flex:1}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:7px 12px;cursor:pointer}
+.btn:hover{border-color:#454c59}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#1a1405;font-weight:650}
+.btn:disabled,.btn.primary:disabled{opacity:.4;cursor:default}
+.btn.small{padding:3px 8px;font-size:12px}
+.layout{display:grid;grid-template-columns:230px 1fr;height:calc(100% - 53px)}
+nav{border-right:1px solid var(--line);overflow:auto;padding:10px 8px;background:#171a1f}
+nav a{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:6px;color:var(--text);text-decoration:none;cursor:pointer}
+nav a:hover{background:var(--panel2)}
+nav a.on{background:var(--panel2);box-shadow:inset 3px 0 0 var(--accent)}
+nav a .n{color:var(--muted);font-size:12px}
+nav a .d{color:var(--accent2);font-size:12px}
+nav h3{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:14px 10px 6px}
+main{overflow:auto;padding:16px 22px 80px}
+.toolbar{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.toolbar input[type=search]{flex:1;min-width:220px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:8px 10px}
+.toolbar label{color:var(--muted);font-size:13px;display:flex;gap:6px;align-items:center}
+.note{background:#1d2330;border:1px solid #2c3a52;border-radius:8px;padding:10px 12px;color:#c5cfdd;margin-bottom:14px;font-size:13px}
+.note.warn{background:#2a2418;border-color:#4d4126;color:#e9d8b0}
+h2{font-size:15px;margin:22px 0 8px;color:var(--accent2);font-weight:650}
+.row{display:grid;grid-template-columns:minmax(220px,1.1fr) minmax(260px,1.4fr) auto;gap:14px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line);background:var(--panel)}
+.row:first-of-type{border-top-left-radius:8px;border-top-right-radius:8px}
+.row.changed{background:var(--chg)}
+.row.edited{box-shadow:inset 4px 0 0 #5aa9ff}
+.tag.uns{background:#1e3350;color:#9cc8ff}
+.statwrap{overflow-x:auto;border-radius:8px}
+.row .lab{font-weight:550}
+.row .key{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted)}
+.row .help{font-size:12px;color:var(--muted)}
+.row .tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:9px;margin-left:6px;vertical-align:1px}
+.tag.def{background:#2a2f38;color:var(--muted)}
+.tag.env{background:#3a2a1a;color:var(--accent2)}
+.tag.mod{background:#3b3520;color:var(--accent2)}
+.ctl{display:flex;gap:10px;align-items:center}
+.ctl input[type=range]{flex:1;accent-color:var(--accent)}
+.ctl input[type=number],.ctl input[type=text],.ctl input[type=password]{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 8px;width:100%}
+.ctl input[type=number]{width:120px}
+.ctl .unset{opacity:.55}
+.sw{position:relative;width:42px;height:24px;flex:none}
+.sw input{opacity:0;width:0;height:0}
+.sw span{position:absolute;inset:0;background:#3a404b;border-radius:24px;cursor:pointer;transition:.15s}
+.sw span:before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;background:#cfd3da;border-radius:50%;transition:.15s}
+.sw input:checked+span{background:var(--accent)}
+.sw input:checked+span:before{transform:translateX(18px);background:#fff}
+.acts{display:flex;gap:6px}
+.empty{color:var(--muted);padding:40px 0;text-align:center}
+.welcome{max-width:720px;margin:40px auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:26px 28px}
+.welcome h2{margin-top:0;color:var(--text);font-size:20px}
+.welcome ol{padding-left:20px;color:#cdd2da}
+.welcome code,code{background:#262b33;padding:1px 5px;border-radius:4px;font-size:12.5px}
+table.stats{border-collapse:collapse;width:100%;background:var(--panel);border-radius:8px;overflow:hidden}
+table.stats th,table.stats td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+table.stats th{color:var(--muted);font-weight:550;font-size:12px}
+table.stats input{width:64px;background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:4px 6px}
+table.stats input.set{border-color:var(--accent)}
+textarea{width:100%;background:#111317;border:1px solid var(--line);border-radius:8px;padding:10px;font:12px/1.5 ui-monospace,Menlo,monospace;color:#d7dae0;resize:vertical}
+.fam{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:12px}
+.fam .h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.chip{font-size:12px;padding:4px 9px;border-radius:12px;background:#2a2f38;color:var(--muted);white-space:nowrap}
+.chip.run{background:#1d3a2c;color:#7fe0ad}.chip.busy{background:#3a3220;color:var(--accent2)}.chip.off{background:#3a2226;color:#f0a0a8}
+.logp{position:fixed;left:0;right:0;bottom:0;height:45vh;background:#0b0d10;border-top:2px solid var(--accent);z-index:20;display:flex;flex-direction:column;box-shadow:0 -10px 30px #0009}
+.logp.big{height:calc(100vh - 53px)}
+.logh{display:flex;align-items:center;gap:10px;padding:7px 12px;background:#14171c;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.logh label{color:var(--muted);font-size:12.5px;display:flex;gap:5px;align-items:center}
+.logh .live{font-size:11px;padding:2px 7px;border-radius:9px;background:#1d3a2c;color:#7fe0ad}
+.logh .live.off{background:#3a2226;color:#f0a0a8}.logh .live.paused{background:#3a3220;color:var(--accent2)}
+.logb{flex:1;overflow:auto;font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;padding:8px 12px;white-space:pre-wrap;word-break:break-word;color:#cfd5dd}
+.logb .ln.m{color:#f3c06b}.logb .ln.i{color:#7fb8ff;font-style:italic}.logb .ln.e{color:#ff8c95}
+.logb.hide-s .ln.s,.logb.hide-m .ln.m{display:none}
+.toast{z-index:30}
+.toast{position:fixed;right:18px;bottom:18px;background:#222833;border:1px solid var(--line);border-left:4px solid var(--ok);padding:10px 14px;border-radius:8px;max-width:420px;box-shadow:0 8px 30px #0008;display:none}
+.toast.err{border-left-color:var(--bad)}
+.modlist{display:flex;flex-direction:column;gap:6px;width:100%}
+.modlist .m{display:flex;gap:6px;align-items:center}
+.modlist .m input{flex:1}
+@media (max-width:820px){.layout{grid-template-columns:1fr}nav{display:none}.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>ARK Server Settings</h1>
+  <span class="where" id="where">No server opened</span>
+  <span class="sp"></span>
+  <select class="btn" id="serverSel" hidden title="Choose a server"></select>
+  <span class="chip" id="srvState" hidden></span>
+  <button class="btn" id="btnLog" hidden title="Live server output, like docker logs -f">Server log</button>
+  <button class="btn" id="btnSaveWorld" hidden title="Save the world now (players keep playing)">Save world</button>
+  <button class="btn" id="btnStart" hidden>Start</button>
+  <button class="btn" id="btnStop" hidden>Stop</button>
+  <button class="btn" id="btnRestart" hidden title="Safe stop, then start (applies saved settings)">Restart</button>
+  <button class="btn" id="openDir" title="Pick a server folder (e.g. ArkServers/Island-Server)">Open server folder</button>
+  <button class="btn" id="openFiles" title="Pick INI files without folder access (Firefox)">Open files…</button>
+  <button class="btn primary" id="save" disabled>Save</button>
+</header>
+<div class="layout">
+  <nav id="nav"></nav>
+  <main id="main"></main>
+</div>
+<input type="file" id="filePick" multiple accept=".ini,.env" hidden>
+<div class="toast" id="toast"></div>
+<div class="logp" id="logPanel" hidden>
+  <div class="logh">
+    <b>Server log</b><span class="key" id="logSrv"></span><span class="live" id="logLive">connecting…</span>
+    <span class="sp" style="flex:1"></span>
+    <label><input type="checkbox" id="logShowS" checked> Server output</label>
+    <label><input type="checkbox" id="logShowM" checked> Manager actions</label>
+    <button class="btn small" id="logPause">Pause</button>
+    <button class="btn small" id="logClear">Clear</button>
+    <button class="btn small" id="logBig">Expand</button>
+    <button class="btn small" id="logTerm" title="Opens a terminal window on the server PC (only when this browser is on that PC)">Open in terminal</button>
+    <button class="btn small" id="logClose" title="Close">✕</button>
+  </div>
+  <div class="logb" id="logBody"></div>
+</div>
+<script>
+const CATALOG = /*CATALOG*/[];
+const GUS_SEC = 'ServerSettings', GAME_SEC = '/script/shootergame.shootergamemode';
+const STAT_NAMES = ['Health','Stamina','Torpidity','Oxygen','Food','Water','Temperature','Weight','Melee damage','Movement speed','Fortitude','Crafting speed'];
+const STAT_ROWS = [
+  ['PerLevelStatsMultiplier_Player','Player: per level'],
+  ['PlayerBaseStatMultipliers','Player: base stats'],
+  ['PerLevelStatsMultiplier_DinoWild','Wild dino: per level'],
+  ['PerLevelStatsMultiplier_DinoTamed','Tamed dino: per level'],
+  ['PerLevelStatsMultiplier_DinoTamed_Add','Tamed dino: taming bonus (add)'],
+  ['PerLevelStatsMultiplier_DinoTamed_Affinity','Tamed dino: taming bonus (affinity)'],
+];
+const FAMILIES = {
+  ConfigOverrideItemCraftingCosts:'Crafting cost overrides', ConfigOverrideSupplyCrateItems:'Supply crate / loot overrides',
+  ConfigOverrideItemMaxQuantity:'Stack size overrides', OverrideNamedEngramEntries:'Engram overrides (by name)',
+  OverrideEngramEntries:'Engram overrides (by index)', EngramEntryAutoUnlocks:'Engram auto-unlocks',
+  OverridePlayerLevelEngramPoints:'Engram points per level', LevelExperienceRampOverrides:'Level XP ramps',
+  DinoSpawnWeightMultipliers:'Dino spawn weights', NPCReplacements:'Dino replacements',
+  ConfigAddNPCSpawnEntriesContainer:'Add dino spawns', ConfigSubtractNPCSpawnEntriesContainer:'Remove dino spawns',
+  ConfigOverrideNPCSpawnEntriesContainer:'Override dino spawns', HarvestResourceItemAmountClassMultipliers:'Per-resource harvest amounts',
+  DinoClassDamageMultipliers:'Per-dino damage (wild)', TamedDinoClassDamageMultipliers:'Per-dino damage (tamed)',
+  DinoClassResistanceMultipliers:'Per-dino resistance (wild)', TamedDinoClassResistanceMultipliers:'Per-dino resistance (tamed)',
+  PreventDinoTameClassNames:'Untameable dinos', ExcludeItemIndices:'Excluded supply items',
+};
+const CLIENT_SECTIONS = ['/script/shootergame.shootergameusersettings','scalabilitygroups'];
+const ENV_FIELDS = [
+  ['SESSION_NAME','Server name (shown in server list)','s'],
+  ['SERVER_PASSWORD','Join password','p'],
+  ['ADMIN_PASSWORD','Admin / RCON password','p'],
+  ['MAX_PLAYERS','Max players','i'],
+  ['GAME_MOD_IDS','Mods (Steam Workshop IDs, in load order)','mods'],
+];
+const LAUNCH_FLAGS = [
+  ['-ForceAllowCaveFlyers','Allow flyers in caves'],
+  ['-EnableIdlePlayerKick','Kick idle players','Uses “Kick idle players after” below'],
+  ['-ForceRespawnDinos','Wild dino wipe at every start','Respawns all wild dinos each time the server starts'],
+  ['-crossplay','Crossplay with Epic Games players'],
+  ['-exclusivejoin','Whitelist only','Only players on the server’s allowed list can join'],
+  ['-AutoDestroyStructures','Auto-destroy abandoned structures','Uses “Auto-destroy old structures” in Structures'],
+  ['-NoTransferFromFiltering','Allow transfers from any server','Cluster setups only'],
+  ['-PreventHibernation','Keep the whole map active','Dinos and crops update even with no players nearby. Uses more CPU and RAM'],
+  ['-servergamelog','Write a server game log'],
+  ['-servergamelogincludetribelogs','Include tribe logs in the game log'],
+  ['-UseDynamicConfig','Use official dynamic config','Lets Wildcard’s live event settings apply'],
+  ['-usecache','Faster startup (use cache)'],
+];
+const ACTIVE_EVENTS = [['','None'],['WinterWonderland','Winter Wonderland'],['Easter','Eggcellent Adventure (Easter)'],['FearEvolved','Fear Evolved (Halloween)'],['TurkeyTrial','Turkey Trial (Thanksgiving)'],['vday','Love Evolved (Valentine’s)'],['Summer','Summer Bash'],['birthday','ARK Anniversary'],['Arkaeology','ARKaeology'],['ExtinctionChronicles','Extinction Chronicles'],['PAX','PAX']];
+const ENV_OVERRIDES = {sessionname:'SESSION_NAME',serverpassword:'SERVER_PASSWORD',serveradminpassword:'ADMIN_PASSWORD',maxplayers:'MAX_PLAYERS',activemods:'GAME_MOD_IDS'};
+
+/* ---------- INI model: edits lines in place so comments, order and unknown keys survive ---------- */
+class Ini {
+  constructor(text){ this.lines = text.replace(/^﻿/,'').replace(/\r\n?/g,'\n').split('\n'); if(this.lines.at(-1)==='') this.lines.pop(); this.orig = this.text(); }
+  text(){ return this.lines.join('\n') + '\n'; }
+  dirty(){ return this.text() !== this.orig; }
+  range(sec){ let a=-1; const s=sec.toLowerCase();
+    for(let i=0;i<this.lines.length;i++){ const t=this.lines[i].trim();
+      if(t.startsWith('[')&&t.endsWith(']')){ if(a>=0) return [a,i]; if(t.slice(1,-1).toLowerCase()===s) a=i; } }
+    return a>=0?[a,this.lines.length]:null; }
+  static kv(line){ const t=line.trim(); if(!t||t[0]===';'||t[0]==='#'||t[0]==='[') return null; const i=t.indexOf('='); if(i<0) return null; return [t.slice(0,i).trim(), t.slice(i+1).trim()]; }
+  idx(sec,key){ const r=this.range(sec); if(!r) return []; const k=key.toLowerCase(), out=[];
+    for(let i=r[0]+1;i<r[1];i++){ const kv=Ini.kv(this.lines[i]); if(kv&&kv[0].toLowerCase()===k) out.push(i); } return out; }
+  get(sec,key){ const ix=this.idx(sec,key); return ix.length? Ini.kv(this.lines[ix[0]])[1] : undefined; }
+  getAll(sec,key){ return this.idx(sec,key).map(i=>Ini.kv(this.lines[i])[1]); }
+  insertPoint(r){ let e=r[1]; while(e>r[0]+1 && !this.lines[e-1].trim()) e--; return e; }
+  set(sec,key,val){
+    const ix=this.idx(sec,key);
+    if(ix.length){ const name=Ini.kv(this.lines[ix[0]])[0]; this.lines[ix[0]]=`${name}=${val}`; for(const i of ix.slice(1).reverse()) this.lines.splice(i,1); return; }
+    let r=this.range(sec);
+    if(!r){ if(this.lines.length && this.lines.at(-1).trim()) this.lines.push(''); this.lines.push(`[${sec}]`,`${key}=${val}`); return; }
+    this.lines.splice(this.insertPoint(r),0,`${key}=${val}`);
+  }
+  remove(sec,key){ for(const i of this.idx(sec,key).reverse()) this.lines.splice(i,1); }
+  setAll(sec,key,vals){
+    const ix=this.idx(sec,key); let at;
+    if(ix.length && ix.length===vals.length){ ix.forEach((i,n)=>{ const name=Ini.kv(this.lines[i])[0]; if(Ini.kv(this.lines[i])[1]!==vals[n]) this.lines[i]=`${name}=${vals[n]}`; }); return; }
+    if(ix.length){ at=ix[0]; for(const i of ix.slice().reverse()) this.lines.splice(i,1); }
+    else { let r=this.range(sec); if(!r){ if(!vals.length) return; if(this.lines.length&&this.lines.at(-1).trim()) this.lines.push(''); this.lines.push(`[${sec}]`); r=this.range(sec);} at=this.insertPoint(r); }
+    this.lines.splice(at,0,...vals.map(v=>`${key}=${v}`));
+  }
+  entries(sec){ const r=this.range(sec); if(!r) return []; const out=[];
+    for(let i=r[0]+1;i<r[1];i++){ const kv=Ini.kv(this.lines[i]); if(kv) out.push(kv); } return out; }
+  sections(){ return this.lines.map(l=>l.trim()).filter(t=>t.startsWith('[')&&t.endsWith(']')).map(t=>t.slice(1,-1)); }
+}
+class Env {
+  constructor(text){ this.lines=text.replace(/\r\n?/g,'\n').split('\n'); if(this.lines.at(-1)==='') this.lines.pop(); this.orig=this.text(); }
+  text(){ return this.lines.join('\n')+'\n'; } dirty(){ return this.text()!==this.orig; }
+  find(k){ return this.lines.findIndex(l=>l.replace(/^\s*export\s+/,'').startsWith(k+'=')); }
+  get(k){ const i=this.find(k); return i<0?undefined:this.lines[i].slice(this.lines[i].indexOf('=')+1); }
+  set(k,v){ const i=this.find(k); if(i<0) this.lines.push(`${k}=${v}`); else this.lines[i]=`${k}=${v}`; }
+}
+
+/* ---------- state ---------- */
+const S = { mode:null, base:{}, servers:[], server:null, extraFams:new Set(), G:null, M:null, env:null, root:null, cfgDir:null, names:{}, cat:'Administration', q:'', onlyChanged:false, fsAccess:false };
+const $ = s=>document.querySelector(s);
+const esc = s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const CAT_ORDER = [...new Set(CATALOG.map(c=>c.c))];
+const KNOWN = new Set(CATALOG.map(c=>c.k.toLowerCase()));
+const PAGES_EXTRA = ['Stats multipliers','Lists & overrides','Other settings in your files','Raw files'];
+
+function locs(c){ // [[fileId, section]]
+  if(c.f.startsWith('G:')) return [['G',c.f.slice(2)]];
+  if(c.f==='GM') return [['M',GAME_SEC],['G',GUS_SEC]];
+  return c.f==='M'?[['M',GAME_SEC]]:[['G',GUS_SEC]];
+}
+function readVal(c){ for(const [f,sec] of locs(c)){ const v=S[f]?.get(sec,c.k); if(v!==undefined) return v; } return undefined; }
+function sameValue(a,b){
+  a=String(a).trim(); b=String(b).trim(); if(a===b) return true;
+  if(/^(true|false)$/i.test(a) && /^(true|false)$/i.test(b)) return a.toLowerCase()===b.toLowerCase();
+  const na=Number(a), nb=Number(b); return a!=='' && b!=='' && isFinite(na) && isFinite(nb) && na===nb;
+}
+function setSmart(f,sec,key,v){
+  if(!S[f]) return;
+  const o = origIni(f)?.get(sec,key);
+  S[f].set(sec,key, (o!==undefined && sameValue(o,v)) ? o : v);
+}
+function writeVal(c,v){ for(const [f,sec] of locs(c)) setSmart(f,sec,c.k,v); }
+const _origCache={};
+function origIni(f){ const o=S[f]?.orig; if(o===undefined) return null; if(_origCache[f]?.t!==o) _origCache[f]={t:o,ini:new Ini(o)}; return _origCache[f].ini; }
+function origVal(c){ for(const [f,sec] of locs(c)){ const v=origIni(f)?.get(sec,c.k); if(v!==undefined) return v; } return undefined; }
+function clearVal(c){ for(const [f,sec] of locs(c)) S[f]?.remove(sec,c.k); }
+const truthy = v=>/^(true|1)$/i.test(String(v).trim());
+function fmtFloat(v){ const n=Number(v); return isFinite(n)? n.toFixed(6) : String(v); }  // ARK's own format, e.g. 1.500000
+function fmtNum(v){ const n=Number(v); if(!isFinite(n)) return String(v); return String(+n.toFixed(6)); }
+function sameAsDefault(c,v){ if(v===undefined) return true; if(c.d==='') return false; if(c.t==='b') return truthy(v)===truthy(c.d); if(c.t==='n'||c.t==='i') return Number(v)===Number(c.d); return v===c.d; }
+function autoLabel(k){ return k.replace(/^b(?=[A-Z])/,'').replace(/_/g,' ').replace(/([a-z0-9])([A-Z])/g,'$1 $2').replace(/([A-Z]+)([A-Z][a-z])/g,'$1 $2').replace(/^./,m=>m.toUpperCase()); }
+function guessType(v){ if(/^(true|false)$/i.test(v)) return 'b'; if(/^-?\d+$/.test(v)) return 'i'; if(/^-?\d*\.\d+$/.test(v)) return 'n'; return 's'; }
+
+/* ---------- rendering ---------- */
+function nav(){
+  const count = cat => CATALOG.filter(c=>c.c===cat && matches(c)).length;
+  const changed = cat => CATALOG.filter(c=>c.c===cat && !sameAsDefault(c,readVal(c))).length;
+  let h = '<h3>Settings</h3>';
+  for(const cat of CAT_ORDER){ const ch=S.G||S.M?changed(cat):0;
+    h += `<a class="${S.cat===cat?'on':''}" data-cat="${esc(cat)}"><span>${esc(cat)}</span><span>${ch?`<span class="d">${ch}✎</span> `:''}<span class="n">${count(cat)}</span></span></a>`; }
+  h += '<h3>Advanced</h3>';
+  for(const p of PAGES_EXTRA) h += `<a class="${S.cat===p?'on':''}" data-cat="${esc(p)}"><span>${esc(p)}</span></a>`;
+  $('#nav').innerHTML = h;
+  $('#nav').querySelectorAll('a').forEach(a=>a.onclick=()=>{ S.cat=a.dataset.cat; render(); $('#main').scrollTop=0; });
+}
+function matches(c){ if(!S.q) return true; const q=S.q.toLowerCase(); return c.l.toLowerCase().includes(q)||c.k.toLowerCase().includes(q)||c.h?.toLowerCase().includes(q); }
+
+function control(id,t,v,c,disabled){
+  const dis = disabled?'disabled':'';
+  const unset = v===undefined, shown = unset ? (c?.d ?? '') : v;
+  if(t==='b') return `<label class="sw"><input type="checkbox" data-id="${id}" data-t="b" ${truthy(shown)?'checked':''} ${dis}><span></span></label><span class="help ${unset?'unset':''}">${truthy(shown)?'On':'Off'}</span>`;
+  if(t==='n'||t==='i'){
+    const has = c && c.mn!=='' && c.mx!=='';
+    const num = shown===''?'':fmtNum(shown);
+    const step = t==='i' ? (c?.st||1) : (Number(c?.mx)>100 && Number(c?.st)>0.1 ? c.st : 0.1);
+    const slider = has ? `<input type="range" data-id="${id}" data-t="${t}" min="${c.mn}" max="${c.mx}" step="${step}" value="${num===''?c.mn:Math.min(Math.max(Number(num),Number(c.mn)),Number(c.mx))}" ${dis}>` : '';
+    return `${slider}<input type="number" class="${unset?'unset':''}" data-id="${id}" data-t="${t}" step="${t==='i'?1:0.1}" value="${esc(num)}" ${dis}>`;
+  }
+  return `<input type="${t==='p'?'password':'text'}" class="${unset?'unset':''}" data-id="${id}" data-t="${t}" value="${esc(shown)}" ${dis} ${t==='p'?'autocomplete="off"':''}>${t==='p'?`<button class="btn small" data-peek="${id}">Show</button>`:''}`;
+}
+
+function rowHTML(c){
+  const v = readVal(c), changed = !sameAsDefault(c,v);
+  const envKey = ENV_OVERRIDES[c.k.toLowerCase()], envOn = envKey && S.env;
+  const edited = v!==origVal(c);
+  const tags = (edited?'<span class="tag uns">unsaved</span>':'') + (v===undefined?'<span class="tag def">default</span>':'') + (envOn?`<span class="tag env">server.env wins</span>`:'');
+  return `<div class="row ${changed?'changed':''} ${edited?'edited':''}">
+    <div><div class="lab">${esc(c.l)}${tags}</div><div class="key">${esc(c.k)} · ${c.f.startsWith('G')?'GameUserSettings.ini':'Game.ini'}${c.f==='GM'?' + GameUserSettings.ini':''}${c.d!==''?` · default ${esc(c.d)}`:''}</div>${c.h&&!envOn?`<div class="help">${esc(c.h)}</div>`:''}${envOn?`<div class="help">Set at the top of this page (server.env) — that value is what the server uses.</div>`:''}</div>
+    <div class="ctl">${control('c:'+c.k,c.t,v,c,false)}</div>
+    <div class="acts">${v!==undefined?`<button class="btn small" data-reset="${esc(c.k)}" title="Remove from file and use the game default">Use default</button>`:''}</div>
+  </div>`;
+}
+
+function launchTokens(){ return (S.env?.get('ARK_EXTRA_OPTS')||'').trim().split(/\s+/).filter(Boolean); }
+function launchParts(){
+  const toks=launchTokens(), flags=new Set(), other=[]; let event='';
+  for(const tk of toks){
+    const f=LAUNCH_FLAGS.find(([fl])=>fl.toLowerCase()===tk.toLowerCase());
+    const ev=tk.match(/^-ActiveEvent=(.*)$/i);
+    if(f) flags.add(f[0]); else if(ev) event=ev[1]; else other.push(tk);
+  }
+  return {flags,event,other};
+}
+function launchWrite(p){
+  const toks=[...LAUNCH_FLAGS.map(([f])=>f).filter(f=>p.flags.has(f))];
+  if(p.event) toks.push('-ActiveEvent='+p.event);
+  toks.push(...p.other);
+  S.env.set('ARK_EXTRA_OPTS', toks.join(' '));
+}
+function launchBlock(){
+  const p=launchParts(), be=truthy(S.env.get('DISABLE_BATTLEYE')||'false');
+  const sw=(attr,on)=>`<label class="sw"><input type="checkbox" ${attr} ${on?'checked':''}><span></span></label><span class="help">${on?'On':'Off'}</span>`;
+  let h=`<h2>Launch options (server.env)</h2><div class="note">Switches passed to the server when it starts. They apply after a Restart.</div>`;
+  h+=`<div class="row"><div><div class="lab">Disable BattlEye anti-cheat</div><div class="key">DISABLE_BATTLEYE</div></div><div class="ctl">${sw('data-be',be)}</div><div></div></div>`;
+  const evs=[...ACTIVE_EVENTS]; if(p.event && !evs.some(([v])=>v.toLowerCase()===p.event.toLowerCase())) evs.push([p.event,p.event]);
+  h+=`<div class="row"><div><div class="lab">Active event</div><div class="key">-ActiveEvent</div><div class="help">Seasonal decorations, dinos and loot</div></div><div class="ctl"><select class="btn" data-event>${evs.map(([v,l])=>`<option value="${esc(v)}" ${v.toLowerCase()===p.event.toLowerCase()?'selected':''}>${esc(l)}</option>`).join('')}</select></div><div></div></div>`;
+  for(const [f,l,hl] of LAUNCH_FLAGS){
+    h+=`<div class="row"><div><div class="lab">${esc(l)}</div><div class="key">${esc(f)}</div>${hl?`<div class="help">${esc(hl)}</div>`:''}</div><div class="ctl">${sw(`data-flag="${esc(f)}"`,p.flags.has(f))}</div><div></div></div>`;
+  }
+  h+=`<div class="row"><div><div class="lab">Other launch options</div><div class="key">ARK_EXTRA_OPTS</div><div class="help">Anything else, separated by spaces, e.g. <code>-clusterid=mycluster</code></div></div><div class="ctl"><input type="text" data-otherlaunch value="${esc(p.other.join(' '))}" spellcheck="false"></div><div></div></div>`;
+  return h;
+}
+function envBlock(){
+  if(!S.env) return '';
+  let h = `<h2>Launch settings (server.env)</h2><div class="note">These are passed on the command line and override the same settings in the INI files.</div>`;
+  for(const [k,l,t] of ENV_FIELDS){
+    const v = S.env.get(k) ?? '';
+    if(t==='mods'){
+      const ids = v.split(',').map(s=>s.trim()).filter(Boolean);
+      h += `<div class="row"><div><div class="lab">${esc(l)}</div><div class="key">${k}</div><div class="help">First in the list loads first. Find IDs in the Steam Workshop URL.</div></div><div class="ctl"><div class="modlist">${
+        ids.map((id,i)=>`<div class="m"><input type="text" value="${esc(id)}" data-mod="${i}"><button class="btn small" data-modup="${i}" title="Move up">↑</button><button class="btn small" data-moddel="${i}" title="Remove">✕</button></div>`).join('')
+      }<div><button class="btn small" data-modadd>+ Add mod</button></div></div></div><div></div></div>`;
+    } else h += `<div class="row"><div><div class="lab">${esc(l)}</div><div class="key">${k}</div></div><div class="ctl">${control('e:'+k,t,v,null,false)}</div><div></div></div>`;
+  }
+  h += launchBlock();
+  return h + '<h2>Game settings</h2>';
+}
+
+function pageSettings(){
+  const list = CATALOG.filter(c=> (S.q ? true : c.c===S.cat) && matches(c) && (!S.onlyChanged || !sameAsDefault(c,readVal(c))));
+  let h = toolbar();
+  if(!S.q && S.cat==='Administration' && S.warnings?.length) h += S.warnings.map(w=>`<div class="note warn">${esc(w)}</div>`).join('');
+  if(!S.q && S.cat==='Administration') h += envBlock();
+  if(S.q){ for(const cat of CAT_ORDER){ const l=list.filter(c=>c.c===cat); if(l.length) h += `<h2>${esc(cat)}</h2>` + l.map(rowHTML).join(''); } }
+  else h += list.map(rowHTML).join('');
+  if(!list.length) h += '<div class="empty">No settings match.</div>';
+  return h;
+}
+function toolbar(){
+  return `<div class="toolbar"><input type="search" id="q" placeholder="Search all settings (name or INI key)…" value="${esc(S.q)}"><label><input type="checkbox" id="onlyChanged" ${S.onlyChanged?'checked':''}> Only changed from default</label></div><div class="help" style="margin:-4px 0 12px">Gold rows differ from the game default. A blue edge marks unsaved edits. Settings take effect ${S.mode==='api'?'after you click <b>Restart</b>':'after <code>./stop.sh</code> then <code>./start.sh</code>'}.</div>`;
+}
+
+function pageStats(){
+  let h = `<div class="note">Multipliers for each stat (Game.ini). 1 = default. Leave blank to use the game default.</div><div class="statwrap"><table class="stats"><tr><th></th>${STAT_NAMES.map(n=>`<th>${n}</th>`).join('')}</tr>`;
+  for(const [key,label] of STAT_ROWS){
+    h += `<tr><td style="white-space:nowrap">${label}<div class="key">${key}</div></td>`;
+    for(let i=0;i<12;i++){ const v=S.M?.get(GAME_SEC,`${key}[${i}]`); h += `<td><input type="number" step="0.1" class="${v!==undefined?'set':''}" data-stat="${key}" data-i="${i}" value="${v!==undefined?esc(fmtNum(v)):''}" placeholder="1"></td>`; }
+    h += '</tr>';
+  }
+  return h + '</table></div>';
+}
+
+function pageLists(){
+  let h = `<div class="note">Settings that repeat once per entry (Game.ini). One entry per line, exactly as ARK expects. Blank lines are dropped.</div>`;
+  const present = new Set((S.M?.entries(GAME_SEC)||[]).map(([k])=>k.replace(/\[\d+\]$/,'')));
+  const shown = Object.keys(FAMILIES).filter(k=>present.has(k)||S.extraFams.has(k));
+  for(const k of shown){
+    const vals = S.M.getAll(GAME_SEC,k).filter(v=>v!=='');
+    h += `<div class="fam"><div class="h"><div><b>${esc(FAMILIES[k])}</b> <span class="key">${k} · ${vals.length} entr${vals.length===1?'y':'ies'}</span></div><button class="btn small" data-famdel="${k}" title="${vals.length?'Delete every entry in this list':'Remove this empty box'}">${vals.length?'Delete list':'Remove'}</button></div><textarea rows="${Math.min(14,Math.max(3,vals.length+1))}" data-fam="${k}" spellcheck="false" wrap="off">${esc(vals.join('\n'))}</textarea></div>`;
+  }
+  const missing = Object.keys(FAMILIES).filter(k=>!present.has(k)&&!S.extraFams.has(k));
+  h += `<div class="fam"><div class="h"><b>Add a list</b></div><div class="ctl"><select id="famAdd" class="btn">${missing.map(k=>`<option value="${k}">${esc(FAMILIES[k])} (${k})</option>`).join('')}</select><button class="btn" id="famAddBtn">Add</button></div></div>`;
+  return h;
+}
+
+function otherEntries(){
+  const out=[];
+  const fam = new Set(Object.keys(FAMILIES).map(k=>k.toLowerCase()));
+  const stat = new Set(STAT_ROWS.map(r=>r[0].toLowerCase()));
+  for(const f of ['G','M']){ if(!S[f]) continue;
+    for(const sec of S[f].sections()){
+      const sl=sec.toLowerCase(); if(CLIENT_SECTIONS.includes(sl)) continue;
+      const seen=new Set();
+      for(const [k,v] of S[f].entries(sec)){
+        const base=k.replace(/\[\d+\]$/,'').toLowerCase();
+        if(fam.has(base)||stat.has(base)) continue;
+        const known = KNOWN.has(k.toLowerCase()) && (sl===GUS_SEC.toLowerCase()||sl===GAME_SEC||sl==='sessionsettings'||sl==='messageoftheday'||sl==='/script/engine.gamesession');
+        if(known || seen.has(k.toLowerCase())) continue; seen.add(k.toLowerCase());
+        out.push({f,sec,k,v});
+      }
+    }
+  }
+  return out;
+}
+function pageOther(){
+  const list = otherEntries();
+  let h = `<div class="note">Settings found in your files that this editor doesn't have a friendly name for yet (mod settings, map sections, rare keys). They're kept exactly as they are unless you change them here. Player-only sections (graphics, audio, key binds) are hidden; ARK ignores them on a server.</div>`;
+  let lastSec='';
+  list.forEach((e,i)=>{
+    const head=`${e.f==='G'?'GameUserSettings.ini':'Game.ini'} — [${e.sec}]`;
+    if(head!==lastSec){ h+=`<h2>${esc(head)}</h2>`; lastSec=head; }
+    const t=guessType(e.v);
+    h += `<div class="row"><div><div class="lab">${esc(autoLabel(e.k))}</div><div class="key">${esc(e.k)}</div></div><div class="ctl">${control('o:'+i,t,e.v,null,false)}</div><div class="acts"><button class="btn small" data-odel="${i}" title="Remove this line">Remove</button></div></div>`;
+  });
+  if(!list.length) h += '<div class="empty">Nothing extra found.</div>';
+  h += `<h2>Add a custom setting</h2><div class="fam"><div class="help" style="margin-bottom:8px">For anything not listed in the editor, such as a mod’s settings or a rare ARK option. Check the exact spelling in the mod’s or ARK’s documentation.</div>
+    <div class="ctl" style="flex-wrap:wrap">
+      <select class="btn" id="cfWhere">
+        <option value="G|ServerSettings">GameUserSettings.ini — [ServerSettings]</option>
+        <option value="M|${GAME_SEC}">Game.ini — [${GAME_SEC}]</option>
+        <option value="G|">GameUserSettings.ini — other section…</option>
+        <option value="M|">Game.ini — other section…</option>
+      </select>
+      <input type="text" id="cfSec" placeholder="Section name, e.g. StructuresPlus" style="width:220px" hidden>
+      <input type="text" id="cfKey" placeholder="Setting name" style="width:240px" spellcheck="false">
+      <input type="text" id="cfVal" placeholder="Value" style="width:160px" spellcheck="false">
+      <button class="btn" id="cfAdd">Add</button>
+    </div></div>`;
+  return h;
+}
+function pageRaw(){
+  let h = `<div class="note warn">Direct text editing. Click “Apply text” to load your edits back into the editor.</div>`;
+  for(const f of ['G','M','env']) if(S[f]){
+    h += `<div class="fam"><div class="h"><b>${esc(S.names[f])}</b><button class="btn small" data-rawapply="${f}">Apply text</button></div><textarea rows="18" data-raw="${f}" spellcheck="false">${esc(S[f].text())}</textarea></div>`;
+  }
+  return h;
+}
+
+function welcome(){
+  if(S.mode==='api') return `<div class="welcome"><h2>No servers found</h2><p>ARK Server Manager looks for folders next to it that contain <code>compose.yaml</code> and a <code>config/</code> folder.</p></div>`;
+  return `<div class="welcome"><h2>Edit your ARK server's settings</h2>
+  <ol>
+    <li>Click <b>Open server folder</b> and choose a server's folder, e.g. <code>ArkServers/Island-Server</code>. (Chrome or Edge; allow edit access when asked.)</li>
+    <li>Change settings. Changed rows turn gold. Use the search box to find anything.</li>
+    <li>Click <b>Save</b>. The previous files are kept in <code>config-backups/</code>.</li>
+    <li>Restart the server so it picks them up: <code>./stop.sh</code> then <code>./start.sh</code>.</li>
+  </ol>
+  <p class="help">Using Firefox? Use <b>Open files…</b> to pick <code>GameUserSettings.ini</code>, <code>Game.ini</code> and optionally <code>server.env</code>. Save will download the edited files for you to copy back.</p></div>`;
+}
+
+let rawFallbackTimer;
+function render(){
+  nav();
+  const has = S.G||S.M;
+  const main = $('#main');
+  if(!has){ main.innerHTML = welcome(); updateSave(); return; }
+  if(S.cat==='Stats multipliers') main.innerHTML = pageStats();
+  else if(S.cat==='Lists & overrides') main.innerHTML = pageLists();
+  else if(S.cat==='Other settings in your files') main.innerHTML = pageOther();
+  else if(S.cat==='Raw files') main.innerHTML = pageRaw();
+  else main.innerHTML = pageSettings();
+  wire(); updateSave();
+}
+
+function onValue(id,t,raw){
+  let v = raw;
+  if(t==='b') v = raw ? 'True' : 'False';
+  else if(t==='n'||t==='i'){ if(raw===''||raw==null) return; v = t==='i'? String(Math.round(Number(raw))) : fmtFloat(raw); }
+  const [kind,key] = [id.slice(0,1), id.slice(2)];
+  if(kind==='c') writeVal(CATALOG.find(c=>c.k===key), v);
+  else if(kind==='e') S.env.set(key, v);
+  else if(kind==='o'){ const e=otherEntries()[Number(key)]; setSmart(e.f,e.sec,e.k,v); }
+}
+
+function wire(){
+  const main=$('#main');
+  const q=$('#q'); if(q){ q.oninput=()=>{ S.q=q.value; const pos=q.selectionStart; render(); const n=$('#q'); n.focus(); n.setSelectionRange(pos,pos); }; }
+  const oc=$('#onlyChanged'); if(oc) oc.onchange=()=>{ S.onlyChanged=oc.checked; render(); };
+  main.querySelectorAll('[data-id]').forEach(el=>{
+    const id=el.dataset.id, t=el.dataset.t;
+    const ev = (el.type==='range'||el.type==='number'||el.type==='text'||el.type==='password')?'input':'change';
+    el.addEventListener(ev, ()=>{
+      const val = el.type==='checkbox' ? el.checked : el.value;
+      if(el.type==='range'){ const n=el.parentElement.querySelector('input[type=number]'); if(n){ n.value=fmtNum(val); n.classList.remove('unset'); } }
+      if(el.type==='number'){ const r=el.parentElement.querySelector('input[type=range]'); if(r && el.value!=='') r.value=el.value; el.classList.remove('unset'); }
+      if(el.type==='checkbox'){ const lbl=el.closest('.ctl').querySelector('.help'); if(lbl){ lbl.textContent=el.checked?'On':'Off'; lbl.classList.remove('unset'); } }
+      onValue(id,t,val);
+      const row=el.closest('.row'); if(row && id.startsWith('c:')){ const c=CATALOG.find(x=>x.k===id.slice(2)); row.classList.toggle('changed', !sameAsDefault(c,readVal(c))); row.classList.toggle('edited', readVal(c)!==origVal(c)); }
+      updateSave(); clearTimeout(rawFallbackTimer); rawFallbackTimer=setTimeout(nav,250);
+    });
+  });
+  main.querySelectorAll('[data-peek]').forEach(b=>b.onclick=()=>{ const i=b.previousElementSibling; i.type=i.type==='password'?'text':'password'; b.textContent=i.type==='password'?'Show':'Hide'; });
+  main.querySelectorAll('[data-reset]').forEach(b=>b.onclick=()=>{ clearVal(CATALOG.find(c=>c.k===b.dataset.reset)); render(); });
+  main.querySelectorAll('[data-odel]').forEach(b=>b.onclick=()=>{ const e=otherEntries()[Number(b.dataset.odel)]; S[e.f].remove(e.sec,e.k); render(); });
+  main.querySelectorAll('[data-stat]').forEach(el=>el.oninput=()=>{ const k=`${el.dataset.stat}[${el.dataset.i}]`; if(el.value==='') S.M.remove(GAME_SEC,k); else setSmart('M',GAME_SEC,k,fmtFloat(el.value)); el.classList.toggle('set',el.value!==''); updateSave(); });
+  main.querySelectorAll('[data-fam]').forEach(el=>el.oninput=()=>{ S.M.setAll(GAME_SEC, el.dataset.fam, el.value.split('\n').map(s=>s.trim()).filter(Boolean)); updateSave(); });
+  main.querySelectorAll('[data-famdel]').forEach(b=>b.onclick=()=>{ const k=b.dataset.famdel, n=S.M.getAll(GAME_SEC,k).length;
+    if(n && !confirm(`Delete all ${n} entries in “${FAMILIES[k]}”? (You can still undo by not saving.)`)) return;
+    S.M.setAll(GAME_SEC,k,[]); S.extraFams.delete(k); render(); });
+  const fa=$('#famAddBtn'); if(fa) fa.onclick=()=>{ const k=$('#famAdd').value; if(k){ S.extraFams.add(k); render(); } };
+  main.querySelectorAll('[data-rawapply]').forEach(b=>b.onclick=()=>{ const f=b.dataset.rawapply, ta=main.querySelector(`[data-raw="${f}"]`); const orig=S[f].orig; S[f] = f==='env'? new Env(ta.value) : new Ini(ta.value); S[f].orig=orig; toast('Text applied.'); render(); });
+  // launch options
+  const be=main.querySelector('[data-be]'); if(be) be.onchange=()=>{ S.env.set('DISABLE_BATTLEYE', be.checked?'true':'false'); render(); };
+  const evSel=main.querySelector('[data-event]'); if(evSel) evSel.onchange=()=>{ const p=launchParts(); p.event=evSel.value; launchWrite(p); updateSave(); };
+  main.querySelectorAll('[data-flag]').forEach(el=>el.onchange=()=>{ const p=launchParts(); if(el.checked) p.flags.add(el.dataset.flag); else p.flags.delete(el.dataset.flag); launchWrite(p); render(); });
+  const ol=main.querySelector('[data-otherlaunch]'); if(ol) ol.oninput=()=>{ const p=launchParts(); p.other=ol.value.trim().split(/\s+/).filter(Boolean).filter(tk=>!/^-ActiveEvent=/i.test(tk) && !LAUNCH_FLAGS.some(([f])=>f.toLowerCase()===tk.toLowerCase())); launchWrite(p); updateSave(); };
+  // custom setting
+  const cw=$('#cfWhere'); if(cw){ cw.onchange=()=>{ $('#cfSec').hidden = !cw.value.endsWith('|'); };
+    $('#cfAdd').onclick=()=>{
+      const [f,secFixed]=cw.value.split('|'); const sec=(secFixed||$('#cfSec').value.trim()); const key=$('#cfKey').value.trim(); const val=$('#cfVal').value.trim();
+      if(!sec){ toast('Enter a section name.',true); return; }
+      if(!/^[A-Za-z0-9_]+(\[\d+\])?$/.test(key)){ toast('Setting names use letters, numbers and _ only (e.g. MySettingName).',true); return; }
+      const known=CATALOG.find(c=>c.k.toLowerCase()===key.toLowerCase());
+      if(S[f].get(sec,key)!==undefined && !confirm(`${key} already exists there. Replace its value?`)) return;
+      S[f].set(sec,key,val); updateSave();
+      toast(known ? `Added. “${known.l}” is a built-in setting, so it shows under ${known.c}.` : `Added ${key}=${val}. Remember to Save.`);
+      render();
+    };
+  }
+  // mods
+  const modsGet=()=> (S.env.get('GAME_MOD_IDS')||'').split(',').map(s=>s.trim()).filter(Boolean);
+  const modsSet=a=>{ S.env.set('GAME_MOD_IDS',a.filter(Boolean).join(',')); };
+  main.querySelectorAll('[data-mod]').forEach(el=>el.oninput=()=>{ const a=modsGet(); a[Number(el.dataset.mod)]=el.value.trim(); modsSet(a); updateSave(); });
+  main.querySelectorAll('[data-moddel]').forEach(b=>b.onclick=()=>{ const a=modsGet(); a.splice(Number(b.dataset.moddel),1); modsSet(a); render(); });
+  main.querySelectorAll('[data-modup]').forEach(b=>b.onclick=()=>{ const a=modsGet(), i=Number(b.dataset.modup); if(i>0){ [a[i-1],a[i]]=[a[i],a[i-1]]; modsSet(a); render(); } });
+  const ma=main.querySelector('[data-modadd]'); if(ma) ma.onclick=()=>{ const id=prompt('Steam Workshop mod ID'); if(id&&/^\d+$/.test(id.trim())){ const a=modsGet(); a.push(id.trim()); modsSet(a); render(); } };
+}
+
+function changedFiles(){ return ['G','M','env'].filter(f=>S[f]&&S[f].dirty()); }
+function updateSave(){ const n=changedFiles().length; const b=$('#save'); b.disabled=!n; b.textContent = n? `Save (${n} file${n>1?'s':''})` : 'Save'; document.title=(n?'● ':'')+'ARK Server Settings'; }
+function toast(msg,err){ const t=$('#toast'); t.textContent=msg; t.className='toast'+(err?' err':''); t.style.display='block'; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display='none', err?9000:4000); }
+
+/* ---------- open / save ---------- */
+async function tryGet(dir,name){ try{ return await dir.getFileHandle(name); }catch{ return null; } }
+async function tryDir(dir,name){ try{ return await dir.getDirectoryHandle(name); }catch{ return null; } }
+$('#openDir').onclick = async ()=>{
+  if(!window.showDirectoryPicker){ toast('This browser can’t open folders. Use “Open files…” instead, or use Chrome/Edge.',true); return; }
+  if(changedFiles().length && !confirm('Discard unsaved changes?')) return;
+  try{
+    const root = await window.showDirectoryPicker({mode:'readwrite', id:'arkserver'});
+    let cfg = root;
+    if(!(await tryGet(root,'GameUserSettings.ini')) && !(await tryGet(root,'Game.ini'))){ const c=await tryDir(root,'config'); if(c) cfg=c; }
+    const g=await tryGet(cfg,'GameUserSettings.ini'), m=await tryGet(cfg,'Game.ini');
+    if(!g && !m){ toast('No GameUserSettings.ini or Game.ini found here or in a “config” subfolder.',true); return; }
+    S.root=root; S.cfgDir=cfg; S.fsAccess=true; S.handles={};
+    S.G = g? new Ini(await (await g.getFile()).text()) : new Ini('[ServerSettings]\n'); S.handles.G = g || await cfg.getFileHandle('GameUserSettings.ini',{create:true});
+    S.M = m? new Ini(await (await m.getFile()).text()) : new Ini('[/script/shootergame.shootergamemode]\n'); S.handles.M = m || await cfg.getFileHandle('Game.ini',{create:true});
+    const e = await tryGet(root,'server.env');
+    S.env = e? new Env(await (await e.getFile()).text()) : null; S.handles.env = e;
+    S.names = {G:'GameUserSettings.ini', M:'Game.ini', env:'server.env'};
+    $('#where').textContent = root.name + (cfg!==root?' / config':'');
+    S.cat='Administration'; render();
+  }catch(err){ if(err.name!=='AbortError') toast('Could not open folder: '+err.message,true); }
+};
+$('#openFiles').onclick = ()=>{ if(changedFiles().length && !confirm('Discard unsaved changes?')) return; $('#filePick').click(); };
+$('#filePick').onchange = async ev=>{
+  S.G=S.M=S.env=null; S.fsAccess=false; S.names={G:'GameUserSettings.ini',M:'Game.ini',env:'server.env'};
+  for(const f of ev.target.files){ const t=await f.text(), n=f.name.toLowerCase();
+    if(n.includes('gameusersettings')) S.G=new Ini(t); else if(n.startsWith('game')) S.M=new Ini(t); else if(n.endsWith('.env')) S.env=new Env(t); }
+  if(!S.G&&!S.M){ toast('Pick GameUserSettings.ini and/or Game.ini.',true); return; }
+  if(!S.G) S.G=new Ini('[ServerSettings]\n'); if(!S.M) S.M=new Ini('[/script/shootergame.shootergamemode]\n');
+  $('#where').textContent = [...ev.target.files].map(f=>f.name).join(', ') + ' (download mode)';
+  ev.target.value=''; S.cat='Administration'; render();
+};
+async function writeFile(handle,text){ const w=await handle.createWritable(); await w.write(text); await w.close(); }
+$('#save').onclick = async ()=>{
+  const files = changedFiles(); if(!files.length) return;
+  if(S.mode==='api') return apiSave(files);
+  if(!S.fsAccess){
+    for(const f of files){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([S[f].text()],{type:'text/plain'})); a.download=S.names[f]; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); }
+    files.forEach(f=>S[f].orig=S[f].text()); updateSave(); toast('Downloaded. Copy the files back into the server’s config folder (server.env goes next to compose.yaml).'); return;
+  }
+  try{
+    const stamp = new Date().toISOString().replace(/[:T]/g,'-').slice(0,19);
+    const bdir = await (await S.root.getDirectoryHandle('config-backups',{create:true})).getDirectoryHandle(stamp,{create:true});
+    for(const f of files){ await writeFile(await bdir.getFileHandle(S.names[f],{create:true}), S[f].orig); }
+    for(const f of files){ await writeFile(S.handles[f], S[f].text()); S[f].orig=S[f].text(); }
+    updateSave(); render();
+    toast(`Saved ${files.map(f=>S.names[f]).join(', ')}. Old versions are in config-backups/${stamp}. Restart the server to apply: ./stop.sh then ./start.sh`);
+  }catch(err){ toast('Save failed: '+err.message,true); }
+};
+
+/* ---------- server mode (when opened through ark-manager.py) ---------- */
+async function api(path,opt={}){
+  const r = await fetch(path,{cache:'no-store',headers:{'Content-Type':'application/json'},...opt});
+  let j={}; try{ j=await r.json(); }catch{}
+  if(!r.ok) throw new Error(j.error||`HTTP ${r.status}`);
+  return j;
+}
+async function apiInit(){
+  let j; try{ j = await api('api/servers'); }catch{ return false; }
+  S.mode='api'; S.servers=j.servers;
+  ['openDir','openFiles'].forEach(id=>$('#'+id).hidden=true);
+  ['serverSel','srvState','btnLog','btnSaveWorld','btnStart','btnStop','btnRestart'].forEach(id=>$('#'+id).hidden=false);
+  $('#serverSel').innerHTML = S.servers.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
+  $('#serverSel').onchange = async e=>{ if(changedFiles().length && !confirm('Discard unsaved changes?')){ e.target.value=S.server; return; } await loadServer(e.target.value); };
+  if(!j.docker) toast('Docker isn’t reachable by the manager, so server status is unknown. Run it as a user in the docker group.',true);
+  let pick=null; try{ pick=localStorage.getItem('arkServer'); }catch{}
+  if(!S.servers.some(s=>s.id===pick)) pick=S.servers[0]?.id;
+  if(pick){ $('#serverSel').value=pick; await loadServer(pick); } else render();
+  setInterval(refreshStatus,5000); refreshStatus();
+  return true;
+}
+async function loadServer(id){
+  try{
+    const j = await api(`api/servers/${encodeURIComponent(id)}/files`);
+    S.server=id; try{ localStorage.setItem('arkServer',id); }catch{}
+    S.base = {...j.files}; S.names = j.names; S.warnings = j.warnings||[];
+    S.G = new Ini(j.files.G ?? '[ServerSettings]\n');
+    S.M = new Ini(j.files.M ?? '[/script/shootergame.shootergamemode]\n');
+    S.env = j.files.env!=null ? new Env(j.files.env) : null;
+    $('#where').textContent = id;
+    if(!PAGES_EXTRA.includes(S.cat) && !CAT_ORDER.includes(S.cat)) S.cat='Administration';
+    render(); refreshStatus();
+    if(!$('#logPanel').hidden && LOG.srv!==id) logConnect();
+  }catch(err){ toast('Could not load server: '+err.message,true); }
+}
+async function apiSave(files){
+  const body = {files:{}, base:{}};
+  for(const f of files){ body.files[f]=S[f].text(); body.base[f]=S.base[f]; }
+  try{
+    const j = await api(`api/servers/${encodeURIComponent(S.server)}/files`,{method:'PUT',body:JSON.stringify(body)});
+    for(const f of files){ S.base[f]=body.files[f]; S[f].orig=body.files[f]; }
+    updateSave(); render();
+    const running = S.servers.find(s=>s.id===S.server)?.state==='running';
+    toast(`Saved ${j.saved.join(', ')}. Previous versions: ${j.backup}.` + (running?' Click Restart to apply them.':' They apply next time the server starts.'));
+  }catch(err){ toast('Save failed: '+err.message,true); }
+}
+async function refreshStatus(){
+  if(S.mode!=='api') return;
+  try{ const j=await api('api/servers'); S.servers=j.servers; }catch{ return; }
+  const s=S.servers.find(x=>x.id===S.server), chip=$('#srvState');
+  if(!s){ chip.textContent='—'; chip.className='chip'; return; }
+  const busy = s.job && s.job.running;
+  if(busy){ chip.textContent = ({start:'Starting…',stop:'Stopping (saving)…',restart:'Restarting…',save:'Saving world…',forcestop:'Force stopping…'})[s.job.action]||'Working…'; chip.className='chip busy'; }
+  else if(s.state==='running'){ chip.textContent='Running'; chip.title=s.status; chip.className='chip run'; }
+  else { chip.textContent = s.state==='unknown'?'Status unknown':s.state==='not created'?'Stopped':('Stopped'); chip.title=s.status||s.state; chip.className='chip off'; }
+  const unk = s.state==='unknown';
+  $('#btnStart').disabled = busy || (!unk && s.state==='running') || !s.canStart;
+  $('#btnStop').disabled = busy || (!unk && s.state!=='running') || !s.canStop;
+  $('#btnRestart').disabled = busy || (!unk && s.state!=='running') || !s.canStop || !s.canStart;
+  const sw=$('#btnSaveWorld'); sw.disabled = busy || (!unk && s.state!=='running') || s.saveCooldown>0;
+  sw.textContent = s.saveCooldown>0 && !busy ? `Save world (${s.saveCooldown}s)` : 'Save world';
+  if(s.job && !s.job.running && S._watch===S.server+s.job.started){ S._watch=null;
+    const label={start:'Start',stop:'Stop',restart:'Restart',save:'World save',forcestop:'Force stop'}[s.job.action]||s.job.action;
+    const tail=s.job.log.trim().split('\n').slice(-4).join('\n');
+    if(s.job.exitCode===0) toast(`${label} finished.` + (s.job.action==='save' ? '\n'+tail.split('\n').pop() : ''));
+    else {
+      toast(`${label} failed.\n${tail}`, true);
+      if((s.job.action==='stop'||s.job.action==='restart') && /RCON|--force/.test(s.job.log) && confirm(`${label} couldn't talk to the server:\n\n${tail}\n\nForce stop instead? Docker stops the container and it saves on the way out (no in-game warning).`)) serverAction('forcestop');
+    } }
+}
+async function serverAction(action){
+  if(changedFiles().length && action!=='save' && action!=='forcestop'){
+    if(action!=='stop' && confirm('You have unsaved changes. Save them first so the server uses them?')) await apiSave(changedFiles());
+  }
+  let body={};
+  if(action==='stop'||action==='restart'){
+    const w = prompt('Warn players how many minutes before shutting down? (0 = no warning)','5');
+    if(w===null) return;
+    body.warnMinutes = Math.max(0, parseInt(w,10)||0);
+  }
+  try{
+    const j = await api(`api/servers/${encodeURIComponent(S.server)}/${action}`,{method:'POST',body:JSON.stringify(body)});
+    S._watch = S.server + j.job.started;
+    if($('#logPanel').hidden && action!=='save') logOpen();
+    toast({start:'Starting. First boot after an update can take 5–15 minutes.', save:'Saving the world… players can keep playing.', forcestop:'Force stopping…'}[action] || 'Working… the server warns players, saves, then shuts down cleanly.');
+    refreshStatus();
+  }catch(err){ toast(err.message,true); }
+}
+/* ---------- live server log ---------- */
+const LOG = { es:null, paused:false, held:[], srv:null };
+function logStatus(text,cls){ const l=$('#logLive'); l.textContent=text; l.className='live'+(cls?' '+cls:''); }
+function logAppend(items){
+  const body=$('#logBody'), atBottom = body.scrollHeight - body.scrollTop - body.clientHeight < 40;
+  const frag=document.createDocumentFragment();
+  for(const {k,t} of items){
+    const d=document.createElement('div');
+    d.className='ln '+({server:'s',manager:'m',info:'i'}[k]||'s') + (/\b(error|failed|fatal|crash|refused|denied|not reachable)\b/i.test(t)?' e':'');
+    d.textContent=(k==='manager'?'▶ ':'')+t; frag.appendChild(d);
+  }
+  body.appendChild(frag);
+  while(body.childElementCount>5000) body.firstElementChild.remove();
+  if(atBottom) body.scrollTop=body.scrollHeight;
+}
+function logConnect(){
+  if(LOG.es) LOG.es.close();
+  LOG.srv=S.server; $('#logSrv').textContent=S.servers.find(s=>s.id===S.server)?.name||S.server;
+  $('#logBody').innerHTML=''; LOG.held=[]; logStatus('connecting…');
+  const es=new EventSource(`api/servers/${encodeURIComponent(S.server)}/logs`); LOG.es=es;
+  es.onopen=()=>logStatus(LOG.paused?'paused':'live', LOG.paused?'paused':'');
+  es.onmessage=e=>{ const items=JSON.parse(e.data); if(LOG.paused){ LOG.held.push(...items); logStatus(`paused · ${LOG.held.length} new`,'paused'); } else logAppend(items); };
+  es.onerror=()=>logStatus('reconnecting…','off');
+}
+function logOpen(){ $('#logPanel').hidden=false; $('#main').style.paddingBottom='47vh'; logConnect(); const b=$('#logBody'); setTimeout(()=>b.scrollTop=b.scrollHeight,300); }
+function logClose(){ $('#logPanel').hidden=true; $('#main').style.paddingBottom=''; if(LOG.es){ LOG.es.close(); LOG.es=null; } }
+$('#btnLog').onclick=()=> $('#logPanel').hidden ? logOpen() : logClose();
+$('#logClose').onclick=logClose;
+$('#logClear').onclick=()=>{ $('#logBody').innerHTML=''; };
+$('#logPause').onclick=()=>{ LOG.paused=!LOG.paused; $('#logPause').textContent=LOG.paused?'Resume':'Pause';
+  if(!LOG.paused){ logAppend(LOG.held); LOG.held=[]; const b=$('#logBody'); b.scrollTop=b.scrollHeight; logStatus('live'); } else logStatus('paused','paused'); };
+$('#logBig').onclick=()=>{ const p=$('#logPanel'); p.classList.toggle('big'); $('#logBig').textContent=p.classList.contains('big')?'Shrink':'Expand'; };
+$('#logShowS').onchange=e=>$('#logBody').classList.toggle('hide-s',!e.target.checked);
+$('#logShowM').onchange=e=>$('#logBody').classList.toggle('hide-m',!e.target.checked);
+$('#logTerm').onclick=async()=>{ try{ const j=await api(`api/servers/${encodeURIComponent(S.server)}/terminal`,{method:'POST',body:'{}'}); toast(`Opened ${j.terminal} on the server PC.`); }catch(err){ toast(err.message,true); } };
+document.addEventListener('keydown',e=>{ if(e.key==='Escape' && !$('#logPanel').hidden) logClose(); });
+
+$('#btnSaveWorld').onclick=e=>{ e.currentTarget.disabled=true; serverAction('save'); };
+$('#btnStart').onclick=()=>serverAction('start');
+$('#btnStop').onclick=()=>serverAction('stop');
+$('#btnRestart').onclick=()=>serverAction('restart');
+
+window.addEventListener('beforeunload',e=>{ if(changedFiles().length){ e.preventDefault(); e.returnValue=''; } });
+document.addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey)&&e.key==='s'){ e.preventDefault(); $('#save').click(); } });
+apiInit().then(ok=>{ if(!ok) render(); });
+</script>
+</body>
+</html>

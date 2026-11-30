@@ -1,0 +1,109 @@
+# ARK Server Manager for Linux
+
+A small, free, self-hosted web app for running **ARK: Survival Evolved** dedicated servers on Linux with Docker.
+Think of the Windows "Ark Server Manager", but as a web page you can open from any PC or phone on your network.
+
+- **Settings editor**: ~270 common settings with readable names, switches and sliders, organised like ARK Server Manager
+  (Administration, Rules, Players, Dinos, Taming & Breeding, Structures…), plus launch options, mods,
+  per-stat multipliers, list overrides (crafting costs, stack sizes, loot…), and a raw text view.
+  Saves straight to your INI files, keeping comments, order and anything it doesn't recognise. Every save is backed up.
+- **Start / Stop / Restart** that never cuts off a save: in-game countdown, `SaveWorld`, wait until the save file has
+  finished writing, then exit. Refuses to stop if the save doesn't finish.
+- **Save world** button (rate-limited), **live server log** panel, server status.
+- Python 3 standard library only. No installs, no accounts, no paid tiers.
+
+> Status: in active use on a couple of private servers. Not yet released publicly; no license chosen yet.
+
+## How it fits together
+
+```
+/srv/ArkServers/
+    ark-server-manager/                 <- this repo (code only)
+        ark-manager.py                  web server + API (start/stop/save/logs/files)
+        ark-settings-editor.html        the UI (built from editor/; also works opened directly in Chrome/Edge)
+        rcon.py                         talks to a server over RCON (save, chat, DoExit, ListPlayers…)
+        scripts/start.sh, stop.sh       safe start/stop for any server folder
+        editor/template.html, catalog.txt   editor source; build with: python3 editor/build.py
+        templates/server/               starting point for a new server folder
+        ark-manager.service             systemd user service
+    Servers/                            <- your servers (never committed)
+        My-Server/
+            compose.yaml                hermsi/ark-server container, ports, map
+            server.env                  session name, passwords, mods, launch options
+            config/GameUserSettings.ini your settings (copied into the server at every start)
+            config/Game.ini
+            start.sh, stop.sh           small wrappers that find ../../ark-server-manager/scripts
+            data/                       game files, saves, backups, logs
+    Archive/                            <- optional: old installs you're not ready to delete
+```
+
+The manager finds servers in `ArkServers/Servers/` (or directly in `ArkServers/` if there is no `Servers` folder).
+Override with `--root` or `ARK_SERVERS_ROOT`.
+
+Each server runs in its own container from the [hermsi/ark-server](https://hub.docker.com/r/hermsi/ark-server) image
+(arkmanager inside). The manager never generates INI files; it edits yours in place.
+
+## Quick start
+
+```bash
+# Run the manager (this PC only)
+python3 /srv/ArkServers/ark-server-manager/ark-manager.py
+# open http://localhost:8080
+
+# From other devices on your network (a password is required)
+python3 ark-manager.py --lan --password 'pick-one'
+```
+
+Your user must be in the `docker` group (`docker ps` works without sudo) for Start/Stop and status.
+To run it in the background at boot, see the comments at the top of `ark-manager.service`.
+
+### Add a server
+```bash
+cp -r templates/server /srv/ArkServers/Servers/My-Server
+cd /srv/ArkServers/Servers/My-Server
+cp server.env.example server.env      # then edit it
+# edit compose.yaml: container_name, SERVER_MAP, ports
+./start.sh
+```
+
+### Command line
+```bash
+./stop.sh            # 5-minute warning, save, stop      ./stop.sh 0  (no warning)   ./stop.sh --force
+./start.sh
+python3 /srv/ArkServers/ark-server-manager/rcon.py /srv/ArkServers/Servers/My-Server ListPlayers
+python3 /srv/ArkServers/ark-server-manager/rcon.py /srv/ArkServers/Servers/My-Server --save-and-wait
+```
+
+## Editing the editor
+
+The settings list lives in `editor/catalog.txt`, one setting per line:
+
+```
+key|file|category|label|type|default|min|max|step|help
+TamingSpeedMultiplier|G|Taming & Breeding|Taming speed|n|1|0|50|0.5
+```
+
+`file`: `G` GameUserSettings.ini `[ServerSettings]`, `M` Game.ini, `GM` both, `G:Section` another GameUserSettings section.
+`type`: `b` on/off, `n` decimal, `i` whole number, `s` text, `p` password.
+
+After editing `catalog.txt` or `template.html`:
+```bash
+python3 editor/build.py          # rebuilds ark-settings-editor.html
+python3 editor/build.py --check  # fails if the built file is out of date
+```
+Commit both the source and the rebuilt `ark-settings-editor.html`.
+
+## Safety rules the code follows
+
+1. Never kill a server mid-save: SaveWorld → wait for the save file to settle → DoExit. Docker grace period 5 minutes.
+2. Edit `config/*.ini` (copied in at container start), never the live server INIs.
+3. INI edits keep comments, order, unknown keys and repeated keys.
+4. Back up files before every save (`config-backups/<date-time>/`).
+5. One server action at a time; manual saves limited to one per minute.
+
+## Security notes
+
+- By default the manager only listens on `localhost`. `--lan` requires `--password` (HTTP basic auth over plain HTTP:
+  fine on a home network, not for the internet).
+- It needs access to Docker, which is effectively root on that PC. Don't expose it beyond your LAN.
+- Never commit server folders: `server.env` and the INIs contain your passwords. `.gitignore` guards the common cases.

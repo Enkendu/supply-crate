@@ -1,0 +1,20 @@
+# Runs the ARK Server Manager web UI in the background and starts it at boot.
+# Install (once):
+#   mkdir -p ~/.config/systemd/user
+#   cp /srv/ArkServers/ark-server-manager/ark-manager.service ~/.config/systemd/user/
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now ark-manager
+#   sudo loginctl enable-linger "$USER"     # keep running when you're logged out
+# Then open http://localhost:8080
+# Server folders are found automatically (ArkServers/Servers/* or ArkServers/*). Add --root to override.
+[Unit]
+Description=ARK Server Manager web UI
+After=network-online.target docker.service
+
+[Service]
+WorkingDirectory=/srv/ArkServers/ark-server-manager
+ExecStart=/usr/bin/python3 /srv/ArkServers/ark-server-manager/ark-manager.py --port 8080
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

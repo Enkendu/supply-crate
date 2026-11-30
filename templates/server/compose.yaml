@@ -1,0 +1,44 @@
+# ARK: Survival Evolved server (hermsi/ark-server image, arkmanager inside).
+# Copy this whole templates/server folder to <ArkServers>/<Your-Server-Name>/ and edit:
+#   - container_name (unique per server)
+#   - SERVER_MAP
+#   - the four ports (game, game+1, query, RCON) - different for every server on the same PC
+# Then: fill in server.env, put your INIs in config/, and run ./start.sh
+name: my-ark-server
+
+services:
+  ark:
+    image: hermsi/ark-server:latest
+    container_name: ark-my-server
+    restart: unless-stopped
+    # Generous grace period so a world save is never cut off by Docker.
+    stop_grace_period: 5m
+    # Session name, passwords, mods and launch options live in server.env
+    env_file: server.env
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      TZ: Etc/UTC
+      SERVER_MAP: TheIsland
+      GAME_CLIENT_PORT: "7777"
+      UDP_SOCKET_PORT: "7778"
+      SERVER_LIST_PORT: "27015"
+      RCON_PORT: "27020"
+      # Your INIs in ./config are copied over the live config every time the container starts.
+      ARK_GAME_USER_SETTINGS_INI_FILE: /config/GameUserSettings.ini
+      ARK_GAME_INI_FILE: /config/Game.ini
+      UPDATE_ON_START: "true"
+      PRE_UPDATE_BACKUP: "true"
+      # stop.sh does its own save + warning; keep the container's stop quick and simple.
+      WARN_ON_STOP: "false"
+      BACKUP_ON_STOP: "true"
+      BACKUP_CRON: "0 */2 * * *"
+      MAX_BACKUP_SIZE_MB: "5000"
+    volumes:
+      - ./data:/app
+      - ./config:/config:ro
+    ports:
+      - "7777:7777/udp"
+      - "7778:7778/udp"
+      - "27015:27015/udp"
+      - "27020:27020/tcp"

@@ -1,0 +1,269 @@
+# key|file|category|label|type|default|min|max|step|help
+# file: G=GameUserSettings [ServerSettings], M=Game.ini, GM=both. Special sections via G:Section
+# type: b=on/off n=decimal i=whole number s=text p=password
+SessionName|G:SessionSettings|Administration|Server name (shown in server list)|s|||||Overridden by SESSION_NAME in server.env
+ServerPassword|G|Administration|Join password|p|||||Overridden by SERVER_PASSWORD in server.env
+ServerAdminPassword|G|Administration|Admin / RCON password|p|||||Overridden by ADMIN_PASSWORD in server.env
+SpectatorPassword|G|Administration|Spectator password|p
+MaxPlayers|G:/Script/Engine.GameSession|Administration|Max players|i|70|1|200|1|Overridden by MAX_PLAYERS in server.env
+Message|G:MessageOfTheDay|Administration|Message of the day|s
+Duration|G:MessageOfTheDay|Administration|Message of the day duration (seconds)|i|20|0|300|1
+RCONEnabled|G|Administration|RCON enabled|b|True
+RCONPort|G|Administration|RCON port|i|27020|1|65535|1|Set by RCON_PORT in compose.yaml
+RCONServerGameLogBuffer|G|Administration|RCON game log buffer (lines)|i|600|0|10000|50
+ServerRCONOutputTribeLogs|G|Administration|Send tribe logs to RCON|b|False
+AdminLogging|G|Administration|Log admin commands to chat|b|False
+NotifyAdminCommandsInChat|GM|Administration|Notify admin commands in chat|b|False
+AutoSavePeriodMinutes|G|Administration|Auto-save every (minutes)|n|15|1|120|1
+KickIdlePlayersPeriod|G|Administration|Kick idle players after (seconds)|i|3600|0|86400|60|Only works with the “Kick idle players” launch option turned on
+BanListURL|G|Administration|Ban list URL|s
+CustomDynamicConfigUrl|G|Administration|Dynamic config URL|s
+CustomLiveTuningUrl|G|Administration|Live tuning URL|s
+ActiveMods|G|Administration|Active mods (load order)|s|||||Overridden by GAME_MOD_IDS in server.env
+ShowAnniversaryContent|G|Administration|Show anniversary content|b|True
+ServerPVE|G|Rules|PvE mode|b|False
+ServerHardcore|G|Rules|Hardcore (no respawn with level)|b|False
+DifficultyOffset|G|Rules|Difficulty offset|n|0.2|0|1|0.05
+OverrideOfficialDifficulty|G|Rules|Override official difficulty (5 = max wild level 150)|n|0|0|20|0.5
+PreventTribeAlliances|G|Rules|Prevent tribe alliances|b|False
+MaxNumberOfPlayersInTribe|M|Rules|Max players per tribe (0 = unlimited)|i|0|0|500|1
+MaxAlliancesPerTribe|M|Rules|Max alliances per tribe|i|0|0|100|1
+MaxTribesPerAlliance|M|Rules|Max tribes per alliance|i|0|0|100|1
+MaxTribeLogs|M|Rules|Max tribe log entries|i|100|0|10000|10
+TribeNameChangeCooldown|M|Rules|Tribe rename cooldown (minutes)|n|15|0|1440|1
+TribeSlotReuseCooldown|GM|Rules|Tribe slot reuse cooldown|n|0|0|1440|1
+bPvEDisableFriendlyFire|M|Rules|Disable friendly fire (PvE)|b|False
+bDisableFriendlyFire|M|Rules|Disable friendly fire (PvP)|b|False
+bPvEAllowTribeWar|M|Rules|Allow tribe wars (PvE)|b|True
+bPvEAllowTribeWarCancel|M|Rules|Allow cancelling tribe wars|b|False
+bAutoPvETimer|M|Rules|Automatic PvE schedule|b|False
+bAutoPvEUseSystemTime|M|Rules|PvE schedule uses real clock|b|False
+AutoPvEStartTimeSeconds|M|Rules|PvE schedule start (seconds of day)|i|0|0|86400|60
+AutoPvEStopTimeSeconds|M|Rules|PvE schedule stop (seconds of day)|i|0|0|86400|60
+PreventOfflinePvP|G|Rules|Prevent offline raiding|b|False
+PreventOfflinePvPInterval|G|Rules|Offline raid protection delay (seconds)|i|0|0|86400|60
+PreventOfflinePvPConnectionInvincibleInterval|M|Rules|Invincible after login (seconds)|n|5|0|600|1
+bIncreasePvPRespawnInterval|M|Rules|Increase PvP respawn time|b|False
+IncreasePvPRespawnIntervalBaseAmount|M|Rules|PvP respawn penalty base (seconds)|n|60|0|3600|5
+IncreasePvPRespawnIntervalCheckPeriod|M|Rules|PvP respawn check period (seconds)|n|300|0|3600|10
+IncreasePvPRespawnIntervalMultiplier|M|Rules|PvP respawn penalty multiplier|n|2|0|10|0.1
+PvPZoneStructureDamageMultiplier|M|Rules|Structure damage in caves (PvP)|n|6|0|20|0.1
+AllowCaveBuildingPvE|G|Rules|Allow cave building (PvE)|b|False
+AllowCaveBuildingPvP|G|Rules|Allow cave building (PvP)|b|True
+EnablePVPGamma|G|Rules|Allow gamma command (PvP)|b|False
+DisablePvEGamma|G|Rules|Block gamma command (PvE)|b|False
+PreventDiseases|G|Rules|Prevent diseases|b|False
+NonPermanentDiseases|G|Rules|Diseases cured on respawn|b|False
+bUseSingleplayerSettings|M|Rules|Use singleplayer settings|b|False
+bDisableLootCrates|M|Rules|Disable loot crates|b|False
+RandomSupplyCratePoints|G|Rules|Random supply crate locations|b|False
+AllowCrateSpawnsOnTopOfStructures|G|Rules|Crates can spawn on structures|b|False
+bUseCorpseLocator|M|Rules|Show corpse locator beam|b|True
+UseCorpseLifeSpanMultiplier|M|Rules|Corpse/backpack lifespan multiplier|n|1|0|100|0.5
+ImplantSuicideCD|G|Rules|Implant suicide cooldown (seconds)|i|28800|0|86400|60
+NoUnderMeshKilling|GM|Rules|Don't kill players under the map|b|False
+NoUnderMeshChecking|GM|Rules|Disable under-map checks|b|False
+bDisableGenesisMissions|M|Rules|Disable Genesis missions|b|False
+bDisableWorldBuffs|M|Rules|Disable world buffs|b|False
+bEnableWorldBuffScaling|M|Rules|Scale world buffs|b|False
+bDisablePhotoMode|M|Rules|Disable photo mode|b|False
+PhotoModeRangeLimit|M|Rules|Photo mode range limit|n|3000|0|100000|100
+bShowCreativeMode|M|Rules|Show creative mode button|b|False
+ClampItemStats|G|Rules|Clamp item stats|b|False
+ExtinctionEventTimeInterval|G|Rules|Extinction event interval (seconds, 0 = off)|i|0|0|99999999|3600
+EnableExtraStructurePreventionVolumes|G|Rules|Extra no-build zones|b|False
+GlobalVoiceChat|G|Chat & Notifications|Global voice chat|b|False
+ProximityChat|G|Chat & Notifications|Proximity text chat|b|False
+AlwaysNotifyPlayerLeft|G|Chat & Notifications|Announce players leaving|b|False
+DontAlwaysNotifyPlayerJoined|G|Chat & Notifications|Hide player join messages|b|False
+TribeLogDestroyedEnemyStructures|G|Chat & Notifications|Log destroyed enemy structures|b|False
+AllowHideDamageSourceFromLogs|G|Chat & Notifications|Hide damage source in tribe logs|b|True
+bFilterChat|G|Chat & Notifications|Filter chat|b|False
+bFilterCharacterNames|G|Chat & Notifications|Filter character names|b|False
+bFilterTribeNames|G|Chat & Notifications|Filter tribe names|b|False
+ShowMapPlayerLocation|G|HUD & Visuals|Show player position on map|b|False
+AllowThirdPersonPlayer|G|HUD & Visuals|Allow third person|b|True
+ServerCrosshair|G|HUD & Visuals|Show crosshair|b|True
+ServerForceNoHUD|G|HUD & Visuals|Force HUD off|b|False
+ShowFloatingDamageText|G|HUD & Visuals|Floating damage numbers|b|False
+AllowHitMarkers|G|HUD & Visuals|Hit markers|b|True
+DisableWeatherFog|G|HUD & Visuals|Disable fog|b|False
+PreventSpawnAnimations|G|HUD & Visuals|Skip wake-up animation|b|False
+bUseDinoLevelUpAnimations|M|HUD & Visuals|Dino level-up animations|b|True
+XPMultiplier|G|Players|XP multiplier|n|1|0|20|0.1
+OverrideMaxExperiencePointsPlayer|GM|Players|Max player XP (0 = default)|i|0|0|2147483647|1000
+PlayerDamageMultiplier|G|Players|Player damage|n|1|0|10|0.1
+PlayerResistanceMultiplier|G|Players|Player resistance (lower = tougher)|n|1|0|10|0.1
+PlayerCharacterFoodDrainMultiplier|G|Players|Player food drain|n|1|0|10|0.05
+PlayerCharacterWaterDrainMultiplier|G|Players|Player water drain|n|1|0|10|0.05
+PlayerCharacterStaminaDrainMultiplier|G|Players|Player stamina drain|n|1|0|10|0.05
+PlayerCharacterHealthRecoveryMultiplier|G|Players|Player health regen|n|1|0|10|0.1
+AllowFlyingStaminaRecovery|G|Players|Regain stamina while flying (standing on a flyer)|b|False
+OxygenSwimSpeedStatMultiplier|G|Players|Oxygen → swim speed bonus|n|1|0|20|0.1
+PlayerHarvestingDamageMultiplier|M|Players|Player harvesting damage|n|1|0|20|0.1
+bAllowUnlimitedRespecs|M|Players|Unlimited mindwipes|b|False
+bAllowSpeedLeveling|M|Players|Allow movement speed leveling|b|False
+bAllowFlyerSpeedLeveling|M|Players|Allow flyer speed leveling|b|False
+MaxFallSpeedMultiplier|M|Players|Fall damage speed multiplier|n|1|0|10|0.1
+KillXPMultiplier|M|Players|XP: kills|n|1|0|20|0.1
+HarvestXPMultiplier|M|Players|XP: harvesting|n|1|0|20|0.1
+CraftXPMultiplier|M|Players|XP: crafting|n|1|0|20|0.1
+GenericXPMultiplier|M|Players|XP: generic|n|1|0|20|0.1
+SpecialXPMultiplier|M|Players|XP: special (bosses, explorer notes)|n|1|0|20|0.1
+DinoCountMultiplier|G|Wild & Tamed Dinos|Wild dino count|n|1|0|10|0.1
+DinoDamageMultiplier|G|Wild & Tamed Dinos|Wild dino damage|n|1|0|10|0.1
+DinoResistanceMultiplier|G|Wild & Tamed Dinos|Wild dino resistance (lower = tougher)|n|1|0|10|0.1
+TamedDinoDamageMultiplier|G|Wild & Tamed Dinos|Tamed dino damage|n|1|0|10|0.1
+TamedDinoResistanceMultiplier|G|Wild & Tamed Dinos|Tamed dino resistance (lower = tougher)|n|1|0|10|0.1
+DinoCharacterFoodDrainMultiplier|G|Wild & Tamed Dinos|Dino food drain|n|1|0|10|0.05
+DinoCharacterStaminaDrainMultiplier|G|Wild & Tamed Dinos|Dino stamina drain|n|1|0|10|0.05
+DinoCharacterHealthRecoveryMultiplier|G|Wild & Tamed Dinos|Dino health regen|n|1|0|10|0.1
+TamedDinoCharacterFoodDrainMultiplier|M|Wild & Tamed Dinos|Tamed dino food drain|n|1|0|10|0.05
+WildDinoCharacterFoodDrainMultiplier|M|Wild & Tamed Dinos|Wild dino food drain|n|1|0|10|0.05
+TamedDinoTorporDrainMultiplier|M|Wild & Tamed Dinos|Tamed dino torpor drain|n|1|0|10|0.05
+WildDinoTorporDrainMultiplier|M|Wild & Tamed Dinos|Wild dino torpor drain|n|1|0|10|0.05
+RaidDinoCharacterFoodDrainMultiplier|G|Wild & Tamed Dinos|Raid dino food drain|n|1|0|10|0.05
+DinoHarvestingDamageMultiplier|M|Wild & Tamed Dinos|Dino harvesting damage|n|3.2|0|20|0.1
+DinoTurretDamageMultiplier|GM|Wild & Tamed Dinos|Turret damage to dinos|n|1|0|20|0.1
+ServerAutoForceRespawnWildDinosInterval|G|Wild & Tamed Dinos|Auto wild dino wipe (seconds, 0 = off)|i|0|0|604800|3600
+OverrideMaxExperiencePointsDino|GM|Wild & Tamed Dinos|Max dino XP (0 = default)|i|0|0|2147483647|1000
+MaxTamedDinos|G|Wild & Tamed Dinos|Server tame limit|i|5000|0|100000|100
+MaxPersonalTamedDinos|G|Wild & Tamed Dinos|Per-tribe tame limit (0 = off)|i|0|0|10000|10
+MaxTamedDinos_SoftTameLimit|G|Wild & Tamed Dinos|Soft tame limit (server-wide)|i|5000|0|100000|100|Tames over this number are flagged for deletion after the countdown below
+MaxTamedDinos_SoftTameLimit_CountdownForDeletionDuration|G|Wild & Tamed Dinos|Soft tame limit deletion countdown (seconds)|i|604800|0|2592000|3600
+PersonalTamedDinosSaddleStructureCost|G|Wild & Tamed Dinos|Platform saddle counts as N tames|i|0|0|100|1
+DestroyTamesOverTheSoftTameLimit|G|Wild & Tamed Dinos|Destroy tames over the limit|b|False
+DestroyTamesOverLevelClamp|GM|Wild & Tamed Dinos|Destroy tames above level (0 = off)|i|0|0|10000|1
+AllowRaidDinoFeeding|G|Wild & Tamed Dinos|Allow feeding Titanosaurs|b|False
+AllowFlyerCarryPvE|G|Wild & Tamed Dinos|Flyers can carry in PvE|b|False
+bForceCanRideFliers|M|Wild & Tamed Dinos|Force flyers rideable on all maps|b|False
+bAllowUnclaimDinos|M|Wild & Tamed Dinos|Allow unclaiming dinos|b|True
+bDisableDinoTaming|M|Wild & Tamed Dinos|Disable taming|b|False
+bDisableDinoRiding|M|Wild & Tamed Dinos|Disable riding|b|False
+bFlyerPlatformAllowUnalignedDinoBasing|M|Wild & Tamed Dinos|Allow dinos on flyer platforms|b|False
+bPassiveDefensesDamageRiderlessDinos|M|Wild & Tamed Dinos|Spikes damage riderless dinos|b|False
+DisableDinoDecayPvE|G|Wild & Tamed Dinos|Disable dino decay (PvE)|b|False
+PvPDinoDecay|G|Wild & Tamed Dinos|Dino decay in PvP|b|False
+AutoDestroyDecayedDinos|G|Wild & Tamed Dinos|Auto-destroy decayed dinos|b|False
+PvEDinoDecayPeriodMultiplier|G|Wild & Tamed Dinos|Dino decay period (PvE)|n|1|0|100|0.1
+EnableCryoSicknessPVE|G|Wild & Tamed Dinos|Cryo sickness in PvE|b|False
+EnableCryopodNerf|G|Wild & Tamed Dinos|Cryopod nerf|b|False
+CryopodNerfDuration|G|Wild & Tamed Dinos|Cryopod nerf duration (seconds)|n|0|0|600|1
+CryopodNerfDamageMult|G|Wild & Tamed Dinos|Cryopod nerf damage multiplier|n|0.01|0|1|0.01
+CryopodNerfIncomingDamageMultPercent|G|Wild & Tamed Dinos|Cryopod nerf incoming damage|n|0|0|1|0.01
+DisableCryopodEnemyCheck|G|Wild & Tamed Dinos|Allow cryopods near enemies|b|False
+DisableCryopodFridgeRequirement|G|Wild & Tamed Dinos|Cryopods work without fridge|b|False
+PreventMateBoost|G|Wild & Tamed Dinos|Disable mate boost|b|False
+TamingSpeedMultiplier|G|Taming & Breeding|Taming speed|n|1|0|50|0.5
+PassiveTameIntervalMultiplier|M|Taming & Breeding|Passive tame feeding interval|n|1|0|20|0.1
+bDisableDinoBreeding|M|Taming & Breeding|Disable breeding|b|False
+MatingIntervalMultiplier|M|Taming & Breeding|Mating cooldown (lower = sooner)|n|1|0|10|0.01
+MatingSpeedMultiplier|M|Taming & Breeding|Mating speed|n|1|0|50|0.5
+EggHatchSpeedMultiplier|M|Taming & Breeding|Egg hatch speed|n|1|0|100|0.5
+LayEggIntervalMultiplier|M|Taming & Breeding|Egg laying interval (lower = more eggs)|n|1|0|10|0.1
+BabyMatureSpeedMultiplier|M|Taming & Breeding|Baby mature speed|n|1|0|100|0.5
+BabyFoodConsumptionSpeedMultiplier|M|Taming & Breeding|Baby food consumption|n|1|0|10|0.05
+BabyCuddleIntervalMultiplier|M|Taming & Breeding|Imprint interval (lower = more often)|n|1|0|10|0.01
+BabyCuddleGracePeriodMultiplier|M|Taming & Breeding|Imprint grace period|n|1|0|100|0.5
+BabyCuddleLoseImprintQualitySpeedMultiplier|M|Taming & Breeding|Imprint loss speed|n|1|0|10|0.05
+BabyImprintingStatScaleMultiplier|M|Taming & Breeding|Imprint stat bonus|n|1|0|20|0.1
+BabyImprintAmountMultiplier|M|Taming & Breeding|Imprint per cuddle|n|1|0|100|0.5
+AllowAnyoneBabyImprintCuddle|G|Taming & Breeding|Anyone can imprint|b|False
+DisableImprintDinoBuff|G|Taming & Breeding|Disable imprint rider buff|b|False
+HarvestAmountMultiplier|G|Environment|Harvest amount|n|1|0|50|0.5
+HarvestHealthMultiplier|G|Environment|Resource node health|n|1|0|20|0.1
+ResourcesRespawnPeriodMultiplier|G|Environment|Resource respawn time (lower = faster)|n|1|0|10|0.05
+ResourceNoReplenishRadiusPlayers|M|Environment|No-respawn radius around players|n|1|0|10|0.1
+ResourceNoReplenishRadiusStructures|M|Environment|No-respawn radius around structures|n|1|0|10|0.1
+ClampResourceHarvestDamage|G|Environment|Clamp harvest damage|b|False
+UseOptimizedHarvestingHealth|G|Environment|Optimized harvesting|b|False
+DayCycleSpeedScale|G|Environment|Day cycle speed|n|1|0|10|0.05
+DayTimeSpeedScale|G|Environment|Daytime speed|n|1|0|10|0.05
+NightTimeSpeedScale|G|Environment|Nighttime speed|n|1|0|10|0.05
+BaseTemperatureMultiplier|M|Environment|Base temperature|n|1|0|5|0.05
+CropGrowthSpeedMultiplier|M|Environment|Crop growth speed|n|1|0|50|0.5
+CropDecaySpeedMultiplier|M|Environment|Crop decay speed|n|1|0|10|0.05
+PoopIntervalMultiplier|M|Environment|Poop interval|n|1|0|10|0.05
+HairGrowthSpeedMultiplier|M|Environment|Hair growth speed|n|1|0|10|0.1
+GlobalSpoilingTimeMultiplier|G|Environment|Spoil time (higher = slower)|n|1|0|100|0.5
+GlobalItemDecompositionTimeMultiplier|G|Environment|Dropped item lifetime|n|1|0|100|0.5
+GlobalCorpseDecompositionTimeMultiplier|G|Environment|Corpse lifetime|n|1|0|100|0.5
+ClampItemSpoilingTimes|G|Environment|Clamp spoil times|b|False
+FuelConsumptionIntervalMultiplier|M|Environment|Fuel burn interval (higher = lasts longer)|n|1|0|10|0.05
+GlobalPoweredBatteryDurabilityDecreasePerSecond|M|Environment|Battery drain per second|n|3|0|20|0.1
+SupplyCrateLootQualityMultiplier|M|Environment|Supply crate loot quality|n|1|1|5|0.1
+FishingLootQualityMultiplier|M|Environment|Fishing loot quality|n|1|1|5|0.1
+bDisableDefaultMapItemSets|M|Environment|Disable default map item sets|b|False
+AdjustableMutagenSpawnDelayMultiplier|M|Environment|Mutagen spawn delay|n|1|0|10|0.1
+UseFjordurTraversalBuff|G|Environment|Fjordur traversal buff|b|False
+StructureDamageMultiplier|G|Structures|Structure damage|n|1|0|20|0.1
+StructureResistanceMultiplier|G|Structures|Structure resistance (lower = tougher)|n|1|0|20|0.1
+StructureDamageRepairCooldown|M|Structures|Repair cooldown after damage (seconds)|i|180|0|3600|10
+TheMaxStructuresInRange|G|Structures|Max structures in range|i|10500|0|1000000|100
+IgnoreLimitMaxStructuresInRangeTypeFlag|G|Structures|Ignore structure-type range limits|b|False
+StructurePreventResourceRadiusMultiplier|G|Structures|Resource block radius around structures|n|1|0|10|0.05
+PerPlatformMaxStructuresMultiplier|G|Structures|Structures per platform|n|1|0|20|0.1
+MaxPlatformSaddleStructureLimit|G|Structures|Max platform saddles|i|75|0|10000|5
+PlatformSaddleBuildAreaBoundsMultiplier|G|Structures|Platform build area|n|1|0|10|0.1
+bAllowPlatformSaddleMultiFloors|M|Structures|Multi-floor platform saddles|b|False
+MaxGateFrameOnSaddles|G|Structures|Gateways per saddle|i|0|0|100|1
+OverrideStructurePlatformPrevention|G|Structures|Allow turrets on platforms|b|False
+AlwaysAllowStructurePickup|G|Structures|Always allow structure pickup|b|False
+StructurePickupTimeAfterPlacement|G|Structures|Pickup window after placing (seconds)|n|30|0|3600|1
+StructurePickupHoldDuration|G|Structures|Pickup hold time (seconds)|n|0.5|0|10|0.1
+AllowIntegratedSPlusStructures|G|Structures|Integrated S+ structures|b|True
+ForceAllStructureLocking|G|Structures|Lock all structures by default|b|False
+DisableStructureDecayPVE|G|Structures|Disable structure decay (PvE)|b|False
+PvEStructureDecayPeriodMultiplier|G|Structures|Structure decay period (PvE)|n|1|0|100|0.1
+PvPStructureDecay|G|Structures|Structure decay in PvP|b|False
+AutoDestroyOldStructuresMultiplier|G|Structures|Auto-destroy old structures|n|0|0|100|0.1
+FastDecayUnsnappedCoreStructures|G|Structures|Fast decay for unsnapped foundations|b|False
+FastDecayInterval|GM|Structures|Fast decay interval (seconds)|i|43200|0|604800|600
+OnlyAutoDestroyCoreStructures|G|Structures|Auto-destroy only core structures|b|False
+OnlyDecayUnsnappedCoreStructures|G|Structures|Decay only unsnapped core structures|b|False
+DestroyUnconnectedWaterPipes|G|Structures|Destroy unconnected water pipes|b|False
+PvEAllowStructuresAtSupplyDrops|G|Structures|Allow building near supply drops (PvE)|b|False
+AllowMultipleAttachedC4|G|Structures|Allow more than one C4 per target|b|False
+bDisableStructurePlacementCollision|M|Structures|Disable placement collision|b|False
+bIgnoreStructuresPreventionVolumes|M|Structures|Ignore no-build zones|b|False
+bGenesisUseStructuresPreventionVolumes|M|Structures|Genesis no-build zones|b|False
+bLimitTurretsInRange|M|Structures|Limit turrets in range|b|True
+bHardLimitTurretsInRange|M|Structures|Hard turret limit|b|False
+LimitTurretsNum|M|Structures|Max turrets in range|i|100|0|10000|5
+LimitTurretsRange|M|Structures|Turret limit range|n|10000|0|100000|500
+LimitGeneratorsNum|M|Structures|Max generators in range|i|3|0|100|1
+LimitGeneratorsRange|M|Structures|Generator limit range|n|15000|0|100000|500
+LimitNonPlayerDroppedItemsCount|GM|Structures|Max dropped items in range (0 = off)|i|0|0|10000|10
+LimitNonPlayerDroppedItemsRange|GM|Structures|Dropped item limit range|n|0|0|100000|100
+WirelessCraftingRangeOverride|GM|Structures|Wireless crafting range|n|2500|0|100000|100
+bUseTameLimitForStructuresOnly|M|Structures|Tame limit counts structures only|b|False
+bAllowCustomRecipes|M|Engrams & Crafting|Allow custom recipes|b|True
+CustomRecipeEffectivenessMultiplier|M|Engrams & Crafting|Custom recipe effectiveness|n|1|0|10|0.1
+CustomRecipeSkillMultiplier|M|Engrams & Crafting|Custom recipe skill effect|n|1|0|10|0.1
+CraftingSkillBonusMultiplier|M|Engrams & Crafting|Crafting skill bonus|n|1|0|20|0.1
+bAutoUnlockAllEngrams|M|Engrams & Crafting|Auto-unlock all engrams|b|False
+bOnlyAllowSpecifiedEngrams|M|Engrams & Crafting|Only allow listed engrams|b|False
+ItemStackSizeMultiplier|G|Engrams & Crafting|Item stack size|n|1|0|100|0.5
+NoTributeDownloads|G|Transfers (Cross-ARK)|Disable all downloads|b|False
+PreventDownloadSurvivors|G|Transfers (Cross-ARK)|Block survivor downloads|b|False
+PreventDownloadItems|G|Transfers (Cross-ARK)|Block item downloads|b|False
+PreventDownloadDinos|G|Transfers (Cross-ARK)|Block dino downloads|b|False
+PreventUploadSurvivors|G|Transfers (Cross-ARK)|Block survivor uploads|b|False
+PreventUploadItems|G|Transfers (Cross-ARK)|Block item uploads|b|False
+PreventUploadDinos|G|Transfers (Cross-ARK)|Block dino uploads|b|False
+CrossARKAllowForeignDinoDownloads|G|Transfers (Cross-ARK)|Allow non-native dino downloads|b|False
+MinimumDinoReuploadInterval|G|Transfers (Cross-ARK)|Dino re-upload cooldown (seconds)|n|0|0|86400|60
+TributeItemExpirationSeconds|G|Transfers (Cross-ARK)|Uploaded item expiry (seconds)|i|86400|0|99999999|3600
+TributeDinoExpirationSeconds|G|Transfers (Cross-ARK)|Uploaded dino expiry (seconds)|i|86400|0|99999999|3600
+TributeCharacterExpirationSeconds|G|Transfers (Cross-ARK)|Uploaded character expiry (seconds)|i|0|0|99999999|3600
+MaxTributeCharacters|G|Transfers (Cross-ARK)|Max uploaded characters|i|10|0|1000|1
+MaxTributeDinos|G|Transfers (Cross-ARK)|Max uploaded dinos|i|20|0|1000|1
+MaxTributeItems|G|Transfers (Cross-ARK)|Max uploaded items|i|50|0|1000|1
+AllowSharedConnections|G|Transfers (Cross-ARK)|Allow family sharing players|b|False
+bDisableHexagonStore|M|Genesis & Map-specific|Disable hexagon store|b|False
+HexagonCostMultiplier|M|Genesis & Map-specific|Hexagon store prices|n|1|0|10|0.1
+BaseHexagonRewardMultiplier|M|Genesis & Map-specific|Hexagon rewards|n|1|0|50|0.5
+MaxHexagonsPerCharacter|G|Genesis & Map-specific|Max hexagons per character|i|2000000000|0|2147483647|1000
+AllowTekSuitPowersInGenesis|G|Genesis & Map-specific|Tek suit powers in Genesis|b|False
+GreaterRiftActivationMultiplier|G|Genesis & Map-specific|Greater rift activation|n|1|0|10|0.1
+ListenServerTetherDistanceMultiplier|G|Genesis & Map-specific|Non-dedicated tether distance|n|1|0|10|0.1

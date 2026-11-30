@@ -1,0 +1,24 @@
+# This repo holds the manager's code only. Server data lives in a separate folder
+# (e.g. /srv/ArkServers) and must never be committed.
+
+# Secrets and server data, in case a server folder is ever copied in here by mistake
+server.env
+.env
+*.env
+!*.env.example
+data/
+config-backups/
+quarantine/
+manager-last-action.log
+*.ark
+*.arkprofile
+*.arktribe
+
+# Python / editors / OS
+__pycache__/
+*.pyc
+.venv/
+.vscode/
+.idea/
+.DS_Store
+*.swp
