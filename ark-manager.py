@@ -354,7 +354,8 @@ class Handler(BaseHTTPRequestHandler):
                     first = False
                     continue
                 last_note = None
-                args = ["docker", "logs", "-f"] + (["--tail", "500"] if first else ["--since", since]) + [ctr]
+                # No earlier read (e.g. the container didn't exist when the panel opened): show recent output.
+                args = ["docker", "logs", "-f"] + (["--tail", "500"] if since is None else ["--since", since]) + [ctr]
                 first = False
                 try:
                     p = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
