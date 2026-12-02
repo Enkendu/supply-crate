@@ -150,6 +150,7 @@ main a:not(.btn){color:var(--accent2)}
   <button class="btn" id="btnStart" hidden>Start</button>
   <button class="btn" id="btnStop" hidden>Stop</button>
   <button class="btn" id="btnRestart" hidden title="Safe stop, then start (applies saved settings)">Restart</button>
+  <button class="btn danger" id="btnForce" hidden title="Stop at once without saving: for a server stuck in a crash loop or that can't answer RCON">Force stop</button>
   <button class="btn" id="openDir" title="Pick a server folder (e.g. ArkServers/Island-Server)">Open server folder</button>
   <button class="btn" id="openFiles" title="Pick INI files without folder access (Firefox)">Open files…</button>
   <button class="btn primary" id="save" disabled>Save</button>
@@ -699,12 +700,15 @@ async function refreshStatus(){
   if(!s){ chip.textContent='—'; chip.className='chip'; return; }
   const busy = s.job && s.job.running;
   if(busy){ chip.textContent = ({start:'Starting…',stop:'Stopping (saving)…',restart:'Restarting…',save:'Saving world…',forcestop:'Force stopping…',restore:'Restoring…',backup:'Backing up…'})[s.job.action]||'Working…'; chip.className='chip busy'; }
+  else if(s.state==='restarting'){ chip.textContent='Restarting · crash loop?'; chip.title='Docker keeps restarting the container. '+(s.status||''); chip.className='chip bad'; }
+  else if(s.state==='running' && s.crash?.loop){ chip.textContent='Running · crash loop?'; chip.title=crashWhy(s); chip.className='chip bad'; }
   else if(s.state==='running'){ chip.textContent='Running'; chip.title=s.status; chip.className='chip run'; }
   else { chip.textContent = s.state==='unknown'?'Status unknown':s.state==='not created'?'Stopped':('Stopped'); chip.title=s.status||s.state; chip.className='chip off'; }
   const unk = s.state==='unknown';
   $('#btnStart').disabled = busy || (!unk && s.state==='running') || !s.canStart;
   $('#btnStop').disabled = busy || (!unk && s.state!=='running') || !s.canStop;
   $('#btnRestart').disabled = busy || (!unk && s.state!=='running') || !s.canStop || !s.canStart;
+  const fb=$('#btnForce'); fb.hidden = !s.canStop || !(s.state==='restarting' || (s.state==='running' && s.crash?.loop)); fb.disabled = busy;
   const sw=$('#btnSaveWorld'); sw.disabled = busy || (!unk && s.state!=='running') || s.saveCooldown>0;
   sw.textContent = s.saveCooldown>0 && !busy ? `Save world (${s.saveCooldown}s)` : 'Save world';
   if(s.job && !s.job.running && S._watch===S.server+s.job.started){ S._watch=null;
@@ -715,8 +719,23 @@ async function refreshStatus(){
     if(s.job.exitCode===0) toast(`${label} finished.` + (s.job.action==='save'||s.job.action==='backup' ? '\n'+tail.split('\n').pop() : ''));
     else {
       toast(`${label} failed.\n${tail}`, true);
-      if((s.job.action==='stop'||s.job.action==='restart') && /RCON|--force/.test(s.job.log) && confirm(`${label} couldn't talk to the server:\n\n${tail}\n\nForce stop instead? Docker stops the container and it saves on the way out (no in-game warning).`)) serverAction('forcestop');
+      if((s.job.action==='stop'||s.job.action==='restart') && /RCON|--force/.test(s.job.log)) forceStop(`${label} couldn't talk to the server:\n${tail}`);
     } }
+}
+function crashWhy(s){
+  const c=s.crash||{}, r=[];
+  if(s.state==='restarting') r.push('Docker keeps restarting the container.');
+  if(c.runs>=3) r.push(`The game has started ${c.runs} times in the last 20 minutes.`);
+  if(c.failedLoad) r.push('ARK couldn’t load the world in the last 20 minutes (it wrote a FailedAndRestored.bak).');
+  return r.join(' ');
+}
+function forceStop(reason){
+  const s=S.servers.find(x=>x.id===S.server); if(!s) return;
+  const ls=s.crash?.lastSave, ago=ls?Math.round((Date.now()/1000-ls)/60):null;
+  const last = ls ? `Last save: ${new Date(ls*1000).toLocaleString()} (${ago<120?ago+' min':Math.round(ago/60)+' h'} ago). Anything since then is lost.` : 'No saved world found.';
+  const why = reason || crashWhy(s) || '';
+  if(!confirm(`Force stop ${s.name}?\n\n${why?why+'\n\n':''}No in-game warning and NO save. Use this when the server can’t answer RCON, for example when it is stuck in a crash loop. Otherwise use Stop.\n\n${last}`)) return;
+  serverAction('forcestop');
 }
 async function serverAction(action){
   if(changedFiles().length && action!=='save' && action!=='forcestop'){
@@ -732,7 +751,7 @@ async function serverAction(action){
     const j = await api(`api/servers/${encodeURIComponent(S.server)}/${action}`,{method:'POST',body:JSON.stringify(body)});
     S._watch = S.server + j.job.started;
     if($('#logPanel').hidden && action!=='save') logOpen();
-    toast({start:'Starting. First boot after an update can take 5–15 minutes.', save:'Saving the world… players can keep playing.', forcestop:'Force stopping…'}[action] || 'Working… the server warns players, saves, then shuts down cleanly.');
+    toast({start:'Starting. First boot after an update can take 5–15 minutes.', save:'Saving the world… players can keep playing.', forcestop:'Force stopping (no save)…'}[action] || 'Working… the server warns players, saves, then shuts down cleanly.');
     refreshStatus();
   }catch(err){ toast(err.message,true); }
 }
@@ -1074,6 +1093,7 @@ $('#btnSaveWorld').onclick=e=>{ e.currentTarget.disabled=true; serverAction('sav
 $('#btnStart').onclick=()=>serverAction('start');
 $('#btnStop').onclick=()=>serverAction('stop');
 $('#btnRestart').onclick=()=>serverAction('restart');
+$('#btnForce').onclick=()=>forceStop();
 
 window.addEventListener('beforeunload',e=>{ if(changedFiles().length){ e.preventDefault(); e.returnValue=''; } });
 document.addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey)&&e.key==='s'){ e.preventDefault(); $('#save').click(); } });

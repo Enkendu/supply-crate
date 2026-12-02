@@ -187,6 +187,37 @@ def atomic_write(path, text):
         raise
 
 
+CRASH_WINDOW = 20 * 60   # seconds
+CRASH_RUNS = 3           # game starts in that window that count as a possible crash loop
+
+
+def crash_info(d, state):
+    """Signs of a crash loop: ARK rotates ShooterGame.log at every game start, so N rotated logs in the last
+    20 minutes = N runs that ended; a fresh <Map>_FailedAndRestored.bak = ARK couldn't load the world."""
+    out = {"loop": False, "runs": 0, "failedLoad": False, "lastSave": None}
+    saved = os.path.join(d, "data", "server", "ShooterGame", "Saved")
+    mp = launchline.map_name(d)
+    try:
+        out["lastSave"] = os.path.getmtime(os.path.join(saved, "SavedArks", mp + ".ark"))
+    except OSError:
+        pass
+    if state not in ("running", "restarting"):
+        return out
+    now = time.time()
+    try:
+        logs = os.path.join(saved, "Logs")
+        out["runs"] = sum(1 for n in os.listdir(logs) if n.startswith("ShooterGame-backup-")
+                          and now - os.path.getmtime(os.path.join(logs, n)) < CRASH_WINDOW)
+    except OSError:
+        pass
+    try:
+        out["failedLoad"] = now - os.path.getmtime(os.path.join(saved, "SavedArks", mp + "_FailedAndRestored.bak")) < CRASH_WINDOW
+    except OSError:
+        pass
+    out["loop"] = out["runs"] >= CRASH_RUNS or out["failedLoad"] or state == "restarting"
+    return out
+
+
 def job_info(sid):
     with JOBS_LOCK:
         j = JOBS.get(sid)
@@ -291,6 +322,7 @@ class Handler(BaseHTTPRequestHandler):
                     "canStart": os.path.isfile(os.path.join(d, "start.sh")),
                     "canStop": os.path.isfile(os.path.join(d, "stop.sh")),
                     "saveCooldown": max(0, int(SAVE_COOLDOWN - (time.time() - LAST_SAVE.get(sid, 0)) + 0.999)),
+                    "crash": crash_info(d, st["state"] if st else None),
                 })
             return self.send_json(200, {"servers": out, "docker": states is not None})
         m = re.fullmatch(r"/api/servers/([^/]+)/files", path)

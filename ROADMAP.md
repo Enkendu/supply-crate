@@ -39,9 +39,11 @@ This is a living document: ✅ = done, **bold** = being worked on next.
 | Windows Ark Server Manager | This project | Status |
 |---|---|---|
 | Server profiles | One folder per server; the app discovers them | ✅ |
+| New server | **Create a server from the manager** (wizard writes a normal standalone folder that still runs with `./start.sh`) | **next** |
+| Remote control | Start / stop / restart from anywhere (phone away from home): VPN + hardened login, later Discord commands | planned |
 | Install / update | Container image + arkmanager (`UPDATE_ON_START`) | ✅ |
 | Settings editor | Named settings in categories, launch options, per-stat grid, list editor, custom settings, raw text | ✅ |
-| Start / stop / restart | Safe stop with in-game countdown (see safety rules) | ✅ |
+| Start / stop / restart | Safe stop with in-game countdown (see safety rules); force stop (no save) for a server stuck in a crash loop | ✅ |
 | Manual world save | Save button, rate-limited | ✅ |
 | Auto-save interval | `AutoSavePeriodMinutes` | ✅ |
 | Launch options | `server.env` toggles; Launch line page: running / next-start command line, changes at restart, save-format check (editor and `start.sh` refuse to drop `-newsaveformat` from a world that needs it) | ✅ |
@@ -49,8 +51,10 @@ This is a living document: ✅ = done, **bold** = being worked on next.
 | RCON / players | Player list, kick/ban/unban, broadcast, RCON console, admin log | ✅ |
 | Backups | Backups page: back up now, list (arkmanager backups, ARK's own copies, settings backups), download, restore with undo | ✅ |
 | Scheduled restarts / updates | App scheduler → safe stop with warning → start | planned |
-| Crash-loop detection | N restarts in M minutes, or a new `FailedAndRestored.bak` → stop + alert | planned |
-| Mods | `GAME_MOD_IDS` | ✅ — Workshop name lookup planned |
+| Crash-loop detection | Warning + Force stop button when the game started 3+ times in 20 min, ARK couldn't load the world, or Docker keeps restarting it ✅; automatic stop + alert planned | partly |
+| Mods | `GAME_MOD_IDS` list with load order | ✅ |
+| Mod details | Name, picture, last updated, "update available" from the Steam Workshop (no key needed) | planned |
+| Mod search | Search the Workshop and add a mod from the manager (needs the user's own free Steam Web API key) | planned |
 | Crafting costs / stack sizes / loot | Visual editors | planned |
 | Clusters | Shared cluster folder + `CLUSTER_ID` | planned |
 | Discord | Webhook notifications, optional bot | planned |
@@ -76,16 +80,44 @@ This is a living document: ✅ = done, **bold** = being worked on next.
 3. **Operations:** ✅ live log viewer. ✅ players + RCON console + broadcast. ✅ safe stop without a second save
    or auto-restart. ✅ backups page (back up now; list / download / restore = safe stop → prepare and check the
    backup → move current world aside as an undo point → put backup in place → start). ✅ launch-line view +
-   `-newsaveformat` guard. **Next:** force stop for a crash-looping server that can't answer RCON; warn before
-   restoring a backup whose save format doesn't match the launch line.
-4. **Schedules:** daily restart/update with in-game countdown, optionally skipped while players are online;
-   crash-loop detector.
-5. **Sharing:** per-user logins + per-server permissions; Discord webhook + bot.
-6. **Open-source release:** pick a license (MIT or GPL-3.0); LICENSE; README with screenshots; new-server wizard;
-   confirm all bundled data is our own or permissively licensed; automated tests (fake docker + fake RCON harness)
-   in the repo; publish (GitHub / Codeberg / GitLab / Bitbucket); optional Docker image for the manager.
-7. **Polish:** mod names from the Workshop, presets / copy settings between servers, cluster wizard,
-   diff view before save, run the manager itself in Docker.
+   `-newsaveformat` guard. ✅ force stop (no save) for a crash-looping server that can't answer RCON, with a
+   crash-loop warning. Later: warn before restoring a backup whose save format doesn't match the launch line.
+4. **New servers from the manager** (most important next feature)
+   - Wizard: name, map (official and mod maps), ports picked automatically (game, game+1, query, RCON; checked
+     against every other server folder and against ports in use on the PC), passwords generated, max players,
+     mods, launch options, starting settings (defaults or copied from another server).
+   - Writes exactly what a hand-made server has: `compose.yaml`, `server.env`, `config/*.ini`, `start.sh`,
+     `stop.sh`, `README.md`. Nothing manager-only: the folder keeps working with `./start.sh` / `./stop.sh` even
+     if the manager is never run again.
+   - Optional first start with progress (first download is ~20+ GB), disk-space and RAM check first.
+   - Import a world: from a backup, another server, or a Windows Ark Server Manager install (generalised
+     `migrate.sh`, keeps the launch flags the world needs, e.g. `-newsaveformat`).
+   - Remove a server: safe stop, then move the folder to `Archive/` (never deleted by the manager).
+5. **Remote control** (start / stop / restart / save / players from outside the home network)
+   - Recommended: a VPN to the server PC, then use the manager exactly like on the LAN. Fully free/open:
+     WireGuard (one UDP port forwarded on the router) or Headscale; easier option: Tailscale. Nothing of the
+     manager is exposed to the internet.
+   - Possible but riskier: HTTPS reverse proxy (e.g. Caddy + a free dynamic-DNS name) open to the internet.
+     Only after the hardening below, because the manager controls Docker (root-equivalent on the PC).
+   - Manager hardening needed for either: real login page with sessions instead of browser basic auth, lockout
+     after failed attempts, optional HTTPS, per-user accounts and per-server permissions, audit log.
+   - Phone: installable web app (PWA) with big Start / Stop / Restart buttons and status.
+   - Later: Discord bot commands (`!status`, `!restart <server>`) for allowed Discord users + webhook alerts.
+6. **Mods from the Steam Workshop**
+   - Details for the mods in `GAME_MOD_IDS`: name, picture, size, last updated (Steam's public
+     `GetPublishedFileDetails`, no key needed), cached so the page works offline.
+   - "Update available" by comparing the Workshop's last-updated time with the installed copy; ties in with
+     schedules (restart to update mods).
+   - Add a mod by pasting its Workshop link or ID (shows the name before adding).
+   - Search the Workshop from the manager (Steam's `QueryFiles`, which needs a Steam Web API key: each user
+     enters their own free key in the manager's settings; it is never stored in the repo).
+7. **Schedules:** daily restart/update with in-game countdown, optionally skipped while players are online;
+   crash-loop detector that stops the server and alerts.
+8. **Open-source release:** pick a license (MIT or GPL-3.0); LICENSE; README with screenshots; confirm all
+   bundled data is our own or permissively licensed; automated tests in the repo; publish (GitHub / Codeberg /
+   GitLab / Bitbucket); optional Docker image for the manager.
+9. **Polish:** presets / copy settings between servers, cluster wizard, diff view before save, run the manager
+   itself in Docker.
 
 ## Backlog — settings editor
 - **A. Coverage** ✅ Common settings by name; anything else via **Add a custom setting**.

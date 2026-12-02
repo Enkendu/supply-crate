@@ -9,6 +9,9 @@ Think of the Windows "Ark Server Manager", but as a web page you can open from a
   Saves straight to your INI files, keeping comments, order and anything it doesn't recognise. Every save is backed up.
 - **Start / Stop / Restart** that never cuts off a save: in-game countdown, `SaveWorld`, wait until the save file has
   finished writing, then exit. Refuses to stop if the save doesn't finish.
+- **Force stop** for a server stuck in a crash loop or that can't answer RCON: no warning and no save, Docker
+  stops restarting it. The status chip warns "crash loop?" when the game started 3+ times in 20 minutes or ARK
+  couldn't load the world, and the button only shows up then.
 - **Save world** button (rate-limited), **live server log** panel, server status.
 - **Backups**: back up now, and list / download / restore arkmanager's backups, ARK's own world copies and your
   settings backups. A restore stops the server safely, moves the current world aside as an undo point (nothing is
@@ -80,7 +83,8 @@ cp server.env.example server.env      # then edit it
 
 ### Command line
 ```bash
-./stop.sh            # 5-minute warning, save, stop      ./stop.sh 0  (no warning)   ./stop.sh --force
+./stop.sh            # 5-minute warning, save, stop      ./stop.sh 0  (no warning)
+./stop.sh --force    # crash loop / no RCON: NO save, stop at once (waits for a save already being written)
 ./start.sh
 python3 /srv/ArkServers/ark-server-manager/rcon.py /srv/ArkServers/Servers/My-Server ListPlayers
 python3 /srv/ArkServers/ark-server-manager/rcon.py /srv/ArkServers/Servers/My-Server --save-and-wait
@@ -113,6 +117,7 @@ Tests (no docker or game server needed; uses a fake RCON server):
 python3 tests/test_players.py
 python3 tests/test_backups.py
 python3 tests/test_launchline.py
+python3 tests/test_forcestop.py
 ```
 
 ## Safety rules the code follows

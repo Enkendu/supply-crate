@@ -3,7 +3,7 @@
 # server WITHOUT a second save and without it being restarted.
 #   stop.sh <server-folder>           5-minute warning
 #   stop.sh <server-folder> 0         no warning
-#   stop.sh <server-folder> --force   RCON not working (e.g. still booting): Docker stops it; the container saves on the way out
+#   stop.sh <server-folder> --force   RCON not working (e.g. crash loop): no warning, NO save, stop at once
 #
 # Why not DoExit: arkmanager (inside the container) restarts the server whenever it exits while
 # its .autorestart file exists, and only "arkmanager stop" removes that file - so DoExit looks
@@ -14,12 +14,49 @@ set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh" "${1:-}"
 shift || true
 
-is_running || { echo "$C is not running."; exit 0; }
+if ! is_running; then
+  # A crash-looping container can be between restarts: make sure Docker doesn't bring it back.
+  [ "${1:-}" = "--force" ] && docker update --restart no "$C" >/dev/null 2>&1
+  echo "$C is not running."; exit 0
+fi
+
+# Never cut off a save: if one is being written, wait until <Map>.tmp stops changing (max 2 minutes).
+wait_for_save() {
+  local tmp="$SAVE_DIR/$MAP.tmp" i age
+  for i in $(seq 1 60); do
+    [ -n "$MAP" ] && [ -f "$tmp" ] || return 0
+    age=$(( $(date +%s) - $(stat -c %Y "$tmp" 2>/dev/null || echo 0) ))
+    [ "$age" -ge 10 ] && return 0
+    [ "$i" -eq 1 ] && echo "A save is being written; waiting for it to finish..."
+    sleep 2
+  done
+}
 
 if [ "${1:-}" = "--force" ]; then
-  echo "Force stop: Docker stop with a 5-minute grace period."
-  docker update --restart no "$C" >/dev/null
-  docker stop -t 300 "$C"; exit $?
+  # For a server that can't answer RCON, e.g. stuck in a crash loop. No warning and NO save: a crash-looping
+  # server has nothing worth saving, and a save could even write a fallback (older) world over the real one.
+  echo "Force stop: no warning and no save."
+  if [ -f "$SAVE_DIR/$MAP.ark" ]; then
+    echo "Last save: $(date -r "$SAVE_DIR/$MAP.ark" '+%Y-%m-%d %H:%M:%S'). Anything since then is not saved."
+  fi
+  # 1) Stop Docker restarting the container (that is what keeps a crash loop going).
+  docker update --restart no "$C" >/dev/null || echo "Couldn't change the restart policy; continuing."
+  # 2) If the game is running: don't cut off a save, switch off arkmanager's auto-restart, end the game.
+  if docker exec -u steam "$C" pgrep -x ShooterGameServ >/dev/null 2>&1; then
+    wait_for_save
+    docker exec -u steam "$C" sh -c 'rm -f /app/server/ShooterGame/Saved/.autorestart*' >/dev/null 2>&1 \
+      || echo "Couldn't switch off auto-restart inside the container; stopping the container anyway."
+    docker exec -u steam "$C" pkill -KILL -x ShooterGameServ >/dev/null 2>&1 || true
+    echo "Game process ended."
+  else
+    echo "The game isn't running right now (between crashes, updating or starting)."
+  fi
+  # 3) Stop the container. arkmanager's shutdown finds no game to save; Docker kills it after 60 s at most.
+  if ! docker stop -t 60 "$C" >/dev/null; then
+    echo "docker stop failed. Check: docker ps -a"; exit 1
+  fi
+  echo "Stopped $SESSION (forced, not saved). Start it again with Start or ./start.sh"
+  exit 0
 fi
 WARN_MIN="${1:-5}"
 
@@ -64,15 +101,8 @@ if [ "$(compose_env BACKUP_ON_STOP)" = "true" ]; then
   fi
 fi
 
-# 3) Never cut off a save: if an autosave started meanwhile, wait until <Map>.tmp stops changing.
-tmp="$SAVE_DIR/$MAP.tmp"
-for i in $(seq 1 60); do
-  [ -n "$MAP" ] && [ -f "$tmp" ] || break
-  age=$(( $(date +%s) - $(stat -c %Y "$tmp" 2>/dev/null || echo 0) ))
-  [ "$age" -ge 10 ] && break
-  [ "$i" -eq 1 ] && echo "A save is being written; waiting for it to finish..."
-  sleep 2
-done
+# 3) Never cut off a save: if an autosave started meanwhile, wait until it has finished.
+wait_for_save
 
 # 4) End the game process at once: no second save, nothing to cut off.
 docker exec -u steam "$C" pkill -KILL -f ShooterGameServer >/dev/null 2>&1 || true
