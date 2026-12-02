@@ -23,6 +23,11 @@ Think of the Windows "Ark Server Manager", but as a web page you can open from a
 - **Players & console**: who's online (refreshes every 15 s), message everyone in game, run any admin command
   over RCON and see the reply, kick and ban with a confirmation. Shutdown commands are blocked in the console
   (use Stop/Restart). Every admin action is recorded in `<server>/manager-admin.log`.
+- **New server**: pick "+ New server…" in the server list. Name, map (official or a mod map), mods, generated
+  passwords, ports picked automatically (checked against your other servers and against ports in use on the PC),
+  game-default settings or a copy of another server's settings, and an optional first start after a disk and memory
+  check. It writes a normal server folder (`compose.yaml`, `server.env`, `config/`, `start.sh`, `stop.sh`, README)
+  that keeps working with `./start.sh` / `./stop.sh` without the manager. Command line: `newserver.py`.
 - Python 3 standard library only. No installs, no accounts, no paid tiers.
 
 > Status: in active use on a couple of private servers. Not yet released publicly; no license chosen yet.
@@ -73,6 +78,12 @@ Your user must be in the `docker` group (`docker ps` works without sudo) for Sta
 To run it in the background at boot, see the comments at the top of `ark-manager.service`.
 
 ### Add a server
+Easiest: "+ New server…" in the manager, or from a terminal:
+```bash
+python3 newserver.py ports                                   # suggested free ports and what is taken
+python3 newserver.py create --name "My Server" --map Ragnarok [--copy-from Other-Server] [--mods 731604991]
+```
+By hand:
 ```bash
 cp -r templates/server /srv/ArkServers/Servers/My-Server
 cd /srv/ArkServers/Servers/My-Server

@@ -39,7 +39,7 @@ This is a living document: ✅ = done, **bold** = being worked on next.
 | Windows Ark Server Manager | This project | Status |
 |---|---|---|
 | Server profiles | One folder per server; the app discovers them | ✅ |
-| New server | **Create a server from the manager** (wizard writes a normal standalone folder that still runs with `./start.sh`) | **next** |
+| New server | Create a server from the manager: wizard writes a normal standalone folder that still runs with `./start.sh` ✅; import a world, remove a server planned | partly |
 | Remote control | Start / stop / restart from anywhere (phone away from home): VPN + hardened login, later Discord commands | planned |
 | Install / update | Container image + arkmanager (`UPDATE_ON_START`) | ✅ |
 | Settings editor | Named settings in categories, launch options, per-stat grid, list editor, custom settings, raw text | ✅ |
@@ -82,14 +82,17 @@ This is a living document: ✅ = done, **bold** = being worked on next.
    backup → move current world aside as an undo point → put backup in place → start). ✅ launch-line view +
    `-newsaveformat` guard. ✅ force stop (no save) for a crash-looping server that can't answer RCON, with a
    crash-loop warning. Later: warn before restoring a backup whose save format doesn't match the launch line.
-4. **New servers from the manager** (most important next feature)
-   - Wizard: name, map (official and mod maps), ports picked automatically (game, game+1, query, RCON; checked
-     against every other server folder and against ports in use on the PC), passwords generated, max players,
-     mods, launch options, starting settings (defaults or copied from another server).
-   - Writes exactly what a hand-made server has: `compose.yaml`, `server.env`, `config/*.ini`, `start.sh`,
-     `stop.sh`, `README.md`. Nothing manager-only: the folder keeps working with `./start.sh` / `./stop.sh` even
-     if the manager is never run again.
-   - Optional first start with progress (first download is ~20+ GB), disk-space and RAM check first.
+4. **New servers from the manager**
+   - ✅ Wizard (`newserver.py`, also a CLI): name, map (official and mod maps; the map mod goes first in the mod
+     list), ports picked automatically (game, game+1, query, RCON; checked against every other server folder and
+     against ports in use on the PC), admin password generated, optional join password, mods (IDs or Workshop
+     links), starting settings (game defaults, or copied from another server: INIs, max players, launch options,
+     Docker settings; never passwords, ports or the world). Live validation while typing.
+   - ✅ Writes exactly what a hand-made server has: `compose.yaml`, `server.env`, `config/*.ini`, `start.sh`,
+     `stop.sh`, `README.md`, empty `data/`. Built in a hidden folder and renamed into place. Nothing manager-only:
+     the folder keeps working with `./start.sh` / `./stop.sh` even if the manager is never run again.
+   - ✅ Optional first start (opens the server log), after a disk-space (30 GB) and free-memory (12 GB) check.
+   - Later in the wizard: max players / PvE-PvP / launch options as questions (today: edit them afterwards).
    - Import a world: from a backup, another server, or a Windows Ark Server Manager install (generalised
      `migrate.sh`, keeps the launch flags the world needs, e.g. `-newsaveformat`).
    - Remove a server: safe stop, then move the folder to `Archive/` (never deleted by the manager).

@@ -127,6 +127,10 @@ main a:not(.btn){color:var(--accent2)}
 .lt td.k{font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap}
 .lt td.v{font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all}
 .lt .add{color:#7fe0ad}.lt .del{color:#ff8c95;text-decoration:line-through}
+.nwctl{flex-wrap:wrap;min-width:0}.ctl.nwctl input[type=text]{flex:1;width:auto;min-width:160px}.nwctl textarea{min-height:64px}.nwctl select,.nwctl input,.nwctl textarea{max-width:100%;min-width:0}.nwnote code{overflow-wrap:anywhere}
+.nwp{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--muted)}.ctl .nwp input[type=number]{width:96px}
+.nwpre{display:flex;flex-direction:column;gap:2px;flex:1;min-width:200px}.nwchk{font-size:12.5px;color:var(--muted)}
+.nwchk.ok{color:#7fe0ad}.nwchk.bad{color:#ff9aa3}.nwchk.warn{color:var(--warn)}
 @media (max-width:1400px){header .where{display:none}}
 @media (max-width:820px){.layout{grid-template-columns:1fr;height:auto}nav{display:none}main{overflow:visible;padding:12px 12px 80px}.row{grid-template-columns:1fr}
   header{flex-wrap:wrap;gap:8px;padding:8px 10px}header .where{display:none}header .sp{display:none}header .btn{padding:6px 10px}
@@ -276,6 +280,7 @@ const PLAYERS_PAGE = 'Players & console';
 const BACKUPS_PAGE = 'Backups';
 const LAUNCH_PAGE = 'Launch line';
 const SERVER_PAGES = [PLAYERS_PAGE, BACKUPS_PAGE, LAUNCH_PAGE];
+const NEW_PAGE = 'New server';
 const PAGES_EXTRA = ['Stats multipliers','Lists & overrides','Other settings in your files','Raw files'];
 
 function locs(c){ // [[fileId, section]]
@@ -311,6 +316,7 @@ function nav(){
   const count = cat => CATALOG.filter(c=>c.c===cat && matches(c)).length;
   const changed = cat => CATALOG.filter(c=>c.c===cat && !sameAsDefault(c,readVal(c))).length;
   let h = '';
+  if(S.mode==='api') h += `<h3>Servers</h3><a class="${S.cat===NEW_PAGE?'on':''}" data-cat="${NEW_PAGE}"><span>＋ New server</span></a>`;
   if(S.mode==='api' && S.server) h += `<h3>Server</h3><a class="${S.cat===PLAYERS_PAGE?'on':''}" data-cat="${PLAYERS_PAGE}"><span>${PLAYERS_PAGE}</span><span class="n">${PL.data?.online?PL.data.players.length+' online':''}</span></a><a class="${S.cat===BACKUPS_PAGE?'on':''}" data-cat="${BACKUPS_PAGE}"><span>${BACKUPS_PAGE}</span><span class="n">${BK.data?BK.data.items.filter(i=>i.kind==='backup').length:''}</span></a><a class="${S.cat===LAUNCH_PAGE?'on':''}" data-cat="${LAUNCH_PAGE}"><span>${LAUNCH_PAGE}</span>${llBadge()}</a>`;
   h += '<h3>Settings</h3>';
   for(const cat of CAT_ORDER){ const ch=S.G||S.M?changed(cat):0;
@@ -318,7 +324,7 @@ function nav(){
   h += '<h3>Advanced</h3>';
   for(const p of PAGES_EXTRA) h += `<a class="${S.cat===p?'on':''}" data-cat="${esc(p)}"><span>${esc(p)}</span></a>`;
   $('#nav').innerHTML = h;
-  $('#nav').querySelectorAll('a').forEach(a=>a.onclick=()=>{ S.cat=a.dataset.cat; render(); $('#main').scrollTop=0; });
+  $('#nav').querySelectorAll('a').forEach(a=>a.onclick=()=>{ if(a.dataset.cat===NEW_PAGE) return nwOpen(); S.cat=a.dataset.cat; render(); $('#main').scrollTop=0; });
 }
 function matches(c){ if(!S.q) return true; const q=S.q.toLowerCase(); return c.l.toLowerCase().includes(q)||c.k.toLowerCase().includes(q)||c.h?.toLowerCase().includes(q); }
 
@@ -507,6 +513,8 @@ function render(){
   $('#btnBackups').textContent = S.cat===BACKUPS_PAGE ? 'Settings' : 'Backups';
   $('#btnLaunch').textContent = S.cat===LAUNCH_PAGE ? 'Settings' : 'Launch line';
   llTimer(S.cat===LAUNCH_PAGE && S.mode==='api');
+  if(S.mode==='api'){ const sel=$('#serverSel'); const v=S.cat===NEW_PAGE?'__new':(S.server||'__new'); if(sel.value!==v) sel.value=v; }
+  if(S.cat===NEW_PAGE && S.mode==='api'){ main.innerHTML = pageNew(); nwWire(); if(!NW.def && !NW.err) nwLoad(); else if(NW.f) nwCheck(); updateSave(); return; }
   if(S.cat===PLAYERS_PAGE && S.mode==='api' && S.server){ main.innerHTML = pagePlayers(); plWire(); updateSave(); return; }
   if(S.cat===BACKUPS_PAGE && S.mode==='api' && S.server){ main.innerHTML = pageBackups(); bkWire(); updateSave(); return; }
   if(S.cat===LAUNCH_PAGE && S.mode==='api' && S.server){ main.innerHTML = pageLaunch(); llWire(); updateSave(); return; }
@@ -641,7 +649,7 @@ $('#save').onclick = async ()=>{
 async function api(path,opt={}){
   const r = await fetch(path,{cache:'no-store',headers:{'Content-Type':'application/json'},...opt});
   let j={}; try{ j=await r.json(); }catch{}
-  if(!r.ok){ const e=new Error(j.error||`HTTP ${r.status}`); e.code=j.code; throw e; }
+  if(!r.ok){ const e=new Error(j.error||`HTTP ${r.status}`); e.code=j.code; e.data=j; throw e; }
   return j;
 }
 async function apiInit(){
@@ -649,12 +657,15 @@ async function apiInit(){
   S.mode='api'; S.servers=j.servers;
   ['openDir','openFiles'].forEach(id=>$('#'+id).hidden=true);
   ['serverSel','srvState','btnPlayers','btnBackups','btnLaunch','btnLog','btnSaveWorld','btnStart','btnStop','btnRestart'].forEach(id=>$('#'+id).hidden=false);
-  $('#serverSel').innerHTML = S.servers.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
-  $('#serverSel').onchange = async e=>{ if(changedFiles().length && !confirm('Discard unsaved changes?')){ e.target.value=S.server; return; } await loadServer(e.target.value); };
+  fillServerSel();
+  $('#serverSel').onchange = async e=>{
+    if(e.target.value==='__new') return nwOpen();
+    if(changedFiles().length && !confirm('Discard unsaved changes?')){ fillServerSel(); return; }
+    await loadServer(e.target.value); };
   if(!j.docker) toast('Docker isn’t reachable by the manager, so server status is unknown. Run it as a user in the docker group.',true);
   let pick=null; try{ pick=localStorage.getItem('arkServer'); }catch{}
   if(!S.servers.some(s=>s.id===pick)) pick=S.servers[0]?.id;
-  if(pick){ $('#serverSel').value=pick; await loadServer(pick); } else render();
+  if(pick){ $('#serverSel').value=pick; await loadServer(pick); } else { S.cat=NEW_PAGE; render(); }
   setInterval(refreshStatus,5000); refreshStatus();
   return true;
 }
@@ -1052,6 +1063,141 @@ function llWire(){
   document.querySelectorAll('[data-goadmin]').forEach(a=>a.onclick=e=>{ e.preventDefault(); S.cat='Administration'; render(); $('#main').scrollTop=0; });
 }
 document.addEventListener('click',e=>{ const a=e.target.closest('[data-golaunch]'); if(a){ e.preventDefault(); if(S.cat!==LAUNCH_PAGE) togglePage(LAUNCH_PAGE); } });
+/* ---------- new server wizard ---------- */
+const NW = { def:null, err:null, f:null, problems:[], plan:null, touched:{}, busy:false, timer:null, seq:0 };
+function nwBlank(d){
+  return { name:'', folder:'', map:'TheIsland', modMap:false, mapName:'', mapModId:'', copyFrom:'', mods:'',
+    adminPassword:d.adminPassword, joinPassword:'', game:d.ports.game, query:d.ports.query, rcon:d.ports.rcon, start:false };
+}
+async function nwLoad(){
+  NW.err=null;
+  try{ NW.def=await api('api/new-server'); if(!NW.f) NW.f=nwBlank(NW.def); }
+  catch(err){ NW.err=err.message; }
+  if(S.cat===NEW_PAGE){ $('#main').innerHTML=pageNew(); nwWire(); if(NW.f) nwCheck(); }
+}
+function nwOpen(){
+  if(S.cat!==NEW_PAGE){ if(!SERVER_PAGES.includes(S.cat)) S.prevCat=S.cat; S.cat=NEW_PAGE; }
+  fillServerSel(); render(); $('#main').scrollTop=0;
+  if(!NW.def) nwLoad();
+}
+function nwReq(dry){
+  const f=NW.f;
+  return { dryRun:!!dry, name:f.name, folder:f.folder.trim(), map:f.modMap?f.mapName.trim():f.map, mapModId:f.modMap?f.mapModId.trim():'',
+    copyFrom:f.copyFrom, mods:f.mods, adminPassword:f.adminPassword, joinPassword:f.joinPassword,
+    ports:{game:Number(f.game)||null, query:Number(f.query)||null, rcon:Number(f.rcon)||null}, start:f.start };
+}
+function nwPre(){
+  const p=NW.def?.preflight; if(!p) return '';
+  const cls={ok:'ok',warn:'warn',bad:'bad'};
+  return p.checks.map(c=>`<div class="nwchk ${cls[c.level]||''}">${c.level==='ok'?'✓':c.level==='bad'?'✕':'!'} ${esc(c.text)}</div>`).join('');
+}
+function nwProblemsHtml(){
+  if(!NW.f) return '';
+  const pr=NW.problems.filter(p=>NW.f.name || !/^Give the server a name/.test(p));
+  if(!pr.length) return NW.plan ? `<div class="note ok nwnote">Ready. Creates <code>${esc(NW.def.root)}/${esc(NW.plan.folder)}</code> with container <code>${esc(NW.plan.container)}</code>.</div>` : '';
+  return `<div class="note bad">${pr.map(esc).join('<br>')}</div>`;
+}
+function pageNew(){
+  if(NW.err && !NW.def) return `<div class="note warn">Couldn’t prepare a new server: ${esc(NW.err)}</div><div class="toolbar"><button class="btn" id="nwReload">Try again</button></div>`;
+  if(!NW.def || !NW.f) return '<div class="empty">Checking ports and free space…</div>';
+  const f=NW.f, d=NW.def;
+  const row=(lab,help,ctl)=>`<div class="row"><div><div class="lab">${lab}</div>${help?`<div class="help">${help}</div>`:''}</div><div class="ctl nwctl">${ctl}</div><div></div></div>`;
+  const src=d.servers.find(s=>s.id===f.copyFrom);
+  let h=`<h2 style="margin-top:4px">New server</h2>
+  <div class="note nwnote">Creates a normal server folder in <code>${esc(d.root)}</code>: <code>compose.yaml</code>, <code>server.env</code>, <code>config/</code>, <code>start.sh</code>, <code>stop.sh</code> and a README. It works on its own with <code>./start.sh</code> and <code>./stop.sh</code>, with or without the manager.</div>
+  <h2>Name and map</h2>`;
+  h+=row('Server name','Shown in the in-game server list.',`<input type="text" id="nwName" maxlength="80" value="${esc(f.name)}" placeholder="e.g. Ragnarok Server" autocomplete="off">`);
+  h+=row('Folder name',`Folder in the servers folder. The container is called <code id="nwCtr">${esc(NW.plan?.container||'ark-…')}</code>.`,`<input type="text" id="nwFolder" maxlength="64" value="${esc(f.folder)}" placeholder="${esc(NW.plan?.folder||'made from the server name')}" spellcheck="false" autocomplete="off">`);
+  h+=row('Map','Mod maps: choose “Mod map” and give the map’s name and its Workshop ID.',`<select class="btn" id="nwMap">${d.maps.map(m=>`<option value="${esc(m.id)}" ${!f.modMap&&f.map===m.id?'selected':''}>${esc(m.name)}</option>`).join('')}<option value="__mod" ${f.modMap?'selected':''}>Mod map…</option></select>`);
+  if(f.modMap) h+=row('Mod map','The map name the mod’s page gives for the server (e.g. <code>Caballus_P</code>), and the mod’s Workshop ID or link. The map mod is put first in the mod list.',
+    `<input type="text" id="nwMapName" value="${esc(f.mapName)}" placeholder="Map name" spellcheck="false" style="max-width:200px"><input type="text" id="nwMapMod" value="${esc(f.mapModId)}" placeholder="Workshop ID or link" spellcheck="false">`);
+  h+=`<h2>Starting settings</h2>`;
+  h+=row('Settings',src?`Copies ${esc(src.name)}’s GameUserSettings.ini, Game.ini, max players, launch options and Docker settings. Never copied: passwords, ports, the world, players or tribes.`:'Fresh settings: the game’s defaults. Change anything afterwards in the editor.',
+    `<select class="btn" id="nwCopy"><option value="">Game defaults</option>${d.servers.map(s=>`<option value="${esc(s.id)}" ${f.copyFrom===s.id?'selected':''}>Copy from ${esc(s.name)}${s.map?` (${esc(s.map)})`:''}</option>`).join('')}</select>`);
+  h+=row('Mods','Steam Workshop IDs or links, in load order (one per line or separated by commas). Leave empty for none.',`<textarea id="nwMods" rows="3" spellcheck="false" placeholder="e.g. 731604991">${esc(f.mods)}</textarea>`);
+  h+=`<h2>Passwords</h2>`;
+  h+=row('Admin password','For admin commands in game and RCON (the manager uses it). Generated for you; it’s saved in <code>server.env</code>.',
+    `<input type="text" id="nwAdmin" value="${esc(f.adminPassword)}" spellcheck="false" autocomplete="off"><button class="btn small" id="nwAdminGen">New</button>`);
+  h+=row('Join password','Players need this to join. Empty = anyone can join.',
+    `<input type="text" id="nwJoin" value="${esc(f.joinPassword)}" placeholder="(none)" spellcheck="false" autocomplete="off"><button class="btn small" id="nwJoinGen">Generate</button>`);
+  h+=`<h2>Ports</h2>`;
+  h+=row('Ports','Picked so they don’t clash with your other servers or anything running on this PC. To play from the internet, forward the game, raw and query ports (UDP) on your router. Never forward RCON.',
+    `<label class="nwp">Game<input type="number" id="nwGame" value="${esc(f.game)}" min="1024" max="65534"></label><label class="nwp">Raw (game+1)<input type="number" id="nwRaw" value="${esc((Number(f.game)||0)+1||'')}" disabled></label><label class="nwp">Query<input type="number" id="nwQuery" value="${esc(f.query)}" min="1024" max="65534"></label><label class="nwp">RCON<input type="number" id="nwRcon" value="${esc(f.rcon)}" min="1024" max="65534"></label><button class="btn small" id="nwPorts">Pick free ports</button>`);
+  h+=`<h2>Start</h2>`;
+  h+=row('Start it now','The first start downloads the game files and mods (about 20 GB or more) and can take a long time. You can also start it later with Start or <code>./start.sh</code>.',
+    `<label class="sw"><input type="checkbox" id="nwStart" ${f.start?'checked':''}><span></span></label><div class="nwpre">${nwPre()}</div>`);
+  h+=`<div id="nwProblems" style="margin-top:16px">${nwProblemsHtml()}</div>
+  <div class="toolbar"><button class="btn primary" id="nwCreate" ${NW.busy?'disabled':''}>${NW.busy?'Creating…':f.start?'Create and start':'Create server'}</button><button class="btn" id="nwReset">Start over</button><span style="flex:1"></span><button class="btn small" id="nwCancel">Cancel</button></div>`;
+  return h;
+}
+function nwSet(k,v,rerender){ NW.f[k]=v; if(rerender){ const y=$('#main').scrollTop; $('#main').innerHTML=pageNew(); nwWire(); $('#main').scrollTop=y; } nwCheck(); }
+function nwCheck(){
+  clearTimeout(NW.timer);
+  NW.timer=setTimeout(async()=>{
+    if(!NW.f||S.cat!==NEW_PAGE) return;
+    const seq=++NW.seq;
+    try{ const j=await api('api/new-server',{method:'POST',body:JSON.stringify(nwReq(true))}); if(seq!==NW.seq) return; NW.problems=j.problems; NW.plan=j.plan; }
+    catch(err){ if(seq!==NW.seq) return; NW.problems=[err.message]; NW.plan=null; }
+    const b=$('#nwProblems'); if(b) b.innerHTML=nwProblemsHtml();
+    const c=$('#nwCtr'); if(c) c.textContent=NW.plan?.container||'ark-…';
+    const fo=$('#nwFolder'); if(fo) fo.placeholder=NW.plan?.folder||'made from the server name';
+    const cr=$('#nwCreate'); if(cr) cr.disabled=NW.busy||!!NW.problems.length;
+  },300);
+}
+function nwWire(){
+  const r=$('#nwReload'); if(r) r.onclick=()=>{ NW.def=null; $('#main').innerHTML=pageNew(); nwLoad(); };
+  if(!NW.f) return;
+  const inp=(id,k)=>{ const el=$(id); if(el) el.oninput=()=>nwSet(k,el.value); };
+  inp('#nwName','name'); inp('#nwFolder','folder'); inp('#nwMapName','mapName'); inp('#nwMapMod','mapModId');
+  inp('#nwAdmin','adminPassword'); inp('#nwJoin','joinPassword'); inp('#nwQuery','query'); inp('#nwRcon','rcon');
+  const g=$('#nwGame'); g.oninput=()=>{ $('#nwRaw').value=g.value?Number(g.value)+1:''; nwSet('game',g.value); };
+  const mods=$('#nwMods'); mods.oninput=()=>{ NW.touched.mods=true; nwSet('mods',mods.value); };
+  $('#nwMap').onchange=e=>{ const v=e.target.value; if(v==='__mod') NW.f.modMap=true; else { NW.f.modMap=false; NW.f.map=v; } nwSet('map',NW.f.map,true); };
+  $('#nwCopy').onchange=e=>{
+    const v=e.target.value, src=NW.def.servers.find(s=>s.id===v);
+    if(!NW.touched.mods || !NW.f.mods.trim() || confirm('Replace the mod list with '+(src?src.name+'’s mods':'no mods')+'?')){ NW.f.mods=(src?.mods||'').split(',').filter(Boolean).join('\n'); NW.touched.mods=false; }
+    nwSet('copyFrom',v,true); };
+  $('#nwAdminGen').onclick=()=>{ nwSet('adminPassword',nwPw(),true); };
+  $('#nwJoinGen').onclick=()=>{ nwSet('joinPassword',nwPw(10),true); };
+  $('#nwPorts').onclick=async()=>{ try{ const d=await api('api/new-server'); NW.def.ports=d.ports; NW.def.preflight=d.preflight; Object.assign(NW.f,{game:d.ports.game,query:d.ports.query,rcon:d.ports.rcon}); nwSet('game',NW.f.game,true); toast('Picked free ports.'); }catch(err){ toast(err.message,true); } };
+  $('#nwStart').onchange=e=>{ NW.f.start=e.target.checked; $('#nwCreate').textContent=NW.f.start?'Create and start':'Create server'; };
+  $('#nwReset').onclick=()=>{ if(!confirm('Clear the form and start over?')) return; NW.f=null; NW.touched={}; NW.def=null; $('#main').innerHTML=pageNew(); nwLoad(); };
+  $('#nwCancel').onclick=()=>{ S.cat=S.prevCat&&!SERVER_PAGES.includes(S.prevCat)&&S.prevCat!==NEW_PAGE?S.prevCat:'Administration'; fillServerSel(); render(); };
+  $('#nwCreate').onclick=()=>nwCreate(false);
+  $('#nwCreate').disabled=NW.busy||!!NW.problems.length;
+}
+function nwPw(n=16){ const a='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', r=crypto.getRandomValues(new Uint32Array(n)); return [...r].map(x=>a[x%a.length]).join(''); }
+async function nwCreate(startAnyway){
+  if(NW.busy) return;
+  if(changedFiles().length && !confirm(`You have unsaved settings changes for ${S.servers.find(s=>s.id===S.server)?.name||S.server}. Creating the new server switches to it and drops those changes.\n\nContinue?`)) return;
+  const body=nwReq(false); if(startAnyway) body.startAnyway=true;
+  NW.busy=true; const b=$('#nwCreate'); if(b){ b.disabled=true; b.textContent='Creating…'; }
+  let j;
+  try{ j=await api('api/new-server',{method:'POST',body:JSON.stringify(body)}); }
+  catch(err){
+    NW.busy=false;
+    if(err.code==='preflight'){
+      const why=(err.data?.checks||[]).filter(c=>c.level!=='ok').map(c=>'• '+c.text).join('\n');
+      const choice=confirm(`Starting a new server now may not be safe:\n\n${why}\n\nOK = create it and start it anyway\nCancel = go back (you can untick “Start it now” to only create it)`);
+      if(choice) return nwCreate(true);
+    } else toast('Not created: '+err.message,true);
+    if(S.cat===NEW_PAGE){ $('#main').innerHTML=pageNew(); nwWire(); nwCheck(); }
+    return;
+  }
+  NW.busy=false;
+  const name=j.plan.name;
+  NW.f=null; NW.def=null; NW.touched={}; NW.plan=null; NW.problems=[];
+  try{ const s=await api('api/servers'); S.servers=s.servers; }catch{}
+  S.cat='Administration'; S.server=null;
+  fillServerSel(j.server); await loadServer(j.server);
+  if(j.job){ S._watch=j.server+j.job.started; logOpen(); refreshStatus(); }
+  toast(`Created ${name} in ${j.path}.` + (j.job?' Starting: the first start downloads the game and mods and can take a long time.':' Start it with Start or ./start.sh when you’re ready.') + (j.notes?.length?'\n'+j.notes.join('\n'):''));
+}
+function fillServerSel(pick){
+  const sel=$('#serverSel'); if(!sel) return;
+  sel.innerHTML = S.servers.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('') + '<option value="__new">＋ New server…</option>';
+  sel.value = S.cat===NEW_PAGE ? '__new' : (pick||S.server||S.servers[0]?.id||'__new');
+}
 /* ---------- live server log ---------- */
 const LOG = { es:null, paused:false, held:[], srv:null };
 function logStatus(text,cls){ const l=$('#logLive'); l.textContent=text; l.className='live'+(cls?' '+cls:''); }

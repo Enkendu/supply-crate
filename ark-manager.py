@@ -4,7 +4,8 @@
 Serves ark-settings-editor.html and lets it read/write each server's
 config/GameUserSettings.ini, config/Game.ini and server.env directly, plus
 start/stop the server with its start.sh / stop.sh, talk to it over RCON
-(player list, broadcast, admin console, kick/ban), manage backups and show the launch line.
+(player list, broadcast, admin console, kick/ban), manage backups, show the launch line and
+create new server folders.
 
 No installs needed: Python 3 standard library only.
 
@@ -30,11 +31,13 @@ JOBS = {}            # server id -> {"action","started","proc","log"}
 JOBS_LOCK = threading.Lock()
 LAST_SAVE = {}       # server id -> time the last manual save started
 SAVE_COOLDOWN = 60   # seconds between manual saves
+NEW_SERVER_LOCK = threading.Lock()   # one server created at a time (ports and names are checked, then written)
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rcon as rconlib  # noqa: E402  (rcon.py lives next to this file)
 import backups as backuplib  # noqa: E402
 import launchline  # noqa: E402
+import newserver as newsrv  # noqa: E402
 
 # Terminal colour/cursor codes (arkmanager prints e.g. ESC[0;36m[INFO]ESC[0;39m) and other control characters.
 ANSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[()][0-9A-Za-z]|\x1b[ -~]|[\x00-\x08\x0b-\x1f\x7f]")
@@ -325,6 +328,11 @@ class Handler(BaseHTTPRequestHandler):
                     "crash": crash_info(d, st["state"] if st else None),
                 })
             return self.send_json(200, {"servers": out, "docker": states is not None})
+        if path == "/api/new-server":
+            try:
+                return self.send_json(200, newsrv.defaults(self.root))
+            except (OSError, newsrv.NewServerError) as e:
+                return self.send_json(500, {"error": f"Can't prepare a new server: {e}"})
         m = re.fullmatch(r"/api/servers/([^/]+)/files", path)
         if m:
             d = self.server_dir(m.group(1))
@@ -643,6 +651,52 @@ class Handler(BaseHTTPRequestHandler):
             PLAYERS_CACHE.pop(sid, None)
         return self.send_json(200, {"reply": reply, "command": command})
 
+    def new_server(self):
+        """Wizard: {..., dryRun} -> problems only; otherwise create the folder (and optionally start it)."""
+        try:
+            data = self.body_json()
+        except (ValueError, json.JSONDecodeError) as e:
+            return self.send_json(400, {"error": str(e)})
+        if not isinstance(data, dict):
+            return self.send_json(400, {"error": "Bad request"})
+        with NEW_SERVER_LOCK:
+            try:
+                p, problems = newsrv.plan(self.root, data)
+            except OSError as e:
+                return self.send_json(500, {"error": str(e)})
+            summary = {k: p[k] for k in ("name", "folder", "map", "mapModId", "mods", "copyFrom", "game", "raw",
+                                         "query", "rcon", "container")}
+            if data.get("dryRun"):
+                return self.send_json(200, {"plan": summary, "problems": problems})
+            if problems:
+                return self.send_json(400, {"error": "\n".join(problems), "problems": problems})
+            start = bool(data.get("start"))
+            if start and not data.get("startAnyway"):
+                pre = newsrv.preflight(self.root)
+                if not pre["ok"]:
+                    return self.send_json(409, {"error": "Not enough room to start a new server right now.",
+                                                "code": "preflight", "checks": pre["checks"]})
+            try:
+                p = newsrv.create(self.root, data, log=lambda *_: None)
+            except newsrv.NewServerError as e:
+                return self.send_json(400, {"error": str(e), "problems": str(e).split("\n")})
+            except OSError as e:
+                return self.send_json(500, {"error": f"Couldn't write the server folder: {e}"})
+        sid = p["folder"]
+        admin_log(p["path"], self.client_address[0], "created this server" + (f" (settings copied from {p['copyFrom']})" if p["copyFrom"] else ""))
+        out = {"server": sid, "path": p["path"], "plan": summary, "notes": p.get("notes", []), "job": None}
+        if start:
+            with JOBS_LOCK:
+                log = os.path.join(p["path"], "manager-last-action.log")
+                lf = open(log, "w", encoding="utf-8")
+                lf.write(f"[{datetime.datetime.now():%Y-%m-%d %H:%M:%S}] start requested (first start: downloads the game and mods)\n")
+                lf.flush()
+                proc = subprocess.Popen(["bash", "./start.sh"], cwd=p["path"], stdout=lf, stderr=subprocess.STDOUT,
+                                        stdin=subprocess.DEVNULL, start_new_session=True)
+                JOBS[sid] = {"action": "start", "started": time.time(), "proc": proc, "log": log}
+            out["job"] = job_info(sid)
+        return self.send_json(201, out)
+
     def open_terminal(self, d):
         if self.client_address[0] not in ("127.0.0.1", "::1"):
             return self.send_json(400, {"error": "“Open in terminal” only works in a browser on the server PC itself."})
@@ -715,6 +769,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         if not self.same_origin():
             return self.send_json(403, {"error": "Cross-origin request blocked"})
+        if urlparse(self.path).path == "/api/new-server":
+            return self.new_server()
         mt = re.fullmatch(r"/api/servers/([^/]+)/terminal", urlparse(self.path).path)
         if mt:
             d = self.server_dir(mt.group(1))
