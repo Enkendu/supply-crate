@@ -24,7 +24,7 @@ Think of the Windows "Ark Server Manager", but as a web page you can open from a
     ark-server-manager/                 <- this repo (code only)
         ark-manager.py                  web server + API (start/stop/save/logs/files)
         ark-settings-editor.html        the UI (built from editor/; also works opened directly in Chrome/Edge)
-        rcon.py                         talks to a server over RCON (save, chat, DoExit, ListPlayers…)
+        rcon.py                         talks to a server over RCON (save, chat, ListPlayers…)
         scripts/start.sh, stop.sh       safe start/stop for any server folder
         editor/template.html, catalog.txt   editor source; build with: python3 editor/build.py
         templates/server/               starting point for a new server folder
@@ -103,7 +103,7 @@ python3 tests/test_players.py
 
 ## Safety rules the code follows
 
-1. Never kill a server mid-save: SaveWorld → wait for the save file to settle → DoExit. Docker grace period 5 minutes.
+1. Never kill a server mid-save: SaveWorld → wait for the save file to settle → switch off arkmanager's auto-restart → end the game process (no DoExit: arkmanager treats it as a crash and restarts the server, and ARK's own exit save gets cut off). Docker grace period 5 minutes.
 2. Edit `config/*.ini` (copied in at container start), never the live server INIs.
 3. INI edits keep comments, order, unknown keys and repeated keys.
 4. Back up files before every save (`config-backups/<date-time>/`).

@@ -6,5 +6,9 @@ C=$(sed -nE 's/^[[:space:]]*container_name:[[:space:]]*"?([^"[:space:]]+)"?.*/\1
 [ -n "$C" ] || { echo "compose.yaml in $SERVER_DIR has no container_name"; exit 1; }
 SESSION=$(sed -nE 's/^SESSION_NAME=(.*)$/\1/p' "$SERVER_DIR/server.env" 2>/dev/null | head -1)
 SESSION=${SESSION:-$C}
+MAP=$(sed -nE 's/^[[:space:]]*SERVER_MAP:[[:space:]]*"?([^"[:space:]]+)"?.*/\1/p' "$SERVER_DIR/compose.yaml" | head -1)
+SAVE_DIR="$SERVER_DIR/data/server/ShooterGame/Saved/SavedArks"
 RCON=(python3 "$MANAGER_DIR/rcon.py" "$SERVER_DIR")
 is_running() { docker ps --format '{{.Names}}' | grep -qx "$C"; }
+# compose.yaml setting, e.g. compose_env BACKUP_ON_STOP -> true
+compose_env() { sed -nE "s/^[[:space:]]*$1:[[:space:]]*\"?([^\"[:space:]]*)\"?.*/\1/p" "$SERVER_DIR/compose.yaml" | head -1; }
