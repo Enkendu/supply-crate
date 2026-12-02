@@ -34,6 +34,14 @@ SAVE_COOLDOWN = 60   # seconds between manual saves
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rcon as rconlib  # noqa: E402  (rcon.py lives next to this file)
 
+# Terminal colour/cursor codes (arkmanager prints e.g. ESC[0;36m[INFO]ESC[0;39m) and other control characters.
+ANSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[()][0-9A-Za-z]|\x1b[ -~]|[\x00-\x08\x0b-\x1f\x7f]")
+
+
+def clean_line(text):
+    return ANSI_RE.sub("", text)
+
+
 RCON_LOCKS = {}      # server id -> lock, so one server only gets one RCON connection at a time
 RCON_LOCKS_GUARD = threading.Lock()
 PLAYERS_CACHE = {}   # server id -> (time, result), shared by every open browser tab
@@ -330,7 +338,7 @@ class Handler(BaseHTTPRequestHandler):
 
         def put(kind, text):
             try:
-                q.put_nowait((kind, text))
+                q.put_nowait((kind, clean_line(text)))
             except queue.Full:
                 pass
 
@@ -386,8 +394,10 @@ class Handler(BaseHTTPRequestHandler):
                     for line in data.decode("utf-8", "replace").splitlines()[-20:]:
                         put("manager", line)
                     pos, head = len(data), data[:40]
-                elif data[:40] != head or len(data) < pos:
+                elif not data.startswith(head) or len(data) < pos:
                     pos, head, buf = 0, data[:40], b""   # a new action rewrote the log
+                else:
+                    head = data[:40]   # the first line may still have been growing when we last looked
                 if len(data) > pos:
                     buf += data[pos:]
                     pos = len(data)
