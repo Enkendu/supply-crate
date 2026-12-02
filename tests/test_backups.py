@@ -1,0 +1,156 @@
+#!/usr/bin/env python3
+"""Tests for backups.py: listing, full / world-only / settings restores, undo, Back up now, and refusals.
+
+    python3 tests/test_backups.py
+
+Builds a throwaway server folder with a fake `docker` on PATH and an arkmanager-style backup archive.
+"""
+import hashlib, io, os, shutil, subprocess, sys, tarfile, tempfile, time
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, REPO); import backups as B
+WORLD_SIZE = 3_000_000
+
+
+def make_archive(path):
+    """Same layout as arkmanager's backups: <time>/LostIsland.ark, profiles, tribes, SaveGames/, INIs."""
+    top = "2026-12-01_21.05.42"
+    files = {"LostIsland.ark": os.urandom(WORLD_SIZE), "76561198000000011.arkprofile": b"p1", "76561198000000012.arkprofile": b"p2",
+             "1464971935.arktribe": b"t1", "Game.ini": b"[x]", "GameUserSettings.ini": b"[ServerSettings]\nXP=99\n",
+             "SaveGames/ImmersiveTamingSettings.sav": b"mod"}
+    with tarfile.open(path, "w:bz2") as t:
+        for name, data in files.items():
+            ti = tarfile.TarInfo(f"{top}/{name}"); ti.size = len(data); ti.mtime = time.time(); t.addfile(ti, io.BytesIO(data))
+fails = 0
+def check(name, ok, extra=""):
+    global fails; print(("PASS " if ok else "FAIL ") + name + (f"  [{extra}]" if extra and not ok else "")); fails += 0 if ok else 1
+def h(p): return hashlib.md5(open(p,"rb").read()).hexdigest()
+def snap(srv):
+    out = {}
+    for root in (os.path.join(srv, B.ARKS), os.path.join(srv, B.SAVEGAMES)):
+        for r, _, fs in os.walk(root):
+            for f in fs: out[os.path.relpath(os.path.join(r, f), srv)] = h(os.path.join(r, f))
+    return out
+
+tmp = tempfile.mkdtemp(); bin_ = os.path.join(tmp, "bin"); os.makedirs(bin_)
+open(os.path.join(bin_, "docker"), "w").write('#!/bin/bash\n[ -n "$DOCKER_FAIL" ] && exit 1\n[ "$1" = ps ] && [ -n "$RUNNING" ] && echo ark-test\nexit 0\n'); os.chmod(os.path.join(bin_, "docker"), 0o755)
+os.environ["PATH"] = bin_ + ":" + os.environ["PATH"]
+srv = os.path.join(tmp, "Srv"); arks = os.path.join(srv, B.ARKS); os.makedirs(arks); os.makedirs(os.path.join(srv, "config"))
+open(os.path.join(srv, "compose.yaml"), "w").write("services:\n  ark:\n    container_name: ark-test\n    environment:\n      SERVER_MAP: LostIsland\n")
+open(os.path.join(srv, "server.env"), "w").write("SESSION_NAME=T\nADMIN_PASSWORD=x\n")
+open(os.path.join(srv, "config/GameUserSettings.ini"), "w").write("[ServerSettings]\nXP=1\n")
+open(os.path.join(srv, "config/Game.ini"), "w").write("[x]\n")
+# current world: distinct content
+open(os.path.join(arks, "LostIsland.ark"), "wb").write(b"CURRENT-WORLD" * 1000)
+open(os.path.join(arks, "111.arkprofile"), "wb").write(b"current-player")
+open(os.path.join(arks, "999.arktribe"), "wb").write(b"current-tribe")
+open(os.path.join(arks, "LostIsland_AntiCorruptionBackup.bak"), "wb").write(b"ANTI" * 100)
+open(os.path.join(arks, "LostIsland_FailedAndRestored.bak"), "wb").write(b"FAILED")
+open(os.path.join(arks, "LostIsland_08.02.2026_11.30.22.ark"), "wb").write(b"DATED-WORLD" * 100)
+open(os.path.join(arks, "LostIsland.tmp"), "wb").write(b"partial"); os.utime(os.path.join(arks, "LostIsland.tmp"), (time.time()-3600,)*2)
+os.makedirs(os.path.join(srv, B.SAVEGAMES)); open(os.path.join(srv, B.SAVEGAMES, "mod.sav"), "wb").write(b"current-mod")
+bd = os.path.join(srv, B.BACKUP_DIR, "2026-12-01"); os.makedirs(bd); make_archive(os.path.join(bd, "main.2026-12-01_21.05.42.tar.bz2"))
+# tiny backup (no world), and a malicious one with ../ paths and a wrong map
+tiny = os.path.join(bd, "main.2026-12-01_09.00.00.tar.bz2")
+with tarfile.open(tiny, "w:bz2") as t:
+    d = b"x"; ti = tarfile.TarInfo("2026-12-01_09.00.00/Game.ini"); ti.size = 1; t.addfile(ti, io.BytesIO(d))
+evil = os.path.join(bd, "main.2026-12-01_08.00.00.tar.bz2")
+with tarfile.open(evil, "w:bz2") as t:
+    for name, data in [("x/../../../../escape.ark", b"E"), ("x/TheIsland.ark", os.urandom(300000)), ("/abs/LostIsland.ark", b"A")]:
+        ti = tarfile.TarInfo(name); ti.size = len(data); t.addfile(ti, io.BytesIO(data))
+cb = os.path.join(srv, "config-backups", "2026-11-30-10-00-00"); os.makedirs(cb); open(os.path.join(cb, "GameUserSettings.ini"), "w").write("[ServerSettings]\nXP=5\n")
+log = []
+L = log.append
+
+items = B.list_items(srv); ids = {i["id"]: i for i in items}
+check("list: real backup present + restorable", ids.get("backup:2026-12-01/main.2026-12-01_21.05.42.tar.bz2", {}).get("restorable") is True)
+check("list: tiny backup not restorable", ids["backup:2026-12-01/main.2026-12-01_09.00.00.tar.bz2"]["restorable"] is False)
+check("list: dated save world-only", ids["save:LostIsland_08.02.2026_11.30.22.ark"]["scope"] == "world")
+check("list: FailedAndRestored not restorable", ids["bak:LostIsland_FailedAndRestored.bak"]["restorable"] is False)
+check("list: settings backup", ids["settings:2026-11-30-10-00-00"]["note"] == "GameUserSettings.ini")
+check("list: newest first", [i["time"] for i in items] == sorted([i["time"] for i in items], reverse=True))
+cw = B.current_world(srv); check("current world + 2 warnings? (FailedAndRestored only; tmp older)", cw["exists"] and len(cw["warnings"]) == 1, cw["warnings"])
+
+orig = snap(srv)
+os.environ["RUNNING"] = "1"
+try: B.restore(srv, "backup:2026-12-01/main.2026-12-01_21.05.42.tar.bz2", L); check("refuses while running", False)
+except B.BackupError as e: check("refuses while running", "running" in str(e))
+del os.environ["RUNNING"]; os.environ["DOCKER_FAIL"] = "1"
+try: B.restore(srv, "backup:2026-12-01/main.2026-12-01_21.05.42.tar.bz2", L); check("refuses when docker can't be asked", False)
+except B.BackupError as e: check("refuses when docker can't be asked", "Docker" in str(e))
+del os.environ["DOCKER_FAIL"]
+check("nothing changed by refusals", snap(srv) == orig)
+for bad in ("bak:LostIsland_FailedAndRestored.bak", "backup:2026-12-01/main.2026-12-01_09.00.00.tar.bz2", "save:../../etc/passwd", "backup:../../x"):
+    try: B.restore(srv, bad, L); check(f"refuses {bad}", False)
+    except B.BackupError: check(f"refuses {bad}", True)
+try: B.restore(srv, "backup:2026-12-01/main.2026-12-01_08.00.00.tar.bz2", L); check("evil/wrong-map archive refused", False)
+except B.BackupError as e: check("evil/wrong-map archive refused, nothing changed", "doesn't contain" in str(e) and snap(srv) == orig, str(e))
+check("no file escaped the staging folder", not any(f == "escape.ark" for r,_,fs in os.walk(tmp) for f in fs))
+check("no staging leftovers", not any(n.startswith(".staging") for n in os.listdir(os.path.join(srv, B.ASIDE_DIR))))
+
+# 1. full restore from an arkmanager backup
+B.restore(srv, "backup:2026-12-01/main.2026-12-01_21.05.42.tar.bz2", L)
+now = snap(srv)
+check("full: world is the backup's", os.path.getsize(os.path.join(arks, "LostIsland.ark")) == WORLD_SIZE)
+check("full: players/tribes replaced", "ARKS/111.arkprofile" not in now and any(k.endswith("76561198000000011.arkprofile") for k in now))
+check("full: SaveGames replaced", any(k.endswith("ImmersiveTamingSettings.sav") for k in now) and not any(k.endswith("mod.sav") for k in now))
+check("full: .bak/.tmp moved aside, dated save kept", not os.path.exists(os.path.join(arks, "LostIsland_AntiCorruptionBackup.bak")) and not os.path.exists(os.path.join(arks, "LostIsland.tmp")) and os.path.exists(os.path.join(arks, "LostIsland_08.02.2026_11.30.22.ark")))
+check("full: INIs in the archive NOT restored", open(os.path.join(srv, "config/GameUserSettings.ini")).read() == "[ServerSettings]\nXP=1\n")
+check("full: perms open for the container", oct(os.stat(os.path.join(arks, "LostIsland.ark")).st_mode & 0o777) == "0o666")
+asides = [i for i in B.list_items(srv) if i["kind"] == "aside"]
+check("full: one undo point listed, full scope", len(asides) == 1 and asides[0]["scope"] == "full" and asides[0]["restorable"], asides)
+
+# 2. undo -> back to exactly the original (apart from the FailedAndRestored file, which also went aside and comes back? no: undo restores world+players only)
+time.sleep(1.1)
+B.restore(srv, asides[0]["id"], L)
+now = snap(srv)
+want = {k: v for k, v in orig.items() if not k.endswith((".bak", ".tmp"))}
+got = {k: v for k, v in now.items() if not k.endswith((".bak", ".tmp"))}
+check("undo: world, players, tribes, SaveGames identical to before", got == want, set(got) ^ set(want))
+
+# 3. world-only restore from a dated save keeps players
+time.sleep(1.1)
+before = snap(srv)
+B.restore(srv, "save:LostIsland_08.02.2026_11.30.22.ark", L)
+now = snap(srv)
+check("world-only: world = dated save", h(os.path.join(arks, "LostIsland.ark")) == h(os.path.join(arks, "LostIsland_08.02.2026_11.30.22.ark")))
+check("world-only: players/tribes/SaveGames untouched", {k: v for k, v in now.items() if k.endswith((".arkprofile", ".arktribe", ".sav"))} == {k: v for k, v in before.items() if k.endswith((".arkprofile", ".arktribe", ".sav"))})
+wa = [i for i in B.list_items(srv) if i["kind"] == "aside"][0]
+check("world-only undo point is world-only", wa["scope"] == "world", wa)
+time.sleep(1.1)
+B.restore(srv, wa["id"], L)
+check("world-only undo: world back, players untouched", snap(srv)["data/server/ShooterGame/Saved/SavedArks/LostIsland.ark"] == before["data/server/ShooterGame/Saved/SavedArks/LostIsland.ark"] and {k:v for k,v in snap(srv).items() if k.endswith(".arkprofile")} == {k:v for k,v in before.items() if k.endswith(".arkprofile")})
+
+# 4. restore ARK's anti-corruption .bak (source gets moved aside during the restore itself)
+time.sleep(1.1)
+open(os.path.join(arks, "LostIsland_AntiCorruptionBackup.bak"), "wb").write(b"ANTI" * 100)
+B.restore(srv, "bak:LostIsland_AntiCorruptionBackup.bak", L)
+check(".bak restore works even though the .bak itself is moved aside", open(os.path.join(arks, "LostIsland.ark"), "rb").read() == b"ANTI" * 100)
+
+# 5. create -> listed -> restorable round trip
+open(os.path.join(arks, "LostIsland.ark"), "wb").write(b"NEWWORLD" * 50000)
+out = B.create(srv, L)
+it = [i for i in B.list_items(srv) if i["id"].endswith(os.path.basename(out))][0]
+check("create: listed + restorable", it["restorable"] and it["scope"] == "full", it)
+names = tarfile.open(out).getnames()
+check("create: arkmanager layout (<time>/LostIsland.ark, profiles, SaveGames, INIs)", any(n.endswith("/LostIsland.ark") for n in names) and any(n.endswith(".arkprofile") for n in names) and any("/SaveGames/" in n for n in names) and any(n.endswith("/Game.ini") for n in names), names)
+open(os.path.join(arks, "LostIsland.ark"), "wb").write(b"OTHER")
+time.sleep(1.1)
+B.restore(srv, it["id"], L)
+check("create round trip restores the same world", open(os.path.join(arks, "LostIsland.ark"), "rb").read() == b"NEWWORLD" * 50000)
+os.unlink(os.path.join(arks, "LostIsland.ark"))
+try: B.create(srv, L); check("create refuses with no world", False)
+except B.BackupError: check("create refuses with no world", True)
+
+# 6. settings restore
+res = B.restore(srv, "settings:2026-11-30-10-00-00", L)
+check("settings restored", open(os.path.join(srv, "config/GameUserSettings.ini")).read().endswith("XP=5\n"))
+check("settings: previous kept", open(os.path.join(srv, res["previous"], "GameUserSettings.ini")).read().endswith("XP=1\n"))
+
+# 7. CLI
+r = subprocess.run([sys.executable, os.path.join(REPO, "backups.py"), "list", srv], capture_output=True, text=True)
+check("CLI list works", r.returncode == 0 and "Current world" in r.stdout, r.stderr)
+r = subprocess.run([sys.executable, os.path.join(REPO, "backups.py"), "restore", srv, "save:nope.ark"], capture_output=True, text=True)
+check("CLI error exits 1 with message", r.returncode == 1 and "ERROR" in r.stdout)
+print(f"\n{fails} failure(s)")
+shutil.rmtree(tmp)
+sys.exit(1 if fails else 0)

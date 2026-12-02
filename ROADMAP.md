@@ -47,7 +47,7 @@ This is a living document: ✅ = done, **bold** = being worked on next.
 | Launch options | `server.env` toggles | ✅ — **show the full launch line; warn when a world needs `-newsaveformat`** |
 | Live server log | Server log panel | ✅ |
 | RCON / players | Player list, kick/ban/unban, broadcast, RCON console, admin log | ✅ |
-| Backups | arkmanager backups (`BACKUP_CRON`) + list / download / restore in the UI | **next** |
+| Backups | Backups page: back up now, list (arkmanager backups, ARK's own copies, settings backups), download, restore with undo | ✅ |
 | Scheduled restarts / updates | App scheduler → safe stop with warning → start | planned |
 | Crash-loop detection | N restarts in M minutes, or a new `FailedAndRestored.bak` → stop + alert | planned |
 | Mods | `GAME_MOD_IDS` | ✅ — Workshop name lookup planned |
@@ -72,8 +72,8 @@ This is a living document: ✅ = done, **bold** = being worked on next.
 1. ✅ Per-server folders, safe start/stop scripts, settings editor.
 2. ✅ App shell: server list, start/stop/restart, status, manual save.
 3. **Operations:** ✅ live log viewer. ✅ players + RCON console + broadcast. ✅ safe stop without a second save
-   or auto-restart. **Next:** backups page (list / download / restore = safe stop → move current world aside →
-   put backup in place → start); force stop for a crash-looping server that can't answer RCON; launch-line view
+   or auto-restart. ✅ backups page (back up now; list / download / restore = safe stop → prepare and check the
+   backup → move current world aside as an undo point → put backup in place → start). **Next:** force stop for a crash-looping server that can't answer RCON; launch-line view
    + `-newsaveformat` warning.
 4. **Schedules:** daily restart/update with in-game countdown, optionally skipped while players are online;
    crash-loop detector.

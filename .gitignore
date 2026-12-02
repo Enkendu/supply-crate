@@ -9,6 +9,7 @@ server.env
 data/
 config-backups/
 quarantine/
+saves-set-aside/
 manager-last-action.log
 *.ark
 *.arkprofile

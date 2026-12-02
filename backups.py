@@ -1,0 +1,517 @@
+#!/usr/bin/env python3
+"""World and settings backups for one server folder: list, create, restore. Python 3 standard library only.
+
+Used by ark-manager.py (Backups page) and handy from a terminal:
+    python3 backups.py list    <server-folder>
+    python3 backups.py create  <server-folder>        # back up the saved world (save first if the server is running)
+    python3 backups.py restore <server-folder> <id>   # world restores need the server stopped
+
+What can be restored (each item has an id like "backup:2026-12-01/main.2026-12-01_21.05.42.tar.bz2"):
+  backup:   data/backup/<day>/*.tar.bz2      full: world + player profiles + tribes + mod data (arkmanager's
+                                             backups and the ones made here; same format)
+  aside:    saves-set-aside/<time>/          full: what a restore moved out of the way (the "undo" point)
+  save:     SavedArks/<Map>_DD.MM.YYYY_*.ark world only: ARK's own dated copies
+  bak:      SavedArks/<Map>_*Backup.bak      world only: ARK's anti-corruption / new-launch copies
+  settings: config-backups/<time>/           INI files / server.env saved by the settings editor
+
+A world restore never deletes anything. It first prepares and checks the chosen backup, then moves the
+current world (and ARK's .bak/.tmp recovery files, which ARK would otherwise load instead) into
+saves-set-aside/<time>/, then puts the backup in place. World-only restores keep the current players and tribes.
+"""
+import datetime, os, re, shutil, subprocess, sys, tarfile, tempfile, time
+
+SAVED = os.path.join("data", "server", "ShooterGame", "Saved")
+ARKS = os.path.join(SAVED, "SavedArks")
+SAVEGAMES = os.path.join(SAVED, "SaveGames")
+BACKUP_DIR = os.path.join("data", "backup")
+ASIDE_DIR = "saves-set-aside"
+CONFIG_BACKUPS = "config-backups"
+PLAYER_EXT = (".arkprofile", ".profilebak", ".arktribe", ".tribebak")
+SETTINGS_FILES = {"GameUserSettings.ini": os.path.join("config", "GameUserSettings.ini"),
+                  "Game.ini": os.path.join("config", "Game.ini"),
+                  "server.env": "server.env"}
+BAK_KINDS = {"AntiCorruptionBackup": "ARK's anti-corruption copy of the world",
+             "NewLaunchBackup": "Copy ARK made when the server last started",
+             "FailedAndRestored": "The save that FAILED to load (kept by ARK for diagnosis)"}
+TINY_BACKUP = 200 * 1024   # a world compresses to MBs; a backup this small has no world in it
+
+
+class BackupError(Exception):
+    pass
+
+
+# ---------- helpers ----------
+def _setting(folder, name, default=None):
+    """A value from server.env, else from compose.yaml (environment: NAME: value)."""
+    try:
+        for line in open(os.path.join(folder, "server.env"), encoding="utf-8"):
+            if line.startswith(name + "="):
+                return line.split("=", 1)[1].strip() or default
+    except OSError:
+        pass
+    try:
+        m = re.search(r"^\s*" + name + r"\s*:\s*\"?([^\"\n#]+)\"?", open(os.path.join(folder, "compose.yaml"), encoding="utf-8").read(), re.M)
+        if m:
+            return m.group(1).strip()
+    except OSError:
+        pass
+    return default
+
+
+def map_name(folder):
+    return _setting(folder, "SERVER_MAP", "TheIsland")
+
+
+def container_name(folder):
+    try:
+        m = re.search(r"^\s*container_name:\s*\"?([^\"\s]+)", open(os.path.join(folder, "compose.yaml"), encoding="utf-8").read(), re.M)
+        return m.group(1) if m else None
+    except OSError:
+        return None
+
+
+def server_running(folder):
+    """True / False, or None if docker can't be asked."""
+    ctr = container_name(folder)
+    try:
+        r = subprocess.run(["docker", "ps", "--format", "{{.Names}}"], capture_output=True, text=True, timeout=15)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if r.returncode != 0:
+        return None
+    return bool(ctr) and ctr in r.stdout.split()
+
+
+def _stamp_time(text, fmt_re, fmt):
+    m = re.search(fmt_re, text)
+    if not m:
+        return None
+    try:
+        return datetime.datetime.strptime(m.group(0), fmt).timestamp()
+    except ValueError:
+        return None
+
+
+def _dir_size(path):
+    total = 0
+    for root, _, files in os.walk(path):
+        for f in files:
+            try:
+                total += os.path.getsize(os.path.join(root, f))
+            except OSError:
+                pass
+    return total
+
+
+def _now_stamp():
+    return datetime.datetime.now().strftime("%Y-%m-%d_%H.%M.%S")
+
+
+# ---------- listing ----------
+def current_world(folder):
+    mp = map_name(folder)
+    arks = os.path.join(folder, ARKS)
+    out = {"map": mp, "file": f"{mp}.ark", "exists": False, "warnings": []}
+    try:
+        st = os.stat(os.path.join(arks, f"{mp}.ark"))
+        out.update(exists=True, time=st.st_mtime, size=st.st_size)
+    except OSError:
+        pass
+    try:
+        tmp = os.stat(os.path.join(arks, f"{mp}.tmp"))
+        if not out["exists"] or tmp.st_mtime > out["time"]:
+            out["warnings"].append(f"{mp}.tmp is newer than the world file: a save was cut off at some point. "
+                                   "The world file itself is the last complete save; the .tmp is harmless.")
+    except OSError:
+        pass
+    if os.path.exists(os.path.join(arks, f"{mp}_FailedAndRestored.bak")):
+        out["warnings"].append(f"{mp}_FailedAndRestored.bak exists: ARK failed to load a world at some point and "
+                               "fell back to a copy. Check the world is the one you expect.")
+    return out
+
+
+def list_items(folder):
+    """Everything restorable for this server, newest first."""
+    mp = map_name(folder)
+    items = []
+
+    bdir = os.path.join(folder, BACKUP_DIR)
+    if os.path.isdir(bdir):
+        for root, _, files in os.walk(bdir):
+            for f in files:
+                if not f.endswith((".tar.bz2", ".tar.gz", ".tgz", ".tar")):
+                    continue
+                p = os.path.join(root, f)
+                st = os.stat(p)
+                rel = os.path.relpath(p, bdir)
+                t = _stamp_time(f, r"\d{4}-\d{2}-\d{2}_\d{2}\.\d{2}\.\d{2}", "%Y-%m-%d_%H.%M.%S") or st.st_mtime
+                tiny = st.st_size < TINY_BACKUP and not _archive_has_world(p, mp)
+                items.append({"id": "backup:" + rel, "kind": "backup", "scope": "full", "name": f, "time": t,
+                              "size": st.st_size, "restorable": not tiny,
+                              "note": "Probably empty: no world file in it (made while there was no saved world)" if tiny
+                              else "World, player profiles, tribes, mod data and settings"})
+
+    adir = os.path.join(folder, ASIDE_DIR)
+    if os.path.isdir(adir):
+        for name in os.listdir(adir):
+            p = os.path.join(adir, name)
+            if name.startswith(".") or not os.path.isdir(p):
+                continue
+            has_world = os.path.isfile(os.path.join(p, f"{mp}.ark"))
+            # Undoing a world-only restore must stay world-only (that folder holds no player files).
+            has_players = any(f.endswith(PLAYER_EXT) for f in os.listdir(p))
+            note = ""
+            try:
+                note = open(os.path.join(p, "INFO.txt"), encoding="utf-8").readline().strip()
+            except OSError:
+                pass
+            t = _stamp_time(name, r"\d{4}-\d{2}-\d{2}_\d{2}\.\d{2}\.\d{2}", "%Y-%m-%d_%H.%M.%S") or os.stat(p).st_mtime
+            items.append({"id": "aside:" + name, "kind": "aside", "scope": "full" if has_players else "world", "name": name, "time": t,
+                          "size": _dir_size(p), "restorable": has_world,
+                          "note": (note or "World and players moved aside by a restore") if has_world
+                          else (note + " — no world file in it").strip(" —")})
+
+    arks = os.path.join(folder, ARKS)
+    if os.path.isdir(arks):
+        for f in os.listdir(arks):
+            p = os.path.join(arks, f)
+            if not os.path.isfile(p) or not f.startswith(mp + "_"):
+                continue
+            st = os.stat(p)
+            rest = f[len(mp) + 1:]
+            if f.endswith(".ark") and re.fullmatch(r"\d{2}\.\d{2}\.\d{4}_\d{2}\.\d{2}\.\d{2}\.ark", rest):
+                items.append({"id": "save:" + f, "kind": "save", "scope": "world", "name": f, "time": st.st_mtime,
+                              "size": st.st_size, "restorable": True, "note": "ARK's own dated copy of the world"})
+            elif f.endswith(".bak") and rest[:-4] in BAK_KINDS:
+                kind = rest[:-4]
+                items.append({"id": "bak:" + f, "kind": "bak", "scope": "world", "name": f, "time": st.st_mtime,
+                              "size": st.st_size, "restorable": kind != "FailedAndRestored", "note": BAK_KINDS[kind]})
+
+    cdir = os.path.join(folder, CONFIG_BACKUPS)
+    if os.path.isdir(cdir):
+        for name in os.listdir(cdir):
+            p = os.path.join(cdir, name)
+            files = _settings_files_in(p)
+            if not files:
+                continue
+            t = None
+            m = re.search(r"(\d{4})-(\d{2})-(\d{2})[-_](\d{2})[-.](\d{2})[-.](\d{2})", name)
+            if m:
+                t = datetime.datetime(*map(int, m.groups())).timestamp()
+            t = t or os.stat(p).st_mtime
+            size = sum(os.path.getsize(src) for src, _ in files)
+            items.append({"id": "settings:" + name, "kind": "settings", "scope": "settings", "name": name, "time": t,
+                          "size": size, "restorable": True,
+                          "note": ", ".join(sorted({os.path.basename(dst) for _, dst in files}))})
+
+    items.sort(key=lambda i: i["time"], reverse=True)
+    return items
+
+
+def _archive_has_world(path, mp):
+    """Only used for small archives (cheap to read): does it contain <time>/<Map>.ark?"""
+    try:
+        with tarfile.open(path, "r:*") as tar:
+            return any(m.isfile() and m.name.replace("\\", "/").rstrip("/").split("/")[-1] == f"{mp}.ark" for m in tar)
+    except (tarfile.TarError, OSError):
+        return False
+
+
+def _settings_files_in(path):
+    """[(source path, destination relative to the server folder)] for a config-backups entry."""
+    out = []
+    if os.path.isdir(path):
+        for f in sorted(os.listdir(path)):
+            if f in SETTINGS_FILES and os.path.isfile(os.path.join(path, f)):
+                out.append((os.path.join(path, f), SETTINGS_FILES[f]))
+    elif os.path.isfile(path):
+        for known, dst in SETTINGS_FILES.items():
+            if os.path.basename(path).startswith(known):
+                out.append((path, dst))
+    return out
+
+
+def find(folder, item_id):
+    for it in list_items(folder):
+        if it["id"] == item_id:
+            return it
+    raise BackupError("That backup no longer exists. Reload the list.")
+
+
+def item_path(folder, it):
+    kind, name = it["id"].split(":", 1)
+    base = {"backup": BACKUP_DIR, "aside": ASIDE_DIR, "save": ARKS, "bak": ARKS, "settings": CONFIG_BACKUPS}[kind]
+    return os.path.join(folder, base, name)
+
+
+# ---------- create ----------
+def create(folder, log=print):
+    """Write data/backup/<day>/main.<time>.tar.bz2 (same layout as arkmanager's backups) from the saved world."""
+    mp = map_name(folder)
+    arks = os.path.join(folder, ARKS)
+    world = os.path.join(arks, f"{mp}.ark")
+    if not os.path.isfile(world):
+        raise BackupError(f"There is no saved world ({mp}.ark) to back up yet.")
+    _wait_for_save(arks, mp, log)
+    stamp = _now_stamp()
+    day_dir = os.path.join(folder, BACKUP_DIR, stamp[:10])
+    try:
+        os.makedirs(day_dir, exist_ok=True)
+    except OSError as e:
+        raise BackupError(f"Can't create {day_dir}: {e}")
+    if not os.access(day_dir, os.W_OK):
+        raise BackupError(f"The manager can't write to {day_dir}. It must run as the same user as PUID in compose.yaml.")
+    out = os.path.join(day_dir, f"main.{stamp}.tar.bz2")
+    for attempt in (1, 2):
+        before = os.stat(world).st_mtime
+        fd, tmp = tempfile.mkstemp(dir=day_dir, prefix=".tmp-", suffix=".tar.bz2")
+        os.close(fd)
+        try:
+            with tarfile.open(tmp, "w:bz2") as tar:
+                tar.add(world, arcname=f"{stamp}/{mp}.ark")
+                for f in sorted(os.listdir(arks)):
+                    if f.endswith(PLAYER_EXT):
+                        tar.add(os.path.join(arks, f), arcname=f"{stamp}/{f}")
+                sg = os.path.join(folder, SAVEGAMES)
+                if os.path.isdir(sg):
+                    tar.add(sg, arcname=f"{stamp}/SaveGames")
+                for name in ("GameUserSettings.ini", "Game.ini"):
+                    p = os.path.join(folder, "config", name)
+                    if os.path.isfile(p):
+                        tar.add(p, arcname=f"{stamp}/{name}")
+            if os.stat(world).st_mtime != before:
+                raise BackupError("the world was saved again while the backup was being written")
+            os.chmod(tmp, 0o664)
+            os.replace(tmp, out)
+            size = os.path.getsize(out)
+            log(f"Backup written: {os.path.relpath(out, folder)} ({size / 1e6:.1f} MB)")
+            return out
+        except BackupError as e:
+            os.unlink(tmp)
+            if attempt == 2:
+                raise
+            log(f"Retrying: {e}.")
+            _wait_for_save(arks, mp, log)
+        except BaseException:
+            if os.path.exists(tmp):
+                os.unlink(tmp)
+            raise
+
+
+def _wait_for_save(arks, mp, log, quiet_secs=10, max_wait=120):
+    """Wait while ARK is writing a save (<Map>.tmp changed in the last few seconds)."""
+    tmp = os.path.join(arks, f"{mp}.tmp")
+    start, said = time.time(), False
+    while time.time() - start < max_wait:
+        try:
+            age = time.time() - os.stat(tmp).st_mtime
+        except OSError:
+            return
+        if age >= quiet_secs:
+            return
+        if not said:
+            log("A save is being written; waiting for it to finish...")
+            said = True
+        time.sleep(2)
+    raise BackupError("ARK kept writing a save for 2 minutes. Try again in a moment.")
+
+
+# ---------- restore ----------
+def restore(folder, item_id, log=print):
+    it = find(folder, item_id)
+    if not it["restorable"]:
+        raise BackupError(f"{it['name']} can't be restored: {it['note']}")
+    if it["scope"] == "settings":
+        return _restore_settings(folder, it, log)
+    return _restore_world(folder, it, log)
+
+
+def _restore_settings(folder, it, log):
+    files = _settings_files_in(item_path(folder, it))
+    stamp = _now_stamp()
+    keep = os.path.join(folder, CONFIG_BACKUPS, f"{stamp}-before-restore")
+    os.makedirs(keep, exist_ok=True)
+    done = []
+    for src, rel in files:
+        dst = os.path.join(folder, rel)
+        if os.path.isfile(dst):
+            shutil.copy2(dst, os.path.join(keep, os.path.basename(dst)))
+        _atomic_copy(src, dst)
+        done.append(os.path.basename(dst))
+    log(f"Restored {', '.join(done)} from {it['name']}. Previous versions: {CONFIG_BACKUPS}/{stamp}-before-restore")
+    return {"restored": done, "previous": f"{CONFIG_BACKUPS}/{stamp}-before-restore"}
+
+
+def _atomic_copy(src, dst):
+    d = os.path.dirname(dst)
+    st = os.stat(dst) if os.path.exists(dst) else None
+    fd, tmp = tempfile.mkstemp(dir=d, prefix=".tmp-")
+    os.close(fd)
+    try:
+        shutil.copyfile(src, tmp)
+        os.chmod(tmp, (st.st_mode & 0o7777) if st else 0o644)
+        os.replace(tmp, dst)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        raise
+
+
+def _restore_world(folder, it, log):
+    mp = map_name(folder)
+    arks = os.path.join(folder, ARKS)
+    saved = os.path.join(folder, SAVED)
+    running = server_running(folder)
+    if running is None:
+        raise BackupError("Can't ask Docker whether the server is running, so nothing was changed.")
+    if running:
+        raise BackupError("The server is running. Stop it first (the Backups page does this for you).")
+    for d in (arks, saved):
+        if not os.path.isdir(d):
+            raise BackupError(f"{d} doesn't exist. Has this server been started at least once?")
+        if not os.access(d, os.W_OK | os.X_OK):
+            raise BackupError(f"The manager can't write to {d}. It must run as the same user as PUID in compose.yaml.")
+    full = it["scope"] == "full"
+    stamp = _now_stamp()
+    aside_root = os.path.join(folder, ASIDE_DIR)
+    os.makedirs(aside_root, exist_ok=True)
+    stage = tempfile.mkdtemp(dir=aside_root, prefix=f".staging-{stamp}-")
+    try:
+        # 1. Prepare and check the backup before touching anything.
+        log(f"Preparing {it['name']} ...")
+        _stage(folder, it, mp, stage)
+        staged_world = os.path.join(stage, f"{mp}.ark")
+        if not os.path.isfile(staged_world) or os.path.getsize(staged_world) == 0:
+            raise BackupError(f"{it['name']} doesn't contain a {mp}.ark world file. Nothing was changed.")
+        staged = sorted(os.listdir(stage))
+        log(f"  contains: {mp}.ark ({os.path.getsize(staged_world) / 1e6:.1f} MB)"
+            + (f", {sum(f.endswith(PLAYER_EXT) for f in staged)} player/tribe files" if full else "")
+            + (", mod data (SaveGames)" if "SaveGames" in staged else ""))
+
+        # 2. Move the current world (and what belongs with it) aside.
+        aside = os.path.join(aside_root, stamp)
+        os.makedirs(aside)
+        moved = []
+        names = [f"{mp}.ark", f"{mp}.tmp"] + [f"{mp}_{k}.bak" for k in BAK_KINDS]
+        if full:
+            names += [f for f in os.listdir(arks) if f.endswith(PLAYER_EXT)]
+        for f in names:
+            p = os.path.join(arks, f)
+            if os.path.isfile(p):
+                shutil.move(p, os.path.join(aside, f))
+                moved.append(f)
+        if full and "SaveGames" in staged and os.path.isdir(os.path.join(saved, "SaveGames")):
+            shutil.move(os.path.join(saved, "SaveGames"), os.path.join(aside, "SaveGames"))
+            moved.append("SaveGames/")
+        with open(os.path.join(aside, "INFO.txt"), "w", encoding="utf-8") as f:
+            f.write(f"Current world set aside on {stamp} before restoring {it['name']}\n"
+                    f"Restored item: {it['id']}\nMoved here: {', '.join(moved) or 'nothing (there was no world)'}\n")
+        log(f"Current world moved aside to {ASIDE_DIR}/{stamp}/ ({len(moved)} item(s)); restore it from the list to undo.")
+
+        # 3. Put the backup in place.
+        try:
+            for f in staged:
+                src = os.path.join(stage, f)
+                dst = os.path.join(saved, "SaveGames") if f == "SaveGames" else os.path.join(arks, f)
+                shutil.move(src, dst)
+                _open_perms(dst)
+        except BaseException as e:
+            log(f"Restore failed while copying ({e}); putting the previous world back.")
+            for f in staged:
+                dst = os.path.join(saved, "SaveGames") if f == "SaveGames" else os.path.join(arks, f)
+                if os.path.lexists(dst) and f not in os.listdir(stage):
+                    (shutil.rmtree if os.path.isdir(dst) else os.unlink)(dst)
+            for f in moved:
+                f = f.rstrip("/")
+                dst = os.path.join(saved, f) if f == "SaveGames" else os.path.join(arks, f)
+                shutil.move(os.path.join(aside, f), dst)
+            raise
+        with open(os.path.join(aside_root, "HISTORY.txt"), "a", encoding="utf-8") as f:
+            f.write(f"{stamp}  restored {it['id']}  (previous world in {stamp}/)\n")
+        log(f"Restored {it['name']} as {mp}.ark" + ("" if full else " (players and tribes unchanged)") + ".")
+        return {"aside": f"{ASIDE_DIR}/{stamp}"}
+    finally:
+        shutil.rmtree(stage, ignore_errors=True)
+
+
+def _stage(folder, it, mp, stage):
+    src = item_path(folder, it)
+    if it["kind"] in ("save", "bak"):
+        shutil.copy2(src, os.path.join(stage, f"{mp}.ark"))
+    elif it["kind"] == "aside":
+        for f in os.listdir(src):
+            p = os.path.join(src, f)
+            if f == f"{mp}.ark" or f.endswith(PLAYER_EXT):
+                shutil.copy2(p, os.path.join(stage, f))
+            elif f == "SaveGames" and os.path.isdir(p):
+                shutil.copytree(p, os.path.join(stage, f))
+    elif it["kind"] == "backup":
+        _extract(src, mp, stage)
+
+
+def _extract(archive, mp, stage):
+    """Copy the world, player/tribe files and SaveGames out of a backup archive. Ignores everything else
+    (e.g. the INIs inside: settings are restored separately). Never writes outside the staging folder."""
+    try:
+        tar = tarfile.open(archive, "r:*")
+    except (tarfile.TarError, OSError) as e:
+        raise BackupError(f"Can't open {os.path.basename(archive)}: {e}")
+    with tar:
+        for m in tar:
+            parts = [p for p in m.name.replace("\\", "/").split("/") if p not in ("", ".")]
+            if ".." in parts or m.name.startswith("/") or len(parts) < 2:
+                continue
+            rel = parts[1:]                       # drop the archive's top folder (<time>/)
+            name = rel[0]
+            if len(rel) == 1 and m.isfile() and (name == f"{mp}.ark" or name.endswith(PLAYER_EXT)):
+                dst = os.path.join(stage, name)
+            elif name == "SaveGames" and len(rel) > 1 and m.isfile():
+                dst = os.path.join(stage, *rel)
+            else:
+                continue
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            with tar.extractfile(m) as fsrc, open(dst, "wb") as fdst:
+                shutil.copyfileobj(fsrc, fdst, 1024 * 1024)
+            os.utime(dst, (m.mtime, m.mtime))
+
+
+def _open_perms(path):
+    """The game runs as the container's user; make sure it can read and overwrite what we put in place."""
+    if os.path.isdir(path):
+        os.chmod(path, 0o777)
+        for root, dirs, files in os.walk(path):
+            for d in dirs:
+                os.chmod(os.path.join(root, d), 0o777)
+            for f in files:
+                os.chmod(os.path.join(root, f), 0o666)
+    else:
+        os.chmod(path, 0o666)
+
+
+# ---------- command line ----------
+def main(argv):
+    if len(argv) < 3 or argv[1] not in ("list", "create", "restore") or (argv[1] == "restore" and len(argv) < 4):
+        print(__doc__.split("\n\n")[1])
+        return 2
+    folder = os.path.abspath(argv[2])
+    try:
+        if argv[1] == "list":
+            cw = current_world(folder)
+            print(f"Current world: {cw['file']}" + (f"  {datetime.datetime.fromtimestamp(cw['time']):%Y-%m-%d %H:%M}  {cw['size'] / 1e6:.1f} MB" if cw["exists"] else "  (none)"))
+            for w in cw["warnings"]:
+                print("  ! " + w)
+            for it in list_items(folder):
+                print(f"{datetime.datetime.fromtimestamp(it['time']):%Y-%m-%d %H:%M}  {it['size'] / 1e6:7.1f} MB  "
+                      f"{'   ' if it['restorable'] else 'no '} {it['id']}  - {it['note']}")
+        elif argv[1] == "create":
+            create(folder)
+        else:
+            restore(folder, argv[3])
+    except BackupError as e:
+        print(f"ERROR: {e}", flush=True)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

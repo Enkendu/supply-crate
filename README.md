@@ -10,6 +10,9 @@ Think of the Windows "Ark Server Manager", but as a web page you can open from a
 - **Start / Stop / Restart** that never cuts off a save: in-game countdown, `SaveWorld`, wait until the save file has
   finished writing, then exit. Refuses to stop if the save doesn't finish.
 - **Save world** button (rate-limited), **live server log** panel, server status.
+- **Backups**: back up now, and list / download / restore arkmanager's backups, ARK's own world copies and your
+  settings backups. A restore stops the server safely, moves the current world aside as an undo point (nothing is
+  deleted), puts the backup in place and can start the server again.
 - **Players & console**: who's online (refreshes every 15 s), message everyone in game, run any admin command
   over RCON and see the reply, kick and ban with a confirmation. Shutdown commands are blocked in the console
   (use Stop/Restart). Every admin action is recorded in `<server>/manager-admin.log`.
@@ -25,6 +28,7 @@ Think of the Windows "Ark Server Manager", but as a web page you can open from a
         ark-manager.py                  web server + API (start/stop/save/logs/files)
         ark-settings-editor.html        the UI (built from editor/; also works opened directly in Chrome/Edge)
         rcon.py                         talks to a server over RCON (save, chat, ListPlayers…)
+        backups.py                      list / create / restore world and settings backups (also a CLI)
         scripts/start.sh, stop.sh       safe start/stop for any server folder
         editor/template.html, catalog.txt   editor source; build with: python3 editor/build.py
         templates/server/               starting point for a new server folder

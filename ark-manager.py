@@ -16,9 +16,9 @@ Server folders are found automatically: ArkServers/Servers/<server> if a Servers
 this repo, otherwise ArkServers/<server>. Override with --root or ARK_SERVERS_ROOT.
 A server is any folder containing compose.yaml and a config/ folder.
 """
-import argparse, base64, datetime, hmac, json, os, queue, re, shutil, subprocess, sys, tempfile, threading, time
+import argparse, base64, datetime, hmac, json, os, queue, re, shutil, subprocess, sys, tarfile, tempfile, threading, time
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 FILES = {  # id -> path relative to the server folder
     "G": "config/GameUserSettings.ini",
@@ -33,6 +33,7 @@ SAVE_COOLDOWN = 60   # seconds between manual saves
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rcon as rconlib  # noqa: E402  (rcon.py lives next to this file)
+import backups as backuplib  # noqa: E402
 
 # Terminal colour/cursor codes (arkmanager prints e.g. ESC[0;36m[INFO]ESC[0;39m) and other control characters.
 ANSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[()][0-9A-Za-z]|\x1b[ -~]|[\x00-\x08\x0b-\x1f\x7f]")
@@ -321,6 +322,22 @@ class Handler(BaseHTTPRequestHandler):
             if not d:
                 return
             return self.send_json(200, self.players(m.group(1), d))
+        m = re.fullmatch(r"/api/servers/([^/]+)/backups", path)
+        if m:
+            d = self.server_dir(m.group(1))
+            if not d:
+                return
+            ctr = container_name(d)
+            try:
+                items = backuplib.list_items(d)
+            except OSError as e:
+                return self.send_json(500, {"error": f"Can't read backups: {e}"})
+            return self.send_json(200, {"current": backuplib.current_world(d), "items": items,
+                                        "state": container_state(ctr) if ctr else None, "job": job_info(m.group(1))})
+        m = re.fullmatch(r"/api/servers/([^/]+)/backups/download", path)
+        if m:
+            d = self.server_dir(m.group(1))
+            return self.download_backup(m.group(1), d) if d else None
         m = re.fullmatch(r"/api/servers/([^/]+)/job", path)
         if m:
             if not self.server_dir(m.group(1)):
@@ -438,6 +455,88 @@ class Handler(BaseHTTPRequestHandler):
             for p in procs:
                 if p.poll() is None:
                     p.kill()
+
+    def download_backup(self, sid, d):
+        qs = parse_qs(urlparse(self.path).query)
+        try:
+            it = backuplib.find(d, (qs.get("id") or [""])[0])
+        except backuplib.BackupError as e:
+            return self.send_json(404, {"error": str(e)})
+        path = backuplib.item_path(d, it)
+        safe = re.sub(r"[^A-Za-z0-9._-]+", "_", f"{sid}_{it['name']}")
+        if os.path.isfile(path):
+            self.send_response(200)
+            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Content-Length", str(os.path.getsize(path)))
+            self.send_header("Content-Disposition", f'attachment; filename="{safe}"')
+            self.end_headers()
+            with open(path, "rb") as f:
+                shutil.copyfileobj(f, self.wfile, 1024 * 1024)
+            return
+        # A folder (set-aside world, settings backup): stream it as .tar.gz
+        self.send_response(200)
+        self.send_header("Content-Type", "application/gzip")
+        self.send_header("Content-Disposition", f'attachment; filename="{safe}.tar.gz"')
+        self.send_header("Connection", "close")
+        self.end_headers()
+        try:
+            with tarfile.open(fileobj=self.wfile, mode="w|gz") as tar:
+                tar.add(path, arcname=it["name"])
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+        self.close_connection = True
+
+    def backup_action(self, sid, d, action):
+        try:
+            data = self.body_json()
+        except (ValueError, json.JSONDecodeError) as e:
+            return self.send_json(400, {"error": str(e)})
+        here = os.path.dirname(os.path.abspath(__file__))
+        bpy, rcon = os.path.join(here, "backups.py"), os.path.join(here, "rcon.py")
+        ctr = container_name(d)
+        state = container_state(ctr) if ctr else None
+        if action == "restore":
+            try:
+                it = backuplib.find(d, str(data.get("id") or ""))
+            except backuplib.BackupError as e:
+                return self.send_json(404, {"error": str(e)})
+            if not it["restorable"]:
+                return self.send_json(400, {"error": f"{it['name']} can't be restored: {it['note']}"})
+            if it["scope"] == "settings":       # quick file copy, no server stop needed
+                try:
+                    res = backuplib.restore(d, it["id"], log=lambda *_: None)
+                except (backuplib.BackupError, OSError) as e:
+                    return self.send_json(400, {"error": str(e)})
+                return self.send_json(200, {"settings": res})
+            if not os.path.isfile(os.path.join(d, "stop.sh")) or not os.path.isfile(os.path.join(d, "start.sh")):
+                return self.send_json(400, {"error": f"stop.sh / start.sh not found in {sid}"})
+            warn = str(max(0, min(60, int(data.get("warnMinutes", 5) or 0))))
+            start_after = "1" if data.get("startAfter") else "0"
+            # stop.sh does nothing if the server is already stopped; it refuses to stop if the save fails.
+            script = ('set -e; bash ./stop.sh "$1"; "$2" "$3" restore . "$4"; '
+                      'if [ "$5" = 1 ]; then bash ./start.sh; else echo "Restore finished. The server stays stopped."; fi')
+            cmd = ["bash", "-c", script, "restore", warn, sys.executable, bpy, it["id"], start_after]
+            return self.start_job(sid, d, "restore", cmd, note=f"{it['name']}")
+        # backup now: save first if the server is running, then write the archive
+        if state == "running":
+            cmd = ["bash", "-c", 'set -e; "$1" "$2" . --save-and-wait; "$1" "$3" create .', "backup", sys.executable, rcon, bpy]
+            LAST_SAVE[sid] = time.time()
+        else:
+            cmd = [sys.executable, bpy, "create", "."]
+        return self.start_job(sid, d, "backup", cmd)
+
+    def start_job(self, sid, d, action, cmd, note=""):
+        with JOBS_LOCK:
+            j = JOBS.get(sid)
+            if j and j["proc"].poll() is None:
+                return self.send_json(409, {"error": f"A {j['action']} is already running for this server."})
+            log = os.path.join(d, "manager-last-action.log")
+            lf = open(log, "w", encoding="utf-8")
+            lf.write(f"[{datetime.datetime.now():%Y-%m-%d %H:%M:%S}] {action} requested" + (f": {note}" if note else "") + "\n")
+            lf.flush()
+            proc = subprocess.Popen(cmd, cwd=d, stdout=lf, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
+            JOBS[sid] = {"action": action, "started": time.time(), "proc": proc, "log": log}
+        return self.send_json(202, {"job": job_info(sid)})
 
     def players(self, sid, d):
         hit = PLAYERS_CACHE.get(sid)
@@ -571,6 +670,10 @@ class Handler(BaseHTTPRequestHandler):
         if mt:
             d = self.server_dir(mt.group(1))
             return self.open_terminal(d) if d else None
+        mb = re.fullmatch(r"/api/servers/([^/]+)/backups/(create|restore)", urlparse(self.path).path)
+        if mb:
+            d = self.server_dir(mb.group(1))
+            return self.backup_action(mb.group(1), d, mb.group(2)) if d else None
         ma = re.fullmatch(r"/api/servers/([^/]+)/(rcon|broadcast|kick|ban|unban)", urlparse(self.path).path)
         if ma:
             d = self.server_dir(ma.group(1))
