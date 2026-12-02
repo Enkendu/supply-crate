@@ -3,8 +3,8 @@
 
 Serves ark-settings-editor.html and lets it read/write each server's
 config/GameUserSettings.ini, config/Game.ini and server.env directly, plus
-start/stop the server with its start.sh / stop.sh, and talk to it over RCON
-(player list, broadcast, admin console, kick/ban).
+start/stop the server with its start.sh / stop.sh, talk to it over RCON
+(player list, broadcast, admin console, kick/ban), manage backups and show the launch line.
 
 No installs needed: Python 3 standard library only.
 
@@ -34,6 +34,7 @@ SAVE_COOLDOWN = 60   # seconds between manual saves
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rcon as rconlib  # noqa: E402  (rcon.py lives next to this file)
 import backups as backuplib  # noqa: E402
+import launchline  # noqa: E402
 
 # Terminal colour/cursor codes (arkmanager prints e.g. ESC[0;36m[INFO]ESC[0;39m) and other control characters.
 ANSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[()][0-9A-Za-z]|\x1b[ -~]|[\x00-\x08\x0b-\x1f\x7f]")
@@ -334,6 +335,17 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(500, {"error": f"Can't read backups: {e}"})
             return self.send_json(200, {"current": backuplib.current_world(d), "items": items,
                                         "state": container_state(ctr) if ctr else None, "job": job_info(m.group(1))})
+        m = re.fullmatch(r"/api/servers/([^/]+)/launch", path)
+        if m:
+            d = self.server_dir(m.group(1))
+            if not d:
+                return
+            ctr = container_name(d)
+            try:
+                rep = launchline.report(d, container_state(ctr) if ctr else None)
+            except Exception as e:     # never break the page over a diagnostic view
+                return self.send_json(500, {"error": f"Can't build the launch line: {e}"})
+            return self.send_json(200, rep)
         m = re.fullmatch(r"/api/servers/([^/]+)/backups/download", path)
         if m:
             d = self.server_dir(m.group(1))
@@ -649,6 +661,11 @@ class Handler(BaseHTTPRequestHandler):
             cur = open(p, encoding="utf-8-sig", errors="replace").read() if os.path.isfile(p) else None
             if fid in base and base[fid] is not None and cur is not None and cur.replace("\r\n", "\n") != base[fid].replace("\r\n", "\n"):
                 return self.send_json(409, {"error": f"{os.path.basename(p)} was changed on disk since you opened it. Reload the server to get the latest version."})
+        # Never let a save make the world unloadable (a -newsaveformat world without -newsaveformat crash-loops).
+        if "env" in changes and not data.get("allowSaveFormat"):
+            problem = launchline.env_text_blocks_world(d, changes["env"])
+            if problem:
+                return self.send_json(409, {"error": problem, "code": "newsaveformat"})
         stamp = datetime.datetime.now().strftime("%Y-%m-%d-%H-%M-%S")
         bdir = os.path.join(d, "config-backups", stamp)
         os.makedirs(bdir, exist_ok=True)

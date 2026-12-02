@@ -44,7 +44,7 @@ This is a living document: ✅ = done, **bold** = being worked on next.
 | Start / stop / restart | Safe stop with in-game countdown (see safety rules) | ✅ |
 | Manual world save | Save button, rate-limited | ✅ |
 | Auto-save interval | `AutoSavePeriodMinutes` | ✅ |
-| Launch options | `server.env` toggles | ✅ — **show the full launch line; warn when a world needs `-newsaveformat`** |
+| Launch options | `server.env` toggles; Launch line page: running / next-start command line, changes at restart, save-format check (editor and `start.sh` refuse to drop `-newsaveformat` from a world that needs it) | ✅ |
 | Live server log | Server log panel | ✅ |
 | RCON / players | Player list, kick/ban/unban, broadcast, RCON console, admin log | ✅ |
 | Backups | Backups page: back up now, list (arkmanager backups, ARK's own copies, settings backups), download, restore with undo | ✅ |
@@ -67,14 +67,17 @@ This is a living document: ✅ = done, **bold** = being worked on next.
 6. No memory cap below ~12 GB per ASE server.
 7. **Worlds saved with `-newsaveformat` (all Windows Ark Server Manager servers) only load with `-newsaveformat`.**
    When moving a server, compare the old log's `Commandline:` line with the new one; never drop launch flags.
+   The manager reads the save version (first two bytes of `<Map>.ark`: 9 = classic, 11 = new format); the editor
+   refuses to save and `start.sh` refuses to start when a new-format world would launch without the switch.
 
 ## Phases
 1. ✅ Per-server folders, safe start/stop scripts, settings editor.
 2. ✅ App shell: server list, start/stop/restart, status, manual save.
 3. **Operations:** ✅ live log viewer. ✅ players + RCON console + broadcast. ✅ safe stop without a second save
    or auto-restart. ✅ backups page (back up now; list / download / restore = safe stop → prepare and check the
-   backup → move current world aside as an undo point → put backup in place → start). **Next:** force stop for a crash-looping server that can't answer RCON; launch-line view
-   + `-newsaveformat` warning.
+   backup → move current world aside as an undo point → put backup in place → start). ✅ launch-line view +
+   `-newsaveformat` guard. **Next:** force stop for a crash-looping server that can't answer RCON; warn before
+   restoring a backup whose save format doesn't match the launch line.
 4. **Schedules:** daily restart/update with in-game countdown, optionally skipped while players are online;
    crash-loop detector.
 5. **Sharing:** per-user logins + per-server permissions; Discord webhook + bot.

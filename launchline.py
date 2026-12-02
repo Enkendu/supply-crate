@@ -1,0 +1,508 @@
+#!/usr/bin/env python3
+"""Launch line view for one server folder. Python 3 standard library only.
+
+Shows the full ARK command line three ways and checks the world's save format against it:
+  running  - read from the live ShooterGameServer process (exact; only while the server runs)
+  logged   - the newest "Commandline:" line in ARK's own logs (often missing on Linux: ARK writes its log in 4 KB
+             blocks, so a log cut off by a stop may never have received that line)
+  next     - what the next start will use, built from compose.yaml + server.env the same way the container does
+             (hermsi/ark-server's entrypoint turns server.env into arkmanager options; arkmanager builds the line)
+
+Save format: ARK writes the save version as the first two bytes of <Map>.ark. Version 9 and older = the classic
+format. Version 11 = written by a server launched with -newsaveformat (all Windows "Ark Server Manager" servers
+use it). A version-11 world only loads with -newsaveformat; without it ARK fails to load it, falls back to an
+older dated save and then crash-loops ("Can't load world save file").
+
+    python3 launchline.py show  <server-folder>   # print everything (passwords hidden)
+    python3 launchline.py check <server-folder>   # exit 3 if the next start would not load the world
+"""
+import datetime, json, os, re, shlex, subprocess, sys
+
+SAVED = os.path.join("data", "server", "ShooterGame", "Saved")
+ARKS = os.path.join(SAVED, "SavedArks")
+LOGS = os.path.join(SAVED, "Logs")
+AM_DIR = os.path.join("data", "arkmanager")
+PROC = "/proc"            # tests point this somewhere else
+SECRET_KEYS = {"serverpassword", "serveradminpassword", "spectatorpassword"}
+NEW_FORMAT_MIN = 11
+NEWSAVE_FLAG = "-newsaveformat"
+EXIT_BLOCK = 3
+
+# What hermsi/ark-server's instance config (data/arkmanager/instances/main.cfg) contains; used before the
+# container has created that file (first start).
+DEFAULT_INSTANCE_CFG = """
+ark_RCONEnabled="True"
+ark_RCONPort=${RCON_PORT}
+ark_SessionName=${SESSION_NAME}
+ark_Port=${GAME_CLIENT_PORT}
+ark_QueryPort=${SERVER_LIST_PORT}
+ark_ServerPassword=${SERVER_PASSWORD}
+ark_ServerAdminPassword=${ADMIN_PASSWORD}
+ark_MaxPlayers=${MAX_PLAYERS}
+ark_GameModIds=${GAME_MOD_IDS}
+"""
+# Image defaults (Dockerfile ENV) that matter for the line.
+IMAGE_ENV = {"SERVER_MAP": "TheIsland", "SESSION_NAME": "Dockerized ARK Server by github.com/hermsi1337",
+             "GAME_CLIENT_PORT": "7777", "SERVER_LIST_PORT": "27015", "RCON_PORT": "27020", "MAX_PLAYERS": "20",
+             "ADMIN_PASSWORD": "", "SERVER_PASSWORD": "", "GAME_MOD_IDS": "", "ARK_EXTRA_OPTS": "",
+             "DISABLE_BATTLEYE": "false", "ENABLE_CROSSPLAY": "false", "ARK_SERVER_VOLUME": "/app"}
+
+# Plain-language notes for switches people meet often.
+KNOWN_FLAGS = {
+    "-newsaveformat": "Newer, faster save format. Worlds saved with it only load with it.",
+    "-nobattleye": "BattlEye anti-cheat off (DISABLE_BATTLEYE)",
+    "-crossplay": "Epic Games players can join",
+    "-forceallowcaveflyers": "Flyers allowed in caves",
+    "-enableidleplayerkick": "Idle players are kicked",
+    "-servergamelog": "Writes a server game log",
+    "-servergamelogincludetribelogs": "Tribe logs in the game log",
+    "-usecache": "Faster startup (cache)",
+    "-preventhibernation": "Whole map stays active",
+    "-forcerespawndinos": "Wild dino wipe at every start",
+    "-exclusivejoin": "Whitelist only",
+    "-autodestroystructures": "Auto-destroy abandoned structures",
+    "-notransferfromfiltering": "Transfers from any server",
+    "-usedynamicconfig": "Official dynamic config",
+    "-activeevent": "Seasonal event",
+    "-minimumtimebetweeninventoryretrieval": "Seconds between inventory retrievals",
+    "-clusterid": "Cluster",
+    "-clusterdiroverride": "Cluster folder",
+}
+
+
+# ---------------------------------------------------------------- small helpers
+def _read(path, limit=None):
+    try:
+        with open(path, "rb") as f:
+            return f.read(limit) if limit else f.read()
+    except OSError:
+        return None
+
+
+def read_env_file(path):
+    out = {}
+    data = _read(path)
+    for line in (data or b"").decode("utf-8-sig", "replace").splitlines():
+        s = line.strip()
+        if not s or s.startswith("#") or "=" not in s:
+            continue
+        k, v = s.split("=", 1)
+        k = k.replace("export ", "").strip()
+        v = v.strip()
+        if len(v) >= 2 and v[0] == v[-1] and v[0] in "\"'":
+            v = v[1:-1]
+        out[k] = v
+    return out
+
+
+def compose_environment(folder):
+    """The environment: block of compose.yaml as a dict (map or list form). Simple YAML only."""
+    text = (_read(os.path.join(folder, "compose.yaml")) or b"").decode("utf-8", "replace")
+    out, indent = {}, None
+    for line in text.splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        ind = len(line) - len(line.lstrip())
+        if indent is None:
+            if re.match(r"\s*environment:\s*$", line):
+                indent = ind
+            continue
+        if ind <= indent:
+            indent = None
+            if re.match(r"\s*environment:\s*$", line):
+                indent = ind
+            continue
+        s = line.strip()
+        m = re.match(r"-\s*([A-Za-z_][A-Za-z0-9_]*)=(.*)$", s) or re.match(r"([A-Za-z_][A-Za-z0-9_]*)\s*:\s*(.*)$", s)
+        if m:
+            v = re.sub(r"\s+#.*$", "", m.group(2)).strip()
+            if len(v) >= 2 and v[0] == v[-1] and v[0] in "\"'":
+                v = v[1:-1]
+            out[m.group(1)] = v
+    return out
+
+
+def container_env(folder):
+    """Environment the container gets: image defaults < server.env (env_file) < compose environment:."""
+    env = dict(IMAGE_ENV)
+    env.update(read_env_file(os.path.join(folder, "server.env")))
+    env.update(compose_environment(folder))
+    return env
+
+
+def container_name(folder):
+    m = re.search(r"^\s*container_name:\s*\"?([^\"\s]+)", (_read(os.path.join(folder, "compose.yaml")) or b"").decode("utf-8", "replace"), re.M)
+    return m.group(1) if m else None
+
+
+def _expand(value, env):
+    """${VAR}, ${VAR:-default}, $VAR, like the shell would for arkmanager's config files."""
+    def rep(m):
+        name, default = m.group(1) or m.group(3), m.group(2)
+        v = env.get(name, "")
+        return v if v or default is None else default
+    return re.sub(r"\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-([^}]*))?\}|\$([A-Za-z_][A-Za-z0-9_]*)", rep, value)
+
+
+def _cfg_assignments(text, env):
+    """Yield (varname, value) for ark_/arkopt_/arkflag_ assignments in an arkmanager config file, in file order.
+    Understands  NAME=value  # comment  and  [ -z "${X}" ] || NAME=value  (skipped when X is empty)."""
+    for line in text.splitlines():
+        s = line.strip()
+        if not s or s.startswith("#"):
+            continue
+        g = re.match(r'\[\s*-z\s+"?\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?"?\s*\]\s*\|\|\s*(.*)$', s)
+        if g:
+            if not env.get(g.group(1)):
+                continue
+            s = g.group(2)
+        m = re.match(r"((?:ark|arkopt|arkflag)_[A-Za-z0-9_]+)=(.*)$", s)
+        if not m:
+            continue
+        v = m.group(2)
+        if v[:1] in "\"'":
+            q = v[0]
+            end = v.find(q, 1)
+            v = v[1:end] if end > 0 else v[1:]
+        else:
+            v = re.split(r"\s", v, maxsplit=1)[0]
+        yield m.group(1), _expand(v, env)
+
+
+def _arkopt(token):
+    """arkmanager's addArkOpt: '-Flag' -> ('arkflag_Flag','true'); '-Name=val' -> ('arkopt_Name','val')."""
+    name, sep, val = token.partition("=")
+    dash = name.startswith("-")
+    name = re.sub(r"[^A-Za-z0-9_]", "_", name.lstrip("-") if dash else name)
+    if not dash:
+        return "ark_" + name, val
+    return ("arkflag_" + name, "true") if not sep or val == "" else ("arkopt_" + name, val)
+
+
+# ---------------------------------------------------------------- the three lines
+def next_line(folder):
+    """argv (without the program) that the next start will use, plus where each part comes from."""
+    env = container_env(folder)
+    inst = _read(os.path.join(folder, AM_DIR, "instances", "main.cfg"))
+    inst_text = inst.decode("utf-8", "replace") if inst is not None else DEFAULT_INSTANCE_CFG
+    glob = (_read(os.path.join(folder, AM_DIR, "arkmanager.cfg")) or b"").decode("utf-8", "replace")
+    variables, order = {}, []         # varname -> value; order = instance-file order (what arkmanager uses first)
+    for name, val in _cfg_assignments(glob, env):
+        variables[name] = val
+    for name, val in _cfg_assignments(inst_text, env):
+        variables[name] = val
+        order.append(name)
+    # The image's entrypoint: ARK_EXTRA_OPTS, DISABLE_BATTLEYE, ENABLE_CROSSPLAY become --arkopt arguments.
+    extra = env.get("ARK_EXTRA_OPTS", "").split()
+    if env.get("DISABLE_BATTLEYE", "").lower() == "true":
+        extra.append("-NoBattlEye")
+    if env.get("ENABLE_CROSSPLAY", "").lower() == "true":
+        extra.append("-crossplay")
+    for tok in extra:
+        n, v = _arkopt(tok)
+        variables[n] = v
+    # arkmanager doRun: map, then ark_ options (config order, then the rest), ?listen, then flags/options.
+    url = env.get("SERVER_MAP") or "TheIsland"
+    used, opts = set(), []
+
+    def add(name):
+        if name in used:
+            return
+        used.add(name)
+        val = variables[name]
+        if name.startswith("ark_"):
+            nonlocal url
+            key = name[4:]
+            url += f"?{key}={val}" if val else f"?{key}"
+        elif name.startswith("arkflag_"):
+            opts.append("-" + name[8:])
+        elif val:
+            opts.append(f"-{name[7:]}={val}")
+    for name in order:
+        add(name)
+    for prefix in ("ark_", "arkflag_", "arkopt_"):
+        for name in sorted(v for v in variables if v.startswith(prefix)):
+            add(name)
+    url += "?listen"
+    return [url] + opts
+
+
+def running_line(container, docker="docker"):
+    """argv of the live ShooterGameServer (program name dropped), or None if it isn't running / can't be read."""
+    if not container:
+        return None
+    pid = None
+    try:
+        r = subprocess.run([docker, "top", container, "-eo", "pid,comm"], capture_output=True, text=True, timeout=10)
+        if r.returncode == 0:
+            for line in r.stdout.splitlines()[1:]:
+                parts = line.split(None, 1)
+                if len(parts) == 2 and parts[1].strip().startswith("ShooterGameServ"):
+                    pid = parts[0]
+                    break
+    except (OSError, subprocess.SubprocessError):
+        return None
+    raw = _read(os.path.join(PROC, pid, "cmdline")) if pid and pid.isdigit() else None
+    if raw is None and pid:      # e.g. the manager runs in its own container: ask inside the server's container
+        try:
+            r = subprocess.run([docker, "exec", container, "sh", "-c",
+                                'p=$(pgrep -x ShooterGameServ | head -n 1); [ -n "$p" ] && cat /proc/$p/cmdline'],
+                               capture_output=True, timeout=10)
+            raw = r.stdout if r.returncode == 0 and r.stdout else None
+        except (OSError, subprocess.SubprocessError):
+            raw = None
+    if not raw:
+        return None
+    argv = raw.decode("utf-8", "replace").rstrip("\0").split("\0")
+    return argv[1:] if argv and "ShooterGame" in argv[0] else argv
+
+
+def logged_line(folder, max_files=40):
+    """Newest 'Commandline:' line in ARK's logs: {"args", "file", "time"} or None."""
+    d = os.path.join(folder, LOGS)
+    try:
+        names = [n for n in os.listdir(d) if re.fullmatch(r"ShooterGame(-backup-[\d.\-]+)?\.log", n)]
+    except OSError:
+        return None
+    files = sorted(((os.path.getmtime(os.path.join(d, n)), n) for n in names), reverse=True)[:max_files]
+    for newer, (mtime, n) in enumerate(files):
+        data = _read(os.path.join(d, n), 256 * 1024) or b""
+        m = re.search(rb"\]Commandline:\s*(.*)", data)
+        if m:
+            # ARK's log timestamps are UTC: [2026.11.29-06.25.34:490]
+            stamp = re.search(rb"\[(\d{4})\.(\d\d)\.(\d\d)-(\d\d)\.(\d\d)\.(\d\d)", data[max(0, m.start() - 40):m.start() + 1])
+            started = None
+            if stamp:
+                started = datetime.datetime(*map(int, stamp.groups()), tzinfo=datetime.timezone.utc).timestamp()
+            return {"args": split_line(m.group(1).decode("utf-8", "replace").strip()), "file": n,
+                    "time": started or mtime, "newer": newer}
+    return None
+
+
+def split_line(text):
+    """Split a logged command line into args. Linux quotes the map URL (it has spaces); Windows logs don't."""
+    text = text.strip()
+    if text.startswith('"'):
+        try:
+            return shlex.split(text)
+        except ValueError:
+            pass
+    m = re.match(r"(\S.*?)(?=\s+-[A-Za-z]|$)(.*)$", text)
+    if not m:
+        return [text]
+    return [m.group(1)] + m.group(2).split()
+
+
+# ---------------------------------------------------------------- parse, mask, compare
+def parse(args):
+    """argv -> {"map", "query": [[key, value|None]], "opts": [tokens]}"""
+    args = list(args or [])
+    url = next((a for a in args if not a.startswith("-")), "")
+    parts = url.split("?")
+    query = []
+    for p in parts[1:]:
+        k, sep, v = p.partition("=")
+        query.append([k, v if sep else None])
+    return {"map": parts[0], "query": query, "opts": [a for a in args if a.startswith("-")]}
+
+
+def masked(args):
+    out = []
+    for a in args or []:
+        if not a.startswith("-") and "?" in a:
+            a = "?".join(p if p.partition("=")[0].lower() not in SECRET_KEYS or not p.partition("=")[2]
+                         else p.partition("=")[0] + "=••••" for p in a.split("?"))
+        out.append(a)
+    return out
+
+
+def text_of(args):
+    """One readable line, map URL quoted like the Linux log does."""
+    return " ".join(('"%s"' % a) if (" " in a and not a.startswith("-")) else a for a in args or [])
+
+
+def _flagkey(tok):
+    return tok.split("=", 1)[0].lower()
+
+
+def has_flag(args, flag):
+    return any(_flagkey(t) == flag.lower() for t in parse(args)["opts"])
+
+
+def diff(old, new):
+    """What changes going from old to new (case-insensitive like ARK). Secrets are compared, never shown."""
+    a, b = parse(old), parse(new)
+    out = []
+    if a["map"].lower() != b["map"].lower():
+        out.append({"what": "map", "from": a["map"], "to": b["map"]})
+    qa = {k.lower(): (k, v) for k, v in a["query"]}
+    qb = {k.lower(): (k, v) for k, v in b["query"]}
+    for k in list(qa) + [k for k in qb if k not in qa]:
+        va, vb = qa.get(k), qb.get(k)
+        if va and vb and va[1] == vb[1]:
+            continue
+        name = (vb or va)[0]
+        secret = k in SECRET_KEYS
+        out.append({"what": name, "from": None if not va else ("••••" if secret and va[1] else va[1] or "(on)"),
+                    "to": None if not vb else ("••••" if secret and vb[1] else vb[1] or "(on)"),
+                    "secret": secret})
+    oa = {_flagkey(t): t for t in a["opts"]}
+    ob = {_flagkey(t): t for t in b["opts"]}
+    for k in list(oa) + [k for k in ob if k not in oa]:
+        if oa.get(k) is not None and ob.get(k) is not None and oa[k].lower() == ob[k].lower():
+            continue
+        out.append({"what": (ob.get(k) or oa.get(k)).split("=", 1)[0], "from": oa.get(k), "to": ob.get(k)})
+    return out
+
+
+# ---------------------------------------------------------------- save format
+def save_format(path):
+    """{"version", "format": "new"|"classic"|"unknown"} from the first two bytes of an .ark file, or None."""
+    head = _read(path, 2)
+    if not head or len(head) < 2:
+        return None
+    v = int.from_bytes(head, "little", signed=True)
+    fmt = "new" if v >= NEW_FORMAT_MIN else "classic" if 1 <= v <= 9 else "unknown"
+    return {"version": v, "format": fmt}
+
+
+def map_name(folder):
+    return container_env(folder).get("SERVER_MAP") or "TheIsland"
+
+
+def world_info(folder):
+    mp = map_name(folder)
+    path = os.path.join(folder, ARKS, mp + ".ark")
+    info = {"file": mp + ".ark", "exists": os.path.isfile(path)}
+    if info["exists"]:
+        st = os.stat(path)
+        info.update(time=st.st_mtime, size=st.st_size, **(save_format(path) or {"version": None, "format": "unknown"}))
+    return info
+
+
+# ---------------------------------------------------------------- the report
+def report(folder, state=None, docker="docker"):
+    """Everything the Launch line page shows. state = docker container state ('running', 'exited', None...)."""
+    ctr = container_name(folder)
+    nxt = next_line(folder)
+    run = running_line(ctr, docker) if state == "running" else None
+    logged = None if run else logged_line(folder)
+    world = world_info(folder)
+    checks = save_format_checks(world, nxt, run, state)
+    pending = diff(run, nxt) if run else []
+    if run and pending:
+        checks.append({"level": "info", "id": "pending",
+                       "text": "Your saved launch settings differ from what the server is running with (listed below). "
+                               "Restart the server to apply them."})
+    if state == "running" and not run:
+        checks.append({"level": "info", "id": "noproc",
+                       "text": "The container is running but the game process isn't up yet (still updating or starting), "
+                               "so the live launch line can't be shown yet."})
+    view = lambda args: {"args": masked(args), "text": text_of(masked(args)), "parsed": parse(masked(args))}
+    return {
+        "world": world, "state": state, "container": ctr,
+        "next": view(nxt),
+        "running": view(run) if run else None,
+        "logged": dict(view(logged["args"]), file=logged["file"], time=logged["time"], newer=logged["newer"]) if logged else None,
+        "pending": pending,
+        "checks": checks,
+        "flags": {k: v for k, v in KNOWN_FLAGS.items()},
+    }
+
+
+def save_format_checks(world, nxt, run, state):
+    out = []
+    if not world.get("exists"):
+        out.append({"level": "info", "id": "noworld",
+                    "text": f"No saved world yet ({world['file']}). The first save sets the format: with -newsaveformat "
+                            "the world is written in the new format and will always need that switch."})
+        return out
+    fmt, ver = world.get("format"), world.get("version")
+    nxt_has, run_has = has_flag(nxt, NEWSAVE_FLAG), (has_flag(run, NEWSAVE_FLAG) if run else None)
+    if fmt == "new" and not nxt_has:
+        out.append({"level": "danger", "id": "newsave-missing",
+                    "text": f"{world['file']} is in the new save format (version {ver}), but the next start won't have "
+                            "-newsaveformat. The server would fail to load this world, fall back to an older copy and "
+                            "crash-loop. Add -newsaveformat under Administration > Launch options > Other launch options. "
+                            "start.sh refuses to start the server until it's there."})
+    if fmt == "new" and run is not None and not run_has:
+        out.append({"level": "danger", "id": "newsave-running",
+                    "text": "The server is running WITHOUT -newsaveformat on a world in the new save format. It has "
+                            "probably not loaded this world. Check the Server log before anyone plays, and stop it."})
+    if fmt == "classic" and nxt_has:
+        out.append({"level": "warn", "id": "newsave-convert",
+                    "text": f"{world['file']} is in the classic save format (version {ver}) and the next start has "
+                            "-newsaveformat. ARK will write the new format at its next save, and from then on the world "
+                            "only loads with -newsaveformat (one way). Back up first, or remove the switch if you didn't "
+                            "mean to convert."})
+    if fmt == "unknown":
+        out.append({"level": "info", "id": "format-unknown",
+                    "text": f"Couldn't tell the save format of {world['file']} (version {ver}). Not checked."})
+    if fmt == "new" and nxt_has and (run is None or run_has):
+        out.append({"level": "ok", "id": "newsave-ok",
+                    "text": f"{world['file']} is in the new save format (version {ver}) and the launch line has -newsaveformat."})
+    if fmt == "classic" and not nxt_has:
+        out.append({"level": "ok", "id": "classic-ok",
+                    "text": f"{world['file']} is in the classic save format (version {ver}); no -newsaveformat needed."})
+    return out
+
+
+def env_text_blocks_world(folder, env_text):
+    """For the editor's Save: would this server.env make the world unloadable? Returns a message or None."""
+    world = world_info(folder)
+    if world.get("format") != "new":
+        return None
+    opts = {}
+    for line in env_text.replace("\r\n", "\n").split("\n"):
+        if "=" in line and not line.lstrip().startswith("#"):
+            k, v = line.split("=", 1)
+            opts[k.replace("export ", "").strip()] = v.strip().strip("\"'")
+    if opts.get("ARK_EXTRA_OPTS") is not None and any(_flagkey(t) == NEWSAVE_FLAG for t in opts["ARK_EXTRA_OPTS"].split()):
+        return None
+    if any(_flagkey(t) == NEWSAVE_FLAG for t in compose_environment(folder).get("ARK_EXTRA_OPTS", "").split()):
+        return None
+    return (f"{world['file']} is in the new save format (version {world['version']}), and this server.env has no "
+            "-newsaveformat in ARK_EXTRA_OPTS. The server would not be able to load the world.")
+
+
+# ---------------------------------------------------------------- CLI
+def main(argv):
+    if len(argv) != 3 or argv[1] not in ("show", "check", "json"):
+        sys.exit(__doc__)
+    folder = os.path.abspath(argv[2])
+    if argv[1] == "check":
+        world = world_info(folder)
+        checks = save_format_checks(world, next_line(folder), None, None)
+        bad = [c for c in checks if c["level"] == "danger"]
+        for c in checks:
+            if c["level"] in ("danger", "warn"):
+                print(("REFUSING TO START: " if c["level"] == "danger" else "Note: ") + c["text"])
+        return EXIT_BLOCK if bad else 0
+    state = None
+    try:
+        ctr = container_name(folder)
+        r = subprocess.run(["docker", "inspect", "-f", "{{.State.Status}}", ctr], capture_output=True, text=True, timeout=10)
+        state = r.stdout.strip() if r.returncode == 0 else None
+    except (OSError, subprocess.SubprocessError, TypeError):
+        pass
+    rep = report(folder, state)
+    if argv[1] == "json":
+        print(json.dumps(rep, indent=2))
+        return 0
+    w = rep["world"]
+    print(f"World:   {w['file']}" + (f"  save version {w['version']} ({w['format']} format)" if w.get("exists") else "  (not saved yet)"))
+    if rep["running"]:
+        print("Running: " + rep["running"]["text"])
+    elif rep["logged"]:
+        when = datetime.datetime.fromtimestamp(rep["logged"]["time"]).strftime("%Y-%m-%d %H:%M")
+        print(f"Logged:  {rep['logged']['text']}   ({rep['logged']['file']}, {when})")
+    print("Next:    " + rep["next"]["text"])
+    for c in rep["checks"]:
+        print(f"[{c['level']}] {c['text']}")
+    for d in rep["pending"]:
+        print(f"  changes at restart: {d['what']}: {d['from']} -> {d['to']}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

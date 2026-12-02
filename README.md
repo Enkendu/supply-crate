@@ -13,6 +13,10 @@ Think of the Windows "Ark Server Manager", but as a web page you can open from a
 - **Backups**: back up now, and list / download / restore arkmanager's backups, ARK's own world copies and your
   settings backups. A restore stops the server safely, moves the current world aside as an undo point (nothing is
   deleted), puts the backup in place and can start the server again.
+- **Launch line**: the full command line the server is running with (read from the live process), the one the
+  next start will use (built from `server.env` + `compose.yaml` the way the container does), what changes at the next
+  restart, and a save-format check: a world saved with `-newsaveformat` only loads with `-newsaveformat`, so the
+  editor won't save and `start.sh` won't start a server that would crash-loop on its own world.
 - **Players & console**: who's online (refreshes every 15 s), message everyone in game, run any admin command
   over RCON and see the reply, kick and ban with a confirmation. Shutdown commands are blocked in the console
   (use Stop/Restart). Every admin action is recorded in `<server>/manager-admin.log`.
@@ -29,6 +33,7 @@ Think of the Windows "Ark Server Manager", but as a web page you can open from a
         ark-settings-editor.html        the UI (built from editor/; also works opened directly in Chrome/Edge)
         rcon.py                         talks to a server over RCON (save, chat, ListPlayers…)
         backups.py                      list / create / restore world and settings backups (also a CLI)
+        launchline.py                   launch line view + save-format check (also a CLI)
         scripts/start.sh, stop.sh       safe start/stop for any server folder
         editor/template.html, catalog.txt   editor source; build with: python3 editor/build.py
         templates/server/               starting point for a new server folder
@@ -79,7 +84,10 @@ cp server.env.example server.env      # then edit it
 ./start.sh
 python3 /srv/ArkServers/ark-server-manager/rcon.py /srv/ArkServers/Servers/My-Server ListPlayers
 python3 /srv/ArkServers/ark-server-manager/rcon.py /srv/ArkServers/Servers/My-Server --save-and-wait
+python3 /srv/ArkServers/ark-server-manager/launchline.py show /srv/ArkServers/Servers/My-Server
 ```
+`start.sh` refuses to start when the world is in the new save format (save version 11) and `ARK_EXTRA_OPTS` lacks
+`-newsaveformat`. Set `ARK_SKIP_LAUNCH_CHECK=1` to start anyway.
 
 ## Editing the editor
 
@@ -103,6 +111,8 @@ Commit both the source and the rebuilt `ark-settings-editor.html`.
 Tests (no docker or game server needed; uses a fake RCON server):
 ```bash
 python3 tests/test_players.py
+python3 tests/test_backups.py
+python3 tests/test_launchline.py
 ```
 
 ## Safety rules the code follows
@@ -112,6 +122,9 @@ python3 tests/test_players.py
 3. INI edits keep comments, order, unknown keys and repeated keys.
 4. Back up files before every save (`config-backups/<date-time>/`).
 5. One server action at a time; manual saves limited to one per minute.
+6. A world saved with `-newsaveformat` (save version 11; every Windows Ark Server Manager server) only loads with
+   `-newsaveformat`. The editor refuses to save a `server.env` without it (you can override) and `start.sh` refuses
+   to start.
 
 ## Security notes
 
