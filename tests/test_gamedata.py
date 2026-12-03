@@ -24,7 +24,7 @@ def fstr(s, wide=False):
     b = (s + "\0").encode("latin-1"); return struct.pack("<i", len(b)) + b
 
 
-def build(cls, parent, name=None, recipe=None, wide=False, extra_props=True):
+def build(cls, parent, name=None, recipe=None, wide=False, extra_props=True, stack=None):
     """A minimal item package: imports (parent class + resource classes), exports (class, CDO)."""
     names = []
     def n(x):
@@ -44,6 +44,8 @@ def build(cls, parent, name=None, recipe=None, wide=False, extra_props=True):
         props += tag("SomeVector", "StructProperty", b"\0" * 12, fn("Vector"))
     if name is not None:
         props += tag("DescriptiveNameBase", "StrProperty", fstr(name, wide))
+    if stack is not None:
+        props += tag("MaxItemQuantity", "IntProperty", struct.pack("<i", stack))
     if recipe is not None:
         body = struct.pack("<i", len(recipe))
         for r, amt, exact in recipe:
@@ -55,7 +57,7 @@ def build(cls, parent, name=None, recipe=None, wide=False, extra_props=True):
     props += fn("None")
     class_data = fn("None")
     for x in ("None", "BlueprintGeneratedClass", "/Script/Engine", "StrProperty", "FloatProperty", "ObjectProperty",
-              "BoolProperty", "ArrayProperty", "StructProperty", "Vector", cls, "Default__" + cls):
+              "BoolProperty", "ArrayProperty", "StructProperty", "Vector", "IntProperty", cls, "Default__" + cls):
         n(x)
     for imp in imports:            # every name must be in the table before it is written
         for x in (imp[0], imp[1], imp[3]): n(x)
@@ -94,10 +96,12 @@ for bad, label in ((b"nope" * 10, "not a package"), (build("A_C", "B_C", "A", []
 srv = os.path.join(TMP, "Srv"); content = G.content_dir(srv)
 def put(rel, data):
     p = os.path.join(content, rel); os.makedirs(os.path.dirname(p), exist_ok=True); open(p, "wb").write(data); return p
+put("PrimalEarth/CoreBlueprints/Items/PrimalItemAmmo_Base.uasset", build("PrimalItemAmmo_Base_C", "PrimalItem_Base_C", None, None, stack=100))
 put("PrimalEarth/CoreBlueprints/Items/PrimalItemAmmo_ArrowBase.uasset", build("PrimalItemAmmo_ArrowBase_C", "PrimalItemAmmo_Base_C", "Arrow",
     [("PrimalItemResource_Thatch_C", 2, False)]))
+put("PrimalEarth/CoreBlueprints/Items/PrimalItem_WeaponPick.uasset", build("PrimalItem_WeaponPick_C", "PrimalItemWeaponGeneric_C", "Pick", None))
 put("PrimalEarth/CoreBlueprints/Items/PrimalItemAmmo_ArrowChild.uasset", build("PrimalItemAmmo_ArrowChild_C", "PrimalItemAmmo_ArrowBase_C", None, None))
-put("PrimalEarth/CoreBlueprints/Resources/PrimalItemResource_Thatch.uasset", build("PrimalItemResource_Thatch_C", "PrimalItemResourceGeneric_C", "Thatch", None))
+put("PrimalEarth/CoreBlueprints/Resources/PrimalItemResource_Thatch.uasset", build("PrimalItemResource_Thatch_C", "PrimalItemResourceGeneric_C", "Thatch", None, stack=200))
 put("ScorchedEarth/Items/PrimalItemStructure_Wind.uasset", build("PrimalItemStructure_Wind_C", "PrimalItemStructureGeneric_C", "Wind Turbine",
     [("PrimalItemResource_MetalIngot_C", 120, False)]))
 put("Mods/123/PrimalItem_ModThing.uasset", build("PrimalItem_ModThing_C", "PrimalItem_Base_C", "Mod thing", [("PrimalItemResource_Stone_C", 1, False)]))
@@ -113,7 +117,12 @@ check("scan: expansion label", by["PrimalItemStructure_Wind_C"]["dlc"] == "Scorc
 check("scan: Mods and test folders skipped", "PrimalItem_ModThing_C" not in by and "PrimalItem_Test_C" not in by)
 check("scan: resource names known (not craftable)", res["names"].get("PrimalItemResource_Thatch_C") == "Thatch" and "PrimalItemResource_Thatch_C" not in by)
 check("scan: broken file counted, not fatal", res["errors"] == 1, res["errors"])
-check("scan: only PrimalItem* files read", res["files"] == 5, res["files"])
+check("scan: only PrimalItem* files read", res["files"] == 7, res["files"])
+st = {x["cls"]: x for x in res["stacks"]}
+check("stacks: own value", st["PrimalItemResource_Thatch_C"]["stack"] == 200 and st["PrimalItemResource_Thatch_C"]["set"])
+check("stacks: inherited two levels up (arrow child -> arrow base -> ammo base)", st["PrimalItemAmmo_ArrowChild_C"]["stack"] == 100, st.get("PrimalItemAmmo_ArrowChild_C"))
+check("stacks: not set anywhere = 1 (the game's default)", st["PrimalItem_WeaponPick_C"]["stack"] == 1 and st["PrimalItem_WeaponPick_C"]["set"] is False)
+check("stacks: only named items listed", "PrimalItemAmmo_Base_C" not in st)
 check("cache: written to the config folder", os.path.isfile(G.cache_path("Srv")))
 # cache reuse: unchanged files aren't read again
 calls = []
@@ -161,6 +170,10 @@ samples = os.environ.get("ARK_SAMPLE_ASSETS")
 if samples and os.path.isdir(samples):
     expect = {"PrimalItemStructure_StoneWall.uasset": ("Stone Wall", [["PrimalItemResource_Stone_C", 40.0, False], ["PrimalItemResource_Wood_C", 20.0, False], ["PrimalItemResource_Thatch_C", 15.0, False]]),
               "PrimalItemAmmo_AdvancedBullet.uasset": ("Advanced Bullet", [["PrimalItemResource_MetalIngot_C", 1.0, False], ["PrimalItemResource_Gunpowder_C", 3.0, False]])}
+    for fn_, want in (("PrimalItemAmmo_Base.uasset", 100), ("PrimalItemResourceGeneric.uasset", 100)):
+        p = os.path.join(samples, fn_)
+        if os.path.isfile(p):
+            check(f"real file {fn_}: stack {want}", G.read_item(open(p, "rb").read())["stack"] == want)
     for fn_, (nm, rec) in expect.items():
         p = os.path.join(samples, fn_)
         if os.path.isfile(p):

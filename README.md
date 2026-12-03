@@ -13,6 +13,10 @@ Think of the Windows "Ark Server Manager", but as a web page you can open from a
   game and its expansions and adds it with its normal recipe; each item shows its normal recipe with a button to
   go back to it. Names and recipes are read from the server's own game files (nothing from the game is shipped
   with the manager); the first read takes about a minute and is cached.
+- **Stack sizes** page: stack size overrides per item with readable names, the normal stack size (from the game
+  files) and what it comes to in game with the server's Item stack size multiplier ("300 × 2 = 600") unless
+  "Ignore the multiplier" is on. Add any item from the game's item list (or a mod item by class name), set it back
+  to normal, remove, duplicate check, and set or multiply the stack size of many items at once.
   Saves straight to your INI files, keeping comments, order and anything it doesn't recognise. Every save is backed up.
 - **Start / Stop / Restart** that never cuts off a save: in-game countdown, `SaveWorld`, wait until the save file has
   finished writing, then exit. Refuses to stop if the save doesn't finish.
@@ -71,7 +75,7 @@ Think of the Windows "Ark Server Manager", but as a web page you can open from a
         backups.py                      list / create / restore world and settings backups (also a CLI)
         launchline.py                   launch line view + save-format check (also a CLI)
         schedules.py                    schedules, update restarts, crash guard, alerts (runs in the manager)
-        gamedata.py                     item names + normal recipes read from the game files (also a CLI)
+        gamedata.py                     item names, normal recipes + stack sizes read from the game files (also a CLI)
         scripts/start.sh, stop.sh       safe start/stop for any server folder
         editor/template.html, catalog.txt   editor source; build with: python3 editor/build.py
         templates/server/               starting point for a new server folder

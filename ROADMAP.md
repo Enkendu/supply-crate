@@ -56,7 +56,8 @@ This is a living document: ✅ = done, **bold** = being worked on next.
 | Mod details | Mods page: name, picture, size, last updated, "update available" from the Steam Workshop (no key needed) | ✅ |
 | Mod search | Search the Workshop and add a mod from the Mods page (needs the user's own free Steam Web API key) | ✅ |
 | Crafting costs | Crafting costs page: readable list, edit/add/remove, search, multiply many, duplicate check | ✅ |
-| Stack sizes / loot | Visual editors (same pattern as crafting costs) | planned |
+| Stack sizes | Stack sizes page: overrides with normal size (game files), multiplier math, add/normal/remove, set or multiply many | ✅ |
+| Loot | Visual editor (same pattern) | planned |
 | Clusters | Shared cluster folder + `CLUSTER_ID` | planned |
 | Discord | Bot with `/status`, `/start`, `/stop`; alerts (crashes, crash guard, restarts, updates) posted in a channel | ✅ |
 | Multi-user | Per-user logins + per-server permissions | planned |
@@ -188,7 +189,7 @@ This is a living document: ✅ = done, **bold** = being worked on next.
     and its robots.txt blocks api.php). Picker on "Add an item", "Normal recipe … Use the normal recipe" per item.
     Later: mod items (same reader on Content/Mods/<id>, if their packages read the same way).
   - ✅ B4 multiply the costs of the shown items.
-  - Same pattern later for stack sizes, loot crates, engram overrides, dino spawns.
+  - Same pattern: ✅ stack sizes (Stack sizes page); later loot crates, engram overrides, dino spawns.
 
 ## Other tools we looked at
 arkmanager CLI (powerful, no UI — we use it inside the container), LinuxGSM (CLI), Beacon (advanced editors are

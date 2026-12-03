@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Read item names and normal crafting recipes from the game files of a server (ARK: Survival Evolved).
+"""Read item names, normal crafting recipes and normal stack sizes from the game files of a server (ARK: Survival Evolved).
 Python 3 standard library only.
 
 Every item is a small Unreal Engine package (<Content>/.../PrimalItem*.uasset). Its class default object holds
-DescriptiveNameBase (the in-game name) and BaseCraftingResourceRequirements (the normal recipe). This reads only
+DescriptiveNameBase (the in-game name), BaseCraftingResourceRequirements (the normal recipe) and MaxItemQuantity
+(the normal stack size; most items inherit it from a base item such as PrimalItemAmmo_Base or PrimalItemResourceGeneric). This reads only
 those values. Nothing from the game is shipped with the manager: each install reads its own files, and the
 result is cached in ~/.config/ark-server-manager/gamedata/<server>.json (re-read only for files that changed).
 
@@ -22,13 +23,13 @@ sys.path.insert(0, HERE)
 import discordbot   # noqa: E402  (config_dir)
 
 TAG = 0x9E2A83C1
-CACHE_VERSION = 1
+CACHE_VERSION = 2   # 2: stack sizes
 SKIP_TOP = {"Mods", "OldAssets", "TestAssets", "Repros", "ExampleContent", "Movies", "Ogg", "Localization", "Splash"}
 EXPANSIONS = {"PrimalEarth": "", "ScorchedEarth": "Scorched Earth", "Aberration": "Aberration", "Extinction": "Extinction",
               "Genesis": "Genesis 1", "Genesis2": "Genesis 2", "Fjordur": "Fjordur", "LostIsland": "Lost Island",
               "Valguero": "Valguero", "EndGame": "Extinction", "Abyss": "Abyss", "Ragnarok": "Ragnarok",
               "CrystalIsles": "Crystal Isles"}
-WANT = ("DescriptiveNameBase", "BaseCraftingResourceRequirements", "ItemQuantity")
+WANT = ("DescriptiveNameBase", "BaseCraftingResourceRequirements", "ItemQuantity", "MaxItemQuantity")
 
 
 class AssetError(Exception):
@@ -177,7 +178,7 @@ def read_props(pkg, exp, want=None):
 
 
 def read_item(data):
-    """{"cls", "parent", "name", "recipe" (None = not set in this file, inherited), "qty"} or None if not an item."""
+    """{"cls", "parent", "name", "recipe", "qty", "stack"} (None = not set in this file, inherited) or None if not an item."""
     pkg = read_package(data)
     cdo = next((e for e in pkg["exps"] if e["name"].startswith("Default__") and e["name"].endswith("_C")), None)
     if not cdo:
@@ -195,7 +196,9 @@ def read_item(data):
                 continue
             amt = el.get("BaseResourceRequirement", 1.0)
             recipe.append([res, round(float(amt), 4), bool(el.get("bCraftingRequireExactResourceType", False))])
-    return {"cls": cls, "parent": parent, "name": p.get("DescriptiveNameBase"), "recipe": recipe, "qty": p.get("ItemQuantity")}
+    stack = p.get("MaxItemQuantity")
+    return {"cls": cls, "parent": parent, "name": p.get("DescriptiveNameBase"), "recipe": recipe, "qty": p.get("ItemQuantity"),
+            "stack": int(stack) if isinstance(stack, (int, float)) else None}
 
 
 # ---------------------------------------------------------------- scanning a server's game files
@@ -279,17 +282,21 @@ def summarize(cache):
             return effective(it["parent"], key, seen + (cls,))
         return v
 
-    items, names = [], {}
+    items, names, stacks = [], {}, []
     for cls, it in by_cls.items():
         name = effective(cls, "name")
         if name:
             names[cls] = name
+            # Not set anywhere up the chain = the game's built-in default of 1 (weapons, armor, saddles…).
+            st = effective(cls, "stack")
+            stacks.append({"cls": cls, "name": name, "dlc": it["dlc"], "stack": st if st else 1, "set": st is not None})
         recipe = effective(cls, "recipe")
         if recipe:
             items.append({"cls": cls, "name": name or cls, "dlc": it["dlc"], "folder": os.path.dirname(it["path"]),
                           "recipe": recipe, "own": it.get("recipe") is not None})
     items.sort(key=lambda x: (x["name"].lower(), x["cls"]))
-    return {"items": items, "names": names, "scanned": cache.get("scanned"), "errors": cache.get("errors", 0),
+    stacks.sort(key=lambda x: (x["name"].lower(), x["cls"]))
+    return {"items": items, "names": names, "stacks": stacks, "scanned": cache.get("scanned"), "errors": cache.get("errors", 0),
             "files": len(cache.get("files", {}))}
 
 

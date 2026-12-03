@@ -148,7 +148,7 @@ main a:not(.btn){color:var(--accent2)}
 .crrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
 .crrow.open{border-color:#4a5262}.crrow.bad{border-color:#6b2d34}.crname{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.crcost{margin:2px 0}.crbtns{display:flex;gap:6px;align-items:flex-start}
 .cred{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:8px}.crres{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.crres select{max-width:260px}.crres input[type=number]{width:90px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+.crres select{max-width:260px}.crres label input[type=checkbox]{vertical-align:middle}.crres input[type=number]{width:90px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
 .rmlog{background:#0d0f12;border:1px solid var(--line);border-radius:8px;padding:10px 12px;max-height:320px;overflow:auto;font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
 a.rmnav span:first-child{color:#ff9aa3}
 .nwctl{flex-wrap:wrap;min-width:0}.ctl.nwctl input[type=text]{flex:1;width:auto;min-width:160px}.nwctl textarea{min-height:64px}.nwctl select,.nwctl input,.nwctl textarea{max-width:100%;min-width:0}.nwnote code{overflow-wrap:anywhere}
@@ -313,7 +313,8 @@ const NEW_PAGE = 'New server';
 const DISCORD_PAGE = 'Discord bot';
 const TOOL_PAGES = [NEW_PAGE, DISCORD_PAGE];   // manager-wide pages, not one server's
 const CRAFT_PAGE = 'Crafting costs';
-const PAGES_EXTRA = [CRAFT_PAGE,'Stats multipliers','Lists & overrides','Other settings in your files','Raw files'];
+const STACK_PAGE = 'Stack sizes';
+const PAGES_EXTRA = [CRAFT_PAGE,STACK_PAGE,'Stats multipliers','Lists & overrides','Other settings in your files','Raw files'];
 
 function locs(c){ // [[fileId, section]]
   if(c.f.startsWith('G:')) return [['G',c.f.slice(2)]];
@@ -441,7 +442,7 @@ function pageSettings(){
   if(!S.q && S.cat==='Administration' && S.warnings?.length) h += S.warnings.map(w=>`<div class="note warn">${esc(w)}</div>`).join('');
   if(!S.q && S.cat==='Administration' && S.mode==='api') h += llAdminNotes() + scAdminRow();
   if(!S.q && S.cat==='Administration') h += envBlock();
-  if(!S.q && S.cat==='Engrams & Crafting') h += `<div class="note">Item recipes are changed on the <a href="#" data-crgo>Crafting costs</a> page.</div>`;
+  if(!S.q && S.cat==='Engrams & Crafting') h += `<div class="note">Item recipes are changed on the <a href="#" data-crgo>Crafting costs</a> page, single items’ stack sizes on the <a href="#" data-stgo>Stack sizes</a> page.</div>`;
   if(S.q){ for(const cat of CAT_ORDER){ const l=list.filter(c=>c.c===cat); if(l.length) h += `<h2>${esc(cat)}</h2>` + l.map(rowHTML).join(''); } }
   else h += list.map(rowHTML).join('');
   if(!list.length) h += '<div class="empty">No settings match.</div>';
@@ -462,7 +463,7 @@ function pageStats(){
 }
 
 function pageLists(){
-  let h = `<div class="note">Settings that repeat once per entry (Game.ini). One entry per line, exactly as ARK expects. Blank lines are dropped. Crafting costs are easier to change on the <a href="#" data-crgo>Crafting costs</a> page.</div>`;
+  let h = `<div class="note">Settings that repeat once per entry (Game.ini). One entry per line, exactly as ARK expects. Blank lines are dropped. Crafting costs and stack sizes are easier to change on the <a href="#" data-crgo>Crafting costs</a> and <a href="#" data-stgo>Stack sizes</a> pages.</div>`;
   const present = new Set((S.M?.entries(GAME_SEC)||[]).map(([k])=>k.replace(/\[\d+\]$/,'')));
   const shown = Object.keys(FAMILIES).filter(k=>present.has(k)||S.extraFams.has(k));
   for(const k of shown){
@@ -562,6 +563,7 @@ function render(){
   if(S.cat===LAUNCH_PAGE && S.mode==='api' && S.server){ main.innerHTML = pageLaunch(); llWire(); updateSave(); return; }
   if(!has){ main.innerHTML = welcome(); updateSave(); return; }
   if(S.cat===CRAFT_PAGE){ if(S.mode==='api' && (GD.sid!==S.server || !GD.data)) gdLoad(); main.innerHTML = pageCrafting(); wire(); crWire(); updateSave(); return; }
+  if(S.cat===STACK_PAGE){ if(S.mode==='api' && (GD.sid!==S.server || !GD.data)) gdLoad(); main.innerHTML = pageStacks(); wire(); stWire(); updateSave(); return; }
   if(S.cat==='Stats multipliers') main.innerHTML = pageStats();
   else if(S.cat==='Lists & overrides') main.innerHTML = pageLists();
   else if(S.cat==='Other settings in your files') main.innerHTML = pageOther();
@@ -582,6 +584,7 @@ function onValue(id,t,raw){
 
 function wire(){
   document.querySelectorAll('[data-crgo]').forEach(a=>a.onclick=e=>{ e.preventDefault(); S.cat=CRAFT_PAGE; render(); $('#main').scrollTop=0; });
+  document.querySelectorAll('[data-stgo]').forEach(a=>a.onclick=e=>{ e.preventDefault(); S.cat=STACK_PAGE; render(); $('#main').scrollTop=0; });
   const main=$('#main');
   const q=$('#q'); if(q){ q.oninput=()=>{ S.q=q.value; const pos=q.selectionStart; render(); const n=$('#q'); n.focus(); n.setSelectionRange(pos,pos); }; }
   const oc=$('#onlyChanged'); if(oc) oc.onchange=()=>{ S.onlyChanged=oc.checked; render(); };
@@ -1971,9 +1974,9 @@ function gdLoad(rescan){
     if(GD.sid!==S.server) return;
     GD.data=j; clearTimeout(GD.timer);
     if(j.scanning) GD.timer=setTimeout(()=>gdLoad(),1500);
-    else GD.byCls=Object.fromEntries((j.items||[]).map(i=>[i.cls,i]));
-    if(S.cat===CRAFT_PAGE) crRender();
-  }).catch(err=>{ GD.data={error:err.message,items:[],names:{}}; if(S.cat===CRAFT_PAGE) crRender(); }).finally(()=>{ GD.loading=false; });
+    else { GD.byCls=Object.fromEntries((j.items||[]).map(i=>[i.cls,i])); GD.stackBy=Object.fromEntries((j.stacks||[]).map(i=>[i.cls,i])); }
+    if(S.cat===CRAFT_PAGE) crRender(); else if(S.cat===STACK_PAGE) stRender();
+  }).catch(err=>{ GD.data={error:err.message,items:[],names:{}}; if(S.cat===CRAFT_PAGE) crRender(); else if(S.cat===STACK_PAGE) stRender(); }).finally(()=>{ GD.loading=false; });
 }
 function gdReady(){ return GD.sid===S.server && GD.data && !GD.data.scanning && GD.data.items?.length; }
 function gdName(cls){ return GD.sid===S.server && GD.data?.names?.[cls] || null; }
@@ -2012,7 +2015,7 @@ function gdStatus(){
   if(!d) return `<div class="help" style="margin-bottom:10px">Reading the item list from this server’s game files…</div>`;
   if(d.scanning) return `<div class="note">Reading the item list from this server’s game files… ${d.total?`${d.done} of ${d.total} files`:''} The first time takes a minute; after that it’s quick.</div>`;
   if(d.error && !d.items?.length) return `<div class="note warn">Couldn’t read the item list from the game files: ${esc(d.error)} You can still add items by class name.</div>`;
-  return `<div class="help" style="margin-bottom:10px">Item names and normal recipes come from this server’s game files (${(d.items||[]).length} craftable items${d.errors?`, ${d.errors} files unreadable`:''}). <a href="#" id="gdRescan">Read them again</a> after a game update.</div>`;
+  return `<div class="help" style="margin-bottom:10px">Item names, normal recipes and stack sizes come from this server’s game files (${(d.stacks||[]).length} items, ${(d.items||[]).length} craftable${d.errors?`, ${d.errors} files unreadable`:''}). <a href="#" id="gdRescan">Read them again</a> after a game update.</div>`;
 }
 function crPickHtml(list){
   const have=new Set(list.filter(e=>e.it).map(e=>e.it.cls.toLowerCase()));
@@ -2152,6 +2155,122 @@ function crWire(){
     for(const e of hit){ e.it.res.forEach(r=>{ if(r.amt>0) r.amt=Math.max(1,Math.round(r.amt*f)); }); raws[e.i]=crFormat(e.it); }
     crWrite(raws); crRender(); toast(`Changed ${hit.length} item${hit.length===1?'':'s'}. Click Save to keep it.`);
   };
+}
+/* ---------- Stack sizes page (ConfigOverrideItemMaxQuantity in Game.ini) ---------- */
+const STACK_KEY = 'ConfigOverrideItemMaxQuantity';
+const ST = { q:'', adding:false, pick:'' };
+function stParse(v){
+  const m=String(v).match(/^\(\s*ItemClassString\s*=\s*"([^"]+)"\s*,\s*Quantity\s*=\s*\(\s*MaxItemQuantity\s*=\s*([0-9.eE+]+)\s*(?:,\s*bIgnoreMultiplier\s*=\s*(\w+)\s*)?\)\s*\)\s*$/i);
+  if(!m || !isFinite(Number(m[2]))) return null;
+  return {cls:m[1], max:Number(m[2]), ignore:/^true$/i.test(m[3]||'')};
+}
+function stFormat(it){ return `(ItemClassString="${it.cls}",Quantity=(MaxItemQuantity=${Math.round(it.max)},bIgnoreMultiplier=${it.ignore?'True':'False'}))`; }
+function stList(){ return (S.M?.getAll(GAME_SEC,STACK_KEY)||[]).map((raw,i)=>({i, raw, it:stParse(raw)})); }
+function stWrite(raws){ S.M.setAll(GAME_SEC,STACK_KEY,raws); updateSave(); }
+function stEdit(i, fn){ const list=stList(), e=list[i]; if(!e?.it) return; fn(e.it); const raws=list.map(x=>x.raw); raws[i]=stFormat(e.it); stWrite(raws); stRender(); }
+function stRender(){ const m=$('#main'), y=m.scrollTop; m.innerHTML=pageStacks(); wire(); stWire(); m.scrollTop=y; }
+function stMult(){ const v=Number(S.G?.get(GUS_SEC,'ItemStackSizeMultiplier')); return isFinite(v)&&v>0 ? v : 1; }
+function gdStack(cls){ return GD.sid===S.server && GD.stackBy ? GD.stackBy[cls]||null : null; }
+function num(n){ return Number(n).toLocaleString(); }
+function stInGame(it){ const m=stMult(); return it.ignore||m===1 ? `${num(it.max)}` : `${num(it.max)} × ${fmtNum(m)} = <b>${num(Math.round(it.max*m))}</b>`; }
+function stMatch(e,q){ return !q || (e.it ? (itemName(e.it.cls)+' '+e.it.cls).toLowerCase().includes(q) : e.raw.toLowerCase().includes(q)); }
+function stPickHtml(list){
+  const have=new Set(list.filter(e=>e.it).map(e=>e.it.cls.toLowerCase()));
+  let h=`<div class="mssec"><b>Add an item</b>`;
+  const items=GD.sid===S.server && !GD.data?.scanning ? GD.data?.stacks||[] : [];
+  if(items.length){
+    const q=ST.pick.trim().toLowerCase();
+    const hits=q ? items.filter(i=>(i.name+' '+i.cls+' '+(i.dlc||'')).toLowerCase().includes(q)).slice(0,40) : [];
+    h+=`<div class="toolbar" style="margin:6px 0 8px"><input type="search" id="stPick" placeholder="Search the game’s items, e.g. stone, element, narcotic…" value="${esc(ST.pick)}" spellcheck="false"><button class="btn" id="stNewCancel">Close</button></div>`;
+    if(q && !hits.length) h+=`<div class="help">No item matches “${esc(ST.pick)}”.</div>`;
+    if(hits.length) h+=`<div class="crpick">${hits.map(i=>`<div class="crprow"><div class="crmain"><div class="crname"><b>${esc(i.name)}</b>${i.dlc?`<span class="chip">${esc(i.dlc)}</span>`:''}</div><div class="help">Normal stack: ${num(i.stack)}</div><div class="key">${esc(i.cls)}</div></div>
+      <div class="crbtns">${have.has(i.cls.toLowerCase())?'<span class="help">Already listed</span>':`<button class="btn small primary" data-stpickadd="${esc(i.cls)}">Add</button>`}</div></div>`).join('')}</div>`
+      + (hits.length===40?'<div class="help">Showing the first 40. Type more to narrow it down.</div>':'');
+    if(!q) h+=`<div class="help">Type part of the item’s name. It’s added with its normal stack size, ready to change.</div>`;
+    h+=`<details style="margin-top:10px"><summary class="help" style="cursor:pointer">Mod item, or not in this list? Add it by class name</summary>`;
+  } else h+=`<div class="help" style="margin:6px 0 8px">${S.mode==='api'?'The item list isn’t ready yet, but you can add an item by its class name:':'Add an item by its class name:'}</div><div>`;
+  h+=`<div class="help" style="margin:6px 0 8px">The class name looks like <code>PrimalItemResource_Stone_C</code>. A pasted blueprint path works too.</div>
+    <div class="toolbar" style="margin:0"><input type="text" id="stNew" placeholder="PrimalItem…_C" spellcheck="false"><button class="btn primary" id="stNewOk">Add</button>${items.length?'':'<button class="btn" id="stNewCancel">Cancel</button>'}</div>`;
+  return h+(items.length?'</details>':'</div>')+`</div>`;
+}
+function pageStacks(){
+  if(!S.M) return '<div class="empty">Open a server (or its Game.ini) first.</div>';
+  const list=stList(), q=ST.q.toLowerCase(), m=stMult();
+  const count={}; list.forEach(e=>{ if(e.it) count[e.it.cls.toLowerCase()]=(count[e.it.cls.toLowerCase()]||0)+1; });
+  const shown=list.filter(e=>stMatch(e,q)), dups=Object.values(count).filter(n=>n>1).length;
+  let h=`<h2 style="margin-top:4px">Stack sizes</h2>
+  <div class="note">Change how many of an item fit in one inventory slot. Works for mod items too. Changes take effect after <b>Save</b> and ${S.mode==='api'?'a <b>Restart</b>':'a restart'}. Stored in Game.ini as <code>${STACK_KEY}</code>.
+  <div style="margin-top:6px">This server’s <b>Item stack size</b> multiplier is <b>×${fmtNum(m)}</b> (<a href="#" data-stgomult>Engrams &amp; Crafting</a>). It multiplies every normal stack size, and your numbers here too unless <b>Ignore the multiplier</b> is on.</div></div>`;
+  h+=gdStatus();
+  const seen=new Set(), copies=list.filter(e=>{ const k=e.raw.trim(); if(seen.has(k)) return true; seen.add(k); return false; }).length;
+  if(dups) h+=`<div class="note warn">${dups} item${dups>1?'s are':' is'} listed more than once. ARK uses only one stack size per item, so keep one entry. They’re marked in red below.`
+    +(copies?`<div style="margin-top:8px"><button class="btn small" id="stDedupe">Remove the ${copies} exact cop${copies===1?'y':'ies'}</button></div>`:'')+`</div>`;
+  h+=`<div class="toolbar"><input type="search" id="stQ" placeholder="Search items…" value="${esc(ST.q)}"><button class="btn primary" id="stAdd">＋ Add an item</button></div>`;
+  if(ST.adding) h+=stPickHtml(list);
+  h+=`<div class="help" style="margin-bottom:8px">${list.length} item${list.length===1?'':'s'}${q?` · ${shown.length} shown`:''}</div>`;
+  if(!list.length) h+=`<div class="empty">No stack size overrides yet. Click <b>Add an item</b>.</div>`;
+  h+='<div class="crl">';
+  for(const e of shown){
+    if(!e.it){ h+=`<div class="crrow bad"><div class="crmain"><div><b>Couldn’t read this entry</b> <span class="help">It is kept exactly as it is. Edit it on the Lists &amp; overrides page.</span></div><div class="key">${esc(e.raw)}</div></div><div class="crbtns"><button class="btn small" data-stdel="${e.i}">Remove</button></div></div>`; continue; }
+    const it=e.it, n=gdStack(it.cls), dup=count[it.cls.toLowerCase()]>1;
+    h+=`<div class="crrow"><div class="crmain"><div class="crname"><b>${esc(itemName(it.cls))}</b><span class="chip">${itemKind(it.cls)}</span>${dup?`<span class="chip bad">Listed ${count[it.cls.toLowerCase()]===2?'twice':count[it.cls.toLowerCase()]+' times'}</span>`:''}</div>
+      <div class="crres" style="margin:6px 0 2px">Stack <input type="number" min="1" step="1" value="${Math.round(it.max)}" data-stmax="${e.i}" title="How many fit in one slot">
+        <label class="help" title="On: the stack is exactly this number. Off: ARK multiplies it by the server’s Item stack size multiplier."><input type="checkbox" data-stign="${e.i}" ${it.ignore?'checked':''}> Ignore the multiplier</label>
+        <span class="help">In game: ${stInGame(it)}${n?` · normal ${num(n.stack)}${m!==1?` (${num(Math.round(n.stack*m))} with ×${fmtNum(m)})`:''}`:''}</span></div>
+      ${n && n.stack===1?'<div class="help mdwhy">This item normally doesn’t stack. Some of these stay at 1 whatever the setting.</div>':''}
+      <div class="key">${esc(it.cls)}</div></div>
+      <div class="crbtns">${n&&n.stack!==it.max?`<button class="btn small" data-stnormal="${e.i}" title="Set it back to ${num(n.stack)}">Normal</button>`:''}<button class="btn small" data-stdel="${e.i}">Remove</button></div></div>`;
+  }
+  h+='</div>';
+  const nShown=shown.filter(e=>e.it).length;
+  if(nShown) h+=`<h2>Change many at once</h2><div class="mssec"><div class="toolbar" style="margin:0;flex-wrap:wrap">For the ${nShown} item${nShown===1?'':'s'} shown${q?' (matching your search)':''}:
+    <input type="number" id="stBulk" value="2" min="0" step="any" style="width:100px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:7px 9px">
+    <button class="btn" id="stBulkSet">Set the stack size to this</button><button class="btn" id="stBulkMul">Multiply the stack size by this</button></div>
+    <div class="help" style="margin-top:6px">Results are rounded to whole numbers and never drop below 1. Nothing is saved until you click <b>Save</b>.</div></div>`;
+  return h;
+}
+function stWire(){
+  const q=$('#stQ'); if(q) q.oninput=()=>{ ST.q=q.value; const pos=q.selectionStart; stRender(); const n=$('#stQ'); n.focus(); n.setSelectionRange(pos,pos); };
+  const gm=document.querySelector('[data-stgomult]'); if(gm) gm.onclick=e=>{ e.preventDefault(); S.cat='Engrams & Crafting'; render(); $('#main').scrollTop=0; };
+  const rs=$('#gdRescan'); if(rs) rs.onclick=e=>{ e.preventDefault(); gdLoad(true); };
+  const add=$('#stAdd'); if(add) add.onclick=()=>{ ST.adding=true; stRender(); ($('#stPick')||$('#stNew'))?.focus(); };
+  document.querySelectorAll('#stNewCancel').forEach(b=>b.onclick=()=>{ ST.adding=false; ST.pick=''; stRender(); });
+  const pk=$('#stPick'); if(pk){ pk.oninput=()=>{ ST.pick=pk.value; const pos=pk.selectionStart; stRender(); const n=$('#stPick'); n.focus(); n.setSelectionRange(pos,pos); };
+    pk.onkeydown=e=>{ if(e.key==='Escape'){ ST.adding=false; ST.pick=''; stRender(); } }; }
+  const addCls=(cls,max)=>{
+    const list=stList();
+    if(list.some(e=>e.it && e.it.cls.toLowerCase()===cls.toLowerCase())){ toast(`${itemName(cls)} already has an entry: change that one.`,true); ST.q=itemName(cls); ST.adding=false; stRender(); return; }
+    const raws=list.map(x=>x.raw); raws.push(stFormat({cls, max, ignore:true})); stWrite(raws); ST.adding=false; ST.pick=''; ST.q=''; stRender();
+    const inp=document.querySelector(`[data-stmax="${raws.length-1}"]`); if(inp){ inp.scrollIntoView({block:'center'}); inp.focus(); inp.select(); }
+    toast(`Added ${itemName(cls)}. Set its stack size, then click Save.`); };
+  document.querySelectorAll('[data-stpickadd]').forEach(b=>b.onclick=()=>{ const n=gdStack(b.dataset.stpickadd); addCls(b.dataset.stpickadd, n?n.stack:100); });
+  const addNew=()=>{
+    let v=$('#stNew').value.trim().replace(/^["']|["']$/g,'');
+    const bp=v.match(/([A-Za-z0-9_]+)\.\1(?:_C)?'?$/); if(bp) v=bp[1];
+    v=v.replace(/^.*[\/.]/,''); if(v && !/_C$/.test(v)) v+='_C';
+    if(!/^[A-Za-z0-9_]+_C$/.test(v)){ toast('That doesn’t look like an item class name (letters, numbers and _ ending in _C).',true); return; }
+    const n=gdStack(v); addCls(v, n?n.stack:100); };
+  const ok=$('#stNewOk'); if(ok) ok.onclick=addNew;
+  const nw=$('#stNew'); if(nw) nw.onkeydown=e=>{ if(e.key==='Enter') addNew(); };
+  document.querySelectorAll('[data-stmax]').forEach(n=>n.onchange=()=>{ const i=Number(n.dataset.stmax), v=Math.round(Number(n.value));
+    if(!isFinite(v)||v<1||v>2147483647){ toast('The stack size must be a whole number of 1 or more.',true); stRender(); return; }
+    stEdit(i,it=>{ it.max=v; }); });
+  document.querySelectorAll('[data-stign]').forEach(c=>c.onchange=()=>{ stEdit(Number(c.dataset.stign),it=>{ it.ignore=c.checked; }); });
+  document.querySelectorAll('[data-stnormal]').forEach(b=>b.onclick=()=>{ const i=Number(b.dataset.stnormal), e=stList()[i], n=e?.it&&gdStack(e.it.cls); if(n) stEdit(i,it=>{ it.max=n.stack; }); });
+  document.querySelectorAll('[data-stdel]').forEach(b=>b.onclick=()=>{ const i=Number(b.dataset.stdel), list=stList(), e=list[i];
+    if(!confirm(`Remove the stack size override for ${e.it?itemName(e.it.cls):'this entry'}?\n\nThe item goes back to its normal stack size (after Save and a restart).`)) return;
+    stWrite(list.filter(x=>x.i!==i).map(x=>x.raw)); stRender(); });
+  const dd=$('#stDedupe'); if(dd) dd.onclick=()=>{ const seen=new Set(), keep=[]; let gone=0;
+    for(const e of stList()){ const k=e.raw.trim(); if(seen.has(k)){ gone++; continue; } seen.add(k); keep.push(e.raw); }
+    stWrite(keep); stRender(); toast(`Removed ${gone} exact cop${gone===1?'y':'ies'}. Click Save to keep it.`); };
+  const bulk=(how)=>{ const f=Number($('#stBulk').value); if(!isFinite(f)||f<=0){ toast('Give a number greater than 0.',true); return; }
+    const list=stList(), q=ST.q.toLowerCase(), hit=list.filter(e=>e.it && stMatch(e,q)); if(!hit.length) return;
+    if(!confirm(how==='set'?`Set the stack size of ${hit.length} item${hit.length===1?'':'s'} to ${num(Math.max(1,Math.round(f)))}?`:`Multiply the stack size of ${hit.length} item${hit.length===1?'':'s'} by ${f}?`)) return;
+    const raws=list.map(x=>x.raw);
+    for(const e of hit){ e.it.max=Math.max(1,Math.round(how==='set'?f:e.it.max*f)); raws[e.i]=stFormat(e.it); }
+    stWrite(raws); stRender(); toast(`Changed ${hit.length} item${hit.length===1?'':'s'}. Click Save to keep it.`); };
+  const bs=$('#stBulkSet'); if(bs) bs.onclick=()=>bulk('set');
+  const bm=$('#stBulkMul'); if(bm) bm.onclick=()=>bulk('mul');
 }
 /* ---------- live server log ---------- */
 const LOG = { es:null, paused:false, held:[], srv:null };
