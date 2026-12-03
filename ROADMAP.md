@@ -50,14 +50,14 @@ This is a living document: ✅ = done, **bold** = being worked on next.
 | Live server log | Server log panel | ✅ |
 | RCON / players | Player list, kick/ban/unban, broadcast, RCON console, admin log | ✅ |
 | Backups | Backups page: back up now, list (arkmanager backups, ARK's own copies, settings backups), download, restore with undo | ✅ |
-| Scheduled restarts / updates | App scheduler → safe stop with warning → start | planned |
-| Crash-loop detection | Warning + Force stop button when the game started 3+ times in 20 min, ARK couldn't load the world, or Docker keeps restarting it ✅; automatic stop + alert planned | partly |
+| Scheduled restarts / updates | Schedules page: daily restart (time + days), restart when a game or mod update comes out, in-game countdown (skipped when nobody is on) or wait until everyone has left | ✅ |
+| Crash-loop detection | Crash guard: game crashed twice in 20 min (since the container started), the world didn't load, or Docker keeps restarting it → automatic stop (no save if the world didn't load) + alert; warning + Force stop button | ✅ |
 | Mods | `GAME_MOD_IDS` list with load order | ✅ |
 | Mod details | Mods page: name, picture, size, last updated, "update available" from the Steam Workshop (no key needed) | ✅ |
 | Mod search | Search the Workshop and add a mod from the Mods page (needs the user's own free Steam Web API key) | ✅ |
 | Crafting costs / stack sizes / loot | Visual editors | planned |
 | Clusters | Shared cluster folder + `CLUSTER_ID` | planned |
-| Discord | Webhook notifications, optional bot | planned |
+| Discord | Bot with `/status`, `/start`, `/stop`; alerts (crashes, crash guard, restarts, updates) posted in a channel | ✅ |
 | Multi-user | Per-user logins + per-server permissions | planned |
 
 ## Safety rules (non-negotiable)
@@ -143,8 +143,27 @@ This is a living document: ✅ = done, **bold** = being worked on next.
      most subscribed, trending this week, recently updated, newest; "Show more" pages with Steam's cursor. Results
      show picture, name, subscribers, rating, size, last update, short description and tags, with "Add" (or
      "In the list"). Change / remove the key from the same panel.
-7. **Schedules:** daily restart/update with in-game countdown, optionally skipped while players are online;
-   crash-loop detector that stops the server and alerts.
+7. ✅ **Schedules** (`schedules.py`, a thread in the manager, looks at every server every 30 s):
+   - Daily restart at a set time and days (this PC's clock; still happens up to an hour late if the manager was
+     busy or off, never later). Only while the server is running.
+   - Restart when an update comes out: mod updates from the Workshop (as on the Mods page), game updates from
+     `arkmanager checkupdate` inside the container; every 30 min to 4 h, never in the first 15 min after a start.
+     Skipped when `UPDATE_ON_START` is off (a restart wouldn't install anything). If the same update still shows
+     after restarting for it, it alerts once instead of restarting again.
+   - The restart is a normal manager job (`schedules.py restart`): in-game countdown (warnings at 60/45/30/20/15/
+     10/5/4/3/2/1 min) that skips ahead when nobody is online → `stop.sh 0` (save) → `start.sh` (updates first).
+     Cancel works during the countdown (SIGTERM); once stopping begins it is ignored, so a save is never cut off.
+   - If players are online: "Restart after the countdown" or "Wait until everyone has left" (at most 6 h, then the
+     countdown).
+   - Crash guard (on by default): crashes = rotated `ShooterGame-backup-*.log` files written after the container
+     started (the manager's own restarts recreate the container, so they don't count). 2 in 20 min, a fresh
+     `FailedAndRestored.bak`, or Docker restarting the container = crash loop, confirmed 50 s later, then stopped:
+     force stop (no save) if the world didn't load, Docker is restarting it or RCON doesn't answer; otherwise a
+     safe stop, and a force stop if that fails. Once per container start. Off = alert only.
+   - Alerts: listed on the Schedules page (and in `<server>/manager-admin.log`); posted in Discord with the bot's
+     token to an alert channel (default: the commands channel), per kind on/off, test message.
+   - Settings `~/.config/ark-server-manager/schedules.json`, state `schedules-state.json` (0600).
+   - Later: crash alerts that include the last lines of the server log; /restart and /save in Discord.
 8. **Open-source release:** pick a license (MIT or GPL-3.0); LICENSE; README with screenshots; confirm all
    bundled data is our own or permissively licensed; automated tests in the repo; publish (GitHub / Codeberg /
    GitLab / Bitbucket); optional Docker image for the manager.

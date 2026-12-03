@@ -1,0 +1,809 @@
+#!/usr/bin/env python3
+"""Schedules, update restarts and the crash guard for ARK Server Manager. Python 3 standard library only.
+
+Runs inside ark-manager.py (a background thread that looks at every server every 30 seconds):
+  - Daily restart at a set time (and days). A restart also installs game and mod updates, because the
+    container updates before every start (UPDATE_ON_START: "true" in compose.yaml).
+  - Restart when an update comes out: mod updates are seen on the Steam Workshop (no key needed), game updates
+    are asked from arkmanager inside the container (arkmanager checkupdate).
+  - Every restart has an in-game countdown that skips ahead when nobody is online. When players are on, it can
+    instead wait until everyone has left (at most WAIT_MAX, then it restarts with the countdown).
+  - Crash guard: a server that keeps crashing (the game ended by itself 2+ times in 20 minutes since the
+    container started, ARK couldn't load the world, or Docker keeps restarting the container) is stopped and an
+    alert goes out. Without saving when the world didn't load (a save could write the fallback world over yours).
+  - Alerts are listed on the manager's Schedules page and, if a Discord bot token is saved, posted in a channel.
+
+The restart itself runs as a normal manager job (it shows up in the Server log):
+    python3 schedules.py restart <server-folder> [--warn 15] [--reason "for a game update"]
+Settings: ~/.config/ark-server-manager/schedules.json, state: schedules-state.json (both 0600).
+"""
+import datetime, json, os, re, signal, subprocess, sys, threading, time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import rcon as rconlib      # noqa: E402
+import launchline           # noqa: E402
+import workshop             # noqa: E402
+import discordbot           # noqa: E402
+
+TICK = float(os.environ.get("ARK_SCHEDULE_TICK", 30))          # seconds between looks at the servers
+MINUTE = float(os.environ.get("ARK_COUNTDOWN_MINUTE", 60))     # tests make the in-game countdown fast
+WAIT_MAX = 6 * 3600          # longest wait for players to leave before restarting anyway
+DAILY_GRACE = 60 * 60        # a daily restart still happens if the manager was busy / off for up to an hour
+UP_TIMEOUT = 45 * 60         # how long to wait for a restarted server to answer again
+BOOT_GRACE = 15 * 60         # no update checks in the first 15 minutes after a start (it just updated)
+CRASH_WINDOW = 20 * 60
+CRASH_ENDS = 2               # game ended by itself this often in the window (container start known) = crash loop
+CRASH_RUNS_NO_BASE = 3       # without the container start time: rotated logs in the window (old rule)
+CONFIRM = 50                 # a crash loop must still be there this many seconds later before the guard acts
+EVERY_CHOICES = (30, 60, 120, 240)
+WARN_POINTS = {60, 45, 30, 20, 15, 10, 5, 4, 3, 2, 1}
+ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
+
+BASES = {}       # server id -> container start time (epoch) seen by the scheduler; ark-manager's crash_info uses it
+
+
+# ---------------------------------------------------------------- settings and state files
+def config_path():
+    return os.path.join(discordbot.config_dir(), "schedules.json")
+
+
+def state_path():
+    return os.path.join(discordbot.config_dir(), "schedules-state.json")
+
+
+def _read_json(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            j = json.load(f)
+        return j if isinstance(j, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _write_json(path, obj):
+    os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+    tmp = path + ".tmp"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump(obj, f, indent=2)
+    os.chmod(tmp, 0o600)
+    os.replace(tmp, path)
+
+
+def defaults():
+    return {"restart": {"on": False, "time": "05:00", "days": [0, 1, 2, 3, 4, 5, 6]},
+            "updates": {"on": False, "every": 60},
+            "warn": 15, "players": "countdown", "crashGuard": True}
+
+
+ALERT_DEFAULTS = {"channelId": "", "crashes": True, "restarts": True, "updates": True}
+
+
+def normalize(data, base=None):
+    """Settings for one server from the page (partial is fine); raises ValueError with a readable message."""
+    s = json.loads(json.dumps(base or defaults()))
+    data = data if isinstance(data, dict) else {}
+    r = data.get("restart")
+    if isinstance(r, dict):
+        if "on" in r:
+            s["restart"]["on"] = bool(r["on"])
+        if "time" in r:
+            m = re.fullmatch(r"(\d{1,2}):(\d{2})", str(r["time"]).strip())
+            if not m or int(m.group(1)) > 23 or int(m.group(2)) > 59:
+                raise ValueError("Give the restart time as hours:minutes, for example 05:00.")
+            s["restart"]["time"] = f"{int(m.group(1)):02d}:{m.group(2)}"
+        if "days" in r:
+            days = sorted({int(x) for x in (r["days"] or []) if str(x).isdigit() and 0 <= int(x) <= 6})
+            s["restart"]["days"] = days
+    u = data.get("updates")
+    if isinstance(u, dict):
+        if "on" in u:
+            s["updates"]["on"] = bool(u["on"])
+        if "every" in u:
+            e = int(u["every"]) if str(u["every"]).isdigit() else 0
+            if e not in EVERY_CHOICES:
+                raise ValueError(f"Check for updates every {', '.join(map(str, EVERY_CHOICES))} minutes.")
+            s["updates"]["every"] = e
+    if "warn" in data:
+        try:
+            w = int(data["warn"])
+        except (TypeError, ValueError):
+            w = -1
+        if not 0 <= w <= 60:
+            raise ValueError("The countdown is 0 to 60 minutes.")
+        s["warn"] = w
+    if "players" in data:
+        if data["players"] not in ("countdown", "wait"):
+            raise ValueError("players must be 'countdown' or 'wait'")
+        s["players"] = data["players"]
+    if "crashGuard" in data:
+        s["crashGuard"] = bool(data["crashGuard"])
+    if s["restart"]["on"] and not s["restart"]["days"]:
+        raise ValueError("Pick at least one day for the daily restart (or switch it off).")
+    return s
+
+
+def normalize_alerts(data, base=None):
+    a = dict(base or ALERT_DEFAULTS)
+    data = data if isinstance(data, dict) else {}
+    if "channelId" in data:
+        ch = re.sub(r"[<#>]", "", str(data["channelId"] or "")).strip()
+        if ch and not discordbot.SNOWFLAKE.fullmatch(ch):
+            raise ValueError("That isn't a Discord channel ID (a long number, 17 to 20 digits). "
+                             "Right-click the channel → Copy Channel ID.")
+        a["channelId"] = ch
+    for k in ("crashes", "restarts", "updates"):
+        if k in data:
+            a[k] = bool(data[k])
+    return a
+
+
+def load():
+    j = _read_json(config_path())
+    out = {"servers": {}, "alerts": dict(ALERT_DEFAULTS)}
+    for sid, s in (j.get("servers") or {}).items():
+        try:
+            out["servers"][sid] = normalize(s)
+        except (ValueError, TypeError):
+            out["servers"][sid] = defaults()
+    try:
+        out["alerts"] = normalize_alerts(j.get("alerts"))
+    except ValueError:
+        pass
+    return out
+
+
+# ---------------------------------------------------------------- facts about a server
+def container_started(ctr):
+    """(container start time as epoch or None, Docker restart count)."""
+    try:
+        r = subprocess.run(["docker", "inspect", "-f", "{{.State.StartedAt}} {{.RestartCount}}", ctr],
+                           capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return None, 0
+    parts = r.stdout.split() if r.returncode == 0 else []
+    if len(parts) != 2:
+        return None, 0
+    m = re.fullmatch(r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(\.\d+)?Z", parts[0])
+    if not m or parts[0].startswith("0001"):
+        return None, 0
+    t = datetime.datetime.strptime(m.group(1), "%Y-%m-%dT%H:%M:%S").replace(tzinfo=datetime.timezone.utc).timestamp()
+    t += float("0" + (m.group(2) or ".0")[:7])
+    return t, int(parts[1]) if parts[1].isdigit() else 0
+
+
+def crash_signals(d, state, base=None, now=None, restarts=0):
+    """Signs of a crash loop. ARK renames ShooterGame.log at every game start, keeping the file time, so a rotated
+    log written after the container started = a game run that ended by itself (a crash; arkmanager restarted it).
+    A fresh <Map>_FailedAndRestored.bak = ARK couldn't load the world."""
+    now = now or time.time()
+    out = {"loop": False, "runs": 0, "crashes": 0, "ends": [], "failedLoad": False, "lastSave": None,
+           "since": base, "restarts": restarts}
+    saved = os.path.join(d, "data", "server", "ShooterGame", "Saved")
+    mp = launchline.map_name(d)
+    try:
+        out["lastSave"] = os.path.getmtime(os.path.join(saved, "SavedArks", mp + ".ark"))
+    except OSError:
+        pass
+    if state not in ("running", "restarting"):
+        return out
+    start = now - CRASH_WINDOW
+    try:
+        logs = os.path.join(saved, "Logs")
+        for n in os.listdir(logs):
+            if not n.startswith("ShooterGame-backup-"):
+                continue
+            t = os.path.getmtime(os.path.join(logs, n))
+            if t >= start:
+                out["runs"] += 1
+            if base and t > base + 5:
+                out["ends"].append([n, t])
+    except OSError:
+        pass
+    out["crashes"] = sum(1 for _, t in out["ends"] if t >= start)
+    try:
+        t = os.path.getmtime(os.path.join(saved, "SavedArks", mp + "_FailedAndRestored.bak"))
+        out["failedLoad"] = t >= start and (not base or t > base)
+    except OSError:
+        pass
+    if base:
+        loop = out["crashes"] >= CRASH_ENDS
+    else:
+        loop = out["runs"] >= CRASH_RUNS_NO_BASE
+    out["loop"] = bool(loop or out["failedLoad"] or state == "restarting"
+                       or (restarts >= 2 and base and now - base < CRASH_WINDOW))
+    return out
+
+
+def check_game_update(ctr):
+    """(True/False/None, words): asks arkmanager inside the running container. None = couldn't tell."""
+    try:
+        r = subprocess.run(["docker", "exec", "-u", "steam", ctr, "arkmanager", "checkupdate", "@main"],
+                           capture_output=True, text=True, timeout=300)
+    except subprocess.TimeoutExpired:
+        return None, "arkmanager took too long to answer"
+    except (OSError, subprocess.SubprocessError) as e:
+        return None, f"Couldn't ask arkmanager: {e}"
+    out = ANSI.sub("", r.stdout + r.stderr)
+    cur = re.search(r"Current version:\s*(\S+)", out)
+    av = re.search(r"Available version:\s*(\S+)", out)
+    if re.search(r"needs to be restarted in order to receive", out, re.I):
+        return True, (f"game build {cur.group(1)} → {av.group(1)}" if cur and av else "a game update")
+    if re.search(r"up to date", out, re.I):
+        return False, "game is up to date"
+    last = [l.strip() for l in out.splitlines() if l.strip()]
+    return None, (last[-1][:200] if last else f"arkmanager exited with {r.returncode}")
+
+
+def update_on_start(d):
+    """True when the container updates the game before every start (compose.yaml UPDATE_ON_START)."""
+    try:
+        comp = open(os.path.join(d, "compose.yaml"), encoding="utf-8").read()
+    except OSError:
+        return False
+    m = re.search(r"^\s*UPDATE_ON_START:\s*\"?(\w+)", comp, re.M)
+    return bool(m and m.group(1).lower() == "true")
+
+
+def next_daily(r, now, last_daily=None):
+    """Epoch of the next daily restart, or None."""
+    if not r.get("on") or not r.get("days"):
+        return None
+    h, m = map(int, r["time"].split(":"))
+    here = datetime.datetime.fromtimestamp(now)
+    for i in range(8):
+        day = (here + datetime.timedelta(days=i)).date()
+        if day.weekday() not in r["days"]:
+            continue
+        slot = datetime.datetime.combine(day, datetime.time(h, m)).timestamp()
+        if i == 0 and (str(day) == last_daily or now >= slot + DAILY_GRACE):
+            continue
+        return max(slot, now) if i == 0 else slot
+    return None
+
+
+def fmt_time(t, now=None):
+    """This PC's clock: '05:00' today, otherwise 'Sat 7 Dec 05:00'."""
+    if not t:
+        return ""
+    now = now or time.time()
+    lt = time.localtime(t)
+    if time.strftime("%Y-%m-%d", lt) == time.strftime("%Y-%m-%d", time.localtime(now)):
+        return time.strftime("%H:%M", lt)
+    return time.strftime("%a ", lt) + str(lt.tm_mday) + time.strftime(" %b %H:%M", lt)
+
+
+# ---------------------------------------------------------------- the scheduler thread
+class Scheduler:
+    """host must offer: servers() -> [sid]; folder(sid); name(sid); container(sid); states() -> {sid: state};
+    job(sid) -> job dict or None; launch(sid, action, cmd, note, extra) -> job dict (raises RuntimeError);
+    players(sid) -> (online, count); cancel(sid) -> bool; admin_log(sid, text)."""
+
+    def __init__(self, host, log=None):
+        self.host = host
+        self._log = log or (lambda *_: None)
+        self.lock = threading.RLock()
+        self.cfg = load()
+        st = _read_json(state_path())
+        self.st = {"servers": st.get("servers") if isinstance(st.get("servers"), dict) else {},
+                   "events": st.get("events") if isinstance(st.get("events"), list) else []}
+        self.seen = {}            # sid -> set of rotated logs already reported (not saved: re-learned at start)
+        self.loop_since = {}
+        self.checking = set()
+        self.stop_flag = threading.Event()
+        self.thread = None
+
+    # ---------- settings
+    def settings(self, sid):
+        return self.cfg["servers"].get(sid) or defaults()
+
+    def set_settings(self, sid, data):
+        with self.lock:
+            s = normalize(data, self.settings(sid))
+            self.cfg["servers"][sid] = s
+            _write_json(config_path(), self.cfg)
+            ss = self.sst(sid)
+            if not s["restart"]["on"]:
+                ss.pop("lastDaily", None)
+            elif ss.get("lastDaily") is None:
+                # Switched on (or time changed) after today's slot: don't fire for a slot that's already past.
+                now = time.time()
+                if next_daily(s["restart"], now) == now:
+                    ss["lastDaily"] = str(datetime.date.fromtimestamp(now))
+            self.save_state()
+            return s
+
+    def set_alerts(self, data):
+        with self.lock:
+            self.cfg["alerts"] = normalize_alerts(data, self.cfg["alerts"])
+            _write_json(config_path(), self.cfg)
+            return self.cfg["alerts"]
+
+    def sst(self, sid):
+        return self.st["servers"].setdefault(sid, {})
+
+    def save_state(self):
+        with self.lock:
+            self.st["events"] = self.st["events"][-150:]
+            try:
+                _write_json(state_path(), self.st)
+            except OSError as e:
+                self._log(f"Couldn't save the schedule state: {e}")
+
+    # ---------- alerts
+    def alert_target(self):
+        cfg = discordbot.load_config()
+        return cfg["token"], self.cfg["alerts"].get("channelId") or cfg.get("channelId") or ""
+
+    def alert(self, sid, kind, emoji, text, discord_extra=""):
+        """Record an event (shown on the page) and post it in Discord if alerts of this kind are on.
+        kind: crash, restart, update, info. text uses {name} for the server's name."""
+        name = self.host.name(sid) if sid else ""
+        plain = text.replace("{name}", name)
+        with self.lock:
+            self.st["events"].append({"t": time.time(), "sid": sid, "name": name, "kind": kind, "text": plain})
+        self.save_state()
+        self._log(f"{sid}: {plain}")
+        if sid:
+            try:
+                self.host.admin_log(sid, plain)
+            except Exception:
+                pass
+        want = {"crash": "crashes", "restart": "restarts", "update": "updates"}.get(kind)
+        if not want or not self.cfg["alerts"].get(want):
+            return
+        token, ch = self.alert_target()
+        if not token or not ch:
+            return
+        msg = f"{emoji} " + text.replace("{name}", f"**{name}**") + discord_extra
+        threading.Thread(target=self._post, args=(token, ch, msg), daemon=True).start()
+
+    def _post(self, token, ch, msg):
+        try:
+            discordbot.rest(token, "POST", f"/channels/{ch}/messages",
+                            {"content": msg[:2000], "allowed_mentions": {"parse": []}})
+        except discordbot.DiscordError as e:
+            with self.lock:
+                self.st["events"].append({"t": time.time(), "sid": "", "name": "", "kind": "info",
+                                          "text": f"Couldn't post an alert in Discord: {e}"})
+            self.save_state()
+
+    def test_alert(self):
+        token, ch = self.alert_target()
+        if not token:
+            raise ValueError("Set up the Discord bot first (Discord bot page): alerts are posted by the bot.")
+        if not ch:
+            raise ValueError("Give the channel ID for alerts first.")
+        discordbot.rest(token, "POST", f"/channels/{ch}/messages",
+                        {"content": "🔔 Test alert from the ARK Server Manager. Crash and restart alerts will show up here.",
+                         "allowed_mentions": {"parse": []}}, tries=2)
+
+    # ---------- loop
+    def start(self):
+        self.thread = threading.Thread(target=self.run, daemon=True, name="schedules")
+        self.thread.start()
+
+    def run(self):
+        while not self.stop_flag.is_set():
+            try:
+                self.tick()
+            except Exception as e:      # never let one bad tick stop the schedules
+                self._log(f"schedule tick failed: {e!r}")
+            self.stop_flag.wait(TICK)
+
+    def tick(self, now=None):
+        now = now or time.time()
+        states = self.host.states()
+        for sid in self.host.servers():
+            try:
+                self.tick_server(sid, states.get(sid), now)
+            except Exception as e:
+                self._log(f"{sid}: schedule check failed: {e!r}")
+        self.save_state()
+
+    def tick_server(self, sid, state, now):
+        d, ctr = self.host.folder(sid), self.host.container(sid)
+        s, ss = self.settings(sid), self.sst(sid)
+        base, restarts = container_started(ctr) if ctr and state in ("running", "restarting") else (None, 0)
+        BASES[sid] = base
+        job = self.host.job(sid)
+        busy = bool(job and job.get("running"))
+        self.watch_jobs(sid, ss, job, state, now)
+        self.crash_check(sid, d, s, ss, state, base, restarts, busy, now)
+        job = self.host.job(sid)
+        busy = bool(job and job.get("running"))
+        # someone stopped the server by hand: drop what was waiting
+        if state != "running" and ss.get("pending"):
+            p = ss.pop("pending")
+            self.alert(sid, "restart", "⏹️", f"{{name}} was stopped, so the waiting restart ({p['reason']}) is dropped.")
+        # waiting for players to leave
+        p = ss.get("pending")
+        if p and state == "running" and not busy:
+            online, n = self.host.players(sid)
+            if online and n == 0:
+                ss.pop("pending")
+                self.launch_restart(sid, p["reason"], p.get("chat", ""), now, note="everyone left", players=0)
+            elif now - p["since"] > WAIT_MAX:
+                ss.pop("pending")
+                self.launch_restart(sid, p["reason"], p.get("chat", ""), now, note=f"waited {WAIT_MAX // 3600} hours")
+        # daily restart
+        r = s["restart"]
+        if r["on"]:
+            lt = time.localtime(now)
+            today = time.strftime("%Y-%m-%d", lt)
+            h, m = map(int, r["time"].split(":"))
+            slot = time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday, h, m, 0, 0, 0, -1))
+            if lt.tm_wday in r["days"] and slot <= now < slot + DAILY_GRACE and ss.get("lastDaily") != today:
+                if state != "running":
+                    ss["lastDaily"] = today
+                    self.alert(sid, "info", "", "Daily restart skipped: {name} isn't running.")
+                elif ss.get("pending"):
+                    ss["lastDaily"] = today          # a restart is already waiting for players to leave
+                elif not busy and not ss.get("active"):
+                    ss["lastDaily"] = today
+                    self.trigger(sid, "daily restart", "(daily restart)", now)
+        # restart when an update comes out
+        u = s["updates"]
+        busy = bool((self.host.job(sid) or {}).get("running"))
+        if (u["on"] and state == "running" and not busy and not ss.get("pending") and not ss.get("active")
+                and not ss.get("awaitUp") and sid not in self.checking and not (base and now - base < BOOT_GRACE)
+                and now - ss.get("lastCheck", 0) >= u["every"] * 60):
+            self.check_now(sid, auto=True)
+
+    # ---------- restarts
+    def trigger(self, sid, reason, chat, now):
+        s, ss = self.settings(sid), self.sst(sid)
+        online, n = self.host.players(sid)
+        if s["players"] == "wait" and online and n > 0:
+            ss["pending"] = {"reason": reason, "chat": chat, "since": now, "players": n}
+            self.alert(sid, "restart", "⏳", f"{{name}}: {reason} is waiting for {n} player{'s' if n != 1 else ''} "
+                                             f"to leave (at most {WAIT_MAX // 3600} hours, then it restarts with the countdown).")
+            return
+        self.launch_restart(sid, reason, chat, now, players=n if online else None)
+
+    def launch_restart(self, sid, reason, chat, now, note="", players="ask"):
+        """players: how many are online (None = the server doesn't answer RCON), or "ask"."""
+        s, ss = self.settings(sid), self.sst(sid)
+        if players == "ask":
+            online, n = self.host.players(sid)
+            players = n if online else None
+        warn = s["warn"]
+        cmd = [sys.executable, os.path.join(HERE, "schedules.py"), "restart", ".", "--warn", str(warn), "--reason", chat]
+        try:
+            job = self.host.launch(sid, "restart", cmd, f"scheduled: {reason}" + (f" ({note})" if note else ""),
+                                   {"scheduled": reason})
+        except RuntimeError as e:
+            self.alert(sid, "restart", "🔴", f"Couldn't restart {{name}} ({reason}): {e}")
+            return
+        ss["active"] = {"started": job["started"], "reason": reason, "at": now}
+        if warn and players:
+            how = f"{warn}-minute countdown in game ({players} player{'s' if players != 1 else ''} online)"
+        elif players == 0 or not warn:
+            how = "nobody is online, so right away" if players == 0 else "right away (no countdown set)"
+        else:
+            how = "the server isn't answering RCON, so no countdown"
+        self.alert(sid, "restart", "🔄", f"Restarting {{name}} ({reason}): {how}.")
+
+    def watch_jobs(self, sid, ss, job, state, now):
+        a = ss.get("active")
+        if a:
+            if not job or job.get("started") != a["started"]:
+                ss.pop("active")          # the manager was restarted meanwhile; nothing left to follow
+            elif not job.get("running"):
+                ss.pop("active")
+                code = job.get("exitCode")
+                if code == 0:
+                    ss["awaitUp"] = {"since": now, "reason": a["reason"]}
+                elif code == 10:
+                    self.alert(sid, "restart", "✋", f"The restart of {{name}} ({a['reason']}) was cancelled.")
+                else:
+                    tail = "\n".join((job.get("log") or "").strip().splitlines()[-4:])
+                    self.alert(sid, "restart", "🔴", f"Restarting {{name}} failed (exit code {code}). "
+                                                     "It may still be running or stopped; check it in the manager.",
+                               f"\n```\n{tail[-1500:]}\n```" if tail else "")
+        w = ss.get("awaitUp")
+        if w:
+            online, n = self.host.players(sid) if state == "running" else (False, 0)
+            if online:
+                ss.pop("awaitUp")
+                mins = max(1, round((now - w["since"]) / 60))
+                self.alert(sid, "restart", "🟢", f"{{name}} is back up after the {w['reason']} "
+                                                 f"(took about {mins} min to start).")
+            elif now - w["since"] > UP_TIMEOUT:
+                ss.pop("awaitUp")
+                self.alert(sid, "restart", "🟡", f"{{name}} still isn't answering {UP_TIMEOUT // 60} minutes after the "
+                                                 f"{w['reason']}. It may still be updating; check it in the manager.")
+            elif state not in ("running", "restarting") and now - w["since"] > 120:
+                ss.pop("awaitUp")
+                self.alert(sid, "restart", "🔴", f"{{name}} didn't come back after the {w['reason']}: it is stopped.")
+        g = ss.get("guardJob")
+        if g and job and job.get("started") == g["started"] and not job.get("running"):
+            ss.pop("guardJob")
+            if job.get("exitCode") != 0 and not g["force"]:
+                self.guard_stop(sid, True, "the normal stop failed")
+            elif job.get("exitCode") != 0:
+                self.alert(sid, "crash", "🔴", "Couldn't stop {name} after it kept crashing. Check it in the manager.")
+
+    # ---------- crash guard
+    def crash_check(self, sid, d, s, ss, state, base, restarts, busy, now):
+        sig = crash_signals(d, state, base, now, restarts)
+        if state not in ("running", "restarting"):
+            self.seen.pop(sid, None)
+            self.loop_since.pop(sid, None)
+            return
+        names = {n for n, _ in sig["ends"]}
+        if sid not in self.seen:
+            self.seen[sid] = names          # first look after a (manager) start: don't report old crashes
+        new = names - self.seen[sid]
+        self.seen[sid] |= names
+        if new and not sig["loop"] and not busy:
+            self.alert(sid, "crash", "💥", "{name} crashed and restarted itself"
+                       + (f" ({sig['crashes']} times in the last 20 minutes)." if sig["crashes"] > 1 else "."))
+        if not sig["loop"] or busy:
+            self.loop_since.pop(sid, None)
+            return
+        if sid not in self.loop_since:
+            self.loop_since[sid] = now
+            return
+        if now - self.loop_since[sid] < CONFIRM:
+            return
+        key = str(base) if base else f"t{int(now // CRASH_WINDOW)}"
+        if ss.get("loopHandled") == key:
+            return
+        ss["loopHandled"] = key
+        why = []
+        if state == "restarting" or restarts >= 2:
+            why.append("Docker keeps restarting the container")
+        if sig["crashes"]:
+            why.append(f"the game crashed {sig['crashes']} times in 20 minutes")
+        elif sig["runs"] >= CRASH_RUNS_NO_BASE:
+            why.append(f"the game started {sig['runs']} times in 20 minutes")
+        if sig["failedLoad"]:
+            why.append("ARK couldn't load the world (it wrote a FailedAndRestored.bak)")
+        why = "; ".join(why) or "it keeps crashing"
+        if not s["crashGuard"]:
+            self.alert(sid, "crash", "🔴", f"{{name}} looks stuck in a crash loop ({why}). The crash guard is off "
+                                           "for this server, so it was left running.")
+            return
+        force = sig["failedLoad"] or state == "restarting"
+        if not force:
+            online, _ = self.host.players(sid)
+            force = not online           # can't save without RCON
+        self.guard_stop(sid, force, why, sig.get("lastSave"))
+
+    def guard_stop(self, sid, force, why, last_save=None):
+        ss = self.sst(sid)
+        cmd = ["bash", "./stop.sh", "--force"] if force else ["bash", "./stop.sh", "0"]
+        try:
+            job = self.host.launch(sid, "forcestop" if force else "stop", cmd, f"crash guard: {why}", {"guard": True})
+        except RuntimeError as e:
+            self.alert(sid, "crash", "🔴", f"{{name}} looks stuck in a crash loop ({why}), but the crash guard "
+                                           f"couldn't stop it: {e}")
+            return
+        ss["guardJob"] = {"started": job["started"], "force": force}
+        ss["crashStop"] = {"at": time.time(), "force": force, "why": why}
+        if force:
+            when = (f" Last save: {time.strftime('%Y-%m-%d %H:%M', time.localtime(last_save))}."
+                    if last_save else "")
+            how = f"Stopping it without saving (a save could make things worse).{when}"
+        else:
+            how = "Stopping it safely (saving first)."
+        self.alert(sid, "crash", "🛑", f"{{name}} kept crashing ({why}). {how} "
+                                       "Check the Server log before starting it again.")
+
+    # ---------- update checks
+    def check_now(self, sid, auto=False):
+        """Look for game and mod updates in the background. auto: restart if found (and switched on)."""
+        with self.lock:
+            if sid in self.checking:
+                return False
+            self.checking.add(sid)
+        threading.Thread(target=self._check, args=(sid, auto), daemon=True).start()
+        return True
+
+    def _check(self, sid, auto):
+        try:
+            d, ctr = self.host.folder(sid), self.host.container(sid)
+            res = {"at": time.time(), "game": None, "gameText": "", "mods": [], "error": None}
+            try:
+                mods = workshop.server_mods(d, refresh=True)
+                res["mods"] = [{"id": m["id"], "title": m.get("title") or m["id"]} for m in mods["mods"] if m["status"] == "update"]
+                res["error"] = mods.get("error")
+            except Exception as e:
+                res["error"] = f"Couldn't check the mods: {e}"
+            running = self.host.states().get(sid) == "running"
+            if running and ctr:
+                res["game"], res["gameText"] = check_game_update(ctr)
+            else:
+                res["gameText"] = "The game can only be checked while the server is running."
+            uos = update_on_start(d)
+            res["updateOnStart"] = uos
+            with self.lock:
+                ss = self.sst(sid)
+                ss["lastCheck"] = res["at"]
+                ss["lastCheckResult"] = res
+            found_game = bool(res["game"])
+            if not uos or not (found_game or res["mods"]) or not running:     # a restart wouldn't install it
+                self.save_state()
+                return
+            s = self.settings(sid)
+            if not (auto or s["updates"]["on"]):
+                self.save_state()
+                return
+            key = ("game:" + res["gameText"] + ";" if found_game else "") + ",".join(sorted(m["id"] for m in res["mods"]))
+            what = []
+            if found_game:
+                what.append(res["gameText"])
+            if res["mods"]:
+                names = [m["title"] for m in res["mods"]]
+                what.append(("mod update: " if len(names) == 1 else "mod updates: ") + ", ".join(names[:6])
+                            + (f" and {len(names) - 6} more" if len(names) > 6 else ""))
+            what = "; ".join(what)
+            with self.lock:
+                ss = self.sst(sid)
+                base = BASES.get(sid)
+                if key == ss.get("lastUpdateKey"):
+                    if base and base > ss.get("lastUpdateAt", 0) and ss.get("stuckKey") != key:
+                        ss["stuckKey"] = key
+                        self.alert(sid, "update", "🟡", f"{{name}} still shows an update after restarting for it ({what}). "
+                                                        "Not restarting again for the same update; check the Mods page.")
+                    self.save_state()
+                    return
+                if ss.get("pending") or ss.get("active") or (self.host.job(sid) or {}).get("running"):
+                    return
+                ss["lastUpdateKey"], ss["lastUpdateAt"] = key, time.time()
+            self.alert(sid, "update", "⬆️", f"Update for {{name}}: {what}.")
+            self.trigger(sid, "update", "for an update" if found_game else "for mod updates", time.time())
+            self.save_state()
+        except Exception as e:
+            self._log(f"{sid}: update check failed: {e!r}")
+        finally:
+            with self.lock:
+                self.checking.discard(sid)
+
+    def cancel(self, sid):
+        """Drop a restart that waits for players, or stop a countdown that is still running."""
+        with self.lock:
+            ss = self.sst(sid)
+            if ss.pop("pending", None):
+                self.save_state()
+                self.alert(sid, "restart", "✋", "The waiting restart of {name} was cancelled.")
+                return "cancelled"
+        job = self.host.job(sid)
+        if job and job.get("running") and job.get("scheduled"):
+            if self.host.cancel(sid):
+                return "cancelling"
+        return None
+
+    # ---------- for the page
+    def overview(self):
+        now = time.time()
+        token, ch = self.alert_target()
+        dcfg = discordbot.load_config()
+        out = {"now": now, "tz": time.strftime("%Z"), "nowText": time.strftime("%H:%M"), "alerts": dict(self.cfg["alerts"]),
+               "discord": {"hasToken": bool(token), "commandChannel": dcfg.get("channelId") or "",
+                           "alertChannel": ch},
+               "servers": [], "events": []}
+        states = self.host.states()
+        for sid in self.host.servers():
+            s = self.settings(sid)
+            with self.lock:
+                ss = json.loads(json.dumps(self.sst(sid)))
+            job = self.host.job(sid)
+            nxt = next_daily(s["restart"], now, ss.get("lastDaily"))
+            for k, f in (("pending", "since"), ("crashStop", "at"), ("awaitUp", "since")):
+                if ss.get(k):
+                    ss[k][f + "Text"] = fmt_time(ss[k][f], now)
+            if ss.get("lastCheckResult"):
+                ss["lastCheckResult"]["atText"] = fmt_time(ss["lastCheckResult"]["at"], now)
+            out["servers"].append({
+                "id": sid, "name": self.host.name(sid), "state": states.get(sid), "settings": s,
+                "next": nxt, "nextText": fmt_time(nxt, now),
+                "lastCheck": ss.get("lastCheck"), "check": ss.get("lastCheckResult"), "checking": sid in self.checking,
+                "pending": ss.get("pending"), "active": ss.get("active"), "awaitUp": ss.get("awaitUp"),
+                "crashStop": ss.get("crashStop"),
+                "job": job if job and (job.get("scheduled") or job.get("guard")) else None,
+                "updateOnStart": update_on_start(self.host.folder(sid))})
+        with self.lock:
+            out["events"] = [dict(e, when=fmt_time(e["t"], now)) for e in reversed(self.st["events"][-150:])]
+        return out
+
+
+# ---------------------------------------------------------------- the restart job (runs in the server folder)
+def count_players(folder):
+    """Players online, or None when the server doesn't answer RCON."""
+    try:
+        port, pw, _ = rconlib.server_info(folder)
+        r = rconlib.Rcon(port, pw, timeout=5)
+    except (OSError, SystemExit):
+        return None
+    try:
+        txt = r.cmd("ListPlayers", timeout=15)
+    except (OSError, ConnectionError):
+        return None
+    finally:
+        r.close()
+    return sum(1 for l in txt.splitlines() if re.match(r"\s*\d+\.\s+.*,\s*[0-9A-Za-z]{5,40}\s*$", l))
+
+
+def chat(folder, text):
+    try:
+        port, pw, _ = rconlib.server_info(folder)
+        r = rconlib.Rcon(port, pw, timeout=5)
+        try:
+            r.cmd("ServerChat " + text, timeout=15)
+        finally:
+            r.close()
+        return True
+    except (OSError, ConnectionError, SystemExit):
+        return False
+
+
+def run_restart(folder, warn, reason=""):
+    """In-game countdown (skips ahead when nobody is online), then stop.sh 0 (save) and start.sh (updates first).
+    SIGTERM during the countdown cancels (exit 10); once stopping has begun it is ignored."""
+    cancelled = threading.Event()
+    signal.signal(signal.SIGTERM, lambda *_: cancelled.set())
+    why = f" {reason}" if reason else ""
+    print(f"Scheduled restart{why}: {warn}-minute countdown in game (skipped when nobody is online).", flush=True)
+    left = warn
+    while left > 0 and not cancelled.is_set():
+        n = count_players(folder)
+        if n == 0:
+            print("Nobody is online: restarting now.", flush=True)
+            break
+        if n is None:
+            print("The server isn't answering RCON right now; skipping the countdown.", flush=True)
+            break
+        if left == warn or left in WARN_POINTS:
+            chat(folder, f"Server restarting in {left} minute{'s' if left != 1 else ''}{why}. Find a safe spot!")
+            print(f"Warned players ({n} online): {left} minute{'s' if left != 1 else ''} left", flush=True)
+        end = time.time() + MINUTE
+        while time.time() < end and not cancelled.is_set():
+            time.sleep(min(1.0, max(0.05, end - time.time())))
+        left -= 1
+    if cancelled.is_set():
+        chat(folder, "The server restart was cancelled.")
+        print("Cancelled. The server keeps running.", flush=True)
+        return 10
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)      # never cut off the save from here on
+    print("Stopping (the world is saved first)…", flush=True)
+    rc = subprocess.call(["bash", "./stop.sh", "0"], cwd=folder)
+    if rc != 0:
+        print(f"The stop failed (exit {rc}); not starting again.", flush=True)
+        return rc
+    print("Starting again (game and mod updates are installed first)…", flush=True)
+    return subprocess.call(["bash", "./start.sh"], cwd=folder)
+
+
+def main(argv):
+    import argparse
+    ap = argparse.ArgumentParser(description="ARK Server Manager schedules")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    r = sub.add_parser("restart", help="countdown, safe stop, start (what a scheduled restart runs)")
+    r.add_argument("folder")
+    r.add_argument("--warn", type=int, default=15)
+    r.add_argument("--reason", default="")
+    c = sub.add_parser("check", help="look for game and mod updates for one server folder")
+    c.add_argument("folder")
+    a = ap.parse_args(argv[1:])
+    if a.cmd == "restart":
+        return run_restart(a.folder, max(0, min(60, a.warn)), a.reason)
+    mods = workshop.server_mods(a.folder, refresh=True)
+    ups = [m for m in mods["mods"] if m["status"] == "update"]
+    print(f"Mods: {len(ups)} update(s)" + (": " + ", ".join(m.get("title") or m["id"] for m in ups) if ups else ""))
+    if mods.get("error"):
+        print(mods["error"])
+    try:
+        ctr = re.search(r"^\s*container_name:\s*(\S+)", open(os.path.join(a.folder, "compose.yaml")).read(), re.M).group(1)
+    except (OSError, AttributeError):
+        ctr = None
+    if ctr:
+        g, text = check_game_update(ctr)
+        print(f"Game: {text}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

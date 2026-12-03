@@ -10,8 +10,16 @@ Think of the Windows "Ark Server Manager", but as a web page you can open from a
 - **Start / Stop / Restart** that never cuts off a save: in-game countdown, `SaveWorld`, wait until the save file has
   finished writing, then exit. Refuses to stop if the save doesn't finish.
 - **Force stop** for a server stuck in a crash loop or that can't answer RCON: no warning and no save, Docker
-  stops restarting it. The status chip warns "crash loop?" when the game started 3+ times in 20 minutes or ARK
+  stops restarting it. The status chip warns "crash loop?" when the game crashed twice in 20 minutes or ARK
   couldn't load the world, and the button only shows up then.
+- **Schedules**: a daily restart at a set time and days, and/or a restart when an update comes out (mod updates
+  from the Steam Workshop, game updates asked from arkmanager in the container). Every restart has an in-game
+  countdown that is skipped when nobody is online; or it waits until everyone has left (6 hours at most). The
+  restart saves first and installs game and mod updates on the way up.
+- **Crash guard**: a server that keeps crashing (the game crashed twice in 20 minutes, the world didn't load, or
+  Docker keeps restarting it) is stopped automatically, without saving when the world didn't load. Restarts made
+  with the manager don't count as crashes. Alerts for crashes, restarts and updates are listed on the Schedules
+  page and, with the Discord bot set up, posted in a Discord channel.
 - **Save world** button (rate-limited), **live server log** panel, server status.
 - **Backups**: back up now, and list / download / restore arkmanager's backups, ARK's own world copies and your
   settings backups. A restore stops the server safely, moves the current world aside as an undo point (nothing is
@@ -53,6 +61,7 @@ Think of the Windows "Ark Server Manager", but as a web page you can open from a
         rcon.py                         talks to a server over RCON (save, chat, ListPlayers…)
         backups.py                      list / create / restore world and settings backups (also a CLI)
         launchline.py                   launch line view + save-format check (also a CLI)
+        schedules.py                    schedules, update restarts, crash guard, alerts (runs in the manager)
         scripts/start.sh, stop.sh       safe start/stop for any server folder
         editor/template.html, catalog.txt   editor source; build with: python3 editor/build.py
         templates/server/               starting point for a new server folder
@@ -147,6 +156,7 @@ python3 tests/test_newserver.py
 python3 tests/test_worlds.py
 python3 tests/test_discord.py      # uses a fake Discord on this PC
 python3 tests/test_workshop.py     # uses a fake Steam Workshop
+python3 tests/test_schedules.py    # fake host, fake RCON and fake docker
 ```
 
 ## Safety rules the code follows

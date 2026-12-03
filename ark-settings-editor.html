@@ -140,16 +140,19 @@ main a:not(.btn){color:var(--accent2)}
 .lt .add{color:#7fe0ad}.lt .del{color:#ff8c95;text-decoration:line-through}
 .dcst{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}.dcsteps{background:var(--panel,#16191e);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-bottom:12px}
 .dcsteps ol{margin:8px 0 2px 18px;padding:0;line-height:1.55}.dcsteps li{margin-bottom:6px}.dcsteps a{color:var(--accent)}
+.scc{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:14px;overflow:hidden}.scc .row{background:transparent}.scc .row:last-child{border-bottom:0}
+.scst{padding:4px 12px 8px;border-bottom:1px solid var(--line)}.scst .note{margin:4px 0 6px}
+.scdays{display:flex;gap:3px;flex-wrap:wrap}.scdays .btn{min-width:40px}.ctl input.sct{flex:none;min-width:0;width:auto;padding:5px 8px}
 .rmlog{background:#0d0f12;border:1px solid var(--line);border-radius:8px;padding:10px 12px;max-height:320px;overflow:auto;font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
 a.rmnav span:first-child{color:#ff9aa3}
 .nwctl{flex-wrap:wrap;min-width:0}.ctl.nwctl input[type=text]{flex:1;width:auto;min-width:160px}.nwctl textarea{min-height:64px}.nwctl select,.nwctl input,.nwctl textarea{max-width:100%;min-width:0}.nwnote code{overflow-wrap:anywhere}
 .nwp{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--muted)}.ctl .nwp input[type=number]{width:96px}
 .nwpre{display:flex;flex-direction:column;gap:2px;flex:1;min-width:200px}.nwchk{font-size:12.5px;color:var(--muted)}
 .nwchk.ok{color:#7fe0ad}.nwchk.bad{color:#ff9aa3}.nwchk.warn{color:var(--warn)}
-#btnDiscord{display:none}
+header .btn.phone{display:none}
 @media (max-width:1400px){header .where{display:none}}
 @media (max-width:820px){.layout{grid-template-columns:1fr;height:auto}nav{display:none}main{overflow:visible;padding:12px 12px 80px}.row{grid-template-columns:1fr}
-  header{flex-wrap:wrap;gap:8px;padding:8px 10px}header .where{display:none}header .sp{display:none}header .btn{padding:6px 10px}#btnDiscord:not([hidden]){display:inline-block}
+  header{flex-wrap:wrap;gap:8px;padding:8px 10px}header .where{display:none}header .sp{display:none}header .btn{padding:6px 10px}header .btn.phone:not([hidden]){display:inline-block}
   .pl th:first-child,.pl td:first-child{display:none}.pl td,.pl th{padding:7px 6px}.pl .key{word-break:break-all}.tin{min-width:0}
   .lt.parts th:nth-child(3),.lt.parts td:nth-child(3){display:none}.lt td,.lt th{padding:6px}.lt td.k{white-space:normal;word-break:break-all}.ll{padding:8px}
   .bk th.w,.bk td.w{display:none}.bk td,.bk th{padding:7px 6px}.bk td.a .btn{display:block;width:100%;margin:0 0 4px}}
@@ -161,7 +164,7 @@ a.rmnav span:first-child{color:#ff9aa3}
   <span class="where" id="where">No server opened</span>
   <span class="sp"></span>
   <select class="btn" id="serverSel" hidden title="Choose a server"></select>
-  <button class="btn" id="btnDiscord" hidden title="Control your servers from Discord">Discord bot</button>
+  <button class="btn phone" id="btnDiscord" hidden title="Control your servers from Discord">Discord bot</button>
   <span class="chip" id="srvState" hidden></span>
   <button class="btn" id="btnPlayers" hidden title="Who's online, message everyone, admin console, kick and ban">Players</button>
   <button class="btn" id="btnBackups" hidden title="World and settings backups: back up now, download, restore">Backups</button>
@@ -298,9 +301,11 @@ const BACKUPS_PAGE = 'Backups';
 const LAUNCH_PAGE = 'Launch line';
 const REMOVE_PAGE = 'Remove server';
 const MODS_PAGE = 'Mods';
-const SERVER_PAGES = [PLAYERS_PAGE, MODS_PAGE, BACKUPS_PAGE, LAUNCH_PAGE, REMOVE_PAGE];
+const SCHED_PAGE = 'Schedules';
+const SERVER_PAGES = [PLAYERS_PAGE, MODS_PAGE, SCHED_PAGE, BACKUPS_PAGE, LAUNCH_PAGE, REMOVE_PAGE];
 const NEW_PAGE = 'New server';
 const DISCORD_PAGE = 'Discord bot';
+const TOOL_PAGES = [NEW_PAGE, DISCORD_PAGE];   // manager-wide pages, not one server's
 const PAGES_EXTRA = ['Stats multipliers','Lists & overrides','Other settings in your files','Raw files'];
 
 function locs(c){ // [[fileId, section]]
@@ -337,14 +342,14 @@ function nav(){
   const changed = cat => CATALOG.filter(c=>c.c===cat && !sameAsDefault(c,readVal(c))).length;
   let h = '';
   if(S.mode==='api') h += `<h3>Servers</h3><a class="${S.cat===NEW_PAGE?'on':''}" data-cat="${NEW_PAGE}"><span>＋ New server</span></a><a class="${S.cat===DISCORD_PAGE?'on':''}" data-cat="${DISCORD_PAGE}"><span>Discord bot</span></a>`;
-  if(S.mode==='api' && S.server) h += `<h3>Server</h3><a class="${S.cat===PLAYERS_PAGE?'on':''}" data-cat="${PLAYERS_PAGE}"><span>${PLAYERS_PAGE}</span><span class="n">${PL.data?.online?PL.data.players.length+' online':''}</span></a><a class="${S.cat===MODS_PAGE?'on':''}" data-cat="${MODS_PAGE}"><span>${MODS_PAGE}</span><span class="n">${(()=>{ const u=MD.sid===S.server&&MD.data?MD.data.mods.filter(m=>m.status==='update').length:0; return u?`<span class="d">${u} update${u>1?'s':''}</span>`:(S.env?modsGetEnv().length:''); })()}</span></a><a class="${S.cat===BACKUPS_PAGE?'on':''}" data-cat="${BACKUPS_PAGE}"><span>${BACKUPS_PAGE}</span><span class="n">${BK.data?BK.data.items.filter(i=>i.kind==='backup').length:''}</span></a><a class="${S.cat===LAUNCH_PAGE?'on':''}" data-cat="${LAUNCH_PAGE}"><span>${LAUNCH_PAGE}</span>${llBadge()}</a><a class="rmnav ${S.cat===REMOVE_PAGE?'on':''}" data-cat="${REMOVE_PAGE}"><span>${REMOVE_PAGE}…</span></a>`;
+  if(S.mode==='api' && S.server) h += `<h3>Server</h3><a class="${S.cat===PLAYERS_PAGE?'on':''}" data-cat="${PLAYERS_PAGE}"><span>${PLAYERS_PAGE}</span><span class="n">${PL.data?.online?PL.data.players.length+' online':''}</span></a><a class="${S.cat===MODS_PAGE?'on':''}" data-cat="${MODS_PAGE}"><span>${MODS_PAGE}</span><span class="n">${(()=>{ const u=MD.sid===S.server&&MD.data?MD.data.mods.filter(m=>m.status==='update').length:0; return u?`<span class="d">${u} update${u>1?'s':''}</span>`:(S.env?modsGetEnv().length:''); })()}</span></a><a class="${S.cat===SCHED_PAGE?'on':''}" data-cat="${SCHED_PAGE}"><span>${SCHED_PAGE}</span>${scNavBadge()}</a><a class="${S.cat===BACKUPS_PAGE?'on':''}" data-cat="${BACKUPS_PAGE}"><span>${BACKUPS_PAGE}</span><span class="n">${BK.data?BK.data.items.filter(i=>i.kind==='backup').length:''}</span></a><a class="${S.cat===LAUNCH_PAGE?'on':''}" data-cat="${LAUNCH_PAGE}"><span>${LAUNCH_PAGE}</span>${llBadge()}</a><a class="rmnav ${S.cat===REMOVE_PAGE?'on':''}" data-cat="${REMOVE_PAGE}"><span>${REMOVE_PAGE}…</span></a>`;
   h += '<h3>Settings</h3>';
   for(const cat of CAT_ORDER){ const ch=S.G||S.M?changed(cat):0;
     h += `<a class="${S.cat===cat?'on':''}" data-cat="${esc(cat)}"><span>${esc(cat)}</span><span>${ch?`<span class="d">${ch}✎</span> `:''}<span class="n">${count(cat)}</span></span></a>`; }
   h += '<h3>Advanced</h3>';
   for(const p of PAGES_EXTRA) h += `<a class="${S.cat===p?'on':''}" data-cat="${esc(p)}"><span>${esc(p)}</span></a>`;
   $('#nav').innerHTML = h;
-  $('#nav').querySelectorAll('a').forEach(a=>a.onclick=()=>{ if(a.dataset.cat===NEW_PAGE) return nwOpen(); if(a.dataset.cat===DISCORD_PAGE) return dcOpen(); S.cat=a.dataset.cat; render(); $('#main').scrollTop=0; });
+  $('#nav').querySelectorAll('a').forEach(a=>a.onclick=()=>{ if(a.dataset.cat===NEW_PAGE) return nwOpen(); if(a.dataset.cat===DISCORD_PAGE) return dcOpen(); if(a.dataset.cat===SCHED_PAGE) return scOpen(); S.cat=a.dataset.cat; render(); $('#main').scrollTop=0; });
 }
 function matches(c){ if(!S.q) return true; const q=S.q.toLowerCase(); return c.l.toLowerCase().includes(q)||c.k.toLowerCase().includes(q)||c.h?.toLowerCase().includes(q); }
 
@@ -427,7 +432,7 @@ function pageSettings(){
   const list = CATALOG.filter(c=> (S.q ? true : c.c===S.cat) && matches(c) && (!S.onlyChanged || !sameAsDefault(c,readVal(c))));
   let h = toolbar();
   if(!S.q && S.cat==='Administration' && S.warnings?.length) h += S.warnings.map(w=>`<div class="note warn">${esc(w)}</div>`).join('');
-  if(!S.q && S.cat==='Administration' && S.mode==='api') h += llAdminNotes();
+  if(!S.q && S.cat==='Administration' && S.mode==='api') h += llAdminNotes() + scAdminRow();
   if(!S.q && S.cat==='Administration') h += envBlock();
   if(S.q){ for(const cat of CAT_ORDER){ const l=list.filter(c=>c.c===cat); if(l.length) h += `<h2>${esc(cat)}</h2>` + l.map(rowHTML).join(''); } }
   else h += list.map(rowHTML).join('');
@@ -537,7 +542,9 @@ function render(){
   $('#btnLaunch').textContent = S.cat===LAUNCH_PAGE ? 'Settings' : 'Launch line';
   llTimer(S.cat===LAUNCH_PAGE && S.mode==='api');
   dcTimer(S.cat===DISCORD_PAGE && S.mode==='api');
+  scTimer(S.cat===SCHED_PAGE && S.mode==='api');
   if(S.mode==='api'){ const sel=$('#serverSel'); const v=S.cat===NEW_PAGE?'__new':(S.server||'__new'); if(sel.value!==v) sel.value=v; }
+  if(S.cat===SCHED_PAGE && S.mode==='api' && S.server){ main.innerHTML = pageSched(); scWire(); if(!SC.data) scLoad(); updateSave(); return; }
   if(S.cat===DISCORD_PAGE && S.mode==='api'){ main.innerHTML = pageDiscord(); dcWire(); if(!DC.data) dcLoad(); updateSave(); return; }
   if(S.cat===NEW_PAGE && S.mode==='api'){ main.innerHTML = pageNew(); nwWire(); if(!NW.def && !NW.err) nwLoad(); else if(NW.f) nwCheck(); updateSave(); return; }
   if(S.cat===PLAYERS_PAGE && S.mode==='api' && S.server){ main.innerHTML = pagePlayers(); plWire(); updateSave(); return; }
@@ -611,6 +618,7 @@ function wire(){
   }
   // mods
   const mg=main.querySelector('[data-mdgo]'); if(mg) mg.onclick=()=>{ S.cat=MODS_PAGE; render(); $('#main').scrollTop=0; };
+  const sg=main.querySelector('[data-scgo]'); if(sg) sg.onclick=scOpen;
   const modsGet=()=> (S.env.get('GAME_MOD_IDS')||'').split(',').map(s=>s.trim()).filter(Boolean);
   const modsSet=a=>{ S.env.set('GAME_MOD_IDS',a.filter(Boolean).join(',')); };
   main.querySelectorAll('[data-mod]').forEach(el=>el.oninput=()=>{ const a=modsGet(); a[Number(el.dataset.mod)]=el.value.trim(); modsSet(a); updateSave(); });
@@ -685,7 +693,7 @@ async function apiInit(){
   S.mode='api'; S.servers=j.servers;
   ['openDir','openFiles'].forEach(id=>$('#'+id).hidden=true);
   ['serverSel','srvState','btnPlayers','btnBackups','btnLaunch','btnLog','btnSaveWorld','btnStart','btnStop','btnRestart','btnDiscord'].forEach(id=>$('#'+id).hidden=false);
-  $('#btnDiscord').onclick=()=>S.cat===DISCORD_PAGE?dcBack():dcOpen();
+  $('#btnDiscord').onclick=()=>S.cat===DISCORD_PAGE?pageBack():dcOpen();
   fillServerSel();
   $('#serverSel').onchange = async e=>{
     if(e.target.value==='__new') return nwOpen();
@@ -740,7 +748,9 @@ async function refreshStatus(){
   const s=S.servers.find(x=>x.id===S.server), chip=$('#srvState');
   if(!s){ chip.textContent='—'; chip.className='chip'; return; }
   const busy = s.job && s.job.running;
-  if(busy){ chip.textContent = ({start:'Starting…',stop:'Stopping (saving)…',restart:'Restarting…',save:'Saving world…',forcestop:'Force stopping…',restore:'Restoring…',backup:'Backing up…',import:'Importing world…',remove:'Removing…'})[s.job.action]||'Working…'; chip.className='chip busy'; }
+  if(busy && s.job.scheduled){ chip.textContent='Scheduled restart…'; chip.title=s.job.note||''; chip.className='chip busy'; }
+  else if(busy && s.job.guard){ chip.textContent='Crash guard stopping…'; chip.title=s.job.note||''; chip.className='chip bad'; }
+  else if(busy){ chip.textContent = ({start:'Starting…',stop:'Stopping (saving)…',restart:'Restarting…',save:'Saving world…',forcestop:'Force stopping…',restore:'Restoring…',backup:'Backing up…',import:'Importing world…',remove:'Removing…'})[s.job.action]||'Working…'; chip.className='chip busy'; }
   else if(s.state==='restarting'){ chip.textContent='Restarting · crash loop?'; chip.title='Docker keeps restarting the container. '+(s.status||''); chip.className='chip bad'; }
   else if(s.state==='running' && s.crash?.loop){ chip.textContent='Running · crash loop?'; chip.title=crashWhy(s); chip.className='chip bad'; }
   else if(s.state==='running'){ chip.textContent='Running'; chip.title=s.status; chip.className='chip run'; }
@@ -767,7 +777,8 @@ async function refreshStatus(){
 function crashWhy(s){
   const c=s.crash||{}, r=[];
   if(s.state==='restarting') r.push('Docker keeps restarting the container.');
-  if(c.runs>=3) r.push(`The game has started ${c.runs} times in the last 20 minutes.`);
+  if(c.crashes) r.push(`The game crashed ${c.crashes} time${c.crashes>1?'s':''} in the last 20 minutes.`);
+  else if(c.runs>=3 && !c.since) r.push(`The game has started ${c.runs} times in the last 20 minutes.`);
   if(c.failedLoad) r.push('ARK couldn’t load the world in the last 20 minutes (it wrote a FailedAndRestored.bak).');
   return r.join(' ');
 }
@@ -1612,12 +1623,12 @@ function fillServerSel(pick){
 /* ---------- Discord bot page ---------- */
 const DC = { data:null, err:null, timer:null, busy:false, form:null };
 function dcOpen(){
-  if(S.cat!==DISCORD_PAGE){ if(!SERVER_PAGES.includes(S.cat) && S.cat!==NEW_PAGE) S.prevCat=S.cat; S.cat=DISCORD_PAGE; }
+  if(S.cat!==DISCORD_PAGE){ if(!SERVER_PAGES.includes(S.cat) && !TOOL_PAGES.includes(S.cat)) S.prevCat=S.cat; S.cat=DISCORD_PAGE; }
   DC.form=null; render(); $('#main').scrollTop=0; dcLoad();
 }
-function dcBack(){
+function pageBack(){   // leave a manager-wide page (Discord bot, Schedules) for the server that was open
   if(!S.server){ S.cat=NEW_PAGE; fillServerSel(); render(); return; }
-  S.cat=S.prevCat&&!SERVER_PAGES.includes(S.prevCat)&&S.prevCat!==NEW_PAGE&&S.prevCat!==DISCORD_PAGE?S.prevCat:'Administration';
+  S.cat=S.prevCat&&!SERVER_PAGES.includes(S.prevCat)&&!TOOL_PAGES.includes(S.prevCat)?S.prevCat:'Administration';
   render(); $('#main').scrollTop=0;
 }
 function dcTimer(on){
@@ -1692,6 +1703,7 @@ function pageDiscord(){
     `<label class="sw"><input type="checkbox" id="dcOn" ${f.enabled?'checked':''}><span></span></label>`);
   h+=`<div class="toolbar"><button class="btn primary" id="dcSave" ${DC.busy?'disabled':''}>${DC.busy?'Saving…':'Save'}</button>
     ${d.invite?`<a class="btn" href="${esc(d.invite)}" target="_blank" rel="noopener">Invite the bot to your Discord server</a>`:''}</div>`;
+  h+=`<h2>Alerts</h2><div id="dcAlerts">${scAlertsBlock()}</div>`;
   h+=`<h2>Commands</h2><div class="note"><b>/status</b>: which servers are up, who is online, and free memory on this PC.<br>
    <b>/start</b> <i>server</i>: starts it (refuses if this PC has less than 12 GB of free memory, unless you add <i>force</i>), then posts when the server is ready for players.<br>
    <b>/stop</b> <i>server</i> [<i>minutes</i>]: asks you to confirm, then does the same safe stop as the Stop button (warning, save, stop) and posts when it’s done.<br>
@@ -1699,7 +1711,8 @@ function pageDiscord(){
   return h;
 }
 function dcWire(){
-  const bb=$('#dcBackBtn'); if(bb) bb.onclick=dcBack;
+  const bb=$('#dcBackBtn'); if(bb) bb.onclick=pageBack;
+  scAlertsWire(); if(!SC.data && !SC.err) setTimeout(()=>scLoad(true),0);
   const f=DC.form; if(!f) return;
   const inp=(id,k)=>{ const el=$(id); if(el) el.oninput=()=>{ f[k]=el.value; }; };
   inp('#dcToken','token'); inp('#dcUsers','users'); inp('#dcRoles','roles'); inp('#dcChannel','channel');
@@ -1727,6 +1740,174 @@ async function dcSave(){
   }catch(err){ toast(err.message,true); }
   DC.busy=false;
   if(S.cat===DISCORD_PAGE){ $('#main').innerHTML=pageDiscord(); dcWire(); }
+}
+/* ---------- Schedules page (daily restart, restart for updates, crash guard, alerts) ---------- */
+const SC = { data:null, err:null, timer:null };
+const DAYN = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+function scOpen(){
+  if(S.cat!==SCHED_PAGE){ if(!SERVER_PAGES.includes(S.cat) && !TOOL_PAGES.includes(S.cat)) S.prevCat=S.cat; S.cat=SCHED_PAGE; }
+  render(); $('#main').scrollTop=0; scLoad(true);
+}
+function scCur(){ return SC.data?.servers.find(v=>v.id===S.server); }
+function scNavBadge(){   // for the server picked in the dropdown
+  const x=scCur(); if(!x) return '';
+  if(x.crashStop && SC.data.now-x.crashStop.at<86400 && x.state!=='running' && !x.job?.running) return '<span class="n bad">stopped</span>';
+  if(x.job?.running && x.job.scheduled) return '<span class="d">restarting</span>';
+  if(x.pending) return '<span class="d">waiting</span>';
+  return x.settings.restart.on ? `<span class="n">${esc(x.settings.restart.time)}</span>` : '';
+}
+function scTimer(on){
+  if(on && !SC.timer) SC.timer=setInterval(()=>{ if(!document.hidden) scLoad(true); },5000);
+  if(!on && SC.timer){ clearInterval(SC.timer); SC.timer=null; }
+}
+async function scLoad(quiet){
+  try{ SC.data=await api('api/schedules'); SC.err=null; }catch(err){ SC.err=err.message; }
+  if(S.cat===SCHED_PAGE){
+    const a=document.activeElement;
+    if(quiet && SC.data && a && $('#main').contains(a) && /^(INPUT|SELECT)$/.test(a.tagName) && a.type!=='checkbox') return scLive();
+    scRender();
+  } else {
+    const b=$('#scSummary'); if(b) b.innerHTML=scSummaryInner();
+    const a=$('#dcAlerts'); if(a && S.cat===DISCORD_PAGE && !(document.activeElement && a.contains(document.activeElement))){ a.innerHTML=scAlertsBlock(); scAlertsWire(); }
+  }
+  nav();
+}
+function scRender(){ const m=$('#main'), y=m.scrollTop; m.innerHTML=pageSched(); scWire(); m.scrollTop=y; }
+function scLive(){   // refresh status lines only (someone is typing)
+  const x=scCur(), el=x&&document.querySelector(`[data-scst="${CSS.escape(x.id)}"]`); if(el) el.innerHTML=scStatusHtml(x);
+  const ev=$('#scEvents'); if(ev) ev.innerHTML=scEventsHtml();
+}
+function fmtIn(sec){ const m=Math.round(Math.max(0,sec)/60); if(m<1) return 'now'; if(m<60) return `in ${m} min`; const h=Math.floor(m/60), r=m%60; return `in ${h} h`+(r&&h<10?` ${r} min`:''); }
+function scStatusHtml(x){
+  const L=[], now=SC.data.now, s=x.settings;
+  if(x.job?.running && x.job.scheduled) L.push(`<div class="note warn"><b>Restarting now</b> (${esc(x.job.scheduled)}). Follow along in the Server log. <button class="btn small" data-cancel="${esc(x.id)}">Cancel restart</button> <span class="help">Works during the countdown.</span></div>`);
+  if(x.job?.running && x.job.guard) L.push(`<div class="note bad"><b>The crash guard is stopping this server.</b> Follow along in the Server log.</div>`);
+  if(x.pending) L.push(`<div class="note warn"><b>Waiting for ${x.pending.players} player${x.pending.players==1?'':'s'} to leave</b> before the ${esc(x.pending.reason)} (since ${esc(x.pending.sinceText)}; after 6 hours it restarts with the countdown). <button class="btn small" data-cancel="${esc(x.id)}">Cancel this restart</button></div>`);
+  if(x.awaitUp) L.push(`<div class="note">Restarted (${esc(x.awaitUp.reason)}) at ${esc(x.awaitUp.sinceText)}. Waiting for it to accept players again…</div>`);
+  if(x.crashStop && now-x.crashStop.at<86400 && x.state!=='running' && !(x.job?.running)) L.push(`<div class="note bad"><b>The crash guard stopped this server</b> at ${esc(x.crashStop.atText)}: ${esc(x.crashStop.why)}. ${x.crashStop.force?'It was not saved.':'It was saved first.'} Check the Server log before starting it again.</div>`);
+  let nx = s.restart.on ? (x.next ? `Next daily restart: <b>${esc(x.nextText)}</b> (${fmtIn(x.next-now)})` : 'Daily restart: no day picked') : 'No daily restart';
+  if(s.restart.on && x.state!=='running') nx += ' · only while the server is running';
+  L.push(`<div class="help">${nx}</div>`);
+  return L.join('');
+}
+function scCheckHtml(x){
+  if(x.checking) return '<span class="help">Checking for updates…</span>';
+  const c=x.check;
+  if(!c) return `<span class="help">${x.settings.updates.on?'Not checked yet. The first check is 15 minutes after the server starts.':'Not checked yet.'}</span>`;
+  const p=[];
+  if(c.game===true) p.push(`<span class="d">⬆ ${esc(c.gameText)}</span>`); else if(c.game===false) p.push('game up to date'); else p.push(`game: ${esc(c.gameText)}`);
+  if(c.mods?.length) p.push(`<span class="d">⬆ mod update${c.mods.length>1?'s':''}: ${esc(c.mods.map(m=>m.title).join(', '))}</span>`); else if(!c.error) p.push('mods up to date');
+  if(c.error) p.push(`<span class="mdwhy">${esc(c.error)}</span>`);
+  return `<span class="help">Last check ${esc(c.atText)}: ${p.join(' · ')}</span>`;
+}
+function scSummaryInner(){
+  if(!SC.data) return '<span class="help">Loading…</span>';
+  const x=SC.data.servers.find(v=>v.id===S.server); if(!x) return '';
+  const s=x.settings, p=[];
+  p.push(s.restart.on ? `Daily restart ${esc(s.restart.time)}`+(s.restart.days.length<7?` (${s.restart.days.map(i=>DAYN[i]).join(', ')})`:'') : 'No daily restart');
+  p.push(s.updates.on ? 'restarts for updates' : 'no update restarts');
+  p.push(s.crashGuard ? 'crash guard on' : '<span class="mdwhy">crash guard off</span>');
+  let h=p.join(' · ');
+  if(x.pending) h+=`<br><span class="mdwhy">Waiting for players to leave before the ${esc(x.pending.reason)}.</span>`;
+  if(x.job?.running && x.job.scheduled) h+=`<br><span class="mdwhy">Restarting now (${esc(x.job.scheduled)}).</span>`;
+  return h;
+}
+function scAdminRow(){
+  if(!SC.data && !SC.err) setTimeout(()=>scLoad(true),0);
+  return `<div class="row" style="border-radius:8px;margin-bottom:14px"><div><div class="lab">Schedules &amp; crash guard</div><div class="help">Daily restart, restart for updates, and what happens if this server keeps crashing.</div></div><div class="ctl" style="flex-direction:column;align-items:flex-start;gap:8px"><div id="scSummary">${scSummaryInner()}</div><button class="btn small" data-scgo>Edit schedules…</button></div><div></div></div>`;
+}
+function scCard(x){
+  const s=x.settings, id=esc(x.id);
+  const row=(lab,help,ctl,extra='')=>`<div class="row"><div><div class="lab">${lab}</div>${help?`<div class="help">${help}</div>`:''}</div><div class="ctl nwctl">${ctl}</div><div>${extra}</div></div>`;
+  const sw=(k,on)=>`<label class="sw"><input type="checkbox" data-k="${k}" ${on?'checked':''}><span></span></label>`;
+  const opt=(vals,cur,lab)=>vals.map(v=>`<option value="${v}" ${v==cur?'selected':''}>${lab(v)}</option>`).join('');
+  let h=`<div class="scc" data-sid="${id}"><div class="scst" data-scst="${id}">${scStatusHtml(x)}</div>`;
+  h+=row('Daily restart','The world is saved, then the server starts again and installs game and mod updates on the way up.',
+    `${sw('restart.on',s.restart.on)}<span class="help">at</span><input type="time" class="tin sct" data-k="restart.time" value="${esc(s.restart.time)}"><span class="scdays">${DAYN.map((d,i)=>`<button class="btn small ${s.restart.days.includes(i)?'primary':''}" data-day="${i}" title="${s.restart.days.includes(i)?'Restarts on':'No restart on'} ${d}">${d}</button>`).join('')}</span>`);
+  h+=row('Restart when an update comes out','Looks for mod updates on the Steam Workshop and asks the server about game updates. Restarts only while it’s running, never in the first 15 minutes after a start.',
+    `${sw('updates.on',s.updates.on)}<span class="help">check every</span><select class="btn" data-k="updates.every">${opt([30,60,120,240],s.updates.every,v=>v<60?v+' min':(v/60)+' hour'+(v>60?'s':''))}</select><button class="btn small" data-check="${id}">Check now</button><div style="flex-basis:100%">${scCheckHtml(x)}</div>`
+    +(x.updateOnStart?'':`<div class="note warn" style="flex-basis:100%;margin:0">This server’s compose.yaml has <code>UPDATE_ON_START</code> off, so a restart doesn’t install updates. Update restarts are skipped for it.</div>`));
+  h+=row('Countdown in game','Players see “Server restarting in N minutes” in chat. Skipped when nobody is online.',
+    `<select class="btn" data-k="warn">${opt([0,1,2,5,10,15,20,30,45,60],s.warn,v=>v?v+' minute'+(v>1?'s':''):'No countdown')}</select>`);
+  const wait=s.players==='wait';
+  h+=row('If players are online', wait?'Waits until nobody is on, then restarts. After 6 hours of waiting it restarts with the countdown anyway.':'Players get the countdown, then the server restarts.',
+    `<button class="btn ${wait?'':'primary'}" data-pl="countdown">Restart after the countdown</button><button class="btn ${wait?'primary':''}" data-pl="wait">Wait until everyone has left</button>`);
+  h+=row('Crash guard','Stops this server if it keeps crashing (the game crashed twice in 20 minutes, the world didn’t load, or Docker keeps restarting it), so it doesn’t crash-loop all night. It isn’t saved when the world didn’t load: a save could write the fallback world over yours.',
+    `${sw('crashGuard',s.crashGuard)}<span class="help">${s.crashGuard?'On':'Off: you still get an alert'}</span>`);
+  return h+'</div>';
+}
+function scAlertsBlock(){
+  const d=SC.data;
+  if(!d) return SC.err?`<div class="note warn">Couldn’t load the alert settings: ${esc(SC.err)}</div>`:'<div class="help">Loading…</div>';
+  const a=d.alerts;
+  const intro=`<div class="note">The bot can post an alert when a server crashes, when the crash guard stops one, when a scheduled restart starts and finishes, and when an update is found. Schedules and the crash guard are set per server on each server’s <b>Schedules</b> page.</div>`;
+  if(!d.discord.hasToken) return intro+`<div class="note warn">Save the bot token above first: the bot posts the alerts.</div>`;
+  const row=(lab,help,ctl)=>`<div class="row"><div><div class="lab">${lab}</div>${help?`<div class="help">${help}</div>`:''}</div><div class="ctl nwctl">${ctl}</div><div></div></div>`;
+  const sw=(k,on,l)=>`<label style="display:flex;gap:8px;align-items:center"><label class="sw"><input type="checkbox" data-al="${k}" ${on?'checked':''}><span></span></label>${l}</label>`;
+  let h=intro+row('Channel for alerts', d.discord.commandChannel?'Empty = the channel the commands are limited to (above).':'A channel ID (right-click the channel → Copy Channel ID). The bot needs View Channel and Send Messages there.',
+    `<input type="text" class="tin" id="scCh" value="${esc(a.channelId)}" placeholder="${d.discord.commandChannel?'Same as the commands channel':'Channel ID'}" spellcheck="false"><button class="btn small" id="scChSave">Save</button><button class="btn small" id="scTest" ${d.discord.alertChannel?'':'disabled'}>Send a test message</button>`);
+  h+=row('Post in Discord','Every alert is also listed under Recent activity on the server’s Schedules page.',
+    `${sw('crashes',a.crashes,'Crashes and the crash guard')}${sw('restarts',a.restarts,'Scheduled restarts')}${sw('updates',a.updates,'Updates found')}`);
+  if(!d.discord.alertChannel) h+=`<div class="note warn">No channel yet: alerts are only listed in the manager until you give a channel ID.</div>`;
+  const fail=(d.events||[]).find(e=>!e.sid && /Discord/.test(e.text) && d.now-e.t<86400);
+  if(fail) h+=`<div class="note bad">${esc(fail.when)}: ${esc(fail.text)}</div>`;
+  return h;
+}
+function scAlertsWire(){
+  const save=async body=>{ try{ SC.data=await api('api/schedules/alerts',{method:'PUT',body:JSON.stringify(body)}); toast('Saved.'); }catch(err){ toast(err.message,true); }
+    const a=$('#dcAlerts'); if(a){ a.innerHTML=scAlertsBlock(); scAlertsWire(); } };
+  document.querySelectorAll('#dcAlerts [data-al]').forEach(el=>el.onchange=()=>save({[el.dataset.al]:el.checked}));
+  const cs=$('#scChSave'); if(cs) cs.onclick=()=>save({channelId:$('#scCh').value});
+  const ch=$('#scCh'); if(ch) ch.onkeydown=e=>{ if(e.key==='Enter') save({channelId:ch.value}); };
+  const tt=$('#scTest'); if(tt) tt.onclick=async()=>{ try{ await api('api/schedules/alerts/test',{method:'POST',body:'{}'}); toast('Test message sent. Check the channel in Discord.'); }catch(err){ toast(err.message,true); } };
+}
+function scEventsHtml(){
+  const ev=(SC.data?.events||[]).filter(e=>e.sid===S.server);
+  if(!ev.length) return '<div class="help">Nothing yet. Restarts, updates found and crashes of this server show up here.</div>';
+  const line=e=>{ const t=esc(e.text), n=esc(e.name||''); return n && t.includes(n) ? t.replace(n,`<b>${n}</b>`) : (n?`<b>${n}</b>: `:'')+t; };
+  return `<table class="bk"><tbody>${ev.map(e=>`<tr><td class="when" style="width:1%">${esc(e.when)}</td><td>${line(e)}</td></tr>`).join('')}</tbody></table>`;
+}
+function pageSched(){
+  const name=S.servers.find(x=>x.id===S.server)?.name||S.server;
+  let h=`<h2 style="margin-top:4px">Schedules for ${esc(name)}</h2>`;
+  if(SC.err && !SC.data) return h+`<div class="note warn">Couldn’t load the schedules: ${esc(SC.err)}</div>`;
+  if(!SC.data) return h+'<div class="empty">Loading…</div>';
+  const d=SC.data, x=scCur();
+  if(!x) return h+'<div class="empty">Loading…</div>';
+  h+=`<div class="note">Restart this server at a set time or when an update comes out, and stop it if it keeps crashing. Times use this PC’s clock: it’s <b>${esc(d.nowText)}</b> ${esc(d.tz)} there now. Changes are saved right away.
+    Alerts in Discord are set up on the <a href="#" data-todiscord>Discord bot page</a>${d.discord.hasToken&&d.discord.alertChannel?'':' (not set up yet)'}.</div>`;
+  h+=scCard(x);
+  h+=`<h2>Recent activity</h2><div id="scEvents">${scEventsHtml()}</div>`;
+  return h;
+}
+async function scSave(sid,body){
+  try{ SC.data=await api(`api/schedules/${encodeURIComponent(sid)}`,{method:'PUT',body:JSON.stringify(body)}); toast('Saved.'); }
+  catch(err){ toast(err.message,true); }
+  if(S.cat===SCHED_PAGE) scRender();
+}
+function scWire(){
+  document.querySelectorAll('.scc').forEach(card=>{
+    const sid=card.dataset.sid, x=SC.data.servers.find(v=>v.id===sid); if(!x) return;
+    card.querySelectorAll('[data-k]').forEach(el=>el.onchange=()=>{
+      const k=el.dataset.k; let v=el.type==='checkbox'?el.checked:el.value;
+      if(k==='warn'||k==='updates.every') v=Number(v);
+      if(k==='restart.time' && !v) return;
+      const [a,b]=k.split('.'); scSave(sid, b?{[a]:{[b]:v}}:{[a]:v}); });
+    card.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{
+      const i=Number(b.dataset.day), days=new Set(x.settings.restart.days); days.has(i)?days.delete(i):days.add(i);
+      if(!days.size && x.settings.restart.on){ toast('Pick at least one day, or switch the daily restart off.',true); return; }
+      scSave(sid,{restart:{days:[...days]}}); });
+    card.querySelectorAll('[data-pl]').forEach(b=>b.onclick=()=>{ if(x.settings.players!==b.dataset.pl) scSave(sid,{players:b.dataset.pl}); });
+  });
+  document.querySelectorAll('[data-check]').forEach(b=>b.onclick=async()=>{
+    try{ await api(`api/schedules/${encodeURIComponent(b.dataset.check)}/check`,{method:'POST',body:'{}'}); toast('Checking for updates… This can take a minute.'); setTimeout(()=>scLoad(true),1500); }
+    catch(err){ toast(err.message,true); } });
+  document.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=async()=>{
+    if(!confirm('Cancel this restart? The server keeps running.')) return;
+    try{ const j=await api(`api/schedules/${encodeURIComponent(b.dataset.cancel)}/cancel`,{method:'POST',body:'{}'}); toast(j.result==='cancelled'?'Restart cancelled.':'Cancelling the countdown…'); }
+    catch(err){ toast(err.message,true); }
+    scLoad(true); });
+  const td=document.querySelector('[data-todiscord]'); if(td) td.onclick=e=>{ e.preventDefault(); dcOpen(); };
 }
 /* ---------- live server log ---------- */
 const LOG = { es:null, paused:false, held:[], srv:null };

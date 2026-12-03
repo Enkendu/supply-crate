@@ -7,7 +7,8 @@ start/stop the server with its start.sh / stop.sh, talk to it over RCON
 (player list, broadcast, admin console, kick/ban), manage backups, show the launch line,
 create new server folders, import worlds and remove servers (moved to Archive/, never deleted),
 run the optional Discord bot (/status, /start, /stop; outgoing connection only, nothing exposed),
-and show Steam Workshop details for each server's mods.
+show Steam Workshop details for each server's mods, and run schedules (daily restart, restart for updates)
+and the crash guard (stops a server that keeps crashing, alerts in Discord).
 
 No installs needed: Python 3 standard library only.
 
@@ -19,7 +20,7 @@ Server folders are found automatically: ArkServers/Servers/<server> if a Servers
 this repo, otherwise ArkServers/<server>. Override with --root or ARK_SERVERS_ROOT.
 A server is any folder containing compose.yaml and a config/ folder.
 """
-import argparse, base64, datetime, hmac, json, os, queue, re, shutil, subprocess, sys, tarfile, tempfile, threading, time
+import argparse, base64, datetime, hmac, json, os, queue, re, shutil, signal, subprocess, sys, tarfile, tempfile, threading, time
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from urllib.parse import parse_qs, urlparse
 
@@ -43,7 +44,9 @@ import newserver as newsrv  # noqa: E402
 import worlds  # noqa: E402
 import discordbot  # noqa: E402
 import workshop  # noqa: E402
+import schedules  # noqa: E402
 BOT = None   # discordbot.Runner, set in main()
+SCHED = None  # schedules.Scheduler, set in main()
 
 # Terminal colour/cursor codes (arkmanager prints e.g. ESC[0;36m[INFO]ESC[0;39m) and other control characters.
 ANSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[()][0-9A-Za-z]|\x1b[ -~]|[\x00-\x08\x0b-\x1f\x7f]")
@@ -196,35 +199,12 @@ def atomic_write(path, text):
         raise
 
 
-CRASH_WINDOW = 20 * 60   # seconds
-CRASH_RUNS = 3           # game starts in that window that count as a possible crash loop
-
-
-def crash_info(d, state):
-    """Signs of a crash loop: ARK rotates ShooterGame.log at every game start, so N rotated logs in the last
-    20 minutes = N runs that ended; a fresh <Map>_FailedAndRestored.bak = ARK couldn't load the world."""
-    out = {"loop": False, "runs": 0, "failedLoad": False, "lastSave": None}
-    saved = os.path.join(d, "data", "server", "ShooterGame", "Saved")
-    mp = launchline.map_name(d)
-    try:
-        out["lastSave"] = os.path.getmtime(os.path.join(saved, "SavedArks", mp + ".ark"))
-    except OSError:
-        pass
-    if state not in ("running", "restarting"):
-        return out
-    now = time.time()
-    try:
-        logs = os.path.join(saved, "Logs")
-        out["runs"] = sum(1 for n in os.listdir(logs) if n.startswith("ShooterGame-backup-")
-                          and now - os.path.getmtime(os.path.join(logs, n)) < CRASH_WINDOW)
-    except OSError:
-        pass
-    try:
-        out["failedLoad"] = now - os.path.getmtime(os.path.join(saved, "SavedArks", mp + "_FailedAndRestored.bak")) < CRASH_WINDOW
-    except OSError:
-        pass
-    out["loop"] = out["runs"] >= CRASH_RUNS or out["failedLoad"] or state == "restarting"
-    return out
+def crash_info(d, state, sid=None):
+    """Signs of a crash loop (see schedules.crash_signals). The scheduler keeps each container's start time, so
+    restarts made with the manager don't count as crashes."""
+    c = schedules.crash_signals(d, state, schedules.BASES.get(sid) if sid else None)
+    c.pop("ends", None)
+    return c
 
 
 def discord_info():
@@ -247,7 +227,106 @@ def job_info(sid):
             tail = open(j["log"], encoding="utf-8", errors="replace").read()[-4000:]
         except OSError:
             tail = ""
-        return {"action": j["action"], "started": j["started"], "running": rc is None, "exitCode": rc, "log": tail}
+        return {"action": j["action"], "started": j["started"], "running": rc is None, "exitCode": rc, "log": tail,
+                "note": j.get("note", ""), "scheduled": j.get("scheduled"), "guard": bool(j.get("guard"))}
+
+
+class JobBusy(RuntimeError):
+    pass
+
+
+def launch_job(sid, d, action, cmd, note="", log=None, extra=None):
+    """Run cmd in the server folder as the server's one job; returns job_info. Raises JobBusy."""
+    with JOBS_LOCK:
+        j = JOBS.get(sid)
+        if j and j["proc"].poll() is None:
+            raise JobBusy(f"A {j['action']} is already running for this server.")
+        log = log or os.path.join(d, "manager-last-action.log")
+        lf = open(log, "w", encoding="utf-8")
+        lf.write(f"[{datetime.datetime.now():%Y-%m-%d %H:%M:%S}] {action} requested" + (f": {note}" if note else "") + "\n")
+        lf.flush()
+        proc = subprocess.Popen(cmd, cwd=d, stdout=lf, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
+        JOBS[sid] = dict(extra or {}, action=action, started=time.time(), proc=proc, log=log, note=note)
+    return job_info(sid)
+
+
+def cancel_scheduled(sid):
+    """SIGTERM a scheduled restart: it cancels during the countdown and ignores it once stopping has begun."""
+    with JOBS_LOCK:
+        j = JOBS.get(sid)
+        if not j or j["proc"].poll() is not None or not j.get("scheduled"):
+            return False
+        try:
+            j["proc"].send_signal(signal.SIGTERM)
+        except OSError:
+            return False
+        return True
+
+
+def get_players(sid, d):
+    hit = PLAYERS_CACHE.get(sid)
+    if hit and time.time() - hit[0] < PLAYERS_TTL:
+        return hit[1]
+    ctr = container_name(d)
+    state = container_state(ctr) if ctr else None
+    # state None means docker isn't reachable or the container doesn't exist yet; just try RCON.
+    if state and state != "running":
+        res = {"online": False, "players": [], "message": "The server is stopped."}
+    else:
+        try:
+            reply = rcon_run(sid, d, "ListPlayers")
+            res = {"online": True, "players": parse_players(reply), "raw": reply}
+        except RuntimeError as e:
+            job = job_info(sid)
+            starting = job and job["running"] and job["action"] in ("start", "restart")
+            res = {"online": False, "players": [],
+                   "message": "The server is starting. Players show up once it accepts RCON." if starting else str(e)}
+    res["checked"] = time.time()
+    PLAYERS_CACHE[sid] = (time.time(), res)
+    return res
+
+
+class Host:
+    """What the scheduler needs from the manager."""
+    def __init__(self, root):
+        self.root = root
+
+    def servers(self):
+        return servers(self.root)
+
+    def folder(self, sid):
+        return os.path.join(self.root, sid)
+
+    def name(self, sid):
+        return read_env(os.path.join(self.folder(sid), "server.env")).get("SESSION_NAME") or sid
+
+    def container(self, sid):
+        return container_name(self.folder(sid))
+
+    def states(self):
+        ds = docker_states()
+        out = {}
+        for sid in self.servers():
+            c = self.container(sid)
+            out[sid] = ((ds or {}).get(c) or {}).get("state") if ds is not None else None
+        return out
+
+    def job(self, sid):
+        return job_info(sid)
+
+    def launch(self, sid, action, cmd, note="", extra=None):
+        return launch_job(sid, self.folder(sid), action, cmd, note=note, extra=extra)
+
+    def players(self, sid):
+        PLAYERS_CACHE.pop(sid, None)
+        res = get_players(sid, self.folder(sid))
+        return bool(res.get("online")), len(res.get("players") or [])
+
+    def cancel(self, sid):
+        return cancel_scheduled(sid)
+
+    def admin_log(self, sid, text):
+        admin_log(self.folder(sid), "schedules", text)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -341,11 +420,15 @@ class Handler(BaseHTTPRequestHandler):
                     "canStart": os.path.isfile(os.path.join(d, "start.sh")),
                     "canStop": os.path.isfile(os.path.join(d, "stop.sh")),
                     "saveCooldown": max(0, int(SAVE_COOLDOWN - (time.time() - LAST_SAVE.get(sid, 0)) + 0.999)),
-                    "crash": crash_info(d, st["state"] if st else None),
+                    "crash": crash_info(d, st["state"] if st else None, sid),
                 })
             return self.send_json(200, {"servers": out, "docker": states is not None})
         if path == "/api/discord":
             return self.send_json(200, discord_info())
+        if path == "/api/schedules":
+            if not SCHED:
+                return self.send_json(503, {"error": "Schedules aren't running."})
+            return self.send_json(200, SCHED.overview())
         if path == "/api/steamkey":
             k = workshop.load_key()
             return self.send_json(200, {"hasKey": bool(k), "keyEnd": k[-4:] if k else "", "file": workshop.key_path()})
@@ -634,39 +717,13 @@ class Handler(BaseHTTPRequestHandler):
         return self.start_job(sid, d, "backup", cmd)
 
     def start_job(self, sid, d, action, cmd, note="", log=None):
-        with JOBS_LOCK:
-            j = JOBS.get(sid)
-            if j and j["proc"].poll() is None:
-                return self.send_json(409, {"error": f"A {j['action']} is already running for this server."})
-            log = log or os.path.join(d, "manager-last-action.log")
-            lf = open(log, "w", encoding="utf-8")
-            lf.write(f"[{datetime.datetime.now():%Y-%m-%d %H:%M:%S}] {action} requested" + (f": {note}" if note else "") + "\n")
-            lf.flush()
-            proc = subprocess.Popen(cmd, cwd=d, stdout=lf, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
-            JOBS[sid] = {"action": action, "started": time.time(), "proc": proc, "log": log}
-        return self.send_json(202, {"job": job_info(sid)})
+        try:
+            return self.send_json(202, {"job": launch_job(sid, d, action, cmd, note=note, log=log)})
+        except JobBusy as e:
+            return self.send_json(409, {"error": str(e)})
 
     def players(self, sid, d):
-        hit = PLAYERS_CACHE.get(sid)
-        if hit and time.time() - hit[0] < PLAYERS_TTL:
-            return hit[1]
-        ctr = container_name(d)
-        state = container_state(ctr) if ctr else None
-        # state None means docker isn't reachable or the container doesn't exist yet; just try RCON.
-        if state and state != "running":
-            res = {"online": False, "players": [], "message": "The server is stopped."}
-        else:
-            try:
-                reply = rcon_run(sid, d, "ListPlayers")
-                res = {"online": True, "players": parse_players(reply), "raw": reply}
-            except RuntimeError as e:
-                job = job_info(sid)
-                starting = job and job["running"] and job["action"] in ("start", "restart")
-                res = {"online": False, "players": [],
-                       "message": "The server is starting. Players show up once it accepts RCON." if starting else str(e)}
-        res["checked"] = time.time()
-        PLAYERS_CACHE[sid] = (time.time(), res)
-        return res
+        return get_players(sid, d)
 
     def admin_action(self, sid, d, kind):
         try:
@@ -810,6 +867,50 @@ class Handler(BaseHTTPRequestHandler):
         out["warning"] = warning
         return self.send_json(200, out)
 
+    def schedules_save(self, what):
+        if not SCHED:
+            return self.send_json(503, {"error": "Schedules aren't running."})
+        try:
+            data = self.body_json()
+        except (ValueError, json.JSONDecodeError) as e:
+            return self.send_json(400, {"error": str(e)})
+        try:
+            if what == "alerts":
+                SCHED.set_alerts(data)
+            else:
+                if what not in servers(self.root):
+                    return self.send_json(404, {"error": "Unknown server"})
+                SCHED.set_settings(what, data)
+        except ValueError as e:
+            return self.send_json(400, {"error": str(e)})
+        except OSError as e:
+            return self.send_json(500, {"error": f"Couldn't save the schedule: {e}"})
+        return self.send_json(200, SCHED.overview())
+
+    def schedules_post(self, sid, action):
+        if not SCHED:
+            return self.send_json(503, {"error": "Schedules aren't running."})
+        if sid == "alerts" and action == "test":
+            try:
+                SCHED.test_alert()
+            except ValueError as e:
+                return self.send_json(400, {"error": str(e)})
+            except discordbot.DiscordError as e:
+                hint = " Give the bot View Channel and Send Messages in that channel." if e.status in (403, 404) else ""
+                return self.send_json(400, {"error": f"{e}{hint}"})
+            return self.send_json(200, {"ok": True})
+        if sid not in servers(self.root):
+            return self.send_json(404, {"error": "Unknown server"})
+        if action == "check":
+            started = SCHED.check_now(sid, auto=False)
+            return self.send_json(202, {"checking": True, "already": not started})
+        if action == "cancel":
+            r = SCHED.cancel(sid)
+            if not r:
+                return self.send_json(409, {"error": "There's no scheduled restart to cancel (stopping may already have begun)."})
+            return self.send_json(200, {"result": r})
+        return self.send_json(404, {"error": "Not found"})
+
     def new_server(self):
         """Wizard: {..., dryRun} -> problems only; otherwise create the folder (and optionally start it)."""
         try:
@@ -903,6 +1004,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(403, {"error": "Cross-origin request blocked"})
         if urlparse(self.path).path == "/api/discord":
             return self.discord_save()
+        ms = re.fullmatch(r"/api/schedules/([^/]+)", urlparse(self.path).path)
+        if ms:
+            return self.schedules_save(ms.group(1))
         if urlparse(self.path).path == "/api/steamkey":
             try:
                 data = self.body_json()
@@ -972,6 +1076,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(403, {"error": "Cross-origin request blocked"})
         if urlparse(self.path).path == "/api/new-server":
             return self.new_server()
+        mp = re.fullmatch(r"/api/schedules/([^/]+)/(check|cancel|test)", urlparse(self.path).path)
+        if mp:
+            return self.schedules_post(mp.group(1), mp.group(2))
         if urlparse(self.path).path == "/api/discord/test":
             cfg = discordbot.load_config()
             if not cfg["token"]:
@@ -1063,6 +1170,9 @@ def main():
     global BOT
     BOT = discordbot.Runner(f"http://127.0.0.1:{a.port}", a.password, log=lambda l: print("discord: " + l, flush=True))
     BOT.apply()     # starts the bot if it's set up and switched on
+    global SCHED
+    SCHED = schedules.Scheduler(Host(Handler.root), log=lambda l: print("schedules: " + l, flush=True))
+    SCHED.start()
     httpd.serve_forever()
 
 
