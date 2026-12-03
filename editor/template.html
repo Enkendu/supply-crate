@@ -31,7 +31,7 @@ nav a .d{color:var(--accent2);font-size:12px}
 nav h3{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:14px 10px 6px}
 main{overflow:auto;padding:16px 22px 80px}
 .toolbar{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
-.toolbar input[type=search]{flex:1;min-width:220px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:8px 10px}
+.toolbar input[type=search],.toolbar input[type=text]{flex:1;min-width:220px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:8px 10px}
 .toolbar label{color:var(--muted);font-size:13px;display:flex;gap:6px;align-items:center}
 .note{background:#1d2330;border:1px solid #2c3a52;border-radius:8px;padding:10px 12px;color:#c5cfdd;margin-bottom:14px;font-size:13px}
 .note.warn{background:#2a2418;border-color:#4d4126;color:#e9d8b0}
@@ -88,6 +88,14 @@ textarea{width:100%;background:#111317;border:1px solid var(--line);border-radiu
 .toast{z-index:30}
 .toast{position:fixed;right:18px;bottom:18px;background:#222833;border:1px solid var(--line);border-left:4px solid var(--ok);padding:10px 14px;border-radius:8px;max-width:420px;box-shadow:0 8px 30px #0008;display:none}
 .toast.err{border-left-color:var(--bad)}
+.mdlist{display:flex;flex-direction:column;gap:6px}
+.mdrow{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.mdpos{width:22px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums;flex:none}
+.mdpic{width:64px;height:64px;object-fit:cover;border-radius:6px;flex:none;background:var(--panel2)}
+.mdnopic{display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:20px}
+.mdinfo{flex:1;min-width:0}.mdtitle{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:600}.mdtitle a{color:var(--text);overflow-wrap:anywhere}
+.mdtitle a:hover{color:var(--accent)}.mdwhy{color:var(--warn)}.mdbtns{display:flex;gap:4px;flex:none}
+@media (max-width:820px){.mdrow{flex-wrap:wrap}.mdpic{width:48px;height:48px}.mdinfo{flex-basis:calc(100% - 100px)}.mdbtns{width:100%;justify-content:flex-end}}
 .modlist{display:flex;flex-direction:column;gap:6px;width:100%}
 .modlist .m{display:flex;gap:6px;align-items:center}
 .modlist .m input{flex:1}
@@ -284,7 +292,8 @@ const PLAYERS_PAGE = 'Players & console';
 const BACKUPS_PAGE = 'Backups';
 const LAUNCH_PAGE = 'Launch line';
 const REMOVE_PAGE = 'Remove server';
-const SERVER_PAGES = [PLAYERS_PAGE, BACKUPS_PAGE, LAUNCH_PAGE, REMOVE_PAGE];
+const MODS_PAGE = 'Mods';
+const SERVER_PAGES = [PLAYERS_PAGE, MODS_PAGE, BACKUPS_PAGE, LAUNCH_PAGE, REMOVE_PAGE];
 const NEW_PAGE = 'New server';
 const DISCORD_PAGE = 'Discord bot';
 const PAGES_EXTRA = ['Stats multipliers','Lists & overrides','Other settings in your files','Raw files'];
@@ -323,7 +332,7 @@ function nav(){
   const changed = cat => CATALOG.filter(c=>c.c===cat && !sameAsDefault(c,readVal(c))).length;
   let h = '';
   if(S.mode==='api') h += `<h3>Servers</h3><a class="${S.cat===NEW_PAGE?'on':''}" data-cat="${NEW_PAGE}"><span>＋ New server</span></a><a class="${S.cat===DISCORD_PAGE?'on':''}" data-cat="${DISCORD_PAGE}"><span>Discord bot</span></a>`;
-  if(S.mode==='api' && S.server) h += `<h3>Server</h3><a class="${S.cat===PLAYERS_PAGE?'on':''}" data-cat="${PLAYERS_PAGE}"><span>${PLAYERS_PAGE}</span><span class="n">${PL.data?.online?PL.data.players.length+' online':''}</span></a><a class="${S.cat===BACKUPS_PAGE?'on':''}" data-cat="${BACKUPS_PAGE}"><span>${BACKUPS_PAGE}</span><span class="n">${BK.data?BK.data.items.filter(i=>i.kind==='backup').length:''}</span></a><a class="${S.cat===LAUNCH_PAGE?'on':''}" data-cat="${LAUNCH_PAGE}"><span>${LAUNCH_PAGE}</span>${llBadge()}</a><a class="rmnav ${S.cat===REMOVE_PAGE?'on':''}" data-cat="${REMOVE_PAGE}"><span>${REMOVE_PAGE}…</span></a>`;
+  if(S.mode==='api' && S.server) h += `<h3>Server</h3><a class="${S.cat===PLAYERS_PAGE?'on':''}" data-cat="${PLAYERS_PAGE}"><span>${PLAYERS_PAGE}</span><span class="n">${PL.data?.online?PL.data.players.length+' online':''}</span></a><a class="${S.cat===MODS_PAGE?'on':''}" data-cat="${MODS_PAGE}"><span>${MODS_PAGE}</span><span class="n">${(()=>{ const u=MD.sid===S.server&&MD.data?MD.data.mods.filter(m=>m.status==='update').length:0; return u?`<span class="d">${u} update${u>1?'s':''}</span>`:(S.env?modsGetEnv().length:''); })()}</span></a><a class="${S.cat===BACKUPS_PAGE?'on':''}" data-cat="${BACKUPS_PAGE}"><span>${BACKUPS_PAGE}</span><span class="n">${BK.data?BK.data.items.filter(i=>i.kind==='backup').length:''}</span></a><a class="${S.cat===LAUNCH_PAGE?'on':''}" data-cat="${LAUNCH_PAGE}"><span>${LAUNCH_PAGE}</span>${llBadge()}</a><a class="rmnav ${S.cat===REMOVE_PAGE?'on':''}" data-cat="${REMOVE_PAGE}"><span>${REMOVE_PAGE}…</span></a>`;
   h += '<h3>Settings</h3>';
   for(const cat of CAT_ORDER){ const ch=S.G||S.M?changed(cat):0;
     h += `<a class="${S.cat===cat?'on':''}" data-cat="${esc(cat)}"><span>${esc(cat)}</span><span>${ch?`<span class="d">${ch}✎</span> `:''}<span class="n">${count(cat)}</span></span></a>`; }
@@ -395,7 +404,10 @@ function envBlock(){
   let h = `<h2>Launch settings (server.env)</h2><div class="note">These are passed on the command line and override the same settings in the INI files.</div>`;
   for(const [k,l,t] of ENV_FIELDS){
     const v = S.env.get(k) ?? '';
-    if(t==='mods'){
+    if(t==='mods' && S.mode==='api'){
+      h += `<div class="row"><div><div class="lab">${esc(l)}</div><div class="key">${k}</div><div class="help">Names, pictures and updates from the Steam Workshop are on the Mods page.</div></div><div class="ctl" style="flex-direction:column;align-items:flex-start;gap:8px"><div id="modSummary">${mdSummaryInner()}</div><button class="btn small" data-mdgo>Manage mods…</button></div><div></div></div>`;
+      if(MD.sid!==S.server && !MD.loading) setTimeout(()=>mdLoad(),0);
+    } else if(t==='mods'){
       const ids = v.split(',').map(s=>s.trim()).filter(Boolean);
       h += `<div class="row"><div><div class="lab">${esc(l)}</div><div class="key">${k}</div><div class="help">First in the list loads first. Find IDs in the Steam Workshop URL.</div></div><div class="ctl"><div class="modlist">${
         ids.map((id,i)=>`<div class="m"><input type="text" value="${esc(id)}" data-mod="${i}"><button class="btn small" data-modup="${i}" title="Move up">↑</button><button class="btn small" data-moddel="${i}" title="Remove">✕</button></div>`).join('')
@@ -525,6 +537,7 @@ function render(){
   if(S.cat===NEW_PAGE && S.mode==='api'){ main.innerHTML = pageNew(); nwWire(); if(!NW.def && !NW.err) nwLoad(); else if(NW.f) nwCheck(); updateSave(); return; }
   if(S.cat===PLAYERS_PAGE && S.mode==='api' && S.server){ main.innerHTML = pagePlayers(); plWire(); updateSave(); return; }
   if(S.cat===BACKUPS_PAGE && S.mode==='api' && S.server){ main.innerHTML = pageBackups(); bkWire(); updateSave(); return; }
+  if(S.cat===MODS_PAGE && S.mode==='api' && S.server){ main.innerHTML = pageMods(); mdWire(); if(MD.sid!==S.server||(!MD.data&&!MD.loading)||MD.forIds!==modsGetEnv().join(',')) mdLoad(); updateSave(); return; }
   if(S.cat===REMOVE_PAGE && S.mode==='api' && (S.server||RM.sid)){ main.innerHTML = pageRemove(); rmWire(); updateSave(); return; }
   if(S.cat===LAUNCH_PAGE && S.mode==='api' && S.server){ main.innerHTML = pageLaunch(); llWire(); updateSave(); return; }
   if(!has){ main.innerHTML = welcome(); updateSave(); return; }
@@ -592,6 +605,7 @@ function wire(){
     };
   }
   // mods
+  const mg=main.querySelector('[data-mdgo]'); if(mg) mg.onclick=()=>{ S.cat=MODS_PAGE; render(); $('#main').scrollTop=0; };
   const modsGet=()=> (S.env.get('GAME_MOD_IDS')||'').split(',').map(s=>s.trim()).filter(Boolean);
   const modsSet=a=>{ S.env.set('GAME_MOD_IDS',a.filter(Boolean).join(',')); };
   main.querySelectorAll('[data-mod]').forEach(el=>el.oninput=()=>{ const a=modsGet(); a[Number(el.dataset.mod)]=el.value.trim(); modsSet(a); updateSave(); });
@@ -1137,6 +1151,107 @@ async function rmGo(){
   };
   setTimeout(poll,1000);
 }
+/* ---------- Mods page (Steam Workshop details) ---------- */
+const MD = { data:null, err:null, loading:false, forIds:null, sid:null, add:'', adding:false, seq:0 };
+const modsGetEnv = ()=> (S.env?.get('GAME_MOD_IDS')||'').split(',').map(s=>s.trim()).filter(Boolean);
+const modsSetEnv = a=>{ S.env.set('GAME_MOD_IDS', a.filter(Boolean).join(',')); updateSave(); };
+function mdSize(b){ return b==null?'':b>=1073741824?(b/1073741824).toFixed(1)+' GB':b>=1048576?Math.round(b/1048576)+' MB':Math.max(1,Math.round(b/1024))+' KB'; }
+function mdDate(t){ return t?new Date(t*1000).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}):''; }
+async function mdLoad(refresh){
+  if(!S.server || !S.env) return;
+  const ids=modsGetEnv(), seq=++MD.seq;
+  MD.loading=true; MD.err=null;
+  if(S.cat===MODS_PAGE && !MD.data) mdRender();
+  try{
+    const j=await api(`api/servers/${encodeURIComponent(S.server)}/mods?ids=${encodeURIComponent(ids.join(','))}${refresh?'&refresh=1':''}`);
+    if(seq!==MD.seq) return;
+    MD.data=j; MD.forIds=ids.join(','); MD.sid=S.server;
+  }catch(err){ if(seq!==MD.seq) return; MD.err=err.message; }
+  MD.loading=false;
+  if(S.cat===MODS_PAGE) mdRender();
+  if(S.cat==='Administration' && !S.q){ const b=$('#modSummary'); if(b) b.innerHTML=mdSummaryInner(); }
+}
+function mdRender(){ const y=$('#main').scrollTop; $('#main').innerHTML=pageMods(); mdWire(); $('#main').scrollTop=y; nav(); }
+function mdChip(m){
+  const cls={ok:'run',update:'busy','not-installed':'new',missing:'bad','wrong-game':'bad',unknown:'off'}[m.status]||'off';
+  const word={ok:'Up to date',update:'Update available','not-installed':'Not downloaded yet',missing:'Not on Workshop','wrong-game':'Wrong game',unknown:'Unknown'}[m.status]||m.status;
+  return `<span class="chip ${cls}" title="${esc(m.statusText)}">${word}</span>`;
+}
+function mdRow(m, i, n, inList){
+  const pic = m.preview ? `<img class="mdpic" src="${esc(m.preview)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div class="mdpic mdnopic">?</div>`;
+  const facts=[`ID ${esc(m.id)}`]; if(m.size) facts.push(mdSize(m.size)); if(m.updated) facts.push('updated '+mdDate(m.updated));
+  return `<div class="mdrow">${inList?`<div class="mdpos">${i+1}</div>`:''}${pic}
+    <div class="mdinfo"><div class="mdtitle"><a href="${esc(m.url)}" target="_blank" rel="noopener">${esc(m.title||('Mod '+m.id))}</a> ${mdChip(m)}</div>
+      <div class="help">${facts.join(' · ')}</div>${['ok','unknown'].includes(m.status)?'':`<div class="help mdwhy">${esc(m.statusText)}</div>`}</div>
+    <div class="mdbtns">${inList?`<button class="btn small" data-mdup="${i}" ${i===0?'disabled':''} title="Load earlier">↑</button><button class="btn small" data-mddown="${i}" ${i===n-1?'disabled':''} title="Load later">↓</button><button class="btn small" data-mddel="${i}" title="Remove from the list">✕</button>`
+      :`<button class="btn small" data-mdaddx="${esc(m.id)}">Add to list</button>`}</div></div>`;
+}
+function pageMods(){
+  if(!S.env) return '<div class="empty">This server has no server.env, so its mod list can’t be edited here.</div>';
+  const ids=modsGetEnv(), name=S.servers.find(s=>s.id===S.server)?.name||S.server;
+  const stale = MD.sid!==S.server || MD.forIds!==ids.join(',');
+  let h=`<h2 style="margin-top:4px">Mods for ${esc(name)}</h2>
+  <div class="note">The server loads these Steam Workshop mods in this order (first in the list loads first). Changes take effect after <b>Save</b> and a restart; the server downloads new mods and updates when it starts.
+  Removing a mod from a world that uses it deletes everything from that mod (items, dinos, structures).</div>
+  <div class="toolbar"><input type="text" id="mdAdd" value="${esc(MD.add)}" placeholder="Paste a Workshop link or mod ID (several are fine)" spellcheck="false" autocomplete="off" style="flex:1;min-width:200px">
+    <button class="btn primary" id="mdAddBtn" ${MD.adding?'disabled':''}>${MD.adding?'Checking…':'Add'}</button>
+    <button class="btn small" id="mdRefresh" ${MD.loading?'disabled':''}>Check the Workshop again</button></div>`;
+  if(MD.err) h+=`<div class="note warn">${esc(MD.err)}</div>`;
+  if(MD.data?.error) h+=`<div class="note warn">${esc(MD.data.error)}</div>`;
+  if(!MD.data || MD.sid!==S.server){ return h+(MD.loading?'<div class="empty">Asking the Steam Workshop…</div>':''); }
+  const byId=Object.fromEntries([...MD.data.mods, ...MD.data.extra].map(m=>[m.id,m]));
+  const list=ids.map(id=>byId[id]||{id, url:`https://steamcommunity.com/sharedfiles/filedetails/?id=${id}`, status:'unknown', statusText:'Loading…'});
+  const ups=list.filter(m=>m.status==='update').length, probs=list.filter(m=>['missing','wrong-game'].includes(m.status)).length;
+  const srv=S.servers.find(s=>s.id===S.server);
+  if(ups) h+=`<div class="note">${ups} mod${ups>1?'s have':' has'} an update on the Workshop. ${srv?.state==='running'?'Restart the server (Restart button at the top) to install it.':'It installs the next time the server starts.'}</div>`;
+  if(probs) h+=`<div class="note warn">${probs} mod${probs>1?'s':''} can’t be downloaded (see below). The server may fail to start or skip ${probs>1?'them':'it'}.</div>`;
+  if(changedFiles().includes('env') && stale) h+=`<div class="note">You changed the mod list. Click <b>Save</b> at the top to keep it.</div>`;
+  h+=`<h2>In the list (${list.length})</h2>`;
+  h+= list.length ? `<div class="mdlist">${list.map((m,i)=>mdRow(m,i,list.length,true)).join('')}</div>` : '<div class="empty" style="padding:14px 0">No mods: the server runs the plain game.</div>';
+  const extra=MD.data.extra.filter(m=>!ids.includes(m.id));
+  if(extra.length) h+=`<h2>Installed but not in the list (${extra.length}) <span class="help">Downloaded earlier; not loaded. They only use disk space.</span></h2><div class="mdlist">${extra.map(m=>mdRow(m,0,0,false)).join('')}</div>`;
+  if(MD.loading) h+='<div class="help" style="margin-top:8px">Updating…</div>';
+  return h;
+}
+function mdWire(){
+  const a=$('#mdAdd'); if(a){ a.oninput=()=>{ MD.add=a.value; }; a.onkeydown=e=>{ if(e.key==='Enter') mdAdd(); }; }
+  const ab=$('#mdAddBtn'); if(ab) ab.onclick=mdAdd;
+  const r=$('#mdRefresh'); if(r) r.onclick=()=>mdLoad(true);
+  const move=(i,j)=>{ const l=modsGetEnv(); if(j<0||j>=l.length) return; [l[i],l[j]]=[l[j],l[i]]; modsSetEnv(l); MD.forIds=l.join(','); mdRender(); };
+  document.querySelectorAll('[data-mdup]').forEach(b=>b.onclick=()=>move(+b.dataset.mdup, +b.dataset.mdup-1));
+  document.querySelectorAll('[data-mddown]').forEach(b=>b.onclick=()=>move(+b.dataset.mddown, +b.dataset.mddown+1));
+  document.querySelectorAll('[data-mddel]').forEach(b=>b.onclick=()=>{ const l=modsGetEnv(), i=+b.dataset.mddel, m=MD.data?.mods.find(x=>x.id===l[i]);
+    if(!confirm(`Remove “${m?.title||l[i]}” from the list?\n\nIf the world uses it, everything from this mod (items, dinos, structures) disappears the next time the server starts. You can still undo this before you click Save.`)) return;
+    l.splice(i,1); modsSetEnv(l); mdLoad(); });
+  document.querySelectorAll('[data-mdaddx]').forEach(b=>b.onclick=()=>{ const l=modsGetEnv(); if(!l.includes(b.dataset.mdaddx)){ l.push(b.dataset.mdaddx); modsSetEnv(l); } mdLoad(); });
+}
+async function mdAdd(){
+  const text=(MD.add||'').trim(); if(!text||MD.adding) return;
+  const ids=[]; for(const part of text.split(/[\s,;]+/).filter(Boolean)){ const m=part.match(/[?&]id=(\d+)/); const v=m?m[1]:part;
+    if(!/^\d{4,12}$/.test(v)){ toast(`“${part}” isn’t a Workshop link or mod ID.`,true); return; } if(!ids.includes(v)) ids.push(v); }
+  MD.adding=true; mdRender();
+  let items={}, err=null;
+  try{ const j=await api('api/workshop?ids='+encodeURIComponent(ids.join(','))); items=j.items; err=j.error; }catch(e){ err=e.message; }
+  MD.adding=false;
+  const have=modsGetEnv(), added=[], skipped=[];
+  for(const id of ids){
+    const d=items[id];
+    if(have.includes(id)){ skipped.push(`${d?.title||id} is already in the list`); continue; }
+    if(d && !d.found){ skipped.push(`${id} isn’t on the Workshop`); continue; }
+    if(d && d.app && d.app!==346110 && !confirm(`“${d.title}” isn’t an ARK: Survival Evolved mod. Add it anyway?`)){ skipped.push(d.title); continue; }
+    have.push(id); added.push(d?.title||id);
+  }
+  if(added.length){ modsSetEnv(have); MD.add=''; }
+  toast((added.length?`Added ${added.join(', ')}. Click Save to keep it.`:'Nothing added.')+(skipped.length?' '+skipped.join('; ')+'.':'')+(err&&!added.length?' '+err:''), !added.length);
+  mdLoad();
+}
+function mdSummaryInner(){
+  const ids=modsGetEnv();
+  if(!ids.length) return '<span class="help">No mods.</span>';
+  const byId=MD.sid===S.server&&MD.data?Object.fromEntries([...MD.data.mods,...MD.data.extra].map(m=>[m.id,m])):{};
+  const ups=ids.filter(i=>byId[i]?.status==='update').length, probs=ids.filter(i=>['missing','wrong-game'].includes(byId[i]?.status)).length;
+  return `<div>${ids.map(i=>esc(byId[i]?.title||i)).join(' · ')}</div>${ups?`<div class="help" style="color:var(--warn)">${ups} update${ups>1?'s':''} available</div>`:''}${probs?`<div class="help" style="color:var(--bad)">${probs} can’t be downloaded</div>`:''}`;
+}
 /* ---------- launch line ---------- */
 const LL = { srv:null, data:null, err:null, busy:false, timer:null, sig:'' };
 const LL_LEVEL = {danger:'bad', warn:'warn', ok:'ok', info:''};
@@ -1292,7 +1407,7 @@ function pageNew(){
   h+=`<h2>Starting settings</h2>`;
   h+=row('Settings',src?`Copies ${esc(src.name)}’s GameUserSettings.ini, Game.ini, max players, launch options and Docker settings. Never copied: passwords, ports, the world, players or tribes.`:'Fresh settings: the game’s defaults. Change anything afterwards in the editor.',
     `<select class="btn" id="nwCopy"><option value="">Game defaults</option>${d.servers.map(s=>`<option value="${esc(s.id)}" ${f.copyFrom===s.id?'selected':''}>Copy from ${esc(s.name)}${s.map?` (${esc(s.map)})`:''}</option>`).join('')}</select>`);
-  h+=row('Mods','Steam Workshop IDs or links, in load order (one per line or separated by commas). Leave empty for none.',`<textarea id="nwMods" rows="3" spellcheck="false" placeholder="e.g. 731604991">${esc(f.mods)}</textarea>`);
+  h+=row('Mods','Steam Workshop IDs or links, in load order (one per line or separated by commas). Leave empty for none.',`<textarea id="nwMods" rows="3" spellcheck="false" placeholder="e.g. 731604991">${esc(f.mods)}</textarea><div id="nwModNames" class="help" style="flex-basis:100%">${NW.modNames||''}</div>`);
   h+=`<h2>Passwords</h2>`;
   h+=row('Admin password','For admin commands in game and RCON (the manager uses it). Generated for you; it’s saved in <code>server.env</code>.',
     `<input type="text" id="nwAdmin" value="${esc(f.adminPassword)}" spellcheck="false" autocomplete="off"><button class="btn small" id="nwAdminGen">New</button>`);
@@ -1329,7 +1444,8 @@ function nwWire(){
   inp('#nwName','name'); inp('#nwFolder','folder'); inp('#nwMapName','mapName'); inp('#nwMapMod','mapModId');
   inp('#nwAdmin','adminPassword'); inp('#nwJoin','joinPassword'); inp('#nwQuery','query'); inp('#nwRcon','rcon');
   const g=$('#nwGame'); g.oninput=()=>{ $('#nwRaw').value=g.value?Number(g.value)+1:''; nwSet('game',g.value); };
-  const mods=$('#nwMods'); mods.oninput=()=>{ NW.touched.mods=true; nwSet('mods',mods.value); };
+  const mods=$('#nwMods'); mods.oninput=()=>{ NW.touched.mods=true; nwSet('mods',mods.value); nwModNames(); };
+  if(NW.modNamesFor!==NW.f.mods) nwModNames();
   $('#nwMap').onchange=e=>{ const v=e.target.value; if(v==='__mod') NW.f.modMap=true; else { NW.f.modMap=false; NW.f.map=v; } nwSet('map',NW.f.map,true); };
   $('#nwCopy').onchange=e=>{
     const v=e.target.value, src=NW.def.servers.find(s=>s.id===v);
@@ -1352,6 +1468,22 @@ function nwWire(){
   $('#nwCancel').onclick=()=>{ S.cat=S.prevCat&&!SERVER_PAGES.includes(S.prevCat)&&S.prevCat!==NEW_PAGE?S.prevCat:'Administration'; fillServerSel(); render(); };
   $('#nwCreate').onclick=()=>nwCreate(false);
   $('#nwCreate').disabled=NW.busy||!!NW.problems.length;
+}
+function nwModNames(){
+  clearTimeout(NW.mnTimer);
+  NW.mnTimer=setTimeout(async()=>{
+    const text=NW.f?.mods||''; NW.modNamesFor=text;
+    const ids=[]; for(const p of text.split(/[\s,;]+/).filter(Boolean)){ const m=p.match(/[?&]id=(\d+)/); const v=m?m[1]:p; if(/^\d{4,12}$/.test(v)&&!ids.includes(v)) ids.push(v); }
+    let html='';
+    if(ids.length){
+      try{ const j=await api('api/workshop?ids='+ids.join(','));
+        html=ids.map((id,i)=>{ const d=j.items[id]; return `${i+1}. ${d?.found?esc(d.title):d?`<span style="color:var(--bad)">${id}: not on the Workshop</span>`:id}${d?.found&&d.app&&d.app!==346110?' <span style="color:var(--bad)">(not an ARK: Survival Evolved mod)</span>':''}`; }).join(' · ');
+        if(j.error) html+=` <span style="color:var(--warn)">(${esc(j.error)})</span>`;
+      }catch(e){ html=''; }
+    }
+    if(NW.modNamesFor!==text) return;
+    NW.modNames=html; const el=$('#nwModNames'); if(el) el.innerHTML=html;
+  },500);
 }
 function nwBtnText(){ const f=NW.f, imp=f.worldMode==='import'&&f.world; return imp ? (f.start?'Create, import and start':'Create and import world') : (f.start?'Create and start':'Create server'); }
 function nwPw(n=16){ const a='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', r=crypto.getRandomValues(new Uint32Array(n)); return [...r].map(x=>a[x%a.length]).join(''); }

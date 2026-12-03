@@ -6,7 +6,8 @@ config/GameUserSettings.ini, config/Game.ini and server.env directly, plus
 start/stop the server with its start.sh / stop.sh, talk to it over RCON
 (player list, broadcast, admin console, kick/ban), manage backups, show the launch line,
 create new server folders, import worlds and remove servers (moved to Archive/, never deleted),
-and run the optional Discord bot (/status, /start, /stop; outgoing connection only, nothing exposed).
+run the optional Discord bot (/status, /start, /stop; outgoing connection only, nothing exposed),
+and show Steam Workshop details for each server's mods.
 
 No installs needed: Python 3 standard library only.
 
@@ -41,6 +42,7 @@ import launchline  # noqa: E402
 import newserver as newsrv  # noqa: E402
 import worlds  # noqa: E402
 import discordbot  # noqa: E402
+import workshop  # noqa: E402
 BOT = None   # discordbot.Runner, set in main()
 
 # Terminal colour/cursor codes (arkmanager prints e.g. ESC[0;36m[INFO]ESC[0;39m) and other control characters.
@@ -344,6 +346,25 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(200, {"servers": out, "docker": states is not None})
         if path == "/api/discord":
             return self.send_json(200, discord_info())
+        if path == "/api/workshop":
+            q = parse_qs(urlparse(self.path).query)
+            try:
+                ids = workshop.parse_ids((q.get("ids") or [""])[0])
+            except ValueError as e:
+                return self.send_json(400, {"error": str(e)})
+            det, err = workshop.details(ids[:200], refresh=bool(q.get("refresh")))
+            return self.send_json(200, {"items": det, "error": err})
+        m = re.fullmatch(r"/api/servers/([^/]+)/mods", path)
+        if m:
+            d = self.server_dir(m.group(1))
+            if not d:
+                return
+            q = parse_qs(urlparse(self.path).query, keep_blank_values=True)
+            try:
+                ids = workshop.parse_ids(q["ids"][0]) if "ids" in q else None
+            except ValueError as e:
+                return self.send_json(400, {"error": str(e)})
+            return self.send_json(200, workshop.server_mods(d, ids, refresh=bool(q.get("refresh"))))
         if path == "/api/worlds":
             ex = (parse_qs(urlparse(self.path).query).get("exclude") or [None])[0]
             try:

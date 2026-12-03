@@ -32,6 +32,8 @@ Think of the Windows "Ark Server Manager", but as a web page you can open from a
   Ark Server Manager or Palisade install), in the new-server wizard or on the Backups page. Players, tribes and mod
   data come along; the current world is kept as an undo point; `-newsaveformat` is set to match the world.
 - **Remove a server**: safe stop, then the whole folder is moved to `Archive/`. Nothing is deleted.
+- **Mods page**: each server's mods with name, picture, size and last update from the Steam Workshop (no key
+  needed), "update available" / "not downloaded yet" per mod, add by pasting a Workshop link, reorder, remove.
 - **Discord bot** (optional): `/status`, `/start` and `/stop` from Discord, wherever you are. The bot connects out
   to Discord, so nothing on the PC is opened to the internet, and only the Discord users or roles you list can
   use it. Set it up on the manager's "Discord bot" page (step-by-step guide there). Nothing to install.
@@ -142,6 +144,7 @@ python3 tests/test_forcestop.py
 python3 tests/test_newserver.py
 python3 tests/test_worlds.py
 python3 tests/test_discord.py      # uses a fake Discord on this PC
+python3 tests/test_workshop.py     # uses a fake Steam Workshop
 ```
 
 ## Safety rules the code follows

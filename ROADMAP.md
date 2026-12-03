@@ -53,7 +53,7 @@ This is a living document: ✅ = done, **bold** = being worked on next.
 | Scheduled restarts / updates | App scheduler → safe stop with warning → start | planned |
 | Crash-loop detection | Warning + Force stop button when the game started 3+ times in 20 min, ARK couldn't load the world, or Docker keeps restarting it ✅; automatic stop + alert planned | partly |
 | Mods | `GAME_MOD_IDS` list with load order | ✅ |
-| Mod details | Name, picture, last updated, "update available" from the Steam Workshop (no key needed) | planned |
+| Mod details | Mods page: name, picture, size, last updated, "update available" from the Steam Workshop (no key needed) | ✅ |
 | Mod search | Search the Workshop and add a mod from the manager (needs the user's own free Steam Web API key) | planned |
 | Crafting costs / stack sizes / loot | Visual editors | planned |
 | Clusters | Shared cluster folder + `CLUSTER_ID` | planned |
@@ -127,11 +127,15 @@ This is a living document: ✅ = done, **bold** = being worked on next.
      after failed attempts, optional HTTPS, per-user accounts and per-server permissions, audit log.
    - Phone: installable web app (PWA) with big Start / Stop / Restart buttons and status.
 6. **Mods from the Steam Workshop**
-   - Details for the mods in `GAME_MOD_IDS`: name, picture, size, last updated (Steam's public
-     `GetPublishedFileDetails`, no key needed), cached so the page works offline.
-   - "Update available" by comparing the Workshop's last-updated time with the installed copy; ties in with
-     schedules (restart to update mods).
-   - Add a mod by pasting its Workshop link or ID (shows the name before adding).
+   - ✅ Mods page per server (`workshop.py`, also a CLI): the mods in `GAME_MOD_IDS` in load order with name,
+     picture, size and last update from Steam's public `GetPublishedFileDetails` (no key needed; batches of 100;
+     cached for an hour in `~/.config/ark-server-manager/workshop-cache.json`, shown from the cache with a note
+     when Steam can't be reached). Status per mod: up to date / update available (Workshop update time newer than
+     the `__modversion__.info` arkmanager wrote when installing; restart to install) / not downloaded yet / not on
+     the Workshop / not an ARK: Survival Evolved mod. Reorder, remove (with a warning), add by pasting Workshop
+     links or IDs (checked first); "installed but not in the list" with one-click add. Edits go through the normal
+     Save. Administration shows a summary with a "Manage mods…" button; the nav shows the number of updates; the
+     new-server wizard shows mod names under its mod box.
    - Search the Workshop from the manager (Steam's `QueryFiles`, which needs a Steam Web API key: each user
      enters their own free key in the manager's settings; it is never stored in the repo).
 7. **Schedules:** daily restart/update with in-game countdown, optionally skipped while players are online;
