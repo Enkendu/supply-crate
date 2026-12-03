@@ -376,7 +376,7 @@ def render_compose(base_text, p, tz=None, ids=None):
     while i < len(lines) and (lines[i].startswith("#") or not lines[i].strip()):
         i += 1
     header = [f"# {p['name']} - ARK: Survival Evolved (hermsi/ark-server, arkmanager inside)",
-              f"# Created {datetime.date.today():%Y-%m-%d} by ARK Server Manager. Runs on its own: the manager is optional.",
+              f"# Created {datetime.date.today():%Y-%m-%d} by Supply Crate. Runs on its own: the manager is optional.",
               f"# Start:  ./start.sh        Stop safely: ./stop.sh        Logs: docker logs -f {p['container']}",
               "# Settings: edit config/GameUserSettings.ini and config/Game.ini, then ./stop.sh && ./start.sh"]
     t = "\n".join(header + lines[i:])
@@ -506,7 +506,7 @@ def render_readme(p, manager_dir):
     if p.get("world"):
         rows.append(("World", f"imported from {p.get('worldLabel') or p['world']} when created"))
     out = [f"# {p['name']}", "",
-           f"Created {datetime.date.today():%Y-%m-%d} with ARK Server Manager. This folder runs on its own with Docker: "
+           f"Created {datetime.date.today():%Y-%m-%d} with Supply Crate. This folder runs on its own with Docker: "
            "the manager is optional.", "", "| | |", "|---|---|"]
     out += [f"| {a} | {b} |" for a, b in rows]
     out += ["", "For play from the internet, forward the game, raw socket and query ports (UDP) on your router. "

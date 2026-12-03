@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ARK Server Settings</title>
+<title>Supply Crate</title>
 <style>
 :root{--bg:#14161a;--panel:#1c1f25;--panel2:#23272f;--line:#2e333d;--text:#e6e8eb;--muted:#9aa1ad;--accent:#e8a23a;--accent2:#f3c06b;--ok:#4cb782;--warn:#e5c07b;--bad:#e06c75;--chg:#3a3220}
 *{box-sizing:border-box}
@@ -166,7 +166,7 @@ header .btn.phone{display:none}
 </head>
 <body>
 <header>
-  <h1>ARK Server Settings</h1>
+  <h1>Supply Crate</h1>
   <span class="where" id="where">No server opened</span>
   <span class="sp"></span>
   <select class="btn" id="serverSel" hidden title="Choose a server"></select>
@@ -529,7 +529,7 @@ function pageRaw(){
 }
 
 function welcome(){
-  if(S.mode==='api') return `<div class="welcome"><h2>No servers found</h2><p>ARK Server Manager looks for folders next to it that contain <code>compose.yaml</code> and a <code>config/</code> folder.</p></div>`;
+  if(S.mode==='api') return `<div class="welcome"><h2>No servers found</h2><p>Supply Crate looks for folders next to it that contain <code>compose.yaml</code> and a <code>config/</code> folder.</p></div>`;
   return `<div class="welcome"><h2>Edit your ARK server's settings</h2>
   <ol>
     <li>Click <b>Open server folder</b> and choose a server's folder, e.g. <code>ArkServers/Island-Server</code>. (Chrome or Edge; allow edit access when asked.)</li>

@@ -1,4 +1,4 @@
-# Runs the ARK Server Manager web UI in the background and starts it at boot.
+# Runs the Supply Crate web UI (ARK server manager) in the background and starts it at boot.
 # Install (once). If this repo is not in /srv/ArkServers/ark-server-manager, change the two paths
 # under [Service] first.
 #   mkdir -p ~/.config/systemd/user
@@ -9,7 +9,7 @@
 # Then open http://localhost:8080
 # Server folders are found automatically (ArkServers/Servers/* or ArkServers/*). Add --root to override.
 [Unit]
-Description=ARK Server Manager web UI
+Description=Supply Crate - ARK server manager web UI
 After=network-online.target docker.service
 
 [Service]

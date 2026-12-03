@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Schedules, update restarts and the crash guard for ARK Server Manager. Python 3 standard library only.
+"""Schedules, update restarts and the crash guard for Supply Crate. Python 3 standard library only.
 
 Runs inside ark-manager.py (a background thread that looks at every server every 30 seconds):
   - Daily restart at a set time (and days). A restart also installs game and mod updates, because the
@@ -376,7 +376,7 @@ class Scheduler:
         if not ch:
             raise ValueError("Give the channel ID for alerts first.")
         discordbot.rest(token, "POST", f"/channels/{ch}/messages",
-                        {"content": "🔔 Test alert from the ARK Server Manager. Crash and restart alerts will show up here.",
+                        {"content": "🔔 Test alert from Supply Crate. Crash and restart alerts will show up here.",
                          "allowed_mentions": {"parse": []}}, tries=2)
 
     # ---------- loop
@@ -779,7 +779,7 @@ def run_restart(folder, warn, reason=""):
 
 def main(argv):
     import argparse
-    ap = argparse.ArgumentParser(description="ARK Server Manager schedules")
+    ap = argparse.ArgumentParser(description="Supply Crate schedules")
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("restart", help="countdown, safe stop, start (what a scheduled restart runs)")
     r.add_argument("folder")

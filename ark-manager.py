@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ARK Server Manager (Linux) - tiny local web server for the settings editor.
+"""Supply Crate - ARK server manager for Linux: tiny local web server for the settings editor.
 
 Serves ark-settings-editor.html and lets it read/write each server's
 config/GameUserSettings.ini, config/Game.ini and server.env directly, plus
@@ -361,7 +361,7 @@ class Handler(BaseHTTPRequestHandler):
             except Exception:
                 pass
         self.send_response(401)
-        self.send_header("WWW-Authenticate", 'Basic realm="ARK Server Manager"')
+        self.send_header("WWW-Authenticate", 'Basic realm="Supply Crate"')
         self.send_header("Content-Length", "0")
         self.end_headers()
         return False
@@ -1193,7 +1193,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="ARK Server Manager web UI")
+    ap = argparse.ArgumentParser(description="Supply Crate web UI")
     ap.add_argument("--root", default=default_root(),
                     help="Folder that contains the server folders (default: ../Servers if it exists, else ..)")
     ap.add_argument("--port", type=int, default=8080)
@@ -1206,7 +1206,7 @@ def main():
     Handler.password = a.password
     host = "0.0.0.0" if a.lan else "127.0.0.1"
     found = servers(Handler.root)
-    print(f"ARK Server Manager: {len(found)} server(s) in {Handler.root}: {', '.join(found) or '-'}")
+    print(f"Supply Crate: {len(found)} server(s) in {Handler.root}: {', '.join(found) or '-'}")
     print(f"Open http://{'<this-pc-ip>' if a.lan else 'localhost'}:{a.port}   (Ctrl+C to quit)")
     httpd = ThreadingHTTPServer((host, a.port), Handler)
     global BOT

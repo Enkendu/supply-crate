@@ -1,6 +1,6 @@
 # Roadmap
 
-ARK Server Manager for Linux: a free, self-hosted web app for running **ARK: Survival Evolved** dedicated
+Supply Crate: a free, self-hosted web app for running **ARK: Survival Evolved** dedicated
 servers on Linux with Docker ([hermsi/ark-server](https://hub.docker.com/r/hermsi/ark-server), arkmanager inside).
 The goal is the feature set of the Windows "Ark Server Manager", as a web page you can open from any PC or phone.
 

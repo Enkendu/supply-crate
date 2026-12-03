@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Discord bot for ARK Server Manager. Python 3 standard library only: nothing to install.
+"""Discord bot for Supply Crate (ARK server manager). Python 3 standard library only: nothing to install.
 
 The bot connects OUT to Discord (like a browser does) and listens for three slash commands:
     /status                      which servers are up, and who is online
@@ -748,7 +748,7 @@ class Runner:
 
 def main(argv):
     import argparse
-    ap = argparse.ArgumentParser(description="ARK Server Manager Discord bot")
+    ap = argparse.ArgumentParser(description="Supply Crate Discord bot")
     ap.add_argument("cmd", choices=("run", "check"))
     ap.add_argument("--manager", default="http://127.0.0.1:8080")
     ap.add_argument("--password", default=os.environ.get("ARK_MANAGER_PASSWORD"))

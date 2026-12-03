@@ -1,9 +1,11 @@
-# ARK Server Manager for Linux
+# Supply Crate
+
+*A server manager for ARK: Survival Evolved on Linux.*
 
 A small, free, self-hosted web app for running **ARK: Survival Evolved** dedicated servers on Linux with Docker.
-Think of the Windows "Ark Server Manager", but as a web page you can open from any PC on your network.
+It covers much of what the Windows server tools do, as a web page you can open from any PC on your network.
 
-- **Settings editor**: ~270 common settings with readable names, switches and sliders, organised like ARK Server Manager
+- **Settings editor**: ~270 common settings with readable names, switches and sliders, organised like the Windows Ark Server Manager
   (Administration, Rules, Players, Dinos, Taming & Breeding, Structures…), plus launch options, mods,
   per-stat multipliers, list overrides (crafting costs, stack sizes, loot…), and a raw text view.
 - **Crafting costs** page: every crafting cost override with a readable name and its cost ("1 Metal Ingot + 1
@@ -75,7 +77,7 @@ Think of the Windows "Ark Server Manager", but as a web page you can open from a
 
 ```bash
 mkdir -p /srv/ArkServers && cd /srv/ArkServers     # or any folder you like, e.g. ~/ArkServers
-git clone https://github.com/Enkendu/ark-server-manager-linux.git ark-server-manager
+git clone https://github.com/Enkendu/supply-crate.git ark-server-manager
 python3 ark-server-manager/ark-manager.py           # then open http://localhost:8080
 ```
 
@@ -210,9 +212,17 @@ All of them: `for t in tests/test_*.py; do python3 "$t" || exit 1; done` (GitHub
 - It needs access to Docker, which is effectively root on that PC. Don't expose it beyond your LAN.
 - Never commit server folders: `server.env` and the INIs contain your passwords. `.gitignore` guards the common cases.
 
+## Use at your own risk
+
+Supply Crate starts, stops and restores game servers and edits their files. It is written to protect your worlds
+(it saves before every stop, backs up every settings file before changing it, and never deletes a world on its
+own), but software has bugs and game updates change things. **Keep your own backups of your saves and settings.**
+It is provided as is, without any warranty, and the authors are not liable for lost worlds, lost data, downtime or
+any other damage from using it: see sections 15 and 16 of the [license](LICENSE).
+
 ## License
 
-Copyright (C) 2026 Dreamer ([Enkendu](https://github.com/Enkendu)).
+Supply Crate. Copyright (C) 2026 Dreamer ([Enkendu](https://github.com/Enkendu)).
 
 This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public
 License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any
