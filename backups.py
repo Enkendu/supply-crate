@@ -358,6 +358,17 @@ def _atomic_copy(src, dst):
 
 
 def _restore_world(folder, it, log):
+    return replace_world(folder, it["name"], it["id"], it["scope"] == "full",
+                         lambda mp, stage: _stage(folder, it, mp, stage), log)
+
+
+def replace_world(folder, label, ident, full, stage_fn, log, create_dirs=False):
+    """Put a world in place of the current one, safely. Used by restore and by worlds.py (import).
+
+    stage_fn(map_name, staging_dir) must copy <Map>.ark (and for a full restore the .arkprofile/.arktribe files
+    and SaveGames/) into staging_dir. Nothing is touched until that worked and the world file is there.
+    The current world is moved to saves-set-aside/<time>/ (the undo point), never deleted.
+    create_dirs: make SavedArks/ if the server has never been started (a new server's first world)."""
     mp = map_name(folder)
     arks = os.path.join(folder, ARKS)
     saved = os.path.join(folder, SAVED)
@@ -366,29 +377,39 @@ def _restore_world(folder, it, log):
         raise BackupError("Can't ask Docker whether the server is running, so nothing was changed.")
     if running:
         raise BackupError("The server is running. Stop it first (the Backups page does this for you).")
+    if create_dirs and not os.path.isdir(arks):
+        try:
+            os.makedirs(arks)
+            for d in (os.path.join(folder, "data", "server"), os.path.join(folder, "data", "server", "ShooterGame"), saved, arks):
+                os.chmod(d, 0o775)
+        except OSError as e:
+            raise BackupError(f"Can't create {arks}: {e}")
     for d in (arks, saved):
         if not os.path.isdir(d):
             raise BackupError(f"{d} doesn't exist. Has this server been started at least once?")
         if not os.access(d, os.W_OK | os.X_OK):
             raise BackupError(f"The manager can't write to {d}. It must run as the same user as PUID in compose.yaml.")
-    full = it["scope"] == "full"
     stamp = _now_stamp()
     aside_root = os.path.join(folder, ASIDE_DIR)
     os.makedirs(aside_root, exist_ok=True)
     stage = tempfile.mkdtemp(dir=aside_root, prefix=f".staging-{stamp}-")
     try:
         # 1. Prepare and check the backup before touching anything.
-        log(f"Preparing {it['name']} ...")
-        _stage(folder, it, mp, stage)
+        log(f"Preparing {label} ...")
+        stage_fn(mp, stage)
         staged_world = os.path.join(stage, f"{mp}.ark")
         if not os.path.isfile(staged_world) or os.path.getsize(staged_world) == 0:
-            raise BackupError(f"{it['name']} doesn't contain a {mp}.ark world file. Nothing was changed.")
+            raise BackupError(f"{label} doesn't contain a {mp}.ark world file. Nothing was changed.")
         staged = sorted(os.listdir(stage))
         log(f"  contains: {mp}.ark ({os.path.getsize(staged_world) / 1e6:.1f} MB)"
             + (f", {sum(f.endswith(PLAYER_EXT) for f in staged)} player/tribe files" if full else "")
             + (", mod data (SaveGames)" if "SaveGames" in staged else ""))
 
         # 2. Move the current world (and what belongs with it) aside.
+        n = 2
+        while os.path.exists(os.path.join(aside_root, stamp)):      # two restores/imports in the same second
+            stamp = f"{_now_stamp()}-{n}"
+            n += 1
         aside = os.path.join(aside_root, stamp)
         os.makedirs(aside)
         moved = []
@@ -403,10 +424,14 @@ def _restore_world(folder, it, log):
         if full and "SaveGames" in staged and os.path.isdir(os.path.join(saved, "SaveGames")):
             shutil.move(os.path.join(saved, "SaveGames"), os.path.join(aside, "SaveGames"))
             moved.append("SaveGames/")
-        with open(os.path.join(aside, "INFO.txt"), "w", encoding="utf-8") as f:
-            f.write(f"Current world set aside on {stamp} before restoring {it['name']}\n"
-                    f"Restored item: {it['id']}\nMoved here: {', '.join(moved) or 'nothing (there was no world)'}\n")
-        log(f"Current world moved aside to {ASIDE_DIR}/{stamp}/ ({len(moved)} item(s)); restore it from the list to undo.")
+        if moved:
+            with open(os.path.join(aside, "INFO.txt"), "w", encoding="utf-8") as f:
+                f.write(f"Current world set aside on {stamp} before putting {label} in place\n"
+                        f"Restored item: {ident}\nMoved here: {', '.join(moved)}\n")
+            log(f"Current world moved aside to {ASIDE_DIR}/{stamp}/ ({len(moved)} item(s)); restore it from the list to undo.")
+        else:
+            os.rmdir(aside)      # nothing to undo: there was no world yet
+            log("There was no world here yet, so nothing needed to be moved aside.")
 
         # 3. Put the backup in place.
         try:
@@ -427,9 +452,9 @@ def _restore_world(folder, it, log):
                 shutil.move(os.path.join(aside, f), dst)
             raise
         with open(os.path.join(aside_root, "HISTORY.txt"), "a", encoding="utf-8") as f:
-            f.write(f"{stamp}  restored {it['id']}  (previous world in {stamp}/)\n")
-        log(f"Restored {it['name']} as {mp}.ark" + ("" if full else " (players and tribes unchanged)") + ".")
-        return {"aside": f"{ASIDE_DIR}/{stamp}"}
+            f.write(f"{stamp}  restored {ident}  " + (f"(previous world in {stamp}/)\n" if moved else "(there was no world before)\n"))
+        log(f"Put {label} in place as {mp}.ark" + ("" if full else " (players and tribes unchanged)") + ".")
+        return {"aside": f"{ASIDE_DIR}/{stamp}" if moved else None}
     finally:
         shutil.rmtree(stage, ignore_errors=True)
 

@@ -39,7 +39,7 @@ This is a living document: ✅ = done, **bold** = being worked on next.
 | Windows Ark Server Manager | This project | Status |
 |---|---|---|
 | Server profiles | One folder per server; the app discovers them | ✅ |
-| New server | Create a server from the manager: wizard writes a normal standalone folder that still runs with `./start.sh` ✅; import a world, remove a server planned | partly |
+| New server | Create a server from the manager (standalone folder that still runs with `./start.sh`), import a world, remove a server | ✅ |
 | Remote control | Start / stop / restart from anywhere (phone away from home): VPN + hardened login, later Discord commands | planned |
 | Install / update | Container image + arkmanager (`UPDATE_ON_START`) | ✅ |
 | Settings editor | Named settings in categories, launch options, per-stat grid, list editor, custom settings, raw text | ✅ |
@@ -93,9 +93,18 @@ This is a living document: ✅ = done, **bold** = being worked on next.
      the folder keeps working with `./start.sh` / `./stop.sh` even if the manager is never run again.
    - ✅ Optional first start (opens the server log), after a disk-space (30 GB) and free-memory (12 GB) check.
    - Later in the wizard: max players / PvE-PvP / launch options as questions (today: edit them afterwards).
-   - Import a world: from a backup, another server, or a Windows Ark Server Manager install (generalised
-     `migrate.sh`, keeps the launch flags the world needs, e.g. `-newsaveformat`).
-   - Remove a server: safe stop, then move the folder to `Archive/` (never deleted by the manager).
+   - ✅ Import a world (`worlds.py`, also a CLI): from another server's current world, any server's backup, or an
+     old install under `Archive/` (found automatically: any `Saved/SavedArks/<Map>.ark`, e.g. old Windows or
+     Palisade installs; their `SessionName` and `ActiveMods` are read for the label and mod list). Same map only.
+     World, players, tribes and mod data (SaveGames) are copied (the source is never changed); the current world is
+     moved to `saves-set-aside/` first, like a restore, so it can be undone. `-newsaveformat` is added or removed to
+     match the world's save format (`server.env` backed up first). Optionally takes the world's mod list; otherwise
+     mods the world used but the server doesn't load are pointed out. In the wizard ("World: Import a world…") the
+     map and mods are set from the world and the import runs before the first start; on the Backups page the
+     server is stopped (with warning) first and can be started again after.
+   - ✅ Remove a server: type its name to confirm; safe stop (with warning) → the stopped container is removed →
+     the folder is moved to `Archive/<folder>-removed-<time>/` with a `REMOVED.txt` saying how to bring it back.
+     Never deletes anything; refuses if the server is still running or Archive/ is on another drive.
 5. **Remote control** (start / stop / restart / save / players from outside the home network)
    - Recommended: a VPN to the server PC, then use the manager exactly like on the LAN. Fully free/open:
      WireGuard (one UDP port forwarded on the router) or Headscale; easier option: Tailscale. Nothing of the

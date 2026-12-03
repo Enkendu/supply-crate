@@ -213,7 +213,8 @@ n3 = N.suggest_ports(root)
 p = N.create(root, dict(base, name="From Odd", copyFrom="Odd", ports=n3), log=lambda *_: None)
 check("odd compose: falls back to the template, with a note", p["notes"] and "unusual layout" in p["notes"][0] and L.container_name(p["path"]) == "ark-from-odd", p["notes"])
 
-# preflight
+# preflight (disk check made independent of this machine's free space)
+N.NEED_DISK_GB = 0
 pf = N.preflight(root)
 check("preflight ok with 20 GB RAM free", pf["ok"] and pf["ramFreeGB"] > 19, pf)
 open(meminfo, "w").write("MemAvailable:    4000000 kB\n")

@@ -4,8 +4,8 @@
 Serves ark-settings-editor.html and lets it read/write each server's
 config/GameUserSettings.ini, config/Game.ini and server.env directly, plus
 start/stop the server with its start.sh / stop.sh, talk to it over RCON
-(player list, broadcast, admin console, kick/ban), manage backups, show the launch line and
-create new server folders.
+(player list, broadcast, admin console, kick/ban), manage backups, show the launch line,
+create new server folders, import worlds and remove servers (moved to Archive/, never deleted).
 
 No installs needed: Python 3 standard library only.
 
@@ -38,6 +38,7 @@ import rcon as rconlib  # noqa: E402  (rcon.py lives next to this file)
 import backups as backuplib  # noqa: E402
 import launchline  # noqa: E402
 import newserver as newsrv  # noqa: E402
+import worlds  # noqa: E402
 
 # Terminal colour/cursor codes (arkmanager prints e.g. ESC[0;36m[INFO]ESC[0;39m) and other control characters.
 ANSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[()][0-9A-Za-z]|\x1b[ -~]|[\x00-\x08\x0b-\x1f\x7f]")
@@ -328,6 +329,15 @@ class Handler(BaseHTTPRequestHandler):
                     "crash": crash_info(d, st["state"] if st else None),
                 })
             return self.send_json(200, {"servers": out, "docker": states is not None})
+        if path == "/api/worlds":
+            ex = (parse_qs(urlparse(self.path).query).get("exclude") or [None])[0]
+            try:
+                return self.send_json(200, {"sources": worlds.sources(self.root, exclude=ex)})
+            except OSError as e:
+                return self.send_json(500, {"error": f"Can't look for worlds: {e}"})
+        m = re.fullmatch(r"/api/jobs/([^/]+)", path)
+        if m:      # also works after a server was removed (its folder is gone)
+            return self.send_json(200, {"job": job_info(m.group(1))})
         if path == "/api/new-server":
             try:
                 return self.send_json(200, newsrv.defaults(self.root))
@@ -577,12 +587,12 @@ class Handler(BaseHTTPRequestHandler):
             cmd = [sys.executable, bpy, "create", "."]
         return self.start_job(sid, d, "backup", cmd)
 
-    def start_job(self, sid, d, action, cmd, note=""):
+    def start_job(self, sid, d, action, cmd, note="", log=None):
         with JOBS_LOCK:
             j = JOBS.get(sid)
             if j and j["proc"].poll() is None:
                 return self.send_json(409, {"error": f"A {j['action']} is already running for this server."})
-            log = os.path.join(d, "manager-last-action.log")
+            log = log or os.path.join(d, "manager-last-action.log")
             lf = open(log, "w", encoding="utf-8")
             lf.write(f"[{datetime.datetime.now():%Y-%m-%d %H:%M:%S}] {action} requested" + (f": {note}" if note else "") + "\n")
             lf.flush()
@@ -651,6 +661,47 @@ class Handler(BaseHTTPRequestHandler):
             PLAYERS_CACHE.pop(sid, None)
         return self.send_json(200, {"reply": reply, "command": command})
 
+    def import_world(self, sid, d):
+        """Stop (with warning) -> import a world (current one moved aside as an undo point) -> optional start."""
+        try:
+            data = self.body_json()
+        except (ValueError, json.JSONDecodeError) as e:
+            return self.send_json(400, {"error": str(e)})
+        src = str(data.get("source") or "")
+        probs, _ = worlds.check(self.root, d, src)
+        if probs:
+            return self.send_json(400, {"error": "\n".join(probs)})
+        for s in ("stop.sh", "start.sh"):
+            if not os.path.isfile(os.path.join(d, s)):
+                return self.send_json(400, {"error": f"{s} not found in {sid}"})
+        warn = str(max(0, min(60, int(data.get("warnMinutes", 5) or 0))))
+        here = os.path.dirname(os.path.abspath(__file__))
+        script = ('set -e; bash ./stop.sh "$1"; "$2" "$3" import . "$4" --root "$5" $6; '
+                  'if [ "$7" = 1 ]; then bash ./start.sh; else echo "Import finished. The server stays stopped."; fi')
+        cmd = ["bash", "-c", script, "import", warn, sys.executable, os.path.join(here, "worlds.py"), src, self.root,
+               "--mods" if data.get("copyMods") else "", "1" if data.get("startAfter") else "0"]
+        admin_log(d, self.client_address[0], f"imported a world: {src}")
+        return self.start_job(sid, d, "import", cmd, note=src)
+
+    def remove_server(self, sid, d):
+        """Stop (with warning) -> remove the stopped container -> move the folder to Archive/. Nothing deleted."""
+        try:
+            data = self.body_json()
+        except (ValueError, json.JSONDecodeError) as e:
+            return self.send_json(400, {"error": str(e)})
+        name = read_env(os.path.join(d, "server.env")).get("SESSION_NAME") or sid
+        if str(data.get("confirm") or "").strip() not in (name, sid):
+            return self.send_json(400, {"error": f"Type the server's name ({name}) to confirm."})
+        if not os.path.isfile(os.path.join(d, "stop.sh")):
+            return self.send_json(400, {"error": f"stop.sh not found in {sid}"})
+        warn = str(max(0, min(60, int(data.get("warnMinutes", 5) or 0))))
+        here = os.path.dirname(os.path.abspath(__file__))
+        log = os.path.join(tempfile.gettempdir(), f"ark-manager-remove-{re.sub(r'[^A-Za-z0-9._-]', '_', sid)}.log")
+        script = 'set -e; bash ./stop.sh "$1"; "$2" "$3" remove "$4" --server "$5"'
+        cmd = ["bash", "-c", script, "remove", warn, sys.executable, os.path.join(here, "newserver.py"), self.root, sid]
+        admin_log(d, self.client_address[0], "removed this server (moved to Archive)")
+        return self.start_job(sid, d, "remove", cmd, log=log)
+
     def new_server(self):
         """Wizard: {..., dryRun} -> problems only; otherwise create the folder (and optionally start it)."""
         try:
@@ -665,7 +716,7 @@ class Handler(BaseHTTPRequestHandler):
             except OSError as e:
                 return self.send_json(500, {"error": str(e)})
             summary = {k: p[k] for k in ("name", "folder", "map", "mapModId", "mods", "copyFrom", "game", "raw",
-                                         "query", "rcon", "container")}
+                                         "query", "rcon", "container", "world", "worldLabel")}
             if data.get("dryRun"):
                 return self.send_json(200, {"plan": summary, "problems": problems})
             if problems:
@@ -685,7 +736,22 @@ class Handler(BaseHTTPRequestHandler):
         sid = p["folder"]
         admin_log(p["path"], self.client_address[0], "created this server" + (f" (settings copied from {p['copyFrom']})" if p["copyFrom"] else ""))
         out = {"server": sid, "path": p["path"], "plan": summary, "notes": p.get("notes", []), "job": None}
-        if start:
+        if p.get("world"):          # copy the world in (can take a while: a job), then start if asked
+            here = os.path.dirname(os.path.abspath(__file__))
+            script = ('set -e; "$1" "$2" import . "$3" --root "$4"; '
+                      'if [ "$5" = 1 ]; then bash ./start.sh; else echo "World imported. Start the server when you are ready."; fi')
+            cmd = ["bash", "-c", script, "import", sys.executable, os.path.join(here, "worlds.py"), p["world"], self.root,
+                   "1" if start else "0"]
+            with JOBS_LOCK:
+                log = os.path.join(p["path"], "manager-last-action.log")
+                lf = open(log, "w", encoding="utf-8")
+                lf.write(f"[{datetime.datetime.now():%Y-%m-%d %H:%M:%S}] import requested: {p['world']}" + (" (then first start)" if start else "") + "\n")
+                lf.flush()
+                proc = subprocess.Popen(cmd, cwd=p["path"], stdout=lf, stderr=subprocess.STDOUT,
+                                        stdin=subprocess.DEVNULL, start_new_session=True)
+                JOBS[sid] = {"action": "import", "started": time.time(), "proc": proc, "log": log}
+            out["job"] = job_info(sid)
+        elif start:
             with JOBS_LOCK:
                 log = os.path.join(p["path"], "manager-last-action.log")
                 lf = open(log, "w", encoding="utf-8")
@@ -775,6 +841,12 @@ class Handler(BaseHTTPRequestHandler):
         if mt:
             d = self.server_dir(mt.group(1))
             return self.open_terminal(d) if d else None
+        mi = re.fullmatch(r"/api/servers/([^/]+)/(import|remove)", urlparse(self.path).path)
+        if mi:
+            d = self.server_dir(mi.group(1))
+            if not d:
+                return None
+            return self.import_world(mi.group(1), d) if mi.group(2) == "import" else self.remove_server(mi.group(1), d)
         mb = re.fullmatch(r"/api/servers/([^/]+)/backups/(create|restore)", urlparse(self.path).path)
         if mb:
             d = self.server_dir(mb.group(1))

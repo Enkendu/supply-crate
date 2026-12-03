@@ -13,6 +13,7 @@ other server folder (compose.yaml) and against ports in use on this PC (/proc/ne
     python3 newserver.py create <servers-root> --name "My Server" [--map TheIsland] [--map-mod-id ID]
                                 [--copy-from <server-folder-name>] [--mods 1,2,3] [--folder My-Server]
                                 [--admin-password X] [--join-password X] [--ports GAME,QUERY,RCON]
+    python3 newserver.py remove <servers-root> --server <folder>   # stopped server -> Archive/<folder>-removed-<time>
 """
 import datetime, os, re, secrets, shutil, string, subprocess, sys, tempfile
 
@@ -287,7 +288,20 @@ def plan(root, req, check_host=True):
     if map_mod and not re.fullmatch(r"\d{4,12}", map_mod):
         problems.append("The map's mod ID must be a Steam Workshop ID (a number).")
     copy_from = str(req.get("copyFrom") or "").strip()
+    world = str(req.get("world") or "").strip()
+    world_src = None
+    if world:
+        import worlds   # only needed when a world is imported
+        try:
+            world_src = worlds.resolve(root, world)
+        except worlds.ImportError_ as e:
+            problems.append(f"World to import: {e}")
+        else:
+            if world_src["map"] != map_id:
+                problems.append(f"The world to import is for the map {world_src['map']}; set the map to {world_src['map']}.")
     raw_mods = req.get("mods")
+    if raw_mods is None and world_src:                            # not given: the mods the world was played with
+        raw_mods = ",".join(world_src["mods"])
     if raw_mods is None and copy_from in server_folders(root):   # not given: the copied server's mods
         raw_mods = launchline.read_env_file(os.path.join(root, copy_from, "server.env")).get("GAME_MOD_IDS", "")
     try:
@@ -322,6 +336,7 @@ def plan(root, req, check_host=True):
         if project in projects:
             problems.append(f"The Docker Compose project name {project} is already used by {projects[project]}. Pick another folder name.")
     p = {"name": name, "folder": folder, "path": os.path.join(root, folder) if folder else "", "map": map_id,
+         "world": world, "worldLabel": world_src["label"] if world_src else "",
          "mapModId": map_mod, "mods": mods, "adminPassword": admin, "joinPassword": join, "copyFrom": copy_from,
          "game": game, "raw": (game + 1) if game else None, "query": query, "rcon": rcon,
          "container": container, "project": project}
@@ -486,6 +501,8 @@ def render_readme(p, manager_dir):
             ("Mods", mods)]
     if p["copyFrom"]:
         rows.append(("Settings", f"copied from {p['copyFrom']} when created"))
+    if p.get("world"):
+        rows.append(("World", f"imported from {p.get('worldLabel') or p['world']} when created"))
     out = [f"# {p['name']}", "",
            f"Created {datetime.date.today():%Y-%m-%d} with ARK Server Manager. This folder runs on its own with Docker: "
            "the manager is optional.", "", "| | |", "|---|---|"]
@@ -610,6 +627,77 @@ def preflight(root):
             "diskFreeGB": round(disk, 1) if disk is not None else None, "ramFreeGB": round(ram, 1) if ram is not None else None}
 
 
+# ---------------------------------------------------------------- removing a server
+def archive_dir(root):
+    """<ArkServers>/Archive: next to the Servers folder (or inside the servers root if that's where Archive is)."""
+    root = os.path.abspath(root)
+    parent = os.path.dirname(root)
+    if os.path.isdir(os.path.join(root, "Archive")) and not os.path.isdir(os.path.join(parent, "Archive")):
+        return os.path.join(root, "Archive")
+    return os.path.join(parent, "Archive")
+
+
+def container_state(ctr):
+    """'running', 'exited', ... ; '' if there is no such container; None if Docker can't be asked."""
+    try:
+        r = subprocess.run(["docker", "ps", "-a", "--format", "{{.Names}}"], capture_output=True, text=True, timeout=15)
+        if r.returncode != 0:
+            return None
+        if ctr not in r.stdout.split():
+            return ""
+        r = subprocess.run(["docker", "inspect", "-f", "{{.State.Status}}", ctr], capture_output=True, text=True, timeout=15)
+        return r.stdout.strip() if r.returncode == 0 else None
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def remove(root, folder, log=print):
+    """Take a STOPPED server out of the manager: remove its (stopped) container, then move the whole folder to
+    Archive/<folder>-removed-<time>/. Nothing is deleted: game files, world, backups and settings all move with it.
+    To bring it back, move the folder back into the servers folder and run ./start.sh."""
+    root = os.path.abspath(root)
+    if folder not in server_folders(root):
+        raise NewServerError(f"There is no server called {folder}.")
+    d = os.path.join(root, folder)
+    ctr = launchline.container_name(d)
+    state = container_state(ctr) if ctr else ""
+    if state is None:
+        raise NewServerError("Can't ask Docker about the server's container, so nothing was changed.")
+    if state in ("running", "restarting", "paused"):
+        raise NewServerError(f"The server is still {state}. Stop it first (Remove does this for you); "
+                             "if it is stuck in a crash loop, use Force stop.")
+    dest_root = archive_dir(root)
+    stamp = datetime.datetime.now().strftime("%Y-%m-%d_%H.%M.%S")
+    dest = os.path.join(dest_root, f"{folder}-removed-{stamp}")
+    try:
+        os.makedirs(dest_root, exist_ok=True)
+    except OSError as e:
+        raise NewServerError(f"Can't create {dest_root}: {e}")
+    if os.stat(dest_root).st_dev != os.stat(d).st_dev:
+        raise NewServerError(f"{dest_root} is on a different drive, so the folder can't simply be moved there. Nothing was changed.")
+    if state:
+        r = subprocess.run(["docker", "rm", ctr], capture_output=True, text=True, timeout=60)
+        if r.returncode != 0:
+            raise NewServerError(f"Docker couldn't remove the container {ctr}: {(r.stderr or r.stdout).strip()}. Nothing was moved.")
+        log(f"Removed the stopped container {ctr} (it is made again by ./start.sh if you bring the server back).")
+        project = compose_value(d, "name") or folder.lower()
+        subprocess.run(["docker", "network", "rm", f"{project}_default"], capture_output=True, text=True, timeout=30)
+    try:
+        os.rename(d, dest)
+    except OSError as e:
+        raise NewServerError(f"Couldn't move {d} to {dest}: {e}. The container was removed; ./start.sh makes it again.")
+    try:
+        with open(os.path.join(dest, "REMOVED.txt"), "w", encoding="utf-8") as f:
+            f.write(f"Removed from the manager on {stamp}. It was {d}\n"
+                    "Nothing was deleted: the world, backups, settings and game files are all in this folder.\n"
+                    f"To bring it back: move this folder back to {root}/{folder} and run ./start.sh there.\n"
+                    "To free the disk space for good: delete this folder (the data/ folder holds the ~20 GB of game files).\n")
+    except OSError:
+        pass
+    log(f"Moved the server folder to {dest}. Nothing was deleted.")
+    return dest
+
+
 # ---------------------------------------------------------------- CLI
 def _default_root():
     env = os.environ.get("ARK_SERVERS_ROOT")
@@ -623,7 +711,8 @@ def _default_root():
 def main(argv):
     import argparse
     ap = argparse.ArgumentParser(description="Create a new ARK server folder.", usage=__doc__)
-    ap.add_argument("cmd", choices=("ports", "check", "create"))
+    ap.add_argument("cmd", choices=("ports", "check", "create", "remove"))
+    ap.add_argument("--server", help="remove: the server folder name (it must be stopped)")
     ap.add_argument("root", nargs="?", default=_default_root())
     ap.add_argument("--name"); ap.add_argument("--folder"); ap.add_argument("--map", default="TheIsland")
     ap.add_argument("--map-mod-id", default=""); ap.add_argument("--copy-from", default="")
@@ -636,6 +725,15 @@ def main(argv):
         print(f"Suggested: game {s['game']}/udp, raw {s['raw']}/udp, query {s['query']}/udp, RCON {s['rcon']}/tcp")
         for p in sorted(used):
             print(f"  {p:5d}  {used[p]}")
+        return 0
+    if a.cmd == "remove":
+        if not a.server:
+            ap.error("remove needs --server <folder name>")
+        try:
+            remove(a.root, a.server, log=lambda *x: print(*x, flush=True))
+        except NewServerError as e:
+            print(f"ERROR: {e}", flush=True)
+            return 1
         return 0
     if a.cmd == "check":
         r = preflight(a.root)

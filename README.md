@@ -28,6 +28,10 @@ Think of the Windows "Ark Server Manager", but as a web page you can open from a
   game-default settings or a copy of another server's settings, and an optional first start after a disk and memory
   check. It writes a normal server folder (`compose.yaml`, `server.env`, `config/`, `start.sh`, `stop.sh`, README)
   that keeps working with `./start.sh` / `./stop.sh` without the manager. Command line: `newserver.py`.
+- **Import a world** from another server, any server's backup, or an old install in `Archive/` (e.g. a Windows
+  Ark Server Manager or Palisade install), in the new-server wizard or on the Backups page. Players, tribes and mod
+  data come along; the current world is kept as an undo point; `-newsaveformat` is set to match the world.
+- **Remove a server**: safe stop, then the whole folder is moved to `Archive/`. Nothing is deleted.
 - Python 3 standard library only. No installs, no accounts, no paid tiers.
 
 > Status: in active use on a couple of private servers. Not yet released publicly; no license chosen yet.
@@ -100,6 +104,9 @@ cp server.env.example server.env      # then edit it
 python3 /srv/ArkServers/ark-server-manager/rcon.py /srv/ArkServers/Servers/My-Server ListPlayers
 python3 /srv/ArkServers/ark-server-manager/rcon.py /srv/ArkServers/Servers/My-Server --save-and-wait
 python3 /srv/ArkServers/ark-server-manager/launchline.py show /srv/ArkServers/Servers/My-Server
+python3 /srv/ArkServers/ark-server-manager/worlds.py list                       # worlds that can be imported
+python3 /srv/ArkServers/ark-server-manager/worlds.py import /srv/ArkServers/Servers/My-Server server:Other-Server  # server stopped
+python3 /srv/ArkServers/ark-server-manager/newserver.py remove --server My-Server   # stopped server -> Archive/
 ```
 `start.sh` refuses to start when the world is in the new save format (save version 11) and `ARK_EXTRA_OPTS` lacks
 `-newsaveformat`. Set `ARK_SKIP_LAUNCH_CHECK=1` to start anyway.

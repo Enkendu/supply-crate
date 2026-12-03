@@ -127,6 +127,8 @@ main a:not(.btn){color:var(--accent2)}
 .lt td.k{font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap}
 .lt td.v{font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all}
 .lt .add{color:#7fe0ad}.lt .del{color:#ff8c95;text-decoration:line-through}
+.rmlog{background:#0d0f12;border:1px solid var(--line);border-radius:8px;padding:10px 12px;max-height:320px;overflow:auto;font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+a.rmnav span:first-child{color:#ff9aa3}
 .nwctl{flex-wrap:wrap;min-width:0}.ctl.nwctl input[type=text]{flex:1;width:auto;min-width:160px}.nwctl textarea{min-height:64px}.nwctl select,.nwctl input,.nwctl textarea{max-width:100%;min-width:0}.nwnote code{overflow-wrap:anywhere}
 .nwp{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--muted)}.ctl .nwp input[type=number]{width:96px}
 .nwpre{display:flex;flex-direction:column;gap:2px;flex:1;min-width:200px}.nwchk{font-size:12.5px;color:var(--muted)}
@@ -279,7 +281,8 @@ const KNOWN = new Set(CATALOG.map(c=>c.k.toLowerCase()));
 const PLAYERS_PAGE = 'Players & console';
 const BACKUPS_PAGE = 'Backups';
 const LAUNCH_PAGE = 'Launch line';
-const SERVER_PAGES = [PLAYERS_PAGE, BACKUPS_PAGE, LAUNCH_PAGE];
+const REMOVE_PAGE = 'Remove server';
+const SERVER_PAGES = [PLAYERS_PAGE, BACKUPS_PAGE, LAUNCH_PAGE, REMOVE_PAGE];
 const NEW_PAGE = 'New server';
 const PAGES_EXTRA = ['Stats multipliers','Lists & overrides','Other settings in your files','Raw files'];
 
@@ -317,7 +320,7 @@ function nav(){
   const changed = cat => CATALOG.filter(c=>c.c===cat && !sameAsDefault(c,readVal(c))).length;
   let h = '';
   if(S.mode==='api') h += `<h3>Servers</h3><a class="${S.cat===NEW_PAGE?'on':''}" data-cat="${NEW_PAGE}"><span>＋ New server</span></a>`;
-  if(S.mode==='api' && S.server) h += `<h3>Server</h3><a class="${S.cat===PLAYERS_PAGE?'on':''}" data-cat="${PLAYERS_PAGE}"><span>${PLAYERS_PAGE}</span><span class="n">${PL.data?.online?PL.data.players.length+' online':''}</span></a><a class="${S.cat===BACKUPS_PAGE?'on':''}" data-cat="${BACKUPS_PAGE}"><span>${BACKUPS_PAGE}</span><span class="n">${BK.data?BK.data.items.filter(i=>i.kind==='backup').length:''}</span></a><a class="${S.cat===LAUNCH_PAGE?'on':''}" data-cat="${LAUNCH_PAGE}"><span>${LAUNCH_PAGE}</span>${llBadge()}</a>`;
+  if(S.mode==='api' && S.server) h += `<h3>Server</h3><a class="${S.cat===PLAYERS_PAGE?'on':''}" data-cat="${PLAYERS_PAGE}"><span>${PLAYERS_PAGE}</span><span class="n">${PL.data?.online?PL.data.players.length+' online':''}</span></a><a class="${S.cat===BACKUPS_PAGE?'on':''}" data-cat="${BACKUPS_PAGE}"><span>${BACKUPS_PAGE}</span><span class="n">${BK.data?BK.data.items.filter(i=>i.kind==='backup').length:''}</span></a><a class="${S.cat===LAUNCH_PAGE?'on':''}" data-cat="${LAUNCH_PAGE}"><span>${LAUNCH_PAGE}</span>${llBadge()}</a><a class="rmnav ${S.cat===REMOVE_PAGE?'on':''}" data-cat="${REMOVE_PAGE}"><span>${REMOVE_PAGE}…</span></a>`;
   h += '<h3>Settings</h3>';
   for(const cat of CAT_ORDER){ const ch=S.G||S.M?changed(cat):0;
     h += `<a class="${S.cat===cat?'on':''}" data-cat="${esc(cat)}"><span>${esc(cat)}</span><span>${ch?`<span class="d">${ch}✎</span> `:''}<span class="n">${count(cat)}</span></span></a>`; }
@@ -517,6 +520,7 @@ function render(){
   if(S.cat===NEW_PAGE && S.mode==='api'){ main.innerHTML = pageNew(); nwWire(); if(!NW.def && !NW.err) nwLoad(); else if(NW.f) nwCheck(); updateSave(); return; }
   if(S.cat===PLAYERS_PAGE && S.mode==='api' && S.server){ main.innerHTML = pagePlayers(); plWire(); updateSave(); return; }
   if(S.cat===BACKUPS_PAGE && S.mode==='api' && S.server){ main.innerHTML = pageBackups(); bkWire(); updateSave(); return; }
+  if(S.cat===REMOVE_PAGE && S.mode==='api' && (S.server||RM.sid)){ main.innerHTML = pageRemove(); rmWire(); updateSave(); return; }
   if(S.cat===LAUNCH_PAGE && S.mode==='api' && S.server){ main.innerHTML = pageLaunch(); llWire(); updateSave(); return; }
   if(!has){ main.innerHTML = welcome(); updateSave(); return; }
   if(S.cat==='Stats multipliers') main.innerHTML = pageStats();
@@ -680,6 +684,7 @@ async function loadServer(id){
     $('#where').textContent = id;
     if(S.server!==PL.srv){ PL.srv=S.server; PL.data=null; PL.out=[]; }
     if(!PAGES_EXTRA.includes(S.cat) && !CAT_ORDER.includes(S.cat) && !SERVER_PAGES.includes(S.cat)) S.cat='Administration';
+    if(S.cat===REMOVE_PAGE && RM.sid!==id) S.cat='Administration';
     if(S.server!==BK.srv){ BK.srv=S.server; BK.data=null; BK.showAll={}; }
     if(S.server!==LL.srv){ LL.srv=S.server; LL.data=null; LL.err=null; }
     render(); refreshStatus(); llLoad();
@@ -710,7 +715,7 @@ async function refreshStatus(){
   const s=S.servers.find(x=>x.id===S.server), chip=$('#srvState');
   if(!s){ chip.textContent='—'; chip.className='chip'; return; }
   const busy = s.job && s.job.running;
-  if(busy){ chip.textContent = ({start:'Starting…',stop:'Stopping (saving)…',restart:'Restarting…',save:'Saving world…',forcestop:'Force stopping…',restore:'Restoring…',backup:'Backing up…'})[s.job.action]||'Working…'; chip.className='chip busy'; }
+  if(busy){ chip.textContent = ({start:'Starting…',stop:'Stopping (saving)…',restart:'Restarting…',save:'Saving world…',forcestop:'Force stopping…',restore:'Restoring…',backup:'Backing up…',import:'Importing world…',remove:'Removing…'})[s.job.action]||'Working…'; chip.className='chip busy'; }
   else if(s.state==='restarting'){ chip.textContent='Restarting · crash loop?'; chip.title='Docker keeps restarting the container. '+(s.status||''); chip.className='chip bad'; }
   else if(s.state==='running' && s.crash?.loop){ chip.textContent='Running · crash loop?'; chip.title=crashWhy(s); chip.className='chip bad'; }
   else if(s.state==='running'){ chip.textContent='Running'; chip.title=s.status; chip.className='chip run'; }
@@ -723,8 +728,9 @@ async function refreshStatus(){
   const sw=$('#btnSaveWorld'); sw.disabled = busy || (!unk && s.state!=='running') || s.saveCooldown>0;
   sw.textContent = s.saveCooldown>0 && !busy ? `Save world (${s.saveCooldown}s)` : 'Save world';
   if(s.job && !s.job.running && S._watch===S.server+s.job.started){ S._watch=null;
-    const label={start:'Start',stop:'Stop',restart:'Restart',save:'World save',forcestop:'Force stop',restore:'Restore',backup:'Backup'}[s.job.action]||s.job.action;
-    if((s.job.action==='restore'||s.job.action==='backup') && S.cat===BACKUPS_PAGE) bkLoad();
+    const label={start:'Start',stop:'Stop',restart:'Restart',save:'World save',forcestop:'Force stop',restore:'Restore',backup:'Backup',import:'World import'}[s.job.action]||s.job.action;
+    if(['restore','backup','import'].includes(s.job.action) && S.cat===BACKUPS_PAGE) bkLoad();
+    if(s.job.action==='import'){ const c=S.cat; loadServer(S.server).then(()=>{ if(c===NEW_PAGE && S.cat!==NEW_PAGE){ S.cat=NEW_PAGE; render(); } }); }   // server.env may have changed
     llLoad();
     const tail=s.job.log.trim().split('\n').slice(-4).join('\n');
     if(s.job.exitCode===0) toast(`${label} finished.` + (s.job.action==='save'||s.job.action==='backup' ? '\n'+tail.split('\n').pop() : ''));
@@ -912,7 +918,7 @@ function pageBackups(){
   for(const w of c.warnings) h+=`<div class="note warn">${esc(w)}</div>`;
   h+=`<div class="toolbar"><button class="btn primary" id="bkNow" ${busy||!c.exists?'disabled':''}>Back up now</button>
     <span class="help">${running?'Saves the world first (players keep playing), then writes a backup.':'Writes a backup of the saved world.'}</span>
-    <span style="flex:1"></span><button class="btn small" id="bkReload">Refresh</button></div>`;
+    <span style="flex:1"></span><button class="btn small" id="bkImportJump" ${busy?'disabled':''}>Import a world…</button><button class="btn small" id="bkReload">Refresh</button></div>`;
   if(busy) h+=`<div class="note">The server is busy (${esc(S.servers.find(x=>x.id===S.server)?.job?.action||'working')}). Restore is available again when it finishes. Follow along in the Server log.</div>`;
   for(const [kind,title,help] of BK_SECTIONS){
     const n=d.items.filter(i=>i.kind===kind).length;
@@ -920,7 +926,9 @@ function pageBackups(){
     h+=`<h2>${esc(title)} <span class="help">${esc(help)}</span></h2>`;
     h+= n ? bkTable(kind) : '<div class="empty" style="padding:16px 0">No backups yet.</div>';
   }
+  h+=imSection();
   h+=`<div class="note" style="margin-top:18px">A restore never deletes anything: the current world is moved to <code>saves-set-aside/</code> in the server folder and shows up above under <b>Undo points</b>. Backups live in <code>data/backup/</code>; arkmanager removes the oldest ones when they pass <code>MAX_BACKUP_SIZE_MB</code> in compose.yaml.</div>`;
+  h+=`<div class="toolbar" style="margin-top:22px"><button class="btn small danger" id="bkRemove">Remove this server…</button><span class="help">Takes it out of the manager and moves its folder to Archive/. Nothing is deleted.</span></div>`;
   return h;
 }
 function bkWire(){
@@ -930,6 +938,10 @@ function bkWire(){
   $('#bkNow').onclick=bkCreate;
   document.querySelectorAll('[data-more]').forEach(b=>b.onclick=()=>{ BK.showAll[b.dataset.more]=!BK.showAll[b.dataset.more]; $('#main').innerHTML=pageBackups(); bkWire(); });
   document.querySelectorAll('[data-restore]').forEach(b=>{ b.disabled=bkBusy(); b.onclick=()=>bkRestore(BK.data.items[b.dataset.restore]); });
+  imWire();
+  const ij=$('#bkImportJump'); if(ij) ij.onclick=()=>{ if(!IM.open){ IM.open=true; IM.src=''; IM.mods=false; bkRender(); if(!WS.list||WS.exclude!==S.server) wsLoad(S.server, bkRender); }
+    const h=[...document.querySelectorAll('#main h2')].find(x=>x.textContent.startsWith('Import a world')); if(h) h.scrollIntoView({behavior:'smooth',block:'start'}); };
+  const rm=$('#bkRemove'); if(rm) rm.onclick=()=>{ S.cat=REMOVE_PAGE; render(); $('#main').scrollTop=0; };
 }
 async function bkCreate(){
   try{
@@ -965,6 +977,159 @@ async function bkRestore(it){
     toast(running?'Restoring: the server warns players, saves and stops first. Follow along in the Server log.':'Restoring… follow along in the Server log.');
     refreshStatus(); $('#main').innerHTML=pageBackups(); bkWire();
   }catch(err){ toast(err.message,true); }
+}
+/* ---------- worlds to import (shared by the wizard and the Backups page) ---------- */
+const WS = { list:null, err:null, loading:null, exclude:undefined, waiters:[] };
+async function wsLoad(exclude, then){
+  if(then) WS.waiters.push(then);
+  if(WS.loading!==null && WS.loading===(exclude||'')) return;      // the same list is already on its way
+  const key=exclude||''; WS.loading=key; WS.err=null;
+  let list=null, err=null;
+  try{ list=(await api('api/worlds'+(exclude?`?exclude=${encodeURIComponent(exclude)}`:''))).sources; }
+  catch(e){ err=e.message; }
+  if(WS.loading!==key) return;                                    // a newer request replaced this one
+  WS.list=list; WS.err=err; WS.exclude=exclude; WS.loading=null;
+  const w=WS.waiters; WS.waiters=[]; w.forEach(f=>f());
+}
+function wsFmt(f){ return f==='new'?'new save format (-newsaveformat)':f==='classic'?'classic save format':''; }
+function wsInfo(src){
+  if(!src) return '';
+  const bits=[`Map <b>${esc(src.map)}</b>`];
+  if(src.time) bits.push('saved '+esc(bkWhen(src.time)));
+  if(src.size) bits.push(bkSize(src.size));
+  if(src.players!=null) bits.push(`${src.players} player${src.players==1?'':'s'}, ${src.tribes} tribe${src.tribes==1?'':'s'}`);
+  if(!src.full) bits.push('<b>world only</b>: no players or tribes in it');
+  if(wsFmt(src.format)) bits.push(esc(wsFmt(src.format)));
+  bits.push(src.mods?.length?`${src.mods.length} mod${src.mods.length==1?'':'s'}`:'no mods');
+  return bits.join(' · ');
+}
+function wsSelect(id, value, map){   // map: only worlds for this map can be picked (others shown, disabled)
+  if(!WS.list) return '';
+  const groups={};
+  for(const s of WS.list) (groups[s.group]=groups[s.group]||[]).push(s);
+  let h=`<select class="btn" id="${id}"><option value="">Choose a world…</option>`;
+  for(const [g,items] of Object.entries(groups)){
+    h+=`<optgroup label="${esc(g)}">`;
+    for(const s of items){
+      const off = map && s.map!==map;
+      h+=`<option value="${esc(s.id)}" ${s.id===value?'selected':''} ${off?'disabled':''}>${esc(s.label)}${map&&!off?'':` (${esc(s.map)})`}</option>`;
+    }
+    h+='</optgroup>';
+  }
+  return h+'</select>';
+}
+const wsFind = id => (WS.list||[]).find(s=>s.id===id);
+
+/* ---------- import a world into this server (Backups page) ---------- */
+const IM = { open:false, src:'', mods:false };
+function imSection(){
+  const running=BK.data.state==='running', busy=bkBusy(), mp=BK.data.current.map;
+  let h=`<h2>Import a world <span class="help">Bring in a world from another server, any server’s backup, or an old install in Archive/.</span></h2>`;
+  if(!IM.open) return h+`<div class="toolbar"><button class="btn" id="imOpen" ${busy?'disabled':''}>Import a world…</button><span class="help">Only worlds for ${esc(mp)} can go into this server.</span></div>`;
+  if(WS.err) return h+`<div class="note warn">Couldn’t look for worlds: ${esc(WS.err)}</div><div class="toolbar"><button class="btn" id="imRetry">Try again</button></div>`;
+  if(!WS.list || WS.exclude!==S.server) return h+'<div class="empty" style="padding:16px 0">Looking for worlds…</div>';
+  const n=WS.list.filter(s=>s.map===mp).length, src=wsFind(IM.src);
+  h+=`<div class="row"><div><div class="lab">World</div><div class="help">${n?`${n} world${n==1?'':'s'} for ${esc(mp)} found.`:`No other worlds for ${esc(mp)} found.`}</div></div><div class="ctl nwctl">${wsSelect('imSrc',IM.src,mp)}</div><div></div></div>`;
+  if(src){
+    h+=`<div class="note">${wsInfo(src)}</div>`;
+    if(src.mods?.length) h+=`<div class="row"><div><div class="lab">Mods</div><div class="help">The mods this world was played with: ${esc(src.mods.join(', '))}. Items, dinos and structures from mods this server doesn’t load disappear when the world loads.</div></div><div class="ctl"><label class="sw"><input type="checkbox" id="imMods" ${IM.mods?'checked':''}><span></span></label><span class="help">Use this mod list</span></div><div></div></div>`;
+  }
+  h+=`<div class="toolbar"><button class="btn primary" id="imGo" ${!src||busy?'disabled':''}>Import</button><button class="btn" id="imClose">Cancel</button>
+    <span class="help">${running?'The server warns players, saves and stops first. ':''}Your current world is moved to <code>saves-set-aside/</code> first (an undo point), never deleted.</span></div>`;
+  return h;
+}
+function imWire(){
+  const o=$('#imOpen'); if(o) o.onclick=()=>{ IM.open=true; IM.src=''; IM.mods=false; bkRender(); if(!WS.list||WS.exclude!==S.server) wsLoad(S.server, bkRender); };
+  const r=$('#imRetry'); if(r) r.onclick=()=>{ bkRender(); wsLoad(S.server, bkRender); };
+  const c=$('#imClose'); if(c) c.onclick=()=>{ IM.open=false; bkRender(); };
+  const s=$('#imSrc'); if(s) s.onchange=()=>{ IM.src=s.value; IM.mods=false; bkRender(); };
+  const m=$('#imMods'); if(m) m.onchange=()=>{ IM.mods=m.checked; };
+  const g=$('#imGo'); if(g) g.onclick=imGo;
+}
+function bkRender(){ if(S.cat===BACKUPS_PAGE){ const y=$('#main').scrollTop; $('#main').innerHTML=pageBackups(); bkWire(); $('#main').scrollTop=y; } }
+async function imGo(){
+  const src=wsFind(IM.src); if(!src) return;
+  const running=BK.data.state==='running', name=S.servers.find(x=>x.id===S.server)?.name||S.server;
+  if(changedFiles().length && !confirm('You have unsaved changes in the editor. The import may change server.env (launch options, mods). Save or discard your changes first.\n\nContinue anyway (your unsaved changes will be lost)?')) return;
+  let msg=`Import “${src.label}” into ${name}?\n\nThis world replaces the current one: ${src.full?'the world, player profiles, tribes and mod data':'the world only (players and tribes stay as they are now)'}.\n`;
+  msg+= running ? '\nThe server will warn players, save, and stop first. ' : '\n';
+  msg+='Your current world is moved to saves-set-aside/ (nothing is deleted) and listed under “Undo points”, so you can go back.';
+  if(src.format==='new'||src.format==='classic') msg+=`\n\nThis world uses the ${wsFmt(src.format)}; the launch options are set to match.`;
+  if(!confirm(msg)) return;
+  const body={source:src.id, warnMinutes:0, startAfter:false, copyMods:IM.mods};
+  if(running){
+    const w=prompt('Warn players how many minutes before shutting down? (0 = no warning)','5'); if(w===null) return;
+    body.warnMinutes=Math.max(0,parseInt(w,10)||0);
+  }
+  body.startAfter=confirm('Start the server after importing?\n\nOK = start it\nCancel = leave it stopped');
+  try{
+    const j=await api(`api/servers/${encodeURIComponent(S.server)}/import`,{method:'POST',body:JSON.stringify(body)});
+    S._watch=S.server+j.job.started; IM.open=false; WS.list=null;
+    if($('#logPanel').hidden) logOpen();
+    toast('Importing… follow along in the Server log.'); refreshStatus(); bkRender();
+  }catch(err){ toast(err.message,true); }
+}
+
+/* ---------- remove a server ---------- */
+const RM = { busy:false, log:'', done:null, sid:null };
+function pageRemove(){
+  const s=S.servers.find(x=>x.id===S.server);
+  if(RM.sid && RM.sid!==S.server && !RM.busy){ RM.log=''; RM.done=null; RM.sid=null; }
+  if(!s && !RM.sid) return '<div class="empty">No server selected.</div>';
+  const name=s?.name||RM.sid, running=s?.state==='running'||s?.state==='restarting', busy=!!s?.job?.running && s.job.action!=='remove';
+  let h=`<h2 style="margin-top:4px">Remove ${esc(name)}</h2>
+  <div class="note">Takes this server out of the manager <b>without deleting anything</b>: ${running?'it warns players, saves and stops, then ':''}its stopped Docker container is removed and the whole folder (world, backups, settings and the ~20 GB of game files) is moved to <code>Archive/${esc(S.server||RM.sid)}-removed-&lt;date&gt;/</code>.
+  To bring it back, move that folder back into the servers folder and run <code>./start.sh</code>. To free the disk space, delete the folder in Archive/ yourself.</div>`;
+  if(s?.state==='restarting'||(s?.state==='running'&&s?.crash?.loop)) h+=`<div class="note warn">This server looks stuck in a crash loop. A normal stop may fail; use <b>Force stop</b> first, then remove it.</div>`;
+  if(RM.sid===S.server && (RM.busy||RM.done)){
+    h+=`<h2>${RM.busy?'Removing…':RM.done.ok?'Removed':'Not removed'}</h2><pre class="rmlog">${esc(RM.log||'…')}</pre>`;
+    if(RM.done && !RM.done.ok) h+=`<div class="toolbar"><button class="btn" id="rmAgain">Back</button></div>`;
+    return h;
+  }
+  h+=`<div class="row"><div><div class="lab">Warn players</div><div class="help">Minutes of in-game warning before the server stops. ${running?'':'(It’s stopped, so this isn’t used.)'}</div></div><div class="ctl"><input type="number" id="rmWarn" min="0" max="60" value="5" style="width:90px" ${running?'':'disabled'}></div><div></div></div>
+  <div class="row"><div><div class="lab">Confirm</div><div class="help">Type the server’s name: <b>${esc(name)}</b></div></div><div class="ctl"><input type="text" id="rmName" autocomplete="off" spellcheck="false" placeholder="${esc(name)}"></div><div></div></div>
+  <div class="toolbar"><button class="btn danger" id="rmGo" disabled>Remove server</button>${busy?`<span class="help">Busy (${esc(s.job.action)}); wait for it to finish.</span>`:''}</div>`;
+  return h;
+}
+function rmWire(){
+  const s=S.servers.find(x=>x.id===S.server);
+  const a=$('#rmAgain'); if(a) a.onclick=()=>{ RM.done=null; RM.log=''; RM.sid=null; render(); };
+  const n=$('#rmName'), g=$('#rmGo'); if(!n||!g) return;
+  const name=s?.name||S.server, busy=!!s?.job?.running;
+  n.oninput=()=>{ g.disabled = busy || (n.value.trim()!==name && n.value.trim()!==S.server); };
+  g.onclick=rmGo;
+}
+async function rmGo(){
+  const sid=S.server, s=S.servers.find(x=>x.id===sid);
+  if(changedFiles().length && !confirm('You have unsaved settings changes for this server. They will be lost. Continue?')) return;
+  if(!confirm(`Remove ${s?.name||sid} from the manager?\n\nNothing is deleted: the folder is moved to Archive/.`)) return;
+  const body={confirm:$('#rmName').value.trim(), warnMinutes:Math.max(0,parseInt($('#rmWarn').value,10)||0)};
+  try{ await api(`api/servers/${encodeURIComponent(sid)}/remove`,{method:'POST',body:JSON.stringify(body)}); }
+  catch(err){ toast(err.message,true); return; }
+  RM.busy=true; RM.sid=sid; RM.log=''; RM.done=null; render(); refreshStatus();
+  const poll=async()=>{
+    let j=null; try{ j=(await api(`api/jobs/${encodeURIComponent(sid)}`)).job; }catch{}
+    if(j){ RM.log=j.log.trim(); }
+    if(j && !j.running){
+      RM.busy=false; RM.done={ok:j.exitCode===0};
+      if(j.exitCode===0){
+        const where=(RM.log.match(/Moved the server folder to (.+?)\. Nothing was deleted/)||[])[1]||'Archive/';
+        try{ S.servers=(await api('api/servers')).servers; }catch{}
+        RM.sid=null; RM.log=''; RM.done=null;
+        S.server=null;
+        if(S.servers.length){ S.cat='Administration'; fillServerSel(S.servers[0].id); await loadServer(S.servers[0].id); }
+        else { S.cat=NEW_PAGE; fillServerSel(); render(); }
+        toast(`Removed ${s?.name||sid}. The folder was moved to ${where}. Nothing was deleted.`);
+        return;
+      }
+      toast('Remove stopped: '+RM.log.split('\n').slice(-2).join('\n'),true);
+      if(S.cat===REMOVE_PAGE && S.server===sid) render();
+      refreshStatus(); return;
+    }
+    if(S.cat===REMOVE_PAGE && S.server===sid){ const p=document.querySelector('.rmlog'); if(p){ p.textContent=RM.log||'…'; p.scrollTop=p.scrollHeight; } }
+    setTimeout(poll,1500);
+  };
+  setTimeout(poll,1000);
 }
 /* ---------- launch line ---------- */
 const LL = { srv:null, data:null, err:null, busy:false, timer:null, sig:'' };
@@ -1066,7 +1231,7 @@ document.addEventListener('click',e=>{ const a=e.target.closest('[data-golaunch]
 /* ---------- new server wizard ---------- */
 const NW = { def:null, err:null, f:null, problems:[], plan:null, touched:{}, busy:false, timer:null, seq:0 };
 function nwBlank(d){
-  return { name:'', folder:'', map:'TheIsland', modMap:false, mapName:'', mapModId:'', copyFrom:'', mods:'',
+  return { name:'', folder:'', worldMode:'', world:'', map:'TheIsland', modMap:false, mapName:'', mapModId:'', copyFrom:'', mods:'',
     adminPassword:d.adminPassword, joinPassword:'', game:d.ports.game, query:d.ports.query, rcon:d.ports.rcon, start:false };
 }
 async function nwLoad(){
@@ -1082,7 +1247,7 @@ function nwOpen(){
 }
 function nwReq(dry){
   const f=NW.f;
-  return { dryRun:!!dry, name:f.name, folder:f.folder.trim(), map:f.modMap?f.mapName.trim():f.map, mapModId:f.modMap?f.mapModId.trim():'',
+  return { dryRun:!!dry, name:f.name, folder:f.folder.trim(), world:f.worldMode==='import'?f.world:'', map:f.modMap?f.mapName.trim():f.map, mapModId:f.modMap?f.mapModId.trim():'',
     copyFrom:f.copyFrom, mods:f.mods, adminPassword:f.adminPassword, joinPassword:f.joinPassword,
     ports:{game:Number(f.game)||null, query:Number(f.query)||null, rcon:Number(f.rcon)||null}, start:f.start };
 }
@@ -1108,9 +1273,16 @@ function pageNew(){
   <h2>Name and map</h2>`;
   h+=row('Server name','Shown in the in-game server list.',`<input type="text" id="nwName" maxlength="80" value="${esc(f.name)}" placeholder="e.g. Ragnarok Server" autocomplete="off">`);
   h+=row('Folder name',`Folder in the servers folder. The container is called <code id="nwCtr">${esc(NW.plan?.container||'ark-…')}</code>.`,`<input type="text" id="nwFolder" maxlength="64" value="${esc(f.folder)}" placeholder="${esc(NW.plan?.folder||'made from the server name')}" spellcheck="false" autocomplete="off">`);
-  h+=row('Map','Mod maps: choose “Mod map” and give the map’s name and its Workshop ID.',`<select class="btn" id="nwMap">${d.maps.map(m=>`<option value="${esc(m.id)}" ${!f.modMap&&f.map===m.id?'selected':''}>${esc(m.name)}</option>`).join('')}<option value="__mod" ${f.modMap?'selected':''}>Mod map…</option></select>`);
+  const wsrc = f.worldMode==='import' ? wsFind(f.world) : null, lock = !!wsrc;
+  const imp=f.worldMode==='import';
+  let wctl=`<button class="btn ${imp?'':'primary'}" data-wm="">New world</button><button class="btn ${imp?'primary':''}" data-wm="import">Import a world</button>`;
+  if(imp) wctl+='<div style="flex-basis:100%;height:0"></div>';
+  if(f.worldMode==='import') wctl += WS.err ? `<span class="help">Couldn’t look for worlds: ${esc(WS.err)}</span>` : (WS.list && WS.exclude===undefined) ? wsSelect('nwWorld', f.world) : '<span class="help">Looking for worlds…</span>';
+  h+=row('World', f.worldMode==='import' ? 'Copies a world in before the first start: from one of your servers, a backup, or an old install in Archive/. The original is left untouched. Sets the map and suggests the mods it was played with; the save format’s launch option is set for you.' : 'A fresh world, or bring one in from another server, a backup or an old install.', wctl);
+  if(wsrc) h+=`<div class="note">${wsInfo(wsrc)}</div>`;
+  h+=row('Map',lock?`Set by the world you’re importing.`:'Mod maps: choose “Mod map” and give the map’s name and its Workshop ID.',`<select class="btn" id="nwMap" ${lock?'disabled':''}>${d.maps.map(m=>`<option value="${esc(m.id)}" ${!f.modMap&&f.map===m.id?'selected':''}>${esc(m.name)}</option>`).join('')}<option value="__mod" ${f.modMap?'selected':''}>Mod map…</option></select>`);
   if(f.modMap) h+=row('Mod map','The map name the mod’s page gives for the server (e.g. <code>Caballus_P</code>), and the mod’s Workshop ID or link. The map mod is put first in the mod list.',
-    `<input type="text" id="nwMapName" value="${esc(f.mapName)}" placeholder="Map name" spellcheck="false" style="max-width:200px"><input type="text" id="nwMapMod" value="${esc(f.mapModId)}" placeholder="Workshop ID or link" spellcheck="false">`);
+    `<input type="text" id="nwMapName" value="${esc(f.mapName)}" placeholder="Map name" spellcheck="false" style="max-width:200px" ${lock?'disabled':''}><input type="text" id="nwMapMod" value="${esc(f.mapModId)}" placeholder="Workshop ID or link" spellcheck="false">`);
   h+=`<h2>Starting settings</h2>`;
   h+=row('Settings',src?`Copies ${esc(src.name)}’s GameUserSettings.ini, Game.ini, max players, launch options and Docker settings. Never copied: passwords, ports, the world, players or tribes.`:'Fresh settings: the game’s defaults. Change anything afterwards in the editor.',
     `<select class="btn" id="nwCopy"><option value="">Game defaults</option>${d.servers.map(s=>`<option value="${esc(s.id)}" ${f.copyFrom===s.id?'selected':''}>Copy from ${esc(s.name)}${s.map?` (${esc(s.map)})`:''}</option>`).join('')}</select>`);
@@ -1127,7 +1299,7 @@ function pageNew(){
   h+=row('Start it now','The first start downloads the game files and mods (about 20 GB or more) and can take a long time. You can also start it later with Start or <code>./start.sh</code>.',
     `<label class="sw"><input type="checkbox" id="nwStart" ${f.start?'checked':''}><span></span></label><div class="nwpre">${nwPre()}</div>`);
   h+=`<div id="nwProblems" style="margin-top:16px">${nwProblemsHtml()}</div>
-  <div class="toolbar"><button class="btn primary" id="nwCreate" ${NW.busy?'disabled':''}>${NW.busy?'Creating…':f.start?'Create and start':'Create server'}</button><button class="btn" id="nwReset">Start over</button><span style="flex:1"></span><button class="btn small" id="nwCancel">Cancel</button></div>`;
+  <div class="toolbar"><button class="btn primary" id="nwCreate" ${NW.busy?'disabled':''}>${NW.busy?'Creating…':nwBtnText()}</button><button class="btn" id="nwReset">Start over</button><span style="flex:1"></span><button class="btn small" id="nwCancel">Cancel</button></div>`;
   return h;
 }
 function nwSet(k,v,rerender){ NW.f[k]=v; if(rerender){ const y=$('#main').scrollTop; $('#main').innerHTML=pageNew(); nwWire(); $('#main').scrollTop=y; } nwCheck(); }
@@ -1160,12 +1332,22 @@ function nwWire(){
   $('#nwAdminGen').onclick=()=>{ nwSet('adminPassword',nwPw(),true); };
   $('#nwJoinGen').onclick=()=>{ nwSet('joinPassword',nwPw(10),true); };
   $('#nwPorts').onclick=async()=>{ try{ const d=await api('api/new-server'); NW.def.ports=d.ports; NW.def.preflight=d.preflight; Object.assign(NW.f,{game:d.ports.game,query:d.ports.query,rcon:d.ports.rcon}); nwSet('game',NW.f.game,true); toast('Picked free ports.'); }catch(err){ toast(err.message,true); } };
-  $('#nwStart').onchange=e=>{ NW.f.start=e.target.checked; $('#nwCreate').textContent=NW.f.start?'Create and start':'Create server'; };
+  $('#nwStart').onchange=e=>{ NW.f.start=e.target.checked; $('#nwCreate').textContent=nwBtnText(); };
+  document.querySelectorAll('[data-wm]').forEach(b=>b.onclick=()=>{ const v=b.dataset.wm; if(v===NW.f.worldMode) return;
+    NW.f.worldMode=v; if(!v) NW.f.world='';
+    if(v==='import' && (!WS.list || WS.exclude!==undefined)) wsLoad(undefined, ()=>{ if(S.cat===NEW_PAGE) nwSet('world',NW.f.world,true); });
+    nwSet('worldMode',v,true); });
+  const ww=$('#nwWorld'); if(ww) ww.onchange=()=>{
+    const src=wsFind(ww.value); NW.f.world=ww.value;
+    if(src){ if(NW.def.maps.some(m=>m.id===src.map)){ NW.f.modMap=false; NW.f.map=src.map; } else { NW.f.modMap=true; NW.f.mapName=src.map; }
+      if(!NW.touched.mods || !NW.f.mods.trim() || confirm('Replace the mod list with the mods this world was played with?')){ NW.f.mods=(src.mods||[]).join('\n'); NW.touched.mods=false; } }
+    nwSet('world',ww.value,true); };
   $('#nwReset').onclick=()=>{ if(!confirm('Clear the form and start over?')) return; NW.f=null; NW.touched={}; NW.def=null; $('#main').innerHTML=pageNew(); nwLoad(); };
   $('#nwCancel').onclick=()=>{ S.cat=S.prevCat&&!SERVER_PAGES.includes(S.prevCat)&&S.prevCat!==NEW_PAGE?S.prevCat:'Administration'; fillServerSel(); render(); };
   $('#nwCreate').onclick=()=>nwCreate(false);
   $('#nwCreate').disabled=NW.busy||!!NW.problems.length;
 }
+function nwBtnText(){ const f=NW.f, imp=f.worldMode==='import'&&f.world; return imp ? (f.start?'Create, import and start':'Create and import world') : (f.start?'Create and start':'Create server'); }
 function nwPw(n=16){ const a='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', r=crypto.getRandomValues(new Uint32Array(n)); return [...r].map(x=>a[x%a.length]).join(''); }
 async function nwCreate(startAnyway){
   if(NW.busy) return;
@@ -1191,7 +1373,8 @@ async function nwCreate(startAnyway){
   S.cat='Administration'; S.server=null;
   fillServerSel(j.server); await loadServer(j.server);
   if(j.job){ S._watch=j.server+j.job.started; logOpen(); refreshStatus(); }
-  toast(`Created ${name} in ${j.path}.` + (j.job?' Starting: the first start downloads the game and mods and can take a long time.':' Start it with Start or ./start.sh when you’re ready.') + (j.notes?.length?'\n'+j.notes.join('\n'):''));
+  const imp=j.plan.world, started=!!body.start;
+  toast(`Created ${name} in ${j.path}.` + (imp ? ` Importing the world${started?', then starting (the first start downloads the game and mods and can take a long time)':''}. Follow along in the Server log.` : j.job?' Starting: the first start downloads the game and mods and can take a long time.':' Start it with Start or ./start.sh when you’re ready.') + (j.notes?.length?'\n'+j.notes.join('\n'):''));
 }
 function fillServerSel(pick){
   const sel=$('#serverSel'); if(!sel) return;
