@@ -9,7 +9,10 @@ Think of the Windows "Ark Server Manager", but as a web page you can open from a
 - **Crafting costs** page: every crafting cost override with a readable name and its cost ("1 Metal Ingot + 1
   Gunpowder"); edit resources and amounts, add items (mod items too; a pasted blueprint path works), remove them,
   search, multiply the costs of many items at once, and spot items listed twice (exact copies removed in one click).
-  Lines you don't touch are kept exactly as they are.
+  Lines you don't touch are kept exactly as they are. **Add an item** searches every craftable item of the base
+  game and its expansions and adds it with its normal recipe; each item shows its normal recipe with a button to
+  go back to it. Names and recipes are read from the server's own game files (nothing from the game is shipped
+  with the manager); the first read takes about a minute and is cached.
   Saves straight to your INI files, keeping comments, order and anything it doesn't recognise. Every save is backed up.
 - **Start / Stop / Restart** that never cuts off a save: in-game countdown, `SaveWorld`, wait until the save file has
   finished writing, then exit. Refuses to stop if the save doesn't finish.
@@ -67,6 +70,7 @@ Think of the Windows "Ark Server Manager", but as a web page you can open from a
         backups.py                      list / create / restore world and settings backups (also a CLI)
         launchline.py                   launch line view + save-format check (also a CLI)
         schedules.py                    schedules, update restarts, crash guard, alerts (runs in the manager)
+        gamedata.py                     item names + normal recipes read from the game files (also a CLI)
         scripts/start.sh, stop.sh       safe start/stop for any server folder
         editor/template.html, catalog.txt   editor source; build with: python3 editor/build.py
         templates/server/               starting point for a new server folder
@@ -162,6 +166,7 @@ python3 tests/test_worlds.py
 python3 tests/test_discord.py      # uses a fake Discord on this PC
 python3 tests/test_workshop.py     # uses a fake Steam Workshop
 python3 tests/test_schedules.py    # fake host, fake RCON and fake docker
+python3 tests/test_gamedata.py     # builds small item files in the game's format
 ```
 
 ## Safety rules the code follows

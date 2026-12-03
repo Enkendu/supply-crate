@@ -143,7 +143,8 @@ main a:not(.btn){color:var(--accent2)}
 .scc{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:14px;overflow:hidden}.scc .row{background:transparent}.scc .row:last-child{border-bottom:0}
 .scst{padding:4px 12px 8px;border-bottom:1px solid var(--line)}.scst .note{margin:4px 0 6px}
 .scdays{display:flex;gap:3px;flex-wrap:wrap}.scdays .btn{min-width:40px}.ctl input.sct{flex:none;min-width:0;width:auto;padding:5px 8px}
-.crl{display:flex;flex-direction:column;gap:6px}.crrow .key{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted);overflow-wrap:anywhere}.crmain{min-width:0}.crcost{overflow-wrap:anywhere}
+.crl{display:flex;flex-direction:column;gap:6px}.crpick{display:flex;flex-direction:column;gap:4px;max-height:420px;overflow:auto}.crprow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:7px}.crprow .key{font:11.5px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted);overflow-wrap:anywhere}
+.crrow .key{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted);overflow-wrap:anywhere}.crmain{min-width:0}.crcost{overflow-wrap:anywhere}
 .crrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
 .crrow.open{border-color:#4a5262}.crrow.bad{border-color:#6b2d34}.crname{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.crcost{margin:2px 0}.crbtns{display:flex;gap:6px;align-items:flex-start}
 .cred{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:8px}.crres{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -560,7 +561,7 @@ function render(){
   if(S.cat===REMOVE_PAGE && S.mode==='api' && (S.server||RM.sid)){ main.innerHTML = pageRemove(); rmWire(); updateSave(); return; }
   if(S.cat===LAUNCH_PAGE && S.mode==='api' && S.server){ main.innerHTML = pageLaunch(); llWire(); updateSave(); return; }
   if(!has){ main.innerHTML = welcome(); updateSave(); return; }
-  if(S.cat===CRAFT_PAGE){ main.innerHTML = pageCrafting(); wire(); crWire(); updateSave(); return; }
+  if(S.cat===CRAFT_PAGE){ if(S.mode==='api' && (GD.sid!==S.server || !GD.data)) gdLoad(); main.innerHTML = pageCrafting(); wire(); crWire(); updateSave(); return; }
   if(S.cat==='Stats multipliers') main.innerHTML = pageStats();
   else if(S.cat==='Lists & overrides') main.innerHTML = pageLists();
   else if(S.cat==='Other settings in your files') main.innerHTML = pageOther();
@@ -1946,9 +1947,26 @@ const RESOURCES = [
   ['PrimalItemConsumable_Narcotic_C','Narcotic'],['PrimalItemConsumable_Stimulant_C','Stimulant'],
 ].sort((a,b)=>a[1].localeCompare(b[1]));
 const RES_NAME = Object.fromEntries(RESOURCES);
-const CR = { q:'', open:new Set(), adding:false };
+const CR = { q:'', open:new Set(), adding:false, pick:'' };
+const GD = { sid:null, data:null, timer:null, loading:false };   // item names + normal recipes from the server's game files
+function gdLoad(rescan){
+  if(S.mode!=='api' || !S.server) return;
+  if(GD.sid!==S.server){ GD.sid=S.server; GD.data=null; }
+  if(GD.loading) return; GD.loading=true;
+  api(`api/servers/${encodeURIComponent(S.server)}/gamedata${rescan?'?rescan=1':''}`).then(j=>{
+    if(GD.sid!==S.server) return;
+    GD.data=j; clearTimeout(GD.timer);
+    if(j.scanning) GD.timer=setTimeout(()=>gdLoad(),1500);
+    else GD.byCls=Object.fromEntries((j.items||[]).map(i=>[i.cls,i]));
+    if(S.cat===CRAFT_PAGE) crRender();
+  }).catch(err=>{ GD.data={error:err.message,items:[],names:{}}; if(S.cat===CRAFT_PAGE) crRender(); }).finally(()=>{ GD.loading=false; });
+}
+function gdReady(){ return GD.sid===S.server && GD.data && !GD.data.scanning && GD.data.items?.length; }
+function gdName(cls){ return GD.sid===S.server && GD.data?.names?.[cls] || null; }
+function gdNormal(cls){ return gdReady() ? GD.byCls?.[cls] || null : null; }
 function itemKind(cls){ const m=cls.match(/^PrimalItem(Structure|Ammo|Resource|Consumable|Armor|Weapon|Costume|Skin)_/); return ({Structure:'Structure',Ammo:'Ammo',Resource:'Resource',Consumable:'Consumable',Armor:'Armor',Weapon:'Weapon',Costume:'Skin',Skin:'Skin'})[m?.[1]]||'Item'; }
 function itemName(cls){
+  const g=gdName(cls); if(g) return g;
   if(RES_NAME[cls]) return RES_NAME[cls];
   const s=cls.replace(/_C$/,'').replace(/^PrimalItem(Structure|Ammo|Resource|Consumable|Armor|Weapon|Costume|Skin)?_/,'');
   return s.split('_').filter(Boolean).map(w=>w.replace(/([a-z0-9])([A-Z])/g,'$1 $2').replace(/([A-Z]+)([A-Z][a-z])/g,'$1 $2')).join(' ')||cls;
@@ -1972,10 +1990,38 @@ function crEdit(i, fn){   // change one entry; every other line stays exactly as
   fn(e.it); const raws=list.map(x=>x.raw); raws[i]=crFormat(e.it); crWrite(raws); crRender();
 }
 function crRender(){ const m=$('#main'), y=m.scrollTop; m.innerHTML=pageCrafting(); wire(); crWire(); m.scrollTop=y; }
-function crCost(it){ return it.res.length ? it.res.map(r=>`${fmtNum(r.amt)} ${esc(RES_NAME[r.cls]||itemName(r.cls))}`).join(' + ') : '<span class="mdwhy">Free: no resources</span>'; }
+function crCost(it){ return it.res.length ? it.res.map(r=>`${fmtNum(r.amt)} ${esc(itemName(r.cls))}`).join(' + ') : '<span class="mdwhy">Free: no resources</span>'; }
+function crSame(it,n){ if(!n) return false; const a=it.res.map(r=>`${r.cls}|${+r.amt}|${!!r.exact}`).sort().join(), b=n.recipe.map(([c,a2,e])=>`${c}|${+a2}|${!!e}`).sort().join(); return a===b; }
+function gdStatus(){
+  if(S.mode!=='api') return '';
+  const d=GD.sid===S.server?GD.data:null;
+  if(!d) return `<div class="help" style="margin-bottom:10px">Reading the item list from this server’s game files…</div>`;
+  if(d.scanning) return `<div class="note">Reading the item list from this server’s game files… ${d.total?`${d.done} of ${d.total} files`:''} The first time takes a minute; after that it’s quick.</div>`;
+  if(d.error && !d.items?.length) return `<div class="note warn">Couldn’t read the item list from the game files: ${esc(d.error)} You can still add items by class name.</div>`;
+  return `<div class="help" style="margin-bottom:10px">Item names and normal recipes come from this server’s game files (${(d.items||[]).length} craftable items${d.errors?`, ${d.errors} files unreadable`:''}). <a href="#" id="gdRescan">Read them again</a> after a game update.</div>`;
+}
+function crPickHtml(list){
+  const have=new Set(list.filter(e=>e.it).map(e=>e.it.cls.toLowerCase()));
+  let h=`<div class="mssec"><b>Add an item</b>`;
+  if(gdReady()){
+    const q=CR.pick.trim().toLowerCase();
+    const hits=q ? GD.data.items.filter(i=>(i.name+' '+i.cls+' '+(i.dlc||'')).toLowerCase().includes(q)).slice(0,40) : [];
+    h+=`<div class="toolbar" style="margin:6px 0 8px"><input type="search" id="crPick" placeholder="Search the game’s items, e.g. stone wall, tranq, generator…" value="${esc(CR.pick)}" spellcheck="false"><button class="btn" id="crNewCancel">Close</button></div>`;
+    if(q && !hits.length) h+=`<div class="help">No craftable item matches “${esc(CR.pick)}”.</div>`;
+    if(hits.length) h+=`<div class="crpick">${hits.map(i=>{ const dup=have.has(i.cls.toLowerCase());
+      return `<div class="crprow"><div class="crmain"><div class="crname"><b>${esc(i.name)}</b>${i.dlc?`<span class="chip">${esc(i.dlc)}</span>`:''}</div><div class="help">Normal: ${crCost({res:i.recipe.map(([c,a,e])=>({cls:c,amt:a,exact:e}))})}</div><div class="key">${esc(i.cls)}</div></div>
+        <div class="crbtns">${dup?'<span class="help">Already listed</span>':`<button class="btn small primary" data-crpickadd="${esc(i.cls)}">Add</button>`}</div></div>`; }).join('')}</div>`
+      + (hits.length===40?'<div class="help">Showing the first 40. Type more to narrow it down.</div>':'');
+    if(!q) h+=`<div class="help">Type part of the item’s name. It’s added with its normal recipe, ready to change.</div>`;
+    h+=`<details style="margin-top:10px"><summary class="help" style="cursor:pointer">Mod item, or not in this list? Add it by class name</summary>`;
+  } else h+=`<div class="help" style="margin:6px 0 8px">${S.mode==='api'?'The item list isn’t ready yet, but you can add an item by its class name:':'Add an item by its class name:'}</div><div>`;
+  h+=`<div class="help" style="margin:6px 0 8px">The class name looks like <code>PrimalItemStructure_StoneWall_C</code>. A mod’s page or description usually lists them. A pasted blueprint path works too.</div>
+    <div class="toolbar" style="margin:0"><input type="text" id="crNew" placeholder="PrimalItem…_C" spellcheck="false"><button class="btn primary" id="crNewOk">Add</button>${gdReady()?'':'<button class="btn" id="crNewCancel">Cancel</button>'}</div>`;
+  return h+(gdReady()?'</details>':'</div>')+`</div>`;
+}
 function crResOptions(cur, extra){
   const known=new Set(RESOURCES.map(r=>r[0])), others=[...new Set(extra)].filter(c=>!known.has(c)).sort();
-  return RESOURCES.map(([c,n])=>`<option value="${c}" ${c===cur?'selected':''}>${esc(n)}</option>`).join('')
+  return RESOURCES.map(([c,n])=>`<option value="${c}" ${c===cur?'selected':''}>${esc(gdName(c)||n)}</option>`).join('')
     + (others.length?`<optgroup label="Also used in this file">${others.map(c=>`<option value="${esc(c)}" ${c===cur?'selected':''}>${esc(itemName(c))}</option>`).join('')}</optgroup>`:'')
     + `<option value="__other">Other (type the class name)…</option>`;
 }
@@ -1993,9 +2039,8 @@ function pageCrafting(){
   if(dups) h+=`<div class="note warn">${dups} item${dups>1?'s are':' is'} listed more than once. ARK uses only one recipe per item, so keep one entry and remove the others to be sure which one counts. They’re marked in red below.`
     +(copies?`<div style="margin-top:8px"><button class="btn small" id="crDedupe">Remove the ${copies} exact cop${copies===1?'y':'ies'}</button> <span class="help">Identical lines: one of each is kept, so nothing changes in game.</span></div>`:'')+`</div>`;
   h+=`<div class="toolbar"><input type="search" id="crQ" placeholder="Search items or resources…" value="${esc(CR.q)}"><button class="btn primary" id="crAdd">＋ Add an item</button></div>`;
-  if(CR.adding) h+=`<div class="mssec"><b>Add an item</b>
-    <div class="help" style="margin:4px 0 8px">The item’s class name, e.g. <code>PrimalItemStructure_StoneWall_C</code>. Find it on the item’s page on the ARK wiki or in the mod’s description. A pasted blueprint path works too.</div>
-    <div class="toolbar" style="margin:0"><input type="text" id="crNew" placeholder="PrimalItem…_C" spellcheck="false"><button class="btn primary" id="crNewOk">Add</button><button class="btn" id="crNewCancel">Cancel</button></div></div>`;
+  h+=gdStatus();
+  if(CR.adding) h+=crPickHtml(list);
   h+=`<div class="help" style="margin-bottom:8px">${list.length} item${list.length===1?'':'s'}${q?` · ${shown.length} shown`:''}</div>`;
   if(!list.length) h+=`<div class="empty">No crafting cost overrides yet. Click <b>Add an item</b>.</div>`;
   h+='<div class="crl">';
@@ -2016,8 +2061,11 @@ function pageCrafting(){
           <label class="help" title="On: only this exact resource counts. Off: ARK also accepts resources it treats as the same kind."><input type="checkbox" data-crex="${e.i}:${ri}" ${r.exact?'checked':''}> Exact type only</label>
           <button class="btn small" data-crrdel="${e.i}:${ri}" title="Remove this resource">✕</button></div>`;
       });
+      const nr=gdNormal(it.cls);
+      if(nr) h+=`<div class="help">Normal recipe: ${crCost({res:nr.recipe.map(([c,a,x])=>({cls:c,amt:a,exact:x}))})}${crSame(it,nr)?' <span class="chip">Same as yours</span>':` <button class="btn small" data-crnormal="${e.i}">Use the normal recipe</button>`}</div>`;
+      else if(gdReady()) h+=`<div class="help">Normal recipe: not found in the game files (mod item, or not craftable).</div>`;
       h+=`<div><button class="btn small" data-crradd="${e.i}">＋ Add a resource</button>
-        <a class="btn small" href="https://ark.wiki.gg/index.php?search=${encodeURIComponent(itemName(it.cls))}" target="_blank" rel="noopener" title="Look up the normal recipe on the ARK wiki">Normal recipe on the wiki ↗</a></div></div>`;
+        ${nr?'':`<a class="btn small" href="https://ark.wiki.gg/index.php?search=${encodeURIComponent(itemName(it.cls))}" target="_blank" rel="noopener" title="Look up the item on the ARK wiki">Look it up on the wiki ↗</a>`}</div></div>`;
     }
     h+=`</div>`;
   }
@@ -2033,8 +2081,20 @@ function crWire(){
     const seen=new Set(), keep=[]; let gone=0;
     for(const e of crList()){ const k=e.raw.trim(); if(seen.has(k)){ gone++; continue; } seen.add(k); keep.push(e.raw); }
     crWrite(keep); CR.open=new Set(); crRender(); toast(`Removed ${gone} exact cop${gone===1?'y':'ies'}. Click Save to keep it.`); };
-  const add=$('#crAdd'); if(add) add.onclick=()=>{ CR.adding=true; crRender(); $('#crNew')?.focus(); };
-  const nc=$('#crNewCancel'); if(nc) nc.onclick=()=>{ CR.adding=false; crRender(); };
+  const add=$('#crAdd'); if(add) add.onclick=()=>{ CR.adding=true; crRender(); ($('#crPick')||$('#crNew'))?.focus(); };
+  const nc=$('#crNewCancel'); if(nc) nc.onclick=()=>{ CR.adding=false; CR.pick=''; crRender(); };
+  const rs=$('#gdRescan'); if(rs) rs.onclick=e=>{ e.preventDefault(); gdLoad(true); };
+  const pk=$('#crPick'); if(pk){ pk.oninput=()=>{ CR.pick=pk.value; const pos=pk.selectionStart; crRender(); const n=$('#crPick'); n.focus(); n.setSelectionRange(pos,pos); };
+    pk.onkeydown=e=>{ if(e.key==='Escape'){ CR.adding=false; CR.pick=''; crRender(); } }; }
+  document.querySelectorAll('[data-crpickadd]').forEach(b=>b.onclick=()=>{
+    const n=gdNormal(b.dataset.crpickadd); if(!n) return;
+    const list=crList(), raws=list.map(x=>x.raw);
+    raws.push(crFormat({cls:n.cls, res:n.recipe.map(([c,a,x])=>({cls:c,amt:a,exact:x}))}));
+    crWrite(raws); CR.adding=false; CR.pick=''; CR.q=''; CR.open=new Set([raws.length-1]); crRender();
+    toast(`Added ${n.name} with its normal recipe. Change it, then click Save.`); });
+  document.querySelectorAll('[data-crnormal]').forEach(b=>b.onclick=()=>{
+    const i=Number(b.dataset.crnormal), e=crList()[i], n=e?.it&&gdNormal(e.it.cls); if(!n) return;
+    crEdit(i,it=>{ it.res=n.recipe.map(([c,a,x])=>({cls:c,amt:a,exact:x})); }); toast('Normal recipe filled in. Click Save to keep it.'); });
   const addNew=()=>{
     let v=$('#crNew').value.trim().replace(/^["']|["']$/g,'');
     const bp=v.match(/([A-Za-z0-9_]+)\.\1(?:_C)?'?$/); if(bp) v=bp[1];          // Blueprint'/Game/.../X.X'

@@ -45,6 +45,8 @@ import worlds  # noqa: E402
 import discordbot  # noqa: E402
 import workshop  # noqa: E402
 import schedules  # noqa: E402
+import gamedata  # noqa: E402
+GAMEDATA = gamedata.Scanner()   # item names + normal recipes read from each server's game files
 BOT = None   # discordbot.Runner, set in main()
 SCHED = None  # schedules.Scheduler, set in main()
 
@@ -525,6 +527,17 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:     # never break the page over a diagnostic view
                 return self.send_json(500, {"error": f"Can't build the launch line: {e}"})
             return self.send_json(200, rep)
+        m = re.fullmatch(r"/api/servers/([^/]+)/gamedata", path)
+        if m:
+            d = self.server_dir(m.group(1))
+            if not d:
+                return
+            q = parse_qs(urlparse(self.path).query)
+            res = GAMEDATA.get(m.group(1), d, rescan=(q.get("rescan") or [""])[0] == "1")
+            err = GAMEDATA.error(m.group(1))
+            if err and not res.get("scanning"):
+                res = dict(res or {}, error=err)
+            return self.send_json(200, res)
         m = re.fullmatch(r"/api/servers/([^/]+)/backups/format", path)
         if m:
             d = self.server_dir(m.group(1))

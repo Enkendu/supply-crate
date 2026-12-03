@@ -1,0 +1,368 @@
+#!/usr/bin/env python3
+"""Read item names and normal crafting recipes from the game files of a server (ARK: Survival Evolved).
+Python 3 standard library only.
+
+Every item is a small Unreal Engine package (<Content>/.../PrimalItem*.uasset). Its class default object holds
+DescriptiveNameBase (the in-game name) and BaseCraftingResourceRequirements (the normal recipe). This reads only
+those values. Nothing from the game is shipped with the manager: each install reads its own files, and the
+result is cached in ~/.config/ark-server-manager/gamedata/<server>.json (re-read only for files that changed).
+
+    python3 gamedata.py scan <server-folder>             # scan and print a summary
+    python3 gamedata.py item <server-folder> <ClassName>  # one item's name and recipe
+    python3 gamedata.py file <path.uasset>                # read one item file (for checking)
+
+Format notes (ARK's engine is UE 4.5-era, file version 405): legacy version -3 with a UE3 version int; export
+entries store SerialSize and SerialOffset as 64-bit numbers (later engines' layout); properties are tagged
+(name, type, size, array index, type data, value); arrays of structs hold each element as a tagged list.
+"""
+import json, os, struct, sys, threading, time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import discordbot   # noqa: E402  (config_dir)
+
+TAG = 0x9E2A83C1
+CACHE_VERSION = 1
+SKIP_TOP = {"Mods", "OldAssets", "TestAssets", "Repros", "ExampleContent", "Movies", "Ogg", "Localization", "Splash"}
+EXPANSIONS = {"PrimalEarth": "", "ScorchedEarth": "Scorched Earth", "Aberration": "Aberration", "Extinction": "Extinction",
+              "Genesis": "Genesis 1", "Genesis2": "Genesis 2", "Fjordur": "Fjordur", "LostIsland": "Lost Island",
+              "Valguero": "Valguero", "EndGame": "Extinction", "Abyss": "Abyss", "Ragnarok": "Ragnarok",
+              "CrystalIsles": "Crystal Isles"}
+WANT = ("DescriptiveNameBase", "BaseCraftingResourceRequirements", "ItemQuantity")
+
+
+class AssetError(Exception):
+    pass
+
+
+class _R:
+    __slots__ = ("b", "o")
+
+    def __init__(self, b, o=0):
+        self.b, self.o = b, o
+
+    def need(self, n):
+        if n < 0 or self.o + n > len(self.b):
+            raise AssetError("unexpected end of file")
+
+    def i32(self):
+        self.need(4); v = struct.unpack_from("<i", self.b, self.o)[0]; self.o += 4; return v
+
+    def u32(self):
+        self.need(4); v = struct.unpack_from("<I", self.b, self.o)[0]; self.o += 4; return v
+
+    def f32(self):
+        self.need(4); v = struct.unpack_from("<f", self.b, self.o)[0]; self.o += 4; return v
+
+    def u8(self):
+        self.need(1); v = self.b[self.o]; self.o += 1; return v
+
+    def skip(self, n):
+        self.need(n); self.o += n
+
+    def fstr(self):
+        n = self.i32()
+        if n == 0:
+            return ""
+        if n < 0:
+            if n < -65536:
+                raise AssetError("bad string")
+            self.need(-n * 2); v = self.b[self.o:self.o - n * 2].decode("utf-16-le", "replace"); self.o += -n * 2
+        else:
+            if n > 65536:
+                raise AssetError("bad string")
+            self.need(n); v = self.b[self.o:self.o + n].decode("latin-1"); self.o += n
+        return v.rstrip("\0")
+
+
+def read_package(data):
+    """Names, imports and exports of an Unreal package (the parts needed to find the class defaults)."""
+    r = _R(data)
+    if r.u32() != TAG:
+        raise AssetError("not an Unreal package")
+    legacy = r.i32()
+    if legacy != -4:
+        r.i32()                                   # UE3 version
+    ver = r.i32(); r.i32()                        # UE4 file version, licensee version
+    if legacy <= -2:
+        n = r.i32()
+        if not 0 <= n < 1000:
+            raise AssetError("bad custom version count")
+        r.skip(n * (8 if legacy == -2 else 20))
+    r.i32(); r.fstr(); r.u32()                    # header size, folder name, package flags
+    nc, no, ec, eo, ic, io = (r.i32() for _ in range(6))
+    if not (0 <= nc < 100000 and 0 <= ec < 100000 and 0 <= ic < 100000):
+        raise AssetError("bad table sizes")
+    r.o = no
+    names = [r.fstr() for _ in range(nc)]
+
+    def fname(rr):
+        i, n = rr.i32(), rr.i32()
+        if not 0 <= i < len(names):
+            raise AssetError("bad name index")
+        return names[i] + (f"_{n - 1}" if n else "")
+
+    r.o = io
+    imps = []
+    for _ in range(ic):
+        cls_pkg = fname(r); cls = fname(r); outer = r.i32(); name = fname(r)
+        imps.append({"cls": cls, "outer": outer, "name": name})
+    r.o = eo
+    exps = []
+    for _ in range(ec):
+        cls = r.i32(); sup = r.i32(); outer = r.i32(); name = fname(r); r.u32()
+        size = r.i32(); r.i32(); off = r.i32(); r.i32()        # 64-bit SerialSize / SerialOffset
+        r.skip(12 + 16 + 4)                                    # forced/notclient/notserver, guid, package flags
+        if ver >= 365:
+            r.i32()                                            # not for editor game
+        if not (0 <= off <= len(data) and 0 <= size <= len(data) - off):
+            raise AssetError("bad export offset")
+        exps.append({"cls": cls, "super": sup, "outer": outer, "name": name, "size": size, "off": off})
+    return {"data": data, "ver": ver, "names": names, "imps": imps, "exps": exps, "fname": fname}
+
+
+def _ref(pkg, i):
+    if i < 0 and -i - 1 < len(pkg["imps"]):
+        return pkg["imps"][-i - 1]["name"]
+    if 0 < i <= len(pkg["exps"]):
+        return pkg["exps"][i - 1]["name"]
+    return None
+
+
+def read_props(pkg, exp, want=None):
+    """Tagged properties of one export as {name: value}. Only simple types and arrays of structs are decoded."""
+    r = _R(pkg["data"], exp["off"])
+    fname, ver = pkg["fname"], pkg["ver"]
+
+    def read_list(limit, want):
+        out = {}
+        while r.o < limit:
+            name = fname(r)
+            if name == "None":
+                break
+            typ = fname(r); size = r.i32(); idx = r.i32()
+            extra = None
+            if typ in ("StructProperty", "ByteProperty"):
+                extra = fname(r)
+            elif typ == "BoolProperty":
+                extra = r.u8()
+            elif typ == "ArrayProperty" and ver >= 282:
+                extra = fname(r)
+            if size < 0 or r.o + size > limit:
+                raise AssetError(f"bad size for {name}")
+            start = r.o
+            if want is None or name in want:
+                val = None
+                if typ == "BoolProperty":
+                    val = bool(extra)
+                elif typ == "FloatProperty":
+                    val = r.f32()
+                elif typ == "IntProperty":
+                    val = r.i32()
+                elif typ == "ObjectProperty":
+                    val = _ref(pkg, r.i32())
+                elif typ in ("StrProperty", "NameProperty"):
+                    val = r.fstr() if typ == "StrProperty" else fname(r)
+                elif typ == "ArrayProperty" and extra == "StructProperty":
+                    n = r.i32()
+                    if not 0 <= n < 10000:
+                        raise AssetError("bad array length")
+                    val = [read_list(start + size, None) for _ in range(n)]
+                if val is not None and idx == 0:
+                    out[name] = val
+            r.o = start + size
+        return out
+
+    return read_list(exp["off"] + exp["size"], set(want) if want else None)
+
+
+def read_item(data):
+    """{"cls", "parent", "name", "recipe" (None = not set in this file, inherited), "qty"} or None if not an item."""
+    pkg = read_package(data)
+    cdo = next((e for e in pkg["exps"] if e["name"].startswith("Default__") and e["name"].endswith("_C")), None)
+    if not cdo:
+        return None
+    cls = cdo["name"][len("Default__"):]
+    gen = next((e for e in pkg["exps"] if e["name"] == cls), None)
+    parent = _ref(pkg, gen["super"]) if gen else None
+    p = read_props(pkg, cdo, WANT)
+    recipe = None
+    if "BaseCraftingResourceRequirements" in p:
+        recipe = []
+        for el in p["BaseCraftingResourceRequirements"]:
+            res = el.get("ResourceItemType")
+            if not res:
+                continue
+            amt = el.get("BaseResourceRequirement", 1.0)
+            recipe.append([res, round(float(amt), 4), bool(el.get("bCraftingRequireExactResourceType", False))])
+    return {"cls": cls, "parent": parent, "name": p.get("DescriptiveNameBase"), "recipe": recipe, "qty": p.get("ItemQuantity")}
+
+
+# ---------------------------------------------------------------- scanning a server's game files
+def content_dir(folder):
+    return os.path.join(folder, "data", "server", "ShooterGame", "Content")
+
+
+def cache_path(server_id):
+    return os.path.join(discordbot.config_dir(), "gamedata", f"{server_id}.json")
+
+
+def _walk(content):
+    for top in sorted(os.listdir(content)):
+        if top in SKIP_TOP or not os.path.isdir(os.path.join(content, top)):
+            continue
+        for dp, dns, fns in os.walk(os.path.join(content, top)):
+            dns[:] = sorted(d for d in dns if d not in ("Icons", "Icon", "Textures", "Meshes", "Sounds", "Animations"))
+            for fn in fns:
+                if fn.startswith("PrimalItem") and fn.endswith(".uasset"):
+                    yield os.path.join(dp, fn)
+
+
+def scan(folder, server_id, progress=None):
+    """Read every item of the server's game install (cached per file). Returns the summary dict that the page uses."""
+    content = content_dir(folder)
+    if not os.path.isdir(content):
+        raise AssetError("This server's game files aren't installed yet (start it once).")
+    cp = cache_path(server_id)
+    try:
+        with open(cp, encoding="utf-8") as f:
+            cache = json.load(f)
+        if cache.get("version") != CACHE_VERSION:
+            cache = {}
+    except (OSError, ValueError):
+        cache = {}
+    old = cache.get("files", {})
+    files, errors, n = {}, 0, 0
+    paths = list(_walk(content))
+    for p in paths:
+        rel = os.path.relpath(p, content).replace(os.sep, "/")
+        try:
+            st = os.stat(p)
+        except OSError:
+            continue
+        hit = old.get(rel)
+        if hit and hit[0] == int(st.st_mtime) and hit[1] == st.st_size:
+            files[rel] = hit
+        else:
+            try:
+                with open(p, "rb") as f:
+                    item = read_item(f.read())
+            except (AssetError, OSError, struct.error, UnicodeDecodeError, IndexError):
+                item, errors = None, errors + 1
+            files[rel] = [int(st.st_mtime), st.st_size, item]
+        n += 1
+        if progress and n % 200 == 0:
+            progress(n, len(paths))
+    out = {"version": CACHE_VERSION, "scanned": time.time(), "files": files, "errors": errors}
+    os.makedirs(os.path.dirname(cp), mode=0o700, exist_ok=True)
+    tmp = cp + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(out, f)
+    os.replace(tmp, cp)
+    return summarize(out)
+
+
+def summarize(cache):
+    """Items with their effective recipe (inherited from the parent class when the file doesn't set one)."""
+    by_cls = {}
+    for rel, (_, _, item) in cache.get("files", {}).items():
+        if item and item.get("cls"):
+            top = rel.split("/", 1)[0]
+            by_cls.setdefault(item["cls"], dict(item, path=rel, dlc=EXPANSIONS.get(top, top)))
+
+    def effective(cls, key, seen=()):
+        it = by_cls.get(cls)
+        if not it or cls in seen:
+            return None
+        v = it.get(key)
+        if v is None and it.get("parent"):
+            return effective(it["parent"], key, seen + (cls,))
+        return v
+
+    items, names = [], {}
+    for cls, it in by_cls.items():
+        name = effective(cls, "name")
+        if name:
+            names[cls] = name
+        recipe = effective(cls, "recipe")
+        if recipe:
+            items.append({"cls": cls, "name": name or cls, "dlc": it["dlc"], "folder": os.path.dirname(it["path"]),
+                          "recipe": recipe, "own": it.get("recipe") is not None})
+    items.sort(key=lambda x: (x["name"].lower(), x["cls"]))
+    return {"items": items, "names": names, "scanned": cache.get("scanned"), "errors": cache.get("errors", 0),
+            "files": len(cache.get("files", {}))}
+
+
+def load_cached(server_id):
+    try:
+        with open(cache_path(server_id), encoding="utf-8") as f:
+            cache = json.load(f)
+    except (OSError, ValueError):
+        return None
+    return summarize(cache) if cache.get("version") == CACHE_VERSION else None
+
+
+class Scanner:
+    """Background scans for the manager: one at a time per server, with progress."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.state = {}      # sid -> {"running", "done", "total", "error", "result"}
+
+    def get(self, sid, folder, rescan=False):
+        with self.lock:
+            st = self.state.get(sid)
+            if st and st.get("running"):
+                return {"scanning": True, "done": st["done"], "total": st["total"]}
+            if not rescan:
+                if st and st.get("result"):
+                    return dict(st["result"], scanning=False)
+                if st and st.get("error"):       # don't start over on every page refresh
+                    return {"scanning": False, "items": [], "names": {}, "error": st["error"]}
+                cached = load_cached(sid)
+                if cached:
+                    self.state[sid] = {"result": cached}
+                    return dict(cached, scanning=False)
+            self.state[sid] = {"running": True, "done": 0, "total": 0}
+        threading.Thread(target=self._run, args=(sid, folder), daemon=True).start()
+        return {"scanning": True, "done": 0, "total": 0}
+
+    def _run(self, sid, folder):
+        def prog(done, total):
+            with self.lock:
+                self.state[sid].update(done=done, total=total)
+        try:
+            res = scan(folder, sid, prog)
+            with self.lock:
+                self.state[sid] = {"result": res}
+        except Exception as e:      # shown on the page; the old cache (if any) stays usable
+            with self.lock:
+                self.state[sid] = {"error": str(e), "result": load_cached(sid)}
+
+    def error(self, sid):
+        with self.lock:
+            return (self.state.get(sid) or {}).get("error")
+
+
+def main(argv):
+    if len(argv) >= 3 and argv[1] == "file":
+        print(json.dumps(read_item(open(argv[2], "rb").read()), indent=1))
+        return 0
+    if len(argv) >= 3 and argv[1] in ("scan", "item"):
+        folder = os.path.abspath(argv[2])
+        sid = os.path.basename(folder)
+        t = time.time()
+        res = scan(folder, sid, lambda d, n: print(f"  {d}/{n}", file=sys.stderr))
+        if argv[1] == "scan":
+            print(f"{len(res['items'])} craftable items from {res['files']} item files in {time.time() - t:.1f} s"
+                  f" ({res['errors']} unreadable)")
+        else:
+            it = next((i for i in res["items"] if i["cls"].lower() == argv[3].lower()), None)
+            print(json.dumps(it, indent=1) if it else "Not found (or not craftable).")
+        return 0
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

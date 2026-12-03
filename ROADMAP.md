@@ -179,8 +179,13 @@ This is a living document: ✅ = done, **bold** = being worked on next.
     duplicates flagged, exact copies removable in one click.
   - ✅ B2 resource dropdown from our own short list of common resources (class names only) + resources already in
     the file + "Other" for mod resources; items by class name or pasted blueprint path.
-  - B3 "Load default recipe": not bundled. The ARK wiki's data is CC BY-NC-SA, which doesn't fit an open-source
-    release; each item links to its wiki page instead. ✅ B4 multiply the costs of the shown items.
+  - ✅ B3 normal recipes: `gamedata.py` reads each item's in-game name and BaseCraftingResourceRequirements from the
+    server's own game files (Unreal packages, file version 405; ARK stores export size/offset as 64-bit). Base
+    game + expansions; Mods and dev folders skipped; recipes inherited from parent classes; cached per file in
+    ~/.config/ark-server-manager/gamedata/. Nothing from the game or the wiki is bundled (the wiki is CC BY-NC-SA
+    and its robots.txt blocks api.php). Picker on "Add an item", "Normal recipe … Use the normal recipe" per item.
+    Later: mod items (same reader on Content/Mods/<id>, if their packages read the same way).
+  - ✅ B4 multiply the costs of the shown items.
   - Same pattern later for stack sizes, loot crates, engram overrides, dino spawns.
 
 ## Other tools we looked at
