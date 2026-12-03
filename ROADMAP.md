@@ -84,6 +84,8 @@ This is a living document: ✅ = done, **bold** = being worked on next.
    `-newsaveformat` guard. ✅ force stop (no save) for a crash-looping server that can't answer RCON, with a
    crash-loop warning. ✅ Restore checks the backup's save format against the launch line first; on a mismatch it
    warns and offers to restore with -newsaveformat added or removed to fit the world (as importing does).
+   ✅ Undo points can be deleted (per row, or "Delete older undo points…" keeping the newest), with a confirmation;
+   only saves-set-aside/<time>/ folders, never while a restore/import runs; logged in HISTORY.txt and manager-admin.log.
 4. **New servers from the manager**
    - ✅ Wizard (`newserver.py`, also a CLI): name, map (official and mod maps; the map mod goes first in the mod
      list), ports picked automatically (game, game+1, query, RCON; checked against every other server folder and

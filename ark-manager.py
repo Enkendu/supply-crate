@@ -710,6 +710,23 @@ class Handler(BaseHTTPRequestHandler):
         bpy, rcon = os.path.join(here, "backups.py"), os.path.join(here, "rcon.py")
         ctr = container_name(d)
         state = container_state(ctr) if ctr else None
+        if action == "delete":         # undo points only; never while a restore/import may be writing one
+            job = job_info(sid)
+            if job and job["running"]:
+                return self.send_json(409, {"error": f"Wait until the {job['action']} has finished."})
+            ids = data.get("ids") or []
+            if not isinstance(ids, list) or not ids:
+                return self.send_json(400, {"error": "Nothing to delete."})
+            lines = []
+            try:
+                res = backuplib.delete_undo_points(d, [str(i) for i in ids], log=lines.append)
+            except backuplib.BackupError as e:
+                return self.send_json(400, {"error": str(e)})
+            except OSError as e:
+                return self.send_json(500, {"error": f"Couldn't delete everything: {e}"})
+            for l in lines:
+                admin_log(d, "backups", l)
+            return self.send_json(200, res)
         if action == "restore":
             try:
                 it = backuplib.find(d, str(data.get("id") or ""))
@@ -1122,7 +1139,7 @@ class Handler(BaseHTTPRequestHandler):
             if not d:
                 return None
             return self.import_world(mi.group(1), d) if mi.group(2) == "import" else self.remove_server(mi.group(1), d)
-        mb = re.fullmatch(r"/api/servers/([^/]+)/backups/(create|restore)", urlparse(self.path).path)
+        mb = re.fullmatch(r"/api/servers/([^/]+)/backups/(create|restore|delete)", urlparse(self.path).path)
         if mb:
             d = self.server_dir(mb.group(1))
             return self.backup_action(mb.group(1), d, mb.group(2)) if d else None

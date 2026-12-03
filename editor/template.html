@@ -948,7 +948,7 @@ function bkTable(kind){
     h+=`<tr class="${it.restorable?'':'no'}"><td><div class="when">${esc(bkWhen(it.time))}</div><div class="ago">${bkAgo(it.time)}</div></td>
       <td class="w">${esc(it.note)}<div class="nm">${esc(it.name)}</div></td><td class="sz">${bkSize(it.size)}</td>
       <td class="a"><a class="btn small" href="api/servers/${encodeURIComponent(S.server)}/backups/download?id=${encodeURIComponent(it.id)}" download title="Download a copy to this device">Download</a>
-      ${it.restorable?`<button class="btn small" data-restore="${i}">Restore</button>`:''}</td></tr>`;
+      ${it.restorable?`<button class="btn small" data-restore="${i}">Restore</button>`:''}${kind==='aside'?` <button class="btn small danger" data-bkdel="${i}" title="Permanently delete this undo point">Delete</button>`:''}</td></tr>`;
   }
   h+='</tbody></table>';
   if(all.length>LIM) h+=`<div class="toolbar"><button class="btn small" data-more="${kind}">${BK.showAll[kind]?'Show fewer':`Show all ${all.length}`}</button></div>`;
@@ -971,10 +971,12 @@ function pageBackups(){
     const n=d.items.filter(i=>i.kind===kind).length;
     if(!n && kind!=='backup') continue;
     h+=`<h2>${esc(title)} <span class="help">${esc(help)}</span></h2>`;
+    if(kind==='aside' && n>1){ const old=d.items.filter(i=>i.kind==='aside').slice(1), tot=old.reduce((a,i)=>a+i.size,0);
+      h+=`<div class="toolbar"><button class="btn small danger" id="bkDelOld" ${busy?'disabled':''}>Delete older undo points…</button><span class="help">Keeps the newest one; frees ${bkSize(tot)}.</span></div>`; }
     h+= n ? bkTable(kind) : '<div class="empty" style="padding:16px 0">No backups yet.</div>';
   }
   h+=imSection();
-  h+=`<div class="note" style="margin-top:18px">A restore never deletes anything: the current world is moved to <code>saves-set-aside/</code> in the server folder and shows up above under <b>Undo points</b>. Backups live in <code>data/backup/</code>; arkmanager removes the oldest ones when they pass <code>MAX_BACKUP_SIZE_MB</code> in compose.yaml.</div>`;
+  h+=`<div class="note" style="margin-top:18px">A restore never deletes anything: the current world is moved to <code>saves-set-aside/</code> in the server folder and shows up above under <b>Undo points</b>, where it stays until you delete it. Backups live in <code>data/backup/</code>; arkmanager removes the oldest ones when they pass <code>MAX_BACKUP_SIZE_MB</code> in compose.yaml.</div>`;
   h+=`<div class="toolbar" style="margin-top:22px"><button class="btn small danger" id="bkRemove">Remove this server…</button><span class="help">Takes it out of the manager and moves its folder to Archive/. Nothing is deleted.</span></div>`;
   return h;
 }
@@ -985,10 +987,22 @@ function bkWire(){
   $('#bkNow').onclick=bkCreate;
   document.querySelectorAll('[data-more]').forEach(b=>b.onclick=()=>{ BK.showAll[b.dataset.more]=!BK.showAll[b.dataset.more]; $('#main').innerHTML=pageBackups(); bkWire(); });
   document.querySelectorAll('[data-restore]').forEach(b=>{ b.disabled=bkBusy(); b.onclick=()=>bkRestore(BK.data.items[b.dataset.restore]); });
+  document.querySelectorAll('[data-bkdel]').forEach(b=>{ b.disabled=bkBusy(); b.onclick=()=>{ const it=BK.data.items[b.dataset.bkdel];
+    bkDelete([it], `Delete the undo point from ${bkWhen(it.time)} (${bkSize(it.size)})?\n\nThis permanently deletes the world${it.scope==='full'?' and player files':''} that a restore or import set aside then. It can't be undone.\n\nYour current world and your backups aren't touched.`); }; });
+  const dob=$('#bkDelOld'); if(dob) dob.onclick=()=>{ const all=BK.data.items.filter(i=>i.kind==='aside'), old=all.slice(1), tot=old.reduce((a,i)=>a+i.size,0);
+    bkDelete(old, `Delete ${old.length} older undo point${old.length===1?'':'s'} (${bkSize(tot)})?\n\nThe newest one, from ${bkWhen(all[0].time)}, is kept. The others are permanently deleted. It can't be undone.\n\nYour current world and your backups aren't touched.`); };
   imWire();
   const ij=$('#bkImportJump'); if(ij) ij.onclick=()=>{ if(!IM.open){ IM.open=true; IM.src=''; IM.mods=false; bkRender(); if(!WS.list||WS.exclude!==S.server) wsLoad(S.server, bkRender); }
     const h=[...document.querySelectorAll('#main h2')].find(x=>x.textContent.startsWith('Import a world')); if(h) h.scrollIntoView({behavior:'smooth',block:'start'}); };
   const rm=$('#bkRemove'); if(rm) rm.onclick=()=>{ S.cat=REMOVE_PAGE; render(); $('#main').scrollTop=0; };
+}
+async function bkDelete(items, msg){
+  if(!confirm(msg)) return;
+  try{
+    const j=await api(`api/servers/${encodeURIComponent(S.server)}/backups/delete`,{method:'POST',body:JSON.stringify({ids:items.map(i=>i.id)})});
+    toast(`Deleted ${j.deleted.length} undo point${j.deleted.length===1?'':'s'}, freed ${bkSize(j.freed)}.`);
+  }catch(err){ toast(err.message,true); }
+  BK.data=null; $('#main').innerHTML=pageBackups(); bkLoad();
 }
 async function bkCreate(){
   try{

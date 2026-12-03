@@ -32,6 +32,7 @@ Think of the Windows "Ark Server Manager", but as a web page you can open from a
   settings backups. A restore stops the server safely, moves the current world aside as an undo point (nothing is
   deleted), puts the backup in place and can start the server again. Before a world restore it checks the
   backup's save format: if it doesn't fit the launch options it warns and can add or remove `-newsaveformat` to match.
+  Undo points stay until you delete them (one at a time, or all but the newest), after a confirmation.
 - **Launch line**: the full command line the server is running with (read from the live process), the one the
   next start will use (built from `server.env` + `compose.yaml` the way the container does), what changes at the next
   restart, and a save-format check: a world saved with `-newsaveformat` only loads with `-newsaveformat`, so the

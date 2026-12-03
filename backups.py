@@ -6,6 +6,7 @@ Used by ark-manager.py (Backups page) and handy from a terminal:
     python3 backups.py create  <server-folder>        # back up the saved world (save first if the server is running)
     python3 backups.py restore <server-folder> <id> [--match-format]   # world restores need the server stopped
     python3 backups.py format  <server-folder> <id>   # save format of a backup's world vs. the launch options
+    python3 backups.py delete  <server-folder> <id>…  # permanently delete undo points (aside:… ids only)
 
 --match-format: after a world restore, add or remove -newsaveformat in server.env so the launch options fit the
 restored world (a world saved with -newsaveformat only loads with it), like importing a world does.
@@ -246,6 +247,36 @@ def item_path(folder, it):
     kind, name = it["id"].split(":", 1)
     base = {"backup": BACKUP_DIR, "aside": ASIDE_DIR, "save": ARKS, "bak": ARKS, "settings": CONFIG_BACKUPS}[kind]
     return os.path.join(folder, base, name)
+
+
+# ---------- deleting undo points ----------
+def delete_undo_points(folder, ids, log=print):
+    """Permanently delete undo points (saves-set-aside/<time>/). Nothing else can be deleted this way: every id
+    must be an undo point that exists, and its folder must sit directly inside saves-set-aside/."""
+    root = os.path.realpath(os.path.join(folder, ASIDE_DIR))
+    items = {it["id"]: it for it in list_items(folder) if it["kind"] == "aside"}
+    todo = []
+    for i in dict.fromkeys(ids):
+        if not str(i).startswith("aside:"):
+            raise BackupError("Only undo points can be deleted here.")
+        it = items.get(i)
+        if not it:
+            raise BackupError("That undo point no longer exists. Reload the list.")
+        p = os.path.realpath(item_path(folder, it))
+        if os.path.dirname(p) != root or not os.path.isdir(p) or os.path.islink(item_path(folder, it)):
+            raise BackupError(f"Refusing to delete {it['name']}: it isn't an undo-point folder.")
+        todo.append((it, p))
+    freed, done = 0, []
+    for it, p in todo:
+        size = it["size"]
+        shutil.rmtree(p)
+        freed += size
+        done.append(it["name"])
+        log(f"Deleted undo point {it['name']} ({size / 1e6:.0f} MB).")
+    if done:
+        with open(os.path.join(root, "HISTORY.txt"), "a", encoding="utf-8") as f:
+            f.write(f"{_now_stamp()}  deleted undo point{'s' if len(done) > 1 else ''} {', '.join(done)}\n")
+    return {"deleted": done, "freed": freed}
 
 
 # ---------- save format ----------
@@ -589,7 +620,7 @@ def _open_perms(path):
 
 # ---------- command line ----------
 def main(argv):
-    if len(argv) < 3 or argv[1] not in ("list", "create", "restore", "format") or (argv[1] in ("restore", "format") and len(argv) < 4):
+    if len(argv) < 3 or argv[1] not in ("list", "create", "restore", "format", "delete") or (argv[1] in ("restore", "format", "delete") and len(argv) < 4):
         print(__doc__.split("\n\n")[1])
         return 2
     folder = os.path.abspath(argv[2])
@@ -604,6 +635,9 @@ def main(argv):
                       f"{'   ' if it['restorable'] else 'no '} {it['id']}  - {it['note']}")
         elif argv[1] == "create":
             create(folder)
+        elif argv[1] == "delete":
+            r = delete_undo_points(folder, argv[3:])
+            print(f"Freed {r['freed'] / 1e6:.0f} MB.")
         elif argv[1] == "format":
             c = format_check(folder, argv[3])
             print(f"World: {c.get('format')} save format (version {c.get('version')}); launch options "

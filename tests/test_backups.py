@@ -189,6 +189,36 @@ check("restore without match leaves server.env alone", open(os.path.join(fs, "se
 r = subprocess.run([sys.executable, os.path.join(REPO, "backups.py"), "format", fs, "backup:2026-12-01/main.2026-12-01_12.00.00.tar.bz2"], capture_output=True, text=True)
 check("CLI format", r.returncode == 0 and "classic save format" in r.stdout, r.stdout + r.stderr)
 
+# 9. deleting undo points (and nothing else)
+ds = os.path.join(tmp, "Del"); os.makedirs(os.path.join(ds, B.ARKS)); os.makedirs(os.path.join(ds, "config"))
+open(os.path.join(ds, "compose.yaml"), "w").write("services:\n  ark:\n    container_name: ark-del\n    environment:\n      SERVER_MAP: LostIsland\n")
+open(os.path.join(ds, B.ARKS, "LostIsland.ark"), "wb").write(b"current")
+for st in ("2026-12-01_10.00.00", "2026-12-02_10.00.00", "2026-12-03_10.00.00"):
+    p = os.path.join(ds, B.ASIDE_DIR, st); os.makedirs(p)
+    open(os.path.join(p, "LostIsland.ark"), "wb").write(b"x" * 1000); open(os.path.join(p, "1.arkprofile"), "wb").write(b"p")
+outside = os.path.join(tmp, "Outside"); os.makedirs(outside); open(os.path.join(outside, "LostIsland.ark"), "wb").write(b"keep me")
+os.symlink(outside, os.path.join(ds, B.ASIDE_DIR, "2026-11-30_10.00.00"))
+ids = [i["id"] for i in B.list_items(ds) if i["kind"] == "aside"]
+check("delete: undo points listed", len(ids) == 4, ids)
+log.clear()
+r = B.delete_undo_points(ds, ["aside:2026-12-01_10.00.00"], L)
+check("delete: one undo point removed", not os.path.exists(os.path.join(ds, B.ASIDE_DIR, "2026-12-01_10.00.00")) and r["deleted"] == ["2026-12-01_10.00.00"] and r["freed"] >= 1000, r)
+check("delete: current world untouched", open(os.path.join(ds, B.ARKS, "LostIsland.ark"), "rb").read() == b"current")
+check("delete: noted in HISTORY.txt and the log", "deleted undo point 2026-12-01_10.00.00" in open(os.path.join(ds, B.ASIDE_DIR, "HISTORY.txt")).read() and any("Deleted undo point" in l for l in log))
+for bad, word in ((["save:LostIsland.ark"], "Only undo points"), (["aside:nope"], "no longer exists"), (["aside:2026-11-30_10.00.00"], "isn't an undo-point folder")):
+    try:
+        B.delete_undo_points(ds, bad, L); check(f"delete refuses {bad}", False)
+    except B.BackupError as e:
+        check(f"delete refuses {bad}", word in str(e), str(e))
+check("delete: link target outside untouched", open(os.path.join(outside, "LostIsland.ark"), "rb").read() == b"keep me")
+try:
+    B.delete_undo_points(ds, ["aside:2026-12-02_10.00.00", "aside:nope"], L); check("delete: all-or-nothing check first", False)
+except B.BackupError:
+    check("delete: nothing deleted when one id is bad", os.path.isdir(os.path.join(ds, B.ASIDE_DIR, "2026-12-02_10.00.00")))
+os.unlink(os.path.join(ds, B.ASIDE_DIR, "2026-11-30_10.00.00"))
+r = subprocess.run([sys.executable, os.path.join(REPO, "backups.py"), "delete", ds, "aside:2026-12-02_10.00.00", "aside:2026-12-03_10.00.00"], capture_output=True, text=True)
+check("CLI delete several", r.returncode == 0 and "Freed" in r.stdout and not [i for i in B.list_items(ds) if i["kind"] == "aside"], r.stdout + r.stderr)
+
 print(f"\n{fails} failure(s)")
 shutil.rmtree(tmp)
 sys.exit(1 if fails else 0)
