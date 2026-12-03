@@ -6,6 +6,10 @@ Think of the Windows "Ark Server Manager", but as a web page you can open from a
 - **Settings editor**: ~270 common settings with readable names, switches and sliders, organised like ARK Server Manager
   (Administration, Rules, Players, Dinos, Taming & Breeding, Structures…), plus launch options, mods,
   per-stat multipliers, list overrides (crafting costs, stack sizes, loot…), and a raw text view.
+- **Crafting costs** page: every crafting cost override with a readable name and its cost ("1 Metal Ingot + 1
+  Gunpowder"); edit resources and amounts, add items (mod items too; a pasted blueprint path works), remove them,
+  search, multiply the costs of many items at once, and spot items listed twice (exact copies removed in one click).
+  Lines you don't touch are kept exactly as they are.
   Saves straight to your INI files, keeping comments, order and anything it doesn't recognise. Every save is backed up.
 - **Start / Stop / Restart** that never cuts off a save: in-game countdown, `SaveWorld`, wait until the save file has
   finished writing, then exit. Refuses to stop if the save doesn't finish.

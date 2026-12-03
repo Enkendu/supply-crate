@@ -55,7 +55,8 @@ This is a living document: ✅ = done, **bold** = being worked on next.
 | Mods | `GAME_MOD_IDS` list with load order | ✅ |
 | Mod details | Mods page: name, picture, size, last updated, "update available" from the Steam Workshop (no key needed) | ✅ |
 | Mod search | Search the Workshop and add a mod from the Mods page (needs the user's own free Steam Web API key) | ✅ |
-| Crafting costs / stack sizes / loot | Visual editors | planned |
+| Crafting costs | Crafting costs page: readable list, edit/add/remove, search, multiply many, duplicate check | ✅ |
+| Stack sizes / loot | Visual editors (same pattern as crafting costs) | planned |
 | Clusters | Shared cluster folder + `CLUSTER_ID` | planned |
 | Discord | Bot with `/status`, `/start`, `/stop`; alerts (crashes, crash guard, restarts, updates) posted in a channel | ✅ |
 | Multi-user | Per-user logins + per-server permissions | planned |
@@ -173,10 +174,13 @@ This is a living document: ✅ = done, **bold** = being worked on next.
 
 ## Backlog — settings editor
 - **A. Coverage** ✅ Common settings by name; anything else via **Add a custom setting**.
-- **B. Crafting cost override helper** (`ConfigOverrideItemCraftingCosts`)
-  - B1 visual editor over existing lines; flag duplicate entries.
-  - B2 item and resource dropdowns from our own data file; free text for mod items.
-  - B3 "Load default recipe". B4 bulk tools.
+- **B. Crafting cost override helper** (`ConfigOverrideItemCraftingCosts`) ✅ "Crafting costs" page
+  - ✅ B1 visual editor over existing lines (only changed lines are rewritten; unreadable lines kept as they are);
+    duplicates flagged, exact copies removable in one click.
+  - ✅ B2 resource dropdown from our own short list of common resources (class names only) + resources already in
+    the file + "Other" for mod resources; items by class name or pasted blueprint path.
+  - B3 "Load default recipe": not bundled. The ARK wiki's data is CC BY-NC-SA, which doesn't fit an open-source
+    release; each item links to its wiki page instead. ✅ B4 multiply the costs of the shown items.
   - Same pattern later for stack sizes, loot crates, engram overrides, dino spawns.
 
 ## Other tools we looked at

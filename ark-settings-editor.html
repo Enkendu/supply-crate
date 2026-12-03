@@ -33,7 +33,7 @@ main{overflow:auto;padding:16px 22px 80px}
 .toolbar{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
 .toolbar input[type=search],.toolbar input[type=text],.toolbar input[type=password]{flex:1;min-width:220px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:8px 10px}
 .toolbar label{color:var(--muted);font-size:13px;display:flex;gap:6px;align-items:center}
-.note{background:#1d2330;border:1px solid #2c3a52;border-radius:8px;padding:10px 12px;color:#c5cfdd;margin-bottom:14px;font-size:13px}
+.note{background:#1d2330;border:1px solid #2c3a52;border-radius:8px;padding:10px 12px;color:#c5cfdd;margin-bottom:14px;font-size:13px}.note code{overflow-wrap:anywhere}
 .note.warn{background:#2a2418;border-color:#4d4126;color:#e9d8b0}
 h2{font-size:15px;margin:22px 0 8px;color:var(--accent2);font-weight:650}
 .row{display:grid;grid-template-columns:minmax(220px,1.1fr) minmax(260px,1.4fr) auto;gap:14px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line);background:var(--panel)}
@@ -143,6 +143,11 @@ main a:not(.btn){color:var(--accent2)}
 .scc{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:14px;overflow:hidden}.scc .row{background:transparent}.scc .row:last-child{border-bottom:0}
 .scst{padding:4px 12px 8px;border-bottom:1px solid var(--line)}.scst .note{margin:4px 0 6px}
 .scdays{display:flex;gap:3px;flex-wrap:wrap}.scdays .btn{min-width:40px}.ctl input.sct{flex:none;min-width:0;width:auto;padding:5px 8px}
+.crl{display:flex;flex-direction:column;gap:6px}.crrow .key{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted);overflow-wrap:anywhere}.crmain{min-width:0}.crcost{overflow-wrap:anywhere}
+.crrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+.crrow.open{border-color:#4a5262}.crrow.bad{border-color:#6b2d34}.crname{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.crcost{margin:2px 0}.crbtns{display:flex;gap:6px;align-items:flex-start}
+.cred{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:8px}.crres{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.crres select{max-width:260px}.crres input[type=number]{width:90px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
 .rmlog{background:#0d0f12;border:1px solid var(--line);border-radius:8px;padding:10px 12px;max-height:320px;overflow:auto;font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
 a.rmnav span:first-child{color:#ff9aa3}
 .nwctl{flex-wrap:wrap;min-width:0}.ctl.nwctl input[type=text]{flex:1;width:auto;min-width:160px}.nwctl textarea{min-height:64px}.nwctl select,.nwctl input,.nwctl textarea{max-width:100%;min-width:0}.nwnote code{overflow-wrap:anywhere}
@@ -306,7 +311,8 @@ const SERVER_PAGES = [PLAYERS_PAGE, MODS_PAGE, SCHED_PAGE, BACKUPS_PAGE, LAUNCH_
 const NEW_PAGE = 'New server';
 const DISCORD_PAGE = 'Discord bot';
 const TOOL_PAGES = [NEW_PAGE, DISCORD_PAGE];   // manager-wide pages, not one server's
-const PAGES_EXTRA = ['Stats multipliers','Lists & overrides','Other settings in your files','Raw files'];
+const CRAFT_PAGE = 'Crafting costs';
+const PAGES_EXTRA = [CRAFT_PAGE,'Stats multipliers','Lists & overrides','Other settings in your files','Raw files'];
 
 function locs(c){ // [[fileId, section]]
   if(c.f.startsWith('G:')) return [['G',c.f.slice(2)]];
@@ -434,6 +440,7 @@ function pageSettings(){
   if(!S.q && S.cat==='Administration' && S.warnings?.length) h += S.warnings.map(w=>`<div class="note warn">${esc(w)}</div>`).join('');
   if(!S.q && S.cat==='Administration' && S.mode==='api') h += llAdminNotes() + scAdminRow();
   if(!S.q && S.cat==='Administration') h += envBlock();
+  if(!S.q && S.cat==='Engrams & Crafting') h += `<div class="note">Item recipes are changed on the <a href="#" data-crgo>Crafting costs</a> page.</div>`;
   if(S.q){ for(const cat of CAT_ORDER){ const l=list.filter(c=>c.c===cat); if(l.length) h += `<h2>${esc(cat)}</h2>` + l.map(rowHTML).join(''); } }
   else h += list.map(rowHTML).join('');
   if(!list.length) h += '<div class="empty">No settings match.</div>';
@@ -454,7 +461,7 @@ function pageStats(){
 }
 
 function pageLists(){
-  let h = `<div class="note">Settings that repeat once per entry (Game.ini). One entry per line, exactly as ARK expects. Blank lines are dropped.</div>`;
+  let h = `<div class="note">Settings that repeat once per entry (Game.ini). One entry per line, exactly as ARK expects. Blank lines are dropped. Crafting costs are easier to change on the <a href="#" data-crgo>Crafting costs</a> page.</div>`;
   const present = new Set((S.M?.entries(GAME_SEC)||[]).map(([k])=>k.replace(/\[\d+\]$/,'')));
   const shown = Object.keys(FAMILIES).filter(k=>present.has(k)||S.extraFams.has(k));
   for(const k of shown){
@@ -553,6 +560,7 @@ function render(){
   if(S.cat===REMOVE_PAGE && S.mode==='api' && (S.server||RM.sid)){ main.innerHTML = pageRemove(); rmWire(); updateSave(); return; }
   if(S.cat===LAUNCH_PAGE && S.mode==='api' && S.server){ main.innerHTML = pageLaunch(); llWire(); updateSave(); return; }
   if(!has){ main.innerHTML = welcome(); updateSave(); return; }
+  if(S.cat===CRAFT_PAGE){ main.innerHTML = pageCrafting(); wire(); crWire(); updateSave(); return; }
   if(S.cat==='Stats multipliers') main.innerHTML = pageStats();
   else if(S.cat==='Lists & overrides') main.innerHTML = pageLists();
   else if(S.cat==='Other settings in your files') main.innerHTML = pageOther();
@@ -572,6 +580,7 @@ function onValue(id,t,raw){
 }
 
 function wire(){
+  document.querySelectorAll('[data-crgo]').forEach(a=>a.onclick=e=>{ e.preventDefault(); S.cat=CRAFT_PAGE; render(); $('#main').scrollTop=0; });
   const main=$('#main');
   const q=$('#q'); if(q){ q.oninput=()=>{ S.q=q.value; const pos=q.selectionStart; render(); const n=$('#q'); n.focus(); n.setSelectionRange(pos,pos); }; }
   const oc=$('#onlyChanged'); if(oc) oc.onchange=()=>{ S.onlyChanged=oc.checked; render(); };
@@ -1919,6 +1928,156 @@ function scWire(){
     catch(err){ toast(err.message,true); }
     scLoad(true); });
   const td=document.querySelector('[data-todiscord]'); if(td) td.onclick=e=>{ e.preventDefault(); dcOpen(); };
+}
+/* ---------- Crafting costs page (ConfigOverrideItemCraftingCosts in Game.ini) ---------- */
+const CRAFT_KEY = 'ConfigOverrideItemCraftingCosts';
+// Common resources (class names are the game's own identifiers). Anything else (mod resources) is typed in.
+const RESOURCES = [
+  ['PrimalItemResource_Wood_C','Wood'],['PrimalItemResource_Stone_C','Stone'],['PrimalItemResource_Thatch_C','Thatch'],
+  ['PrimalItemResource_Fibers_C','Fiber'],['PrimalItemResource_Flint_C','Flint'],['PrimalItemResource_Hide_C','Hide'],
+  ['PrimalItemResource_Metal_C','Metal (ore)'],['PrimalItemResource_MetalIngot_C','Metal Ingot'],['PrimalItemResource_Crystal_C','Crystal'],
+  ['PrimalItemResource_Obsidian_C','Obsidian'],['PrimalItemResource_Gunpowder_C','Gunpowder'],['PrimalItemResource_Sparkpowder_C','Sparkpowder'],
+  ['PrimalItemResource_Charcoal_C','Charcoal'],['PrimalItemResource_ChitinPaste_C','Cementing Paste'],['PrimalItemResource_Chitin_C','Chitin'],
+  ['PrimalItemResource_Keratin_C','Keratin'],['PrimalItemResource_Polymer_C','Polymer'],['PrimalItemResource_Polymer_Organic_C','Organic Polymer'],
+  ['PrimalItemResource_Oil_C','Oil'],['PrimalItemResource_Silicon_C','Silica Pearls'],['PrimalItemResource_BlackPearl_C','Black Pearl'],
+  ['PrimalItemResource_Electronics_C','Electronics'],['PrimalItemResource_Element_C','Element'],['PrimalItemResource_ElementShard_C','Element Shard'],
+  ['PrimalItemResource_ElementDust_C','Element Dust'],['PrimalItemResource_Pelt_C','Pelt'],['PrimalItemResource_Silk_C','Silk'],
+  ['PrimalItemResource_Sap_C','Sap'],['PrimalItemResource_AnglerGel_C','Angler Gel'],['PrimalItemResource_Clay_C','Clay'],['PrimalItemResource_Sand_C','Sand'],
+  ['PrimalItemConsumable_Narcotic_C','Narcotic'],['PrimalItemConsumable_Stimulant_C','Stimulant'],
+].sort((a,b)=>a[1].localeCompare(b[1]));
+const RES_NAME = Object.fromEntries(RESOURCES);
+const CR = { q:'', open:new Set(), adding:false };
+function itemKind(cls){ const m=cls.match(/^PrimalItem(Structure|Ammo|Resource|Consumable|Armor|Weapon|Costume|Skin)_/); return ({Structure:'Structure',Ammo:'Ammo',Resource:'Resource',Consumable:'Consumable',Armor:'Armor',Weapon:'Weapon',Costume:'Skin',Skin:'Skin'})[m?.[1]]||'Item'; }
+function itemName(cls){
+  if(RES_NAME[cls]) return RES_NAME[cls];
+  const s=cls.replace(/_C$/,'').replace(/^PrimalItem(Structure|Ammo|Resource|Consumable|Armor|Weapon|Costume|Skin)?_/,'');
+  return s.split('_').filter(Boolean).map(w=>w.replace(/([a-z0-9])([A-Z])/g,'$1 $2').replace(/([A-Z]+)([A-Z][a-z])/g,'$1 $2')).join(' ')||cls;
+}
+function crParse(v){
+  const m=String(v).match(/^\(\s*ItemClassString\s*=\s*"([^"]+)"\s*,\s*BaseCraftingResourceRequirements\s*=\s*\((.*)\)\s*\)\s*$/i);
+  if(!m) return null;
+  const body=m[2].trim(), res=[];
+  const re=/\(\s*ResourceItemTypeString\s*=\s*"([^"]+)"\s*,\s*BaseResourceRequirement\s*=\s*([-0-9.eE+]+)\s*(?:,\s*bCraftingRequireExactResourceType\s*=\s*(\w+)\s*)?\)/gi;
+  let r; while((r=re.exec(body))) res.push({cls:r[1], amt:Number(r[2]), exact:/^true$/i.test(r[3]||'')});
+  if((body.match(/\(/g)||[]).length!==res.length || res.some(x=>!isFinite(x.amt))) return null;   // something we don't understand: leave the line alone
+  return {cls:m[1], res};
+}
+function crFormat(it){
+  return `(ItemClassString="${it.cls}",BaseCraftingResourceRequirements=(${it.res.map(r=>`(ResourceItemTypeString="${r.cls}",BaseResourceRequirement=${fmtFloat(r.amt)},bCraftingRequireExactResourceType=${r.exact?'True':'False'})`).join(',')}))`;
+}
+function crList(){ return (S.M?.getAll(GAME_SEC,CRAFT_KEY)||[]).map((raw,i)=>({i, raw, it:crParse(raw)})); }
+function crWrite(raws){ S.M.setAll(GAME_SEC,CRAFT_KEY,raws); updateSave(); }
+function crEdit(i, fn){   // change one entry; every other line stays exactly as it is
+  const list=crList(), e=list[i]; if(!e?.it) return;
+  fn(e.it); const raws=list.map(x=>x.raw); raws[i]=crFormat(e.it); crWrite(raws); crRender();
+}
+function crRender(){ const m=$('#main'), y=m.scrollTop; m.innerHTML=pageCrafting(); wire(); crWire(); m.scrollTop=y; }
+function crCost(it){ return it.res.length ? it.res.map(r=>`${fmtNum(r.amt)} ${esc(RES_NAME[r.cls]||itemName(r.cls))}`).join(' + ') : '<span class="mdwhy">Free: no resources</span>'; }
+function crResOptions(cur, extra){
+  const known=new Set(RESOURCES.map(r=>r[0])), others=[...new Set(extra)].filter(c=>!known.has(c)).sort();
+  return RESOURCES.map(([c,n])=>`<option value="${c}" ${c===cur?'selected':''}>${esc(n)}</option>`).join('')
+    + (others.length?`<optgroup label="Also used in this file">${others.map(c=>`<option value="${esc(c)}" ${c===cur?'selected':''}>${esc(itemName(c))}</option>`).join('')}</optgroup>`:'')
+    + `<option value="__other">Other (type the class name)…</option>`;
+}
+function pageCrafting(){
+  if(!S.M) return '<div class="empty">Open a server (or its Game.ini) first.</div>';
+  const list=crList(), q=CR.q.toLowerCase();
+  const count={}; list.forEach(e=>{ if(e.it) count[e.it.cls.toLowerCase()]=(count[e.it.cls.toLowerCase()]||0)+1; });
+  const usedRes=list.flatMap(e=>e.it?e.it.res.map(r=>r.cls):[]);
+  const shown=list.filter(e=>!q || (e.it ? (itemName(e.it.cls)+' '+e.it.cls+' '+e.it.res.map(r=>(RES_NAME[r.cls]||r.cls)).join(' ')).toLowerCase().includes(q) : e.raw.toLowerCase().includes(q)));
+  const dups=Object.values(count).filter(n=>n>1).length;
+  let h=`<h2 style="margin-top:4px">Crafting costs</h2>
+  <div class="note">Change what an item costs to craft. Each entry replaces the item’s whole recipe, so list every resource it should need. Works for mod items too.
+  Changes take effect after <b>Save</b> and ${S.mode==='api'?'a <b>Restart</b>':'a restart'}. Stored in Game.ini as <code>${CRAFT_KEY}</code>.</div>`;
+  const seen=new Set(), copies=list.filter(e=>{ const k=e.raw.trim(); if(seen.has(k)) return true; seen.add(k); return false; }).length;
+  if(dups) h+=`<div class="note warn">${dups} item${dups>1?'s are':' is'} listed more than once. ARK uses only one recipe per item, so keep one entry and remove the others to be sure which one counts. They’re marked in red below.`
+    +(copies?`<div style="margin-top:8px"><button class="btn small" id="crDedupe">Remove the ${copies} exact cop${copies===1?'y':'ies'}</button> <span class="help">Identical lines: one of each is kept, so nothing changes in game.</span></div>`:'')+`</div>`;
+  h+=`<div class="toolbar"><input type="search" id="crQ" placeholder="Search items or resources…" value="${esc(CR.q)}"><button class="btn primary" id="crAdd">＋ Add an item</button></div>`;
+  if(CR.adding) h+=`<div class="mssec"><b>Add an item</b>
+    <div class="help" style="margin:4px 0 8px">The item’s class name, e.g. <code>PrimalItemStructure_StoneWall_C</code>. Find it on the item’s page on the ARK wiki or in the mod’s description. A pasted blueprint path works too.</div>
+    <div class="toolbar" style="margin:0"><input type="text" id="crNew" placeholder="PrimalItem…_C" spellcheck="false"><button class="btn primary" id="crNewOk">Add</button><button class="btn" id="crNewCancel">Cancel</button></div></div>`;
+  h+=`<div class="help" style="margin-bottom:8px">${list.length} item${list.length===1?'':'s'}${q?` · ${shown.length} shown`:''}</div>`;
+  if(!list.length) h+=`<div class="empty">No crafting cost overrides yet. Click <b>Add an item</b>.</div>`;
+  h+='<div class="crl">';
+  for(const e of shown){
+    if(!e.it){
+      h+=`<div class="crrow bad"><div class="crmain"><div><b>Couldn’t read this entry</b> <span class="help">It is kept exactly as it is. Edit it on the Lists &amp; overrides page.</span></div><div class="key" style="word-break:break-all">${esc(e.raw)}</div></div><div class="crbtns"><button class="btn small" data-crdel="${e.i}">Remove</button></div></div>`;
+      continue;
+    }
+    const it=e.it, open=CR.open.has(e.i), dup=count[it.cls.toLowerCase()]>1;
+    h+=`<div class="crrow ${open?'open':''}"><div class="crmain"><div class="crname"><b>${esc(itemName(it.cls))}</b><span class="chip">${itemKind(it.cls)}</span>${dup?`<span class="chip bad">Listed ${count[it.cls.toLowerCase()]===2?'twice':count[it.cls.toLowerCase()]+' times'}</span>`:''}</div>
+      <div class="crcost">${crCost(it)}</div><div class="key">${esc(it.cls)}</div></div>
+      <div class="crbtns"><button class="btn small ${open?'primary':''}" data-cropen="${e.i}">${open?'Done':'Edit'}</button><button class="btn small" data-crdel="${e.i}">Remove</button></div>`;
+    if(open){
+      h+=`<div class="cred">`;
+      it.res.forEach((r,ri)=>{
+        h+=`<div class="crres"><select class="btn" data-crres="${e.i}:${ri}">${crResOptions(r.cls, usedRes)}</select>
+          <input type="number" min="0" step="1" value="${esc(fmtNum(r.amt))}" data-cramt="${e.i}:${ri}" title="How many">
+          <label class="help" title="On: only this exact resource counts. Off: ARK also accepts resources it treats as the same kind."><input type="checkbox" data-crex="${e.i}:${ri}" ${r.exact?'checked':''}> Exact type only</label>
+          <button class="btn small" data-crrdel="${e.i}:${ri}" title="Remove this resource">✕</button></div>`;
+      });
+      h+=`<div><button class="btn small" data-crradd="${e.i}">＋ Add a resource</button>
+        <a class="btn small" href="https://ark.wiki.gg/index.php?search=${encodeURIComponent(itemName(it.cls))}" target="_blank" rel="noopener" title="Look up the normal recipe on the ARK wiki">Normal recipe on the wiki ↗</a></div></div>`;
+    }
+    h+=`</div>`;
+  }
+  h+='</div>';
+  if(shown.some(e=>e.it)) h+=`<h2>Change many at once</h2><div class="mssec"><div class="toolbar" style="margin:0;flex-wrap:wrap">Multiply the costs of the ${shown.filter(e=>e.it).length} item${shown.filter(e=>e.it).length===1?'':'s'} shown${q?' (matching your search)':''} by
+    <input type="number" id="crMul" value="0.5" min="0" step="0.1" style="width:90px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:7px 9px"><button class="btn" id="crMulGo">Apply</button></div>
+    <div class="help" style="margin-top:6px">Amounts are rounded to whole numbers and never drop below 1. Nothing is saved until you click <b>Save</b>.</div></div>`;
+  return h;
+}
+function crWire(){
+  const q=$('#crQ'); if(q) q.oninput=()=>{ CR.q=q.value; const pos=q.selectionStart; crRender(); const n=$('#crQ'); n.focus(); n.setSelectionRange(pos,pos); };
+  const dd=$('#crDedupe'); if(dd) dd.onclick=()=>{
+    const seen=new Set(), keep=[]; let gone=0;
+    for(const e of crList()){ const k=e.raw.trim(); if(seen.has(k)){ gone++; continue; } seen.add(k); keep.push(e.raw); }
+    crWrite(keep); CR.open=new Set(); crRender(); toast(`Removed ${gone} exact cop${gone===1?'y':'ies'}. Click Save to keep it.`); };
+  const add=$('#crAdd'); if(add) add.onclick=()=>{ CR.adding=true; crRender(); $('#crNew')?.focus(); };
+  const nc=$('#crNewCancel'); if(nc) nc.onclick=()=>{ CR.adding=false; crRender(); };
+  const addNew=()=>{
+    let v=$('#crNew').value.trim().replace(/^["']|["']$/g,'');
+    const bp=v.match(/([A-Za-z0-9_]+)\.\1(?:_C)?'?$/); if(bp) v=bp[1];          // Blueprint'/Game/.../X.X'
+    v=v.replace(/^.*[\/.]/,''); if(v && !/_C$/.test(v)) v+='_C';
+    if(!/^[A-Za-z0-9_]+_C$/.test(v)){ toast('That doesn’t look like an item class name (letters, numbers and _ ending in _C).',true); return; }
+    const list=crList();
+    if(list.some(e=>e.it && e.it.cls.toLowerCase()===v.toLowerCase())){ toast(`${itemName(v)} already has an entry: edit that one.`,true); CR.q=itemName(v); CR.adding=false; crRender(); return; }
+    const raws=list.map(x=>x.raw); raws.push(crFormat({cls:v,res:[{cls:'PrimalItemResource_Stone_C',amt:1,exact:false}]}));
+    crWrite(raws); CR.adding=false; CR.q=''; CR.open=new Set([raws.length-1]); crRender();
+    toast(`Added ${itemName(v)}. Set its resources, then click Save.`);
+  };
+  const ok=$('#crNewOk'); if(ok) ok.onclick=addNew;
+  const nw=$('#crNew'); if(nw) nw.onkeydown=e=>{ if(e.key==='Enter') addNew(); if(e.key==='Escape'){ CR.adding=false; crRender(); } };
+  const ix=s=>s.split(':').map(Number);
+  document.querySelectorAll('[data-cropen]').forEach(b=>b.onclick=()=>{ const i=Number(b.dataset.cropen); CR.open.has(i)?CR.open.delete(i):CR.open.add(i); crRender(); });
+  document.querySelectorAll('[data-crdel]').forEach(b=>b.onclick=()=>{
+    const i=Number(b.dataset.crdel), list=crList(), e=list[i];
+    if(!confirm(`Remove the crafting cost override for ${e.it?itemName(e.it.cls):'this entry'}?\n\nThe item goes back to its normal recipe (after Save and a restart).`)) return;
+    crWrite(list.filter(x=>x.i!==i).map(x=>x.raw)); CR.open=new Set(); crRender(); });
+  document.querySelectorAll('[data-crres]').forEach(s=>s.onchange=()=>{
+    const [i,ri]=ix(s.dataset.crres); let v=s.value;
+    if(v==='__other'){ v=(prompt('Class name of the resource (e.g. a mod resource):','PrimalItemResource_')||'').trim().replace(/^.*[\/.]/,'');
+      if(v && !/_C$/.test(v)) v+='_C';
+      if(!/^[A-Za-z0-9_]+_C$/.test(v)){ if(v) toast('That doesn’t look like a class name.',true); crRender(); return; } }
+    crEdit(i,it=>{ it.res[ri].cls=v; }); });
+  document.querySelectorAll('[data-cramt]').forEach(n=>n.onchange=()=>{
+    const [i,ri]=ix(n.dataset.cramt), v=Number(n.value);
+    if(!isFinite(v)||v<0||n.value===''){ toast('The amount must be 0 or more.',true); crRender(); return; }
+    crEdit(i,it=>{ it.res[ri].amt=v; }); });
+  document.querySelectorAll('[data-crex]').forEach(c=>c.onchange=()=>{ const [i,ri]=ix(c.dataset.crex); crEdit(i,it=>{ it.res[ri].exact=c.checked; }); });
+  document.querySelectorAll('[data-crrdel]').forEach(b=>b.onclick=()=>{ const [i,ri]=ix(b.dataset.crrdel); crEdit(i,it=>{ it.res.splice(ri,1); }); });
+  document.querySelectorAll('[data-crradd]').forEach(b=>b.onclick=()=>{ const i=Number(b.dataset.crradd);
+    crEdit(i,it=>{ const have=new Set(it.res.map(r=>r.cls)); it.res.push({cls:(RESOURCES.find(r=>!have.has(r[0]))||RESOURCES[0])[0], amt:1, exact:false}); }); });
+  const mg=$('#crMulGo'); if(mg) mg.onclick=()=>{
+    const f=Number($('#crMul').value); if(!isFinite(f)||f<0){ toast('Give a number like 0.5 or 2.',true); return; }
+    const list=crList(), q=CR.q.toLowerCase();
+    const hit=list.filter(e=>e.it && (!q || (itemName(e.it.cls)+' '+e.it.cls+' '+e.it.res.map(r=>(RES_NAME[r.cls]||r.cls)).join(' ')).toLowerCase().includes(q)));
+    if(!hit.length) return;
+    if(!confirm(`Multiply the costs of ${hit.length} item${hit.length===1?'':'s'} by ${f}?`)) return;
+    const raws=list.map(x=>x.raw);
+    for(const e of hit){ e.it.res.forEach(r=>{ if(r.amt>0) r.amt=Math.max(1,Math.round(r.amt*f)); }); raws[e.i]=crFormat(e.it); }
+    crWrite(raws); crRender(); toast(`Changed ${hit.length} item${hit.length===1?'':'s'}. Click Save to keep it.`);
+  };
 }
 /* ---------- live server log ---------- */
 const LOG = { es:null, paused:false, held:[], srv:null };
