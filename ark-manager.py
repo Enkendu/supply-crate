@@ -525,6 +525,17 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:     # never break the page over a diagnostic view
                 return self.send_json(500, {"error": f"Can't build the launch line: {e}"})
             return self.send_json(200, rep)
+        m = re.fullmatch(r"/api/servers/([^/]+)/backups/format", path)
+        if m:
+            d = self.server_dir(m.group(1))
+            if not d:
+                return
+            try:
+                return self.send_json(200, backuplib.format_check(d, (parse_qs(urlparse(self.path).query).get("id") or [""])[0]))
+            except backuplib.BackupError as e:
+                return self.send_json(404, {"error": str(e)})
+            except Exception as e:     # never block a restore over a diagnostic
+                return self.send_json(200, {"match": True, "format": "unknown", "text": f"Couldn't check the save format: {e}"})
         m = re.fullmatch(r"/api/servers/([^/]+)/backups/download", path)
         if m:
             d = self.server_dir(m.group(1))
@@ -703,11 +714,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(400, {"error": f"stop.sh / start.sh not found in {sid}"})
             warn = str(max(0, min(60, int(data.get("warnMinutes", 5) or 0))))
             start_after = "1" if data.get("startAfter") else "0"
+            match = "--match-format" if data.get("matchFormat") else ""
             # stop.sh does nothing if the server is already stopped; it refuses to stop if the save fails.
-            script = ('set -e; bash ./stop.sh "$1"; "$2" "$3" restore . "$4"; '
+            script = ('set -e; bash ./stop.sh "$1"; "$2" "$3" restore . "$4" $6; '
                       'if [ "$5" = 1 ]; then bash ./start.sh; else echo "Restore finished. The server stays stopped."; fi')
-            cmd = ["bash", "-c", script, "restore", warn, sys.executable, bpy, it["id"], start_after]
-            return self.start_job(sid, d, "restore", cmd, note=f"{it['name']}")
+            cmd = ["bash", "-c", script, "restore", warn, sys.executable, bpy, it["id"], start_after, match]
+            return self.start_job(sid, d, "restore", cmd, note=f"{it['name']}" + (" (launch options matched to its save format)" if match else ""))
         # backup now: save first if the server is running, then write the archive
         if state == "running":
             cmd = ["bash", "-c", 'set -e; "$1" "$2" . --save-and-wait; "$1" "$3" create .', "backup", sys.executable, rcon, bpy]

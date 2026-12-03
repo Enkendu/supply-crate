@@ -4,7 +4,11 @@
 Used by ark-manager.py (Backups page) and handy from a terminal:
     python3 backups.py list    <server-folder>
     python3 backups.py create  <server-folder>        # back up the saved world (save first if the server is running)
-    python3 backups.py restore <server-folder> <id>   # world restores need the server stopped
+    python3 backups.py restore <server-folder> <id> [--match-format]   # world restores need the server stopped
+    python3 backups.py format  <server-folder> <id>   # save format of a backup's world vs. the launch options
+
+--match-format: after a world restore, add or remove -newsaveformat in server.env so the launch options fit the
+restored world (a world saved with -newsaveformat only loads with it), like importing a world does.
 
 What can be restored (each item has an id like "backup:2026-12-01/main.2026-12-01_21.05.42.tar.bz2"):
   backup:   data/backup/<day>/*.tar.bz2      full: world + player profiles + tribes + mod data (arkmanager's
@@ -244,6 +248,67 @@ def item_path(folder, it):
     return os.path.join(folder, base, name)
 
 
+# ---------- save format ----------
+_FORMAT_CACHE = {}
+
+
+def world_format(folder, it):
+    """{"format": "new"|"classic"|"unknown", "version"} of the world inside a backup item. Reads 2 bytes; for an
+    archive it decompresses up to the world file (a few seconds for a big .tar.bz2), so results are cached."""
+    import launchline as L
+    mp = map_name(folder)
+    src = item_path(folder, it)
+    path = os.path.join(src, f"{mp}.ark") if it["kind"] == "aside" else src
+    try:
+        st = os.stat(path)
+    except OSError:
+        return {"format": "unknown", "version": None}
+    key = (path, st.st_mtime, st.st_size)
+    if key in _FORMAT_CACHE:
+        return _FORMAT_CACHE[key]
+    out = {"format": "unknown", "version": None}
+    if it["kind"] in ("save", "bak", "aside"):
+        out = L.save_format(path) or out
+    elif it["kind"] == "backup":
+        try:
+            with tarfile.open(path, "r:*") as tar:
+                for m in tar:
+                    parts = [p for p in m.name.replace("\\", "/").split("/") if p not in ("", ".")]
+                    if m.isfile() and len(parts) == 2 and parts[1] == f"{mp}.ark":
+                        with tar.extractfile(m) as f:
+                            head = f.read(2)
+                        if len(head) == 2:
+                            v = int.from_bytes(head, "little", signed=True)
+                            out = {"version": v, "format": "new" if v >= L.NEW_FORMAT_MIN else "classic" if 1 <= v <= 9 else "unknown"}
+                        break
+        except (tarfile.TarError, OSError, EOFError):
+            pass
+    _FORMAT_CACHE[key] = out
+    return out
+
+
+def format_check(folder, item_id):
+    """Does the backup's world fit the launch options the next start will use? For the restore confirmation."""
+    import launchline as L
+    it = find(folder, item_id)
+    if it["scope"] == "settings":
+        return {"scope": "settings", "match": True}
+    w = world_format(folder, it)
+    has = L.has_flag(L.next_line(folder), L.NEWSAVE_FLAG)
+    out = {"scope": it["scope"], "format": w["format"], "version": w["version"], "launchHas": has, "match": True, "text": ""}
+    if w["format"] == "new" and not has:
+        out.update(match=False, text=(f"This backup's world is in the new save format (version {w['version']}), but the launch "
+                                      "options don't have -newsaveformat. Restored like that, the server can't load the world: "
+                                      "it falls back to an older copy and crash-loops (start.sh refuses to start it)."))
+    elif w["format"] == "classic" and has:
+        out.update(match=False, text=(f"This backup's world is in the classic save format (version {w['version']}), but the "
+                                      "launch options have -newsaveformat. ARK would load it and convert it to the new "
+                                      "format at its next save, for good (one way)."))
+    elif w["format"] == "unknown":
+        out["text"] = "Couldn't read the save format of this backup's world. Check the Launch line page after restoring."
+    return out
+
+
 # ---------- create ----------
 def create(folder, log=print):
     """Write data/backup/<day>/main.<time>.tar.bz2 (same layout as arkmanager's backups) from the saved world."""
@@ -317,13 +382,22 @@ def _wait_for_save(arks, mp, log, quiet_secs=10, max_wait=120):
 
 
 # ---------- restore ----------
-def restore(folder, item_id, log=print):
+def restore(folder, item_id, log=print, match_format=False):
     it = find(folder, item_id)
     if not it["restorable"]:
         raise BackupError(f"{it['name']} can't be restored: {it['note']}")
     if it["scope"] == "settings":
         return _restore_settings(folder, it, log)
-    return _restore_world(folder, it, log)
+    res = _restore_world(folder, it, log)
+    if match_format:
+        import launchline as L
+        import worlds
+        fmt = L.world_info(folder).get("format", "unknown")
+        if fmt in ("new", "classic"):
+            worlds.match_launch_options(folder, fmt, log, _now_stamp())
+        else:
+            log("WARNING: couldn't tell the restored world's save format. Check the Launch line page before starting.")
+    return res
 
 
 def _restore_settings(folder, it, log):
@@ -515,7 +589,7 @@ def _open_perms(path):
 
 # ---------- command line ----------
 def main(argv):
-    if len(argv) < 3 or argv[1] not in ("list", "create", "restore") or (argv[1] == "restore" and len(argv) < 4):
+    if len(argv) < 3 or argv[1] not in ("list", "create", "restore", "format") or (argv[1] in ("restore", "format") and len(argv) < 4):
         print(__doc__.split("\n\n")[1])
         return 2
     folder = os.path.abspath(argv[2])
@@ -530,8 +604,12 @@ def main(argv):
                       f"{'   ' if it['restorable'] else 'no '} {it['id']}  - {it['note']}")
         elif argv[1] == "create":
             create(folder)
+        elif argv[1] == "format":
+            c = format_check(folder, argv[3])
+            print(f"World: {c.get('format')} save format (version {c.get('version')}); launch options "
+                  f"{'have' if c.get('launchHas') else 'lack'} -newsaveformat. " + (c.get("text") or "They fit."))
         else:
-            restore(folder, argv[3])
+            restore(folder, argv[3], match_format="--match-format" in argv[4:])
     except BackupError as e:
         print(f"ERROR: {e}", flush=True)
         return 1

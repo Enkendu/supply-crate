@@ -765,6 +765,7 @@ async function refreshStatus(){
   if(s.job && !s.job.running && S._watch===S.server+s.job.started){ S._watch=null;
     const label={start:'Start',stop:'Stop',restart:'Restart',save:'World save',forcestop:'Force stop',restore:'Restore',backup:'Backup',import:'World import'}[s.job.action]||s.job.action;
     if(['restore','backup','import'].includes(s.job.action) && S.cat===BACKUPS_PAGE) bkLoad();
+    if(s.job.action==='restore' && /launch options matched/.test(s.job.note||'') && s.job.exitCode===0 && !changedFiles().length) loadServer(S.server);   // server.env changed
     if(s.job.action==='import'){ const c=S.cat; loadServer(S.server).then(()=>{ if(c===NEW_PAGE && S.cat!==NEW_PAGE){ S.cat=NEW_PAGE; render(); } }); }   // server.env may have changed
     llLoad();
     const tail=s.job.log.trim().split('\n').slice(-4).join('\n');
@@ -995,12 +996,22 @@ async function bkRestore(it){
     catch(err){ toast(err.message,true); }
     return;
   }
+  // Does the backup's world fit the launch options? (-newsaveformat worlds only load with -newsaveformat)
+  let fc=null, matchFormat=false;
+  try{ toast('Checking the backup’s save format…'); fc=await api(`api/servers/${encodeURIComponent(S.server)}/backups/format?id=${encodeURIComponent(it.id)}`); }catch{}
+  if(fc && fc.match===false){
+    const fix = fc.format==='new' ? 'add -newsaveformat to' : 'remove -newsaveformat from';
+    if(!confirm(`⚠ Save format doesn’t match\n\n${fc.text}\n\nOK = restore it and ${fix} the launch options so they fit this world (the current server.env is kept in config-backups/)\nCancel = don’t restore`)) return;
+    matchFormat=true;
+  }
   const what = it.scope==='full' ? 'the world, player profiles, tribes and mod data' : 'the world only (players and tribes stay as they are now)';
   let msg=`Restore the ${when} backup?\n\nThis puts back ${what}.\n`;
+  if(matchFormat) msg+=`The launch options will be changed to ${fc.format==='new'?'include':'leave out'} -newsaveformat to fit this world.\n`;
+  else if(fc && fc.text) msg+=`\n${fc.text}\n`;
   msg+= running ? '\nThe server will warn players, save, and stop first. ' : '\n';
   msg+=`Your current world is moved to saves-set-aside/ (nothing is deleted) and listed under “Undo points”, so you can go back.`;
   if(!confirm(msg)) return;
-  const body={id:it.id, warnMinutes:0, startAfter:false};
+  const body={id:it.id, warnMinutes:0, startAfter:false, matchFormat};
   if(running){
     const w=prompt('Warn players how many minutes before shutting down? (0 = no warning)','5'); if(w===null) return;
     body.warnMinutes=Math.max(0,parseInt(w,10)||0);

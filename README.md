@@ -23,7 +23,8 @@ Think of the Windows "Ark Server Manager", but as a web page you can open from a
 - **Save world** button (rate-limited), **live server log** panel, server status.
 - **Backups**: back up now, and list / download / restore arkmanager's backups, ARK's own world copies and your
   settings backups. A restore stops the server safely, moves the current world aside as an undo point (nothing is
-  deleted), puts the backup in place and can start the server again.
+  deleted), puts the backup in place and can start the server again. Before a world restore it checks the
+  backup's save format: if it doesn't fit the launch options it warns and can add or remove `-newsaveformat` to match.
 - **Launch line**: the full command line the server is running with (read from the live process), the one the
   next start will use (built from `server.env` + `compose.yaml` the way the container does), what changes at the next
   restart, and a save-format check: a world saved with `-newsaveformat` only loads with `-newsaveformat`, so the

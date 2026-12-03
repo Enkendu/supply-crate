@@ -81,7 +81,8 @@ This is a living document: ✅ = done, **bold** = being worked on next.
    or auto-restart. ✅ backups page (back up now; list / download / restore = safe stop → prepare and check the
    backup → move current world aside as an undo point → put backup in place → start). ✅ launch-line view +
    `-newsaveformat` guard. ✅ force stop (no save) for a crash-looping server that can't answer RCON, with a
-   crash-loop warning. Later: warn before restoring a backup whose save format doesn't match the launch line.
+   crash-loop warning. ✅ Restore checks the backup's save format against the launch line first; on a mismatch it
+   warns and offers to restore with -newsaveformat added or removed to fit the world (as importing does).
 4. **New servers from the manager**
    - ✅ Wizard (`newserver.py`, also a CLI): name, map (official and mod maps; the map mod goes first in the mod
      list), ports picked automatically (game, game+1, query, RCON; checked against every other server folder and
