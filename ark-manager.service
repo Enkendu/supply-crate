@@ -1,5 +1,6 @@
 # Runs the ARK Server Manager web UI in the background and starts it at boot.
-# Install (once):
+# Install (once). If this repo is not in /srv/ArkServers/ark-server-manager, change the two paths
+# under [Service] first.
 #   mkdir -p ~/.config/systemd/user
 #   cp /srv/ArkServers/ark-server-manager/ark-manager.service ~/.config/systemd/user/
 #   systemctl --user daemon-reload

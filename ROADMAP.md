@@ -169,9 +169,9 @@ This is a living document: ✅ = done, **bold** = being worked on next.
      token to an alert channel (default: the commands channel), per kind on/off, test message.
    - Settings `~/.config/ark-server-manager/schedules.json`, state `schedules-state.json` (0600).
    - Later: crash alerts that include the last lines of the server log; /restart and /save in Discord.
-8. **Open-source release:** pick a license (MIT or GPL-3.0); LICENSE; README with screenshots; confirm all
-   bundled data is our own or permissively licensed; automated tests in the repo; publish (GitHub / Codeberg /
-   GitLab / Bitbucket); optional Docker image for the manager.
+8. **Open-source release:** ✅ GPL-3.0 (LICENSE, notice in the README); ✅ README with requirements and install;
+   ✅ nothing bundled from the game or wikis; ✅ tests run on GitHub on every push; ✅ history checked for
+   personal data; publish on GitHub; later: screenshots, optional Docker image for the manager.
 9. **Polish:** presets / copy settings between servers, cluster wizard, diff view before save, run the manager
    itself in Docker.
 

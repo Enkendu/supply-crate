@@ -46,7 +46,12 @@ def main():
         base = f"http://127.0.0.1:{mport}/"
         procs.append(subprocess.Popen([sys.executable, os.path.join(REPO, "ark-manager.py"), "--root", tmp, "--port", str(mport)],
                                       stderr=subprocess.DEVNULL, stdout=subprocess.DEVNULL))
-        time.sleep(1)
+        for _ in range(100):  # wait up to 20 s for the manager to answer (slow machines, CI)
+            try:
+                urllib.request.urlopen(base, timeout=2).close()
+                break
+            except OSError:
+                time.sleep(0.2)
         # 1. RCON not up yet -> offline with a readable message
         code, j = call(base, "api/servers/Test-Server/players")
         check("offline when RCON is down", code == 200 and j["online"] is False and "not reachable" in j["message"], j)

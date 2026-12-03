@@ -1,7 +1,7 @@
 # ARK Server Manager for Linux
 
 A small, free, self-hosted web app for running **ARK: Survival Evolved** dedicated servers on Linux with Docker.
-Think of the Windows "Ark Server Manager", but as a web page you can open from any PC or phone on your network.
+Think of the Windows "Ark Server Manager", but as a web page you can open from any PC on your network.
 
 - **Settings editor**: ~270 common settings with readable names, switches and sliders, organised like ARK Server Manager
   (Administration, Rules, Players, Dinos, Taming & Breeding, Structures…), plus launch options, mods,
@@ -62,7 +62,24 @@ Think of the Windows "Ark Server Manager", but as a web page you can open from a
   use it. Set it up on the manager's "Discord bot" page (step-by-step guide there). Nothing to install.
 - Python 3 standard library only. No installs, no accounts, no paid tiers.
 
-> Status: in active use on a couple of private servers. Not yet released publicly; no license chosen yet.
+> Status: in active use on a few private servers. Expect rough edges; issues and ideas are welcome.
+
+## Requirements
+
+- Linux with Docker and the Docker Compose plugin. Your user must be in the `docker` group (`docker ps` works
+  without sudo).
+- Python 3 (standard library only, nothing to `pip install`).
+- About 12 GB of free memory per running ARK server, and disk space for the game (about 20 GB per server plus mods).
+
+## Install
+
+```bash
+mkdir -p /srv/ArkServers && cd /srv/ArkServers     # or any folder you like, e.g. ~/ArkServers
+git clone https://github.com/Enkendu/ark-server-manager-linux.git ark-server-manager
+python3 ark-server-manager/ark-manager.py           # then open http://localhost:8080
+```
+
+The examples below use `/srv/ArkServers`; use your own folder instead.
 
 ## How it fits together
 
@@ -173,6 +190,7 @@ python3 tests/test_workshop.py     # uses a fake Steam Workshop
 python3 tests/test_schedules.py    # fake host, fake RCON and fake docker
 python3 tests/test_gamedata.py     # builds small item files in the game's format
 ```
+All of them: `for t in tests/test_*.py; do python3 "$t" || exit 1; done` (GitHub runs these on every push).
 
 ## Safety rules the code follows
 
@@ -191,3 +209,18 @@ python3 tests/test_gamedata.py     # builds small item files in the game's forma
   fine on a home network, not for the internet).
 - It needs access to Docker, which is effectively root on that PC. Don't expose it beyond your LAN.
 - Never commit server folders: `server.env` and the INIs contain your passwords. `.gitignore` guards the common cases.
+
+## License
+
+Copyright (C) 2026 Dreamer ([Enkendu](https://github.com/Enkendu)).
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public
+License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any
+later version. It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the
+implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See [LICENSE](LICENSE) for the full text.
+
+Nothing from the game or from third-party wikis is included: item names, recipes and stack sizes are read from
+the game files on your own server when you use the manager.
+
+ARK: Survival Evolved is a trademark of Studio Wildcard. This project is not affiliated with or endorsed by
+Studio Wildcard, Snail Games, or the Windows "Ark Server Manager" project.
