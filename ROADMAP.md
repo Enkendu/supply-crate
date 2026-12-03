@@ -40,7 +40,7 @@ This is a living document: ✅ = done, **bold** = being worked on next.
 |---|---|---|
 | Server profiles | One folder per server; the app discovers them | ✅ |
 | New server | Create a server from the manager (standalone folder that still runs with `./start.sh`), import a world, remove a server | ✅ |
-| Remote control | Start / stop / restart from anywhere (phone away from home): VPN + hardened login, later Discord commands | planned |
+| Remote control | Discord bot: `/status`, `/start`, `/stop` from anywhere, nothing exposed to the internet ✅; VPN / web access later if wanted | partly |
 | Install / update | Container image + arkmanager (`UPDATE_ON_START`) | ✅ |
 | Settings editor | Named settings in categories, launch options, per-stat grid, list editor, custom settings, raw text | ✅ |
 | Start / stop / restart | Safe stop with in-game countdown (see safety rules); force stop (no save) for a server stuck in a crash loop | ✅ |
@@ -106,7 +106,19 @@ This is a living document: ✅ = done, **bold** = being worked on next.
      the folder is moved to `Archive/<folder>-removed-<time>/` with a `REMOVED.txt` saying how to bring it back.
      Never deletes anything; refuses if the server is still running or Archive/ is on another drive.
 5. **Remote control** (start / stop / restart / save / players from outside the home network)
-   - Recommended: a VPN to the server PC, then use the manager exactly like on the LAN. Fully free/open:
+   - ✅ Discord bot (`discordbot.py`, standard library only: nothing to install; runs inside the manager). It
+     connects out to Discord, so no port is opened and the manager stays private. Slash commands: `/status`
+     (servers, players, free memory), `/start <server> [force]` (refuses below 12 GB free memory unless forced;
+     posts when the server answers RCON, or why it failed), `/stop <server> [minutes]` (confirm button, then the
+     same safe stop as the Stop button; posts when done). Server names autocomplete. Who may use it is a choice:
+     "Only people I list" (Discord user IDs and/or role IDs; nobody if both are empty) or "Let Discord decide" (no
+     ID check: the Discord server's channel access and Server Settings → Integrations command permissions decide).
+     Either way it can be locked to one channel, and direct messages are refused. Set up on the
+     "Discord bot" page: step-by-step guide, token (checked with Discord, never shown again), invite link, on/off,
+     status and recent activity. Settings in `~/.config/ark-server-manager/discord.json` (0600), never in the repo.
+     Gateway with heartbeat, resume and backoff; a refused token stops the bot with a clear message.
+   - Later, if wanted: restart / save commands, crash alerts posted to Discord (with schedules).
+   - Alternative for full manager access away from home: a VPN to the server PC, then use the manager exactly like on the LAN. Fully free/open:
      WireGuard (one UDP port forwarded on the router) or Headscale; easier option: Tailscale. Nothing of the
      manager is exposed to the internet.
    - Possible but riskier: HTTPS reverse proxy (e.g. Caddy + a free dynamic-DNS name) open to the internet.
@@ -114,7 +126,6 @@ This is a living document: ✅ = done, **bold** = being worked on next.
    - Manager hardening needed for either: real login page with sessions instead of browser basic auth, lockout
      after failed attempts, optional HTTPS, per-user accounts and per-server permissions, audit log.
    - Phone: installable web app (PWA) with big Start / Stop / Restart buttons and status.
-   - Later: Discord bot commands (`!status`, `!restart <server>`) for allowed Discord users + webhook alerts.
 6. **Mods from the Steam Workshop**
    - Details for the mods in `GAME_MOD_IDS`: name, picture, size, last updated (Steam's public
      `GetPublishedFileDetails`, no key needed), cached so the page works offline.

@@ -5,7 +5,8 @@ Serves ark-settings-editor.html and lets it read/write each server's
 config/GameUserSettings.ini, config/Game.ini and server.env directly, plus
 start/stop the server with its start.sh / stop.sh, talk to it over RCON
 (player list, broadcast, admin console, kick/ban), manage backups, show the launch line,
-create new server folders, import worlds and remove servers (moved to Archive/, never deleted).
+create new server folders, import worlds and remove servers (moved to Archive/, never deleted),
+and run the optional Discord bot (/status, /start, /stop; outgoing connection only, nothing exposed).
 
 No installs needed: Python 3 standard library only.
 
@@ -39,6 +40,8 @@ import backups as backuplib  # noqa: E402
 import launchline  # noqa: E402
 import newserver as newsrv  # noqa: E402
 import worlds  # noqa: E402
+import discordbot  # noqa: E402
+BOT = None   # discordbot.Runner, set in main()
 
 # Terminal colour/cursor codes (arkmanager prints e.g. ESC[0;36m[INFO]ESC[0;39m) and other control characters.
 ANSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[()][0-9A-Za-z]|\x1b[ -~]|[\x00-\x08\x0b-\x1f\x7f]")
@@ -222,6 +225,16 @@ def crash_info(d, state):
     return out
 
 
+def discord_info():
+    cfg = discordbot.load_config()
+    app = discordbot.app_id_from_token(cfg["token"]) if cfg["token"] else ""
+    return {"enabled": cfg["enabled"], "hasToken": bool(cfg["token"]), "tokenEnd": cfg["token"][-4:] if cfg["token"] else "",
+            "access": cfg["access"],
+            "allowedUsers": cfg["allowedUsers"], "allowedRoles": cfg["allowedRoles"], "channelId": cfg["channelId"],
+            "appId": app, "invite": discordbot.invite_url(app), "configFile": discordbot.config_path(),
+            "status": BOT.info() if BOT else {"state": "off", "message": "", "events": []}}
+
+
 def job_info(sid):
     with JOBS_LOCK:
         j = JOBS.get(sid)
@@ -329,6 +342,8 @@ class Handler(BaseHTTPRequestHandler):
                     "crash": crash_info(d, st["state"] if st else None),
                 })
             return self.send_json(200, {"servers": out, "docker": states is not None})
+        if path == "/api/discord":
+            return self.send_json(200, discord_info())
         if path == "/api/worlds":
             ex = (parse_qs(urlparse(self.path).query).get("exclude") or [None])[0]
             try:
@@ -702,6 +717,68 @@ class Handler(BaseHTTPRequestHandler):
         admin_log(d, self.client_address[0], "removed this server (moved to Archive)")
         return self.start_job(sid, d, "remove", cmd, log=log)
 
+    def discord_save(self):
+        try:
+            data = self.body_json()
+        except (ValueError, json.JSONDecodeError) as e:
+            return self.send_json(400, {"error": str(e)})
+        cfg = discordbot.load_config()
+        def ids(v, what):
+            items = v if isinstance(v, list) else re.split(r"[\s,]+", str(v or ""))
+            out = []
+            for x in items:
+                x = re.sub(r"[<@&#!>]", "", str(x)).strip()     # accept pasted mentions like <@123> or <@&456>
+                if not x:
+                    continue
+                if not discordbot.SNOWFLAKE.fullmatch(x):
+                    raise ValueError(f"“{x}” isn't a Discord ID ({what} IDs are long numbers, 17 to 20 digits).")
+                if x not in out:
+                    out.append(x)
+            return out
+        try:
+            if "allowedUsers" in data:
+                cfg["allowedUsers"] = ids(data["allowedUsers"], "user")
+            if "allowedRoles" in data:
+                cfg["allowedRoles"] = ids(data["allowedRoles"], "role")
+            if "channelId" in data:
+                ch = ids(data["channelId"], "channel")
+                if len(ch) > 1:
+                    raise ValueError("Give one channel ID (or leave it empty for any channel).")
+                cfg["channelId"] = ch[0] if ch else ""
+        except ValueError as e:
+            return self.send_json(400, {"error": str(e)})
+        if "access" in data:
+            if data["access"] not in ("list", "discord"):
+                return self.send_json(400, {"error": "access must be 'list' or 'discord'"})
+            cfg["access"] = data["access"]
+        warning = None
+        token = str(data.get("token") or "").strip()
+        if token.lower().startswith("bot "):
+            token = token[4:].strip()
+        if token:
+            if not re.fullmatch(r"[A-Za-z0-9_\-]{20,}\.[A-Za-z0-9_\-]{4,}\.[A-Za-z0-9_\-]{20,}", token):
+                return self.send_json(400, {"error": "That doesn't look like a bot token. In the Developer Portal open your app → Bot → Reset Token, and copy the whole token."})
+            try:
+                discordbot.check_token(token)
+            except discordbot.DiscordError as e:
+                if e.status in (401, 403):
+                    return self.send_json(400, {"error": "Discord says this token is wrong. Copy it again (Bot → Reset Token)."})
+                warning = f"Couldn't check the token with Discord right now ({e}). Saved it anyway."
+            cfg["token"] = token
+        if data.get("clearToken"):
+            cfg["token"], cfg["enabled"] = "", False
+        if "enabled" in data:
+            cfg["enabled"] = bool(data["enabled"]) and bool(cfg["token"])
+        try:
+            discordbot.save_config(cfg)
+        except OSError as e:
+            return self.send_json(500, {"error": f"Couldn't save the Discord settings: {e}"})
+        if BOT:
+            BOT.apply(cfg)
+        out = discord_info()
+        out["warning"] = warning
+        return self.send_json(200, out)
+
     def new_server(self):
         """Wizard: {..., dryRun} -> problems only; otherwise create the folder (and optionally start it)."""
         try:
@@ -793,6 +870,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         if not self.same_origin():
             return self.send_json(403, {"error": "Cross-origin request blocked"})
+        if urlparse(self.path).path == "/api/discord":
+            return self.discord_save()
         m = re.fullmatch(r"/api/servers/([^/]+)/files", urlparse(self.path).path)
         if not m:
             return self.send_json(404, {"error": "Not found"})
@@ -837,6 +916,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(403, {"error": "Cross-origin request blocked"})
         if urlparse(self.path).path == "/api/new-server":
             return self.new_server()
+        if urlparse(self.path).path == "/api/discord/test":
+            cfg = discordbot.load_config()
+            if not cfg["token"]:
+                return self.send_json(400, {"error": "Paste the bot token first."})
+            try:
+                return self.send_json(200, discordbot.check_token(cfg["token"]))
+            except discordbot.DiscordError as e:
+                return self.send_json(400, {"error": str(e)})
         mt = re.fullmatch(r"/api/servers/([^/]+)/terminal", urlparse(self.path).path)
         if mt:
             d = self.server_dir(mt.group(1))
@@ -916,7 +1003,11 @@ def main():
     found = servers(Handler.root)
     print(f"ARK Server Manager: {len(found)} server(s) in {Handler.root}: {', '.join(found) or '-'}")
     print(f"Open http://{'<this-pc-ip>' if a.lan else 'localhost'}:{a.port}   (Ctrl+C to quit)")
-    ThreadingHTTPServer((host, a.port), Handler).serve_forever()
+    httpd = ThreadingHTTPServer((host, a.port), Handler)
+    global BOT
+    BOT = discordbot.Runner(f"http://127.0.0.1:{a.port}", a.password, log=lambda l: print("discord: " + l, flush=True))
+    BOT.apply()     # starts the bot if it's set up and switched on
+    httpd.serve_forever()
 
 
 if __name__ == "__main__":

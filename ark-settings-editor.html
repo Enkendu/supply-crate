@@ -127,6 +127,8 @@ main a:not(.btn){color:var(--accent2)}
 .lt td.k{font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap}
 .lt td.v{font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all}
 .lt .add{color:#7fe0ad}.lt .del{color:#ff8c95;text-decoration:line-through}
+.dcst{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}.dcsteps{background:var(--panel,#16191e);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-bottom:12px}
+.dcsteps ol{margin:8px 0 2px 18px;padding:0;line-height:1.55}.dcsteps li{margin-bottom:6px}.dcsteps a{color:var(--accent)}
 .rmlog{background:#0d0f12;border:1px solid var(--line);border-radius:8px;padding:10px 12px;max-height:320px;overflow:auto;font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
 a.rmnav span:first-child{color:#ff9aa3}
 .nwctl{flex-wrap:wrap;min-width:0}.ctl.nwctl input[type=text]{flex:1;width:auto;min-width:160px}.nwctl textarea{min-height:64px}.nwctl select,.nwctl input,.nwctl textarea{max-width:100%;min-width:0}.nwnote code{overflow-wrap:anywhere}
@@ -284,6 +286,7 @@ const LAUNCH_PAGE = 'Launch line';
 const REMOVE_PAGE = 'Remove server';
 const SERVER_PAGES = [PLAYERS_PAGE, BACKUPS_PAGE, LAUNCH_PAGE, REMOVE_PAGE];
 const NEW_PAGE = 'New server';
+const DISCORD_PAGE = 'Discord bot';
 const PAGES_EXTRA = ['Stats multipliers','Lists & overrides','Other settings in your files','Raw files'];
 
 function locs(c){ // [[fileId, section]]
@@ -319,7 +322,7 @@ function nav(){
   const count = cat => CATALOG.filter(c=>c.c===cat && matches(c)).length;
   const changed = cat => CATALOG.filter(c=>c.c===cat && !sameAsDefault(c,readVal(c))).length;
   let h = '';
-  if(S.mode==='api') h += `<h3>Servers</h3><a class="${S.cat===NEW_PAGE?'on':''}" data-cat="${NEW_PAGE}"><span>＋ New server</span></a>`;
+  if(S.mode==='api') h += `<h3>Servers</h3><a class="${S.cat===NEW_PAGE?'on':''}" data-cat="${NEW_PAGE}"><span>＋ New server</span></a><a class="${S.cat===DISCORD_PAGE?'on':''}" data-cat="${DISCORD_PAGE}"><span>Discord bot</span></a>`;
   if(S.mode==='api' && S.server) h += `<h3>Server</h3><a class="${S.cat===PLAYERS_PAGE?'on':''}" data-cat="${PLAYERS_PAGE}"><span>${PLAYERS_PAGE}</span><span class="n">${PL.data?.online?PL.data.players.length+' online':''}</span></a><a class="${S.cat===BACKUPS_PAGE?'on':''}" data-cat="${BACKUPS_PAGE}"><span>${BACKUPS_PAGE}</span><span class="n">${BK.data?BK.data.items.filter(i=>i.kind==='backup').length:''}</span></a><a class="${S.cat===LAUNCH_PAGE?'on':''}" data-cat="${LAUNCH_PAGE}"><span>${LAUNCH_PAGE}</span>${llBadge()}</a><a class="rmnav ${S.cat===REMOVE_PAGE?'on':''}" data-cat="${REMOVE_PAGE}"><span>${REMOVE_PAGE}…</span></a>`;
   h += '<h3>Settings</h3>';
   for(const cat of CAT_ORDER){ const ch=S.G||S.M?changed(cat):0;
@@ -327,7 +330,7 @@ function nav(){
   h += '<h3>Advanced</h3>';
   for(const p of PAGES_EXTRA) h += `<a class="${S.cat===p?'on':''}" data-cat="${esc(p)}"><span>${esc(p)}</span></a>`;
   $('#nav').innerHTML = h;
-  $('#nav').querySelectorAll('a').forEach(a=>a.onclick=()=>{ if(a.dataset.cat===NEW_PAGE) return nwOpen(); S.cat=a.dataset.cat; render(); $('#main').scrollTop=0; });
+  $('#nav').querySelectorAll('a').forEach(a=>a.onclick=()=>{ if(a.dataset.cat===NEW_PAGE) return nwOpen(); if(a.dataset.cat===DISCORD_PAGE) return dcOpen(); S.cat=a.dataset.cat; render(); $('#main').scrollTop=0; });
 }
 function matches(c){ if(!S.q) return true; const q=S.q.toLowerCase(); return c.l.toLowerCase().includes(q)||c.k.toLowerCase().includes(q)||c.h?.toLowerCase().includes(q); }
 
@@ -516,7 +519,9 @@ function render(){
   $('#btnBackups').textContent = S.cat===BACKUPS_PAGE ? 'Settings' : 'Backups';
   $('#btnLaunch').textContent = S.cat===LAUNCH_PAGE ? 'Settings' : 'Launch line';
   llTimer(S.cat===LAUNCH_PAGE && S.mode==='api');
-  if(S.mode==='api'){ const sel=$('#serverSel'); const v=S.cat===NEW_PAGE?'__new':(S.server||'__new'); if(sel.value!==v) sel.value=v; }
+  dcTimer(S.cat===DISCORD_PAGE && S.mode==='api');
+  if(S.mode==='api'){ const sel=$('#serverSel'); const v=S.cat===NEW_PAGE?'__new':S.cat===DISCORD_PAGE?'__discord':(S.server||'__new'); if(sel.value!==v) sel.value=v; }
+  if(S.cat===DISCORD_PAGE && S.mode==='api'){ main.innerHTML = pageDiscord(); dcWire(); if(!DC.data) dcLoad(); updateSave(); return; }
   if(S.cat===NEW_PAGE && S.mode==='api'){ main.innerHTML = pageNew(); nwWire(); if(!NW.def && !NW.err) nwLoad(); else if(NW.f) nwCheck(); updateSave(); return; }
   if(S.cat===PLAYERS_PAGE && S.mode==='api' && S.server){ main.innerHTML = pagePlayers(); plWire(); updateSave(); return; }
   if(S.cat===BACKUPS_PAGE && S.mode==='api' && S.server){ main.innerHTML = pageBackups(); bkWire(); updateSave(); return; }
@@ -664,6 +669,7 @@ async function apiInit(){
   fillServerSel();
   $('#serverSel').onchange = async e=>{
     if(e.target.value==='__new') return nwOpen();
+    if(e.target.value==='__discord') return dcOpen();
     if(changedFiles().length && !confirm('Discard unsaved changes?')){ fillServerSel(); return; }
     await loadServer(e.target.value); };
   if(!j.docker) toast('Docker isn’t reachable by the manager, so server status is unknown. Run it as a user in the docker group.',true);
@@ -1378,8 +1384,120 @@ async function nwCreate(startAnyway){
 }
 function fillServerSel(pick){
   const sel=$('#serverSel'); if(!sel) return;
-  sel.innerHTML = S.servers.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('') + '<option value="__new">＋ New server…</option>';
-  sel.value = S.cat===NEW_PAGE ? '__new' : (pick||S.server||S.servers[0]?.id||'__new');
+  sel.innerHTML = S.servers.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('') + '<option value="__new">＋ New server…</option><option value="__discord">Discord bot…</option>';
+  sel.value = S.cat===NEW_PAGE ? '__new' : S.cat===DISCORD_PAGE ? '__discord' : (pick||S.server||S.servers[0]?.id||'__new');
+}
+/* ---------- Discord bot page ---------- */
+const DC = { data:null, err:null, timer:null, busy:false, form:null };
+function dcOpen(){
+  if(S.cat!==DISCORD_PAGE){ if(!SERVER_PAGES.includes(S.cat) && S.cat!==NEW_PAGE) S.prevCat=S.cat; S.cat=DISCORD_PAGE; }
+  DC.form=null; render(); $('#main').scrollTop=0; dcLoad();
+}
+function dcTimer(on){
+  if(on && !DC.timer) DC.timer=setInterval(()=>{ if(!document.hidden) dcLoad(true); },3000);
+  if(!on && DC.timer){ clearInterval(DC.timer); DC.timer=null; }
+}
+async function dcLoad(quiet){
+  try{ DC.data=await api('api/discord'); DC.err=null; }catch(err){ DC.err=err.message; }
+  if(S.cat!==DISCORD_PAGE) return;
+  if(quiet && DC.form){ dcStatusOnly(); return; }     // don't wipe what is being typed
+  $('#main').innerHTML=pageDiscord(); dcWire();
+}
+function dcChip(st){
+  const m={connected:['run','Connected'],connecting:['busy','Connecting…'],error:['bad','Not working'],off:['off','Off']}[st.state]||['',st.state];
+  return `<span class="chip ${m[0]}">${m[1]}</span>`;
+}
+function dcStatusHtml(){
+  const d=DC.data, st=d.status||{};
+  let h=`<div class="dcst">${dcChip(st)} <span>${esc(st.message||(d.hasToken?(d.enabled?'':'Switched off.'):'Not set up yet.'))}</span></div>`;
+  if(st.state==='connected'){
+    h+= st.guilds?.length ? `<div class="help">In Discord server${st.guilds.length>1?'s':''}: <b>${st.guilds.map(g=>esc(g.name)).join(', ')}</b>. The commands are <code>/status</code>, <code>/start</code> and <code>/stop</code>.</div>`
+      : `<div class="note warn">The bot isn’t in any Discord server yet. Use <b>Invite the bot</b> below.</div>`;
+  }
+  if(st.events?.length) h+=`<details style="margin-top:8px"${DC.showLog?' open':''} id="dcLogBox"><summary class="help" style="cursor:pointer">Recent activity (${st.events.length})</summary><pre class="rmlog" style="margin-top:6px">${esc(st.events.slice().reverse().join('\n'))}</pre></details>`;
+  return h;
+}
+function dcStatusOnly(){ const b=$('#dcStatus'); if(b){ b.innerHTML=dcStatusHtml(); const l=$('#dcLogBox'); if(l) l.ontoggle=()=>{ DC.showLog=l.open; }; } }
+function pageDiscord(){
+  if(DC.err && !DC.data) return `<div class="note warn">Couldn’t load the Discord settings: ${esc(DC.err)}</div>`;
+  if(!DC.data) return '<div class="empty">Loading…</div>';
+  const d=DC.data;
+  const f=DC.form||(DC.form={token:'', access:d.access||'list', users:d.allowedUsers.join('\n'), roles:d.allowedRoles.join('\n'), channel:d.channelId, enabled:d.enabled||!d.hasToken});
+  const row=(lab,help,ctl)=>`<div class="row"><div><div class="lab">${lab}</div>${help?`<div class="help">${help}</div>`:''}</div><div class="ctl nwctl">${ctl}</div><div></div></div>`;
+  let h=`<h2 style="margin-top:4px">Discord bot</h2>
+  <div class="note">Start, stop and check your servers from Discord with <code>/status</code>, <code>/start</code> and <code>/stop</code>, from anywhere.
+  The bot connects <b>out</b> to Discord, like a browser does: nothing on this PC is opened to the internet and no router changes are needed.
+  It can only do those three things, and only for the people you list below. Nothing to install.</div>
+  <h2>Status</h2><div id="dcStatus">${dcStatusHtml()}</div>`;
+  h+=`<h2>Set up</h2>
+  <details class="dcsteps" ${d.hasToken?'':'open'}><summary style="cursor:pointer"><b>Step by step</b> <span class="help">(about 10 minutes, once)</span></summary><ol>
+   <li>Open the <a href="https://discord.com/developers/applications" target="_blank" rel="noopener">Discord Developer Portal</a> and sign in with your Discord account. Click <b>New Application</b> and give it a name, for example <i>ARK Servers</i>. That name is what the bot is called in Discord.</li>
+   <li>On the left click <b>Bot</b>. Click <b>Reset Token</b>, confirm, and <b>Copy</b> the token. Paste it below under <b>Bot token</b>. Treat it like a password.
+     The three “Privileged Gateway Intents” switches on that page can stay <b>off</b>.</li>
+   <li>Still on the Bot page, switch <b>Public Bot</b> off, so only you can add the bot to a Discord server.</li>
+   <li>Choose who may use the commands (below). <b>Only people I list</b>: in Discord open <b>User Settings → Advanced</b>, switch on <b>Developer Mode</b>, then right-click your own name (on a phone: tap your name, then the ⋯ menu) and choose <b>Copy User ID</b>, and paste it below. Add friends the same way, or use a role.
+     <b>Let Discord decide</b>: you control it in Discord instead, with who can see the channel and <b>Server Settings → Integrations → your bot</b>.</li>
+   <li>Click <b>Save</b>, then <b>Invite the bot</b>, pick your Discord server and click <b>Authorize</b>.</li>
+   <li>In your Discord server, type <code>/status</code>. The commands can take a minute to show up the first time.</li>
+  </ol></details>`;
+  h+=row('Bot token', d.hasToken?`Saved (ends in <code>${esc(d.tokenEnd)}</code>). Paste a new one only to replace it.`:'From the Developer Portal: your app → Bot → Reset Token.',
+    `<input type="password" id="dcToken" value="${esc(f.token)}" placeholder="${d.hasToken?'•••••••• (saved)':'Paste the bot token'}" autocomplete="off" spellcheck="false">`
+    +(d.hasToken?`<button class="btn small" id="dcCheck">Check token</button><button class="btn small" id="dcClear">Remove</button>`:''));
+  const disc=f.access==='discord';
+  h+=row('Who may use the commands', disc
+      ? 'Discord decides: anyone who can see the channel and use the bot’s commands there. The manager doesn’t check any IDs.'
+      : 'Only the Discord users and roles you list below. Everyone else is refused, even if Discord lets them type the command.',
+    `<button class="btn ${disc?'':'primary'}" data-acc="list">Only people I list</button><button class="btn ${disc?'primary':''}" data-acc="discord">Let Discord decide</button>`);
+  if(disc){
+    h+=`<div class="note">Control access in Discord: put the bot in a private channel that only the right people can see (and set <b>Only in this channel</b> below),
+      and/or open <b>Server Settings → Integrations → ${esc(d.status?.user||'your bot')} → Manage</b> to choose which roles and channels may use <code>/start</code>, <code>/stop</code> and <code>/status</code>.
+      Without that, <b>everyone</b> in your Discord server who can see a channel with the bot can start and stop your servers.</div>`;
+  } else {
+    h+=row('Users','Discord user IDs, one per line (Developer Mode → right-click a name → Copy User ID). If this and the roles are both empty, nobody can use the commands.',
+      `<textarea id="dcUsers" rows="3" spellcheck="false" placeholder="e.g. 123456789012345678">${esc(f.users)}</textarea>`);
+    h+=row('Roles','Optional: anyone with one of these roles may use the commands. Role IDs, one per line (Server Settings → Roles → right-click a role → Copy Role ID).',
+      `<textarea id="dcRoles" rows="2" spellcheck="false" placeholder="(none)">${esc(f.roles)}</textarea>`);
+  }
+  h+=row('Only in this channel',disc?'Recommended with “Let Discord decide”. A channel ID (right-click the channel → Copy Channel ID). Empty = any channel the bot can see.':'Optional. A channel ID (right-click the channel → Copy Channel ID). Empty = any channel the bot can see.',
+    `<input type="text" id="dcChannel" value="${esc(f.channel)}" placeholder="(any channel)" spellcheck="false">`);
+  h+=row('Bot on','Runs while the manager runs. Switch off to disconnect it.',
+    `<label class="sw"><input type="checkbox" id="dcOn" ${f.enabled?'checked':''}><span></span></label>`);
+  h+=`<div class="toolbar"><button class="btn primary" id="dcSave" ${DC.busy?'disabled':''}>${DC.busy?'Saving…':'Save'}</button>
+    ${d.invite?`<a class="btn" href="${esc(d.invite)}" target="_blank" rel="noopener">Invite the bot to your Discord server</a>`:''}</div>`;
+  h+=`<h2>Commands</h2><div class="note"><b>/status</b>: which servers are up, who is online, and free memory on this PC.<br>
+   <b>/start</b> <i>server</i>: starts it (refuses if this PC has less than 12 GB of free memory, unless you add <i>force</i>), then posts when the server is ready for players.<br>
+   <b>/stop</b> <i>server</i> [<i>minutes</i>]: asks you to confirm, then does the same safe stop as the Stop button (warning, save, stop) and posts when it’s done.<br>
+   Server names fill in as you type. Settings are kept in <code>${esc(d.configFile)}</code>, readable only by you.</div>`;
+  return h;
+}
+function dcWire(){
+  const f=DC.form; if(!f) return;
+  const inp=(id,k)=>{ const el=$(id); if(el) el.oninput=()=>{ f[k]=el.value; }; };
+  inp('#dcToken','token'); inp('#dcUsers','users'); inp('#dcRoles','roles'); inp('#dcChannel','channel');
+  const on=$('#dcOn'); if(on) on.onchange=()=>{ f.enabled=on.checked; };
+  document.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>{ if(f.access===b.dataset.acc) return; f.access=b.dataset.acc;
+    const y=$('#main').scrollTop; $('#main').innerHTML=pageDiscord(); dcWire(); $('#main').scrollTop=y; });
+  const l=$('#dcLogBox'); if(l) l.ontoggle=()=>{ DC.showLog=l.open; };
+  const sv=$('#dcSave'); if(sv) sv.onclick=dcSave;
+  const ck=$('#dcCheck'); if(ck) ck.onclick=async()=>{ try{ const j=await api('api/discord/test',{method:'POST',body:'{}'}); toast(`The token works: the bot is called “${j.name}”.`); }catch(err){ toast(err.message,true); } };
+  const cl=$('#dcClear'); if(cl) cl.onclick=async()=>{ if(!confirm('Remove the saved bot token? The bot disconnects and the Discord commands stop working until you paste a token again.')) return;
+    try{ DC.data=await api('api/discord',{method:'PUT',body:JSON.stringify({clearToken:true})}); DC.form=null; $('#main').innerHTML=pageDiscord(); dcWire(); toast('Token removed.'); }catch(err){ toast(err.message,true); } };
+}
+async function dcSave(){
+  const f=DC.form; if(DC.busy) return;
+  if(!DC.data.hasToken && !f.token.trim()){ toast('Paste the bot token first (step 2).',true); return; }
+  if(f.access==='discord' && !f.channel.trim() && !confirm('With “Let Discord decide” and no channel set, everyone in your Discord server who can see a channel with the bot can start and stop your servers, unless you limit the commands in Discord (Server Settings → Integrations).\n\nSave anyway?')) return;
+  DC.busy=true; const b=$('#dcSave'); if(b){ b.disabled=true; b.textContent='Saving…'; }
+  const body={access:f.access, allowedUsers:f.users, allowedRoles:f.roles, channelId:f.channel, enabled:f.enabled};
+  if(f.token.trim()) body.token=f.token.trim();
+  try{
+    DC.data=await api('api/discord',{method:'PUT',body:JSON.stringify(body)});
+    DC.form=null;
+    const noOne=DC.data.access!=='discord' && !DC.data.allowedUsers.length && !DC.data.allowedRoles.length;
+    toast(DC.data.warning || (noOne ? 'Saved. Add your Discord user ID so you can use the commands.' : DC.data.enabled ? 'Saved. The bot is connecting…' : 'Saved. The bot is off.'), !!DC.data.warning||noOne);
+  }catch(err){ toast(err.message,true); }
+  DC.busy=false;
+  if(S.cat===DISCORD_PAGE){ $('#main').innerHTML=pageDiscord(); dcWire(); }
 }
 /* ---------- live server log ---------- */
 const LOG = { es:null, paused:false, held:[], srv:null };
