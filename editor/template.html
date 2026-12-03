@@ -31,7 +31,7 @@ nav a .d{color:var(--accent2);font-size:12px}
 nav h3{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:14px 10px 6px}
 main{overflow:auto;padding:16px 22px 80px}
 .toolbar{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
-.toolbar input[type=search],.toolbar input[type=text]{flex:1;min-width:220px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:8px 10px}
+.toolbar input[type=search],.toolbar input[type=text],.toolbar input[type=password]{flex:1;min-width:220px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:8px 10px}
 .toolbar label{color:var(--muted);font-size:13px;display:flex;gap:6px;align-items:center}
 .note{background:#1d2330;border:1px solid #2c3a52;border-radius:8px;padding:10px 12px;color:#c5cfdd;margin-bottom:14px;font-size:13px}
 .note.warn{background:#2a2418;border-color:#4d4126;color:#e9d8b0}
@@ -94,7 +94,10 @@ textarea{width:100%;background:#111317;border:1px solid var(--line);border-radiu
 .mdpic{width:64px;height:64px;object-fit:cover;border-radius:6px;flex:none;background:var(--panel2)}
 .mdnopic{display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:20px}
 .mdinfo{flex:1;min-width:0}.mdtitle{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:600}.mdtitle a{color:var(--text);overflow-wrap:anywhere}
-.mdtitle a:hover{color:var(--accent)}.mdwhy{color:var(--warn)}.mdbtns{display:flex;gap:4px;flex:none}
+.mdtitle a:hover{color:var(--accent)}.mdwhy{color:var(--warn)}
+.mssec{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:14px}.mssec .mdrow{background:var(--bg)}
+.msteps{margin:8px 0 10px 18px;padding:0;line-height:1.55}.msteps li{margin-bottom:5px}.mssec a{color:var(--accent)}.mssec .mdtitle a{color:var(--text)}
+.msdesc{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:2px}.mdbtns{display:flex;gap:4px;flex:none}
 @media (max-width:820px){.mdrow{flex-wrap:wrap}.mdpic{width:48px;height:48px}.mdinfo{flex-basis:calc(100% - 100px)}.mdbtns{width:100%;justify-content:flex-end}}
 .modlist{display:flex;flex-direction:column;gap:6px;width:100%}
 .modlist .m{display:flex;gap:6px;align-items:center}
@@ -1195,7 +1198,9 @@ function pageMods(){
   Removing a mod from a world that uses it deletes everything from that mod (items, dinos, structures).</div>
   <div class="toolbar"><input type="text" id="mdAdd" value="${esc(MD.add)}" placeholder="Paste a Workshop link or mod ID (several are fine)" spellcheck="false" autocomplete="off" style="flex:1;min-width:200px">
     <button class="btn primary" id="mdAddBtn" ${MD.adding?'disabled':''}>${MD.adding?'Checking…':'Add'}</button>
+    <button class="btn" id="msOpen">${MS.open?'Close search':'Search the Workshop…'}</button>
     <button class="btn small" id="mdRefresh" ${MD.loading?'disabled':''}>Check the Workshop again</button></div>`;
+  h+=msSection();
   if(MD.err) h+=`<div class="note warn">${esc(MD.err)}</div>`;
   if(MD.data?.error) h+=`<div class="note warn">${esc(MD.data.error)}</div>`;
   if(!MD.data || MD.sid!==S.server){ return h+(MD.loading?'<div class="empty">Asking the Steam Workshop…</div>':''); }
@@ -1217,6 +1222,7 @@ function mdWire(){
   const a=$('#mdAdd'); if(a){ a.oninput=()=>{ MD.add=a.value; }; a.onkeydown=e=>{ if(e.key==='Enter') mdAdd(); }; }
   const ab=$('#mdAddBtn'); if(ab) ab.onclick=mdAdd;
   const r=$('#mdRefresh'); if(r) r.onclick=()=>mdLoad(true);
+  msWire();
   const move=(i,j)=>{ const l=modsGetEnv(); if(j<0||j>=l.length) return; [l[i],l[j]]=[l[j],l[i]]; modsSetEnv(l); MD.forIds=l.join(','); mdRender(); };
   document.querySelectorAll('[data-mdup]').forEach(b=>b.onclick=()=>move(+b.dataset.mdup, +b.dataset.mdup-1));
   document.querySelectorAll('[data-mddown]').forEach(b=>b.onclick=()=>move(+b.dataset.mddown, +b.dataset.mddown+1));
@@ -1251,6 +1257,88 @@ function mdSummaryInner(){
   const byId=MD.sid===S.server&&MD.data?Object.fromEntries([...MD.data.mods,...MD.data.extra].map(m=>[m.id,m])):{};
   const ups=ids.filter(i=>byId[i]?.status==='update').length, probs=ids.filter(i=>['missing','wrong-game'].includes(byId[i]?.status)).length;
   return `<div>${ids.map(i=>esc(byId[i]?.title||i)).join(' · ')}</div>${ups?`<div class="help" style="color:var(--warn)">${ups} update${ups>1?'s':''} available</div>`:''}${probs?`<div class="help" style="color:var(--bad)">${probs} can’t be downloaded</div>`:''}`;
+}
+/* ---------- Workshop search (Mods page) ---------- */
+const MS = { open:false, key:null, keyInput:'', keySaving:false, changeKey:false, q:'', sort:'relevance', items:[], next:null, total:0, loading:false, err:null, searched:false, seq:0 };
+function msNum(n){ return n>=1e6?(n/1e6).toFixed(1).replace(/\.0$/,'')+'M':n>=1e3?Math.round(n/1e3)+'k':String(n||0); }
+async function msOpen(){
+  MS.open=!MS.open; mdRender();
+  if(MS.open){ if(!MS.key) await msLoadKey(); const i=$('#msQ'); if(i) i.focus(); }
+}
+async function msLoadKey(){ try{ MS.key=await api('api/steamkey'); }catch(e){ MS.key={hasKey:false}; } mdRender(); }
+function msSection(){
+  if(!MS.open) return '';
+  let h=`<div class="mssec"><h2 style="margin-top:0">Search the Steam Workshop <span class="help">ARK: Survival Evolved mods</span></h2>`;
+  if(!MS.key) return h+'<div class="help">Loading…</div></div>';
+  if(!MS.key.hasKey || MS.changeKey){
+    h+=`<div class="note">Searching needs your own <b>Steam Web API key</b>. It’s free and takes about two minutes, once. It is kept on this PC only (readable only by you), and the manager only uses it to search the Workshop.</div>
+    <ol class="msteps">
+      <li>Open <a href="https://steamcommunity.com/dev/apikey" target="_blank" rel="noopener">steamcommunity.com/dev/apikey</a> and sign in with your Steam account. Steam may ask you to confirm in the Steam mobile app.</li>
+      <li>Under <b>Domain Name</b> type anything, for example <code>localhost</code>. It’s only a label. Tick the box to agree to the terms and click <b>Register</b>.</li>
+      <li>Copy the <b>Key</b> it shows (32 letters and numbers) and paste it below.</li>
+    </ol>
+    <div class="help" style="margin:-4px 0 10px">If Steam says your account can’t get a key: Steam only gives keys to accounts that have spent at least $5 in the Steam store. You can still add mods by pasting their Workshop links above.</div>
+    <div class="toolbar"><input type="password" id="msKey" value="${esc(MS.keyInput)}" placeholder="Paste your Steam Web API key" autocomplete="off" spellcheck="false" style="flex:1;min-width:220px">
+      <button class="btn primary" id="msKeySave" ${MS.keySaving?'disabled':''}>${MS.keySaving?'Checking…':'Save key'}</button>${MS.changeKey?'<button class="btn" id="msKeyCancel">Cancel</button>':''}</div></div>`;
+    return h;
+  }
+  h+=`<div class="toolbar"><input type="search" id="msQ" value="${esc(MS.q)}" placeholder="Search mods, e.g. structures plus, dino storage" autocomplete="off">
+    <select class="btn" id="msSort">${Object.entries({relevance:'Best match',popular:'Most subscribed',trending:'Trending this week',updated:'Recently updated',newest:'Newest'}).map(([k,v])=>`<option value="${k}" ${MS.sort===k?'selected':''}>${v}</option>`).join('')}</select>
+    <button class="btn primary" id="msGo" ${MS.loading?'disabled':''}>${MS.loading&&!MS.items.length?'Searching…':'Search'}</button></div>`;
+  if(MS.err) h+=`<div class="note warn">${esc(MS.err)}</div>`;
+  if(MS.searched && !MS.loading && !MS.items.length && !MS.err) h+='<div class="empty" style="padding:14px 0">No mods found. Try other words.</div>';
+  if(MS.items.length){
+    const have=new Set(modsGetEnv());
+    h+=`<div class="help" style="margin-bottom:6px">${MS.total.toLocaleString()} found. Showing ${MS.items.length}.</div><div class="mdlist">`;
+    for(const m of MS.items){
+      const pic=m.preview?`<img class="mdpic" src="${esc(m.preview)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:`<div class="mdpic mdnopic">?</div>`;
+      const facts=[`${msNum(m.subscriptions)} subscribers`]; if(m.score!=null&&m.votes) facts.push(`${m.score}% positive`); if(m.size) facts.push(mdSize(m.size)); if(m.updated) facts.push('updated '+mdDate(m.updated));
+      h+=`<div class="mdrow">${pic}<div class="mdinfo"><div class="mdtitle"><a href="${esc(m.url)}" target="_blank" rel="noopener">${esc(m.title)}</a>${m.tags?.length?m.tags.map(t=>`<span class="chip">${esc(t)}</span>`).join(''):''}</div>
+        <div class="help">${facts.join(' · ')} · ID ${esc(m.id)}</div>${m.description?`<div class="help msdesc">${esc(m.description)}</div>`:''}</div>
+        <div class="mdbtns">${have.has(m.id)?'<span class="chip run">In the list</span>':`<button class="btn small primary" data-msadd="${esc(m.id)}">Add</button>`}</div></div>`;
+    }
+    h+='</div>';
+    if(MS.next) h+=`<div class="toolbar" style="margin-top:8px"><button class="btn" id="msMore" ${MS.loading?'disabled':''}>${MS.loading?'Loading…':'Show more'}</button></div>`;
+  }
+  h+=`<div class="help" style="margin-top:8px">Using your Steam Web API key ending in <code>${esc(MS.key.keyEnd)}</code>. <a href="#" id="msKeyChange">Change key</a> · <a href="#" id="msKeyRemove">Remove key</a></div></div>`;
+  return h;
+}
+async function msSearch(more){
+  if(MS.loading) return;
+  const seq=++MS.seq;
+  MS.loading=true; MS.err=null; if(!more){ MS.items=[]; MS.next=null; MS.total=0; }
+  mdRender();
+  try{
+    const j=await api(`api/workshop/search?q=${encodeURIComponent(MS.q)}&sort=${MS.sort}&cursor=${encodeURIComponent(more?MS.next:'*')}`);
+    if(seq!==MS.seq) return;
+    const seen=new Set(MS.items.map(m=>m.id));
+    MS.items=MS.items.concat(j.items.filter(m=>!seen.has(m.id))); MS.next=j.next; MS.total=j.total; MS.sort=j.sort;
+  }catch(e){ if(seq!==MS.seq) return; MS.err=e.message; if(e.code==='badkey'||e.code==='nokey'){ MS.changeKey=true; MS.key={...MS.key, hasKey:false}; } }
+  MS.loading=false; MS.searched=true; mdRender();
+}
+function msWire(){
+  const o=$('#msOpen'); if(o) o.onclick=msOpen;
+  const k=$('#msKey'); if(k){ k.oninput=()=>{ MS.keyInput=k.value; }; k.onkeydown=e=>{ if(e.key==='Enter') msSaveKey(); }; }
+  const ks=$('#msKeySave'); if(ks) ks.onclick=msSaveKey;
+  const kc=$('#msKeyCancel'); if(kc) kc.onclick=()=>{ MS.changeKey=false; MS.keyInput=''; mdRender(); };
+  const q=$('#msQ'); if(q){ q.oninput=()=>{ MS.q=q.value; }; q.onkeydown=e=>{ if(e.key==='Enter') msSearch(false); }; }
+  const so=$('#msSort'); if(so) so.onchange=()=>{ MS.sort=so.value; msSearch(false); };
+  const g=$('#msGo'); if(g) g.onclick=()=>msSearch(false);
+  const mo=$('#msMore'); if(mo) mo.onclick=()=>msSearch(true);
+  const ch=$('#msKeyChange'); if(ch) ch.onclick=e=>{ e.preventDefault(); MS.changeKey=true; MS.keyInput=''; mdRender(); };
+  const rm=$('#msKeyRemove'); if(rm) rm.onclick=async e=>{ e.preventDefault(); if(!confirm('Remove your Steam Web API key from this PC? Searching stops working until you add a key again.')) return;
+    try{ MS.key=await api('api/steamkey',{method:'PUT',body:JSON.stringify({clear:true})}); MS.items=[]; MS.searched=false; mdRender(); toast('Key removed.'); }catch(err){ toast(err.message,true); } };
+  document.querySelectorAll('[data-msadd]').forEach(b=>b.onclick=()=>{ const l=modsGetEnv(), id=b.dataset.msadd, m=MS.items.find(x=>x.id===id);
+    if(!l.includes(id)){ l.push(id); modsSetEnv(l); }
+    toast(`Added ${m?.title||id} at the end of the list. Click Save to keep it.`); mdLoad(); });
+}
+async function msSaveKey(){
+  const key=(MS.keyInput||'').trim(); if(!key||MS.keySaving) return;
+  MS.keySaving=true; mdRender();
+  try{ MS.key=await api('api/steamkey',{method:'PUT',body:JSON.stringify({key})}); MS.keyInput=''; MS.changeKey=false; MS.err=null; toast('Key saved. Steam accepted it.'); }
+  catch(err){ toast(err.message,true); }
+  MS.keySaving=false; mdRender();
+  const i=$('#msQ'); if(i) i.focus();
 }
 /* ---------- launch line ---------- */
 const LL = { srv:null, data:null, err:null, busy:false, timer:null, sig:'' };

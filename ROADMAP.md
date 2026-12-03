@@ -54,7 +54,7 @@ This is a living document: ✅ = done, **bold** = being worked on next.
 | Crash-loop detection | Warning + Force stop button when the game started 3+ times in 20 min, ARK couldn't load the world, or Docker keeps restarting it ✅; automatic stop + alert planned | partly |
 | Mods | `GAME_MOD_IDS` list with load order | ✅ |
 | Mod details | Mods page: name, picture, size, last updated, "update available" from the Steam Workshop (no key needed) | ✅ |
-| Mod search | Search the Workshop and add a mod from the manager (needs the user's own free Steam Web API key) | planned |
+| Mod search | Search the Workshop and add a mod from the Mods page (needs the user's own free Steam Web API key) | ✅ |
 | Crafting costs / stack sizes / loot | Visual editors | planned |
 | Clusters | Shared cluster folder + `CLUSTER_ID` | planned |
 | Discord | Webhook notifications, optional bot | planned |
@@ -136,8 +136,13 @@ This is a living document: ✅ = done, **bold** = being worked on next.
      links or IDs (checked first); "installed but not in the list" with one-click add. Edits go through the normal
      Save. Administration shows a summary with a "Manage mods…" button; the nav shows the number of updates; the
      new-server wizard shows mod names under its mod box.
-   - Search the Workshop from the manager (Steam's `QueryFiles`, which needs a Steam Web API key: each user
-     enters their own free key in the manager's settings; it is never stored in the repo).
+   - ✅ Search the Workshop from the Mods page ("Search the Workshop…"): Steam's `IPublishedFileService/QueryFiles`
+     (appid 346110) with the user's own free Steam Web API key, entered on the page with a step-by-step guide
+     (steamcommunity.com/dev/apikey), checked with Steam before saving, kept in
+     `~/.config/ark-server-manager/steam.json` (0600), never shown again or stored in the repo. Sort: best match,
+     most subscribed, trending this week, recently updated, newest; "Show more" pages with Steam's cursor. Results
+     show picture, name, subscribers, rating, size, last update, short description and tags, with "Add" (or
+     "In the list"). Change / remove the key from the same panel.
 7. **Schedules:** daily restart/update with in-game countdown, optionally skipped while players are online;
    crash-loop detector that stops the server and alerts.
 8. **Open-source release:** pick a license (MIT or GPL-3.0); LICENSE; README with screenshots; confirm all

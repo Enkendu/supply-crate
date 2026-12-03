@@ -8,6 +8,10 @@ it installed into Content/Mods/<id>/__modversion__.info). Results are cached in
 
     python3 workshop.py show <server-folder>        # the server's mods and their status
     python3 workshop.py info <id-or-link> ...       # Workshop details for mod IDs or links
+    python3 workshop.py search <words> [--sort popular|relevance|trending|updated|newest]
+
+Searching the Workshop needs a Steam Web API key (free, from https://steamcommunity.com/dev/apikey). It is kept
+in ~/.config/ark-server-manager/steam.json (readable only by you) and never shown again or stored in the project.
 """
 import json, os, re, sys, threading, time, urllib.error, urllib.parse, urllib.request
 
@@ -194,6 +198,111 @@ def server_mods(folder, ids=None, refresh=False):
             "problems": sum(m["status"] in ("missing", "wrong-game") for m in mods)}
 
 
+# ---------------------------------------------------------------- search (needs the user's Steam Web API key)
+SORTS = {   # name: (QueryFiles query_type, words for the page)
+    "relevance": (12, "Best match"),
+    "popular": (9, "Most subscribed"),
+    "trending": (3, "Trending this week"),
+    "updated": (21, "Recently updated"),
+    "newest": (1, "Newest"),
+}
+KEY_RE = re.compile(r"[0-9A-Fa-f]{32}")
+
+
+class SearchError(Exception):
+    def __init__(self, message, code=""):
+        super().__init__(message)
+        self.code = code
+
+
+def key_path():
+    return os.path.join(config_dir(), "steam.json")
+
+
+def load_key():
+    try:
+        with open(key_path(), encoding="utf-8") as f:
+            return str(json.load(f).get("apiKey") or "")
+    except (OSError, ValueError, AttributeError):
+        return ""
+
+
+def save_key(key):
+    os.makedirs(config_dir(), mode=0o700, exist_ok=True)
+    tmp = key_path() + ".tmp"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump({"apiKey": key}, f)
+    os.chmod(tmp, 0o600)
+    os.replace(tmp, key_path())
+
+
+def _query(key, params):
+    """Call QueryFiles. Never puts the key in an error message."""
+    q = dict(params, key=key, appid=str(ARK_APP), creator_appid=str(ARK_APP))
+    url = API + "/IPublishedFileService/QueryFiles/v1/?" + urllib.parse.urlencode(q)
+    req = urllib.request.Request(url, headers={"User-Agent": "ark-server-manager"})
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return json.loads(r.read()).get("response") or {}
+    except urllib.error.HTTPError as e:
+        if e.code in (401, 403):
+            raise SearchError("Steam refused the API key. Check it on steamcommunity.com/dev/apikey and paste it again.", "badkey")
+        if e.code == 429:
+            raise SearchError("Steam says too many searches. Wait a minute and try again.", "busy")
+        raise SearchError(f"Steam answered with an error ({e.code}). Try again in a moment.", "steam")
+    except (urllib.error.URLError, OSError, ValueError) as e:
+        raise SearchError(f"Couldn't reach the Steam Workshop ({getattr(e, 'reason', e.__class__.__name__)}).", "offline")
+
+
+def check_key(key):
+    """Raises SearchError if Steam doesn't accept the key."""
+    _query(key, {"query_type": "9", "numperpage": "1", "totalonly": "true", "cursor": "*"})
+
+
+def search(text, sort="relevance", cursor="*", key=None, per_page=20):
+    """{items, total, next, sort} for ARK: Survival Evolved Workshop items matching text."""
+    key = key or load_key()
+    if not key:
+        raise SearchError("Add your Steam Web API key first.", "nokey")
+    text = " ".join(str(text or "").split())[:200]
+    if sort not in SORTS:
+        sort = "relevance"
+    if sort == "relevance" and not text:
+        sort = "popular"            # "best match" needs words to match
+    qt = SORTS[sort][0]
+    params = {"query_type": str(qt), "numperpage": str(max(1, min(50, per_page))), "cursor": cursor or "*",
+              "return_vote_data": "true", "return_tags": "true", "return_previews": "true",
+              "return_short_description": "true", "return_metadata": "true", "filetype": "0"}
+    if text:
+        params["search_text"] = text
+    if qt == 3:
+        params["days"] = "7"
+        params["include_recent_votes_only"] = "true"
+    r = _query(key, params)
+    items = []
+    for d in r.get("publishedfiledetails") or []:
+        if d.get("result", 1) != 1 or not d.get("publishedfileid"):
+            continue
+        votes = d.get("vote_data") or {}
+        items.append({
+            "id": str(d["publishedfileid"]), "title": d.get("title") or f"Mod {d['publishedfileid']}",
+            "preview": d.get("preview_url"), "size": int(d.get("file_size") or 0) or None,
+            "updated": int(d.get("time_updated") or 0) or None, "created": int(d.get("time_created") or 0) or None,
+            "subscriptions": int(d.get("lifetime_subscriptions") or d.get("subscriptions") or 0),
+            "current": int(d.get("subscriptions") or 0),
+            "score": round(float(votes.get("score") or 0) * 100) if votes else None,
+            "votes": int(votes.get("votes_up") or 0) + int(votes.get("votes_down") or 0) if votes else 0,
+            "tags": [t.get("display_name") or t.get("tag") for t in d.get("tags") or [] if isinstance(t, dict)][:6],
+            "description": re.sub(r"\[/?[a-zA-Z0-9*]+(=[^\]]*)?\]", "", d.get("short_description") or "")[:400],
+            "url": workshop_url(d["publishedfileid"]),
+        })
+    nxt = r.get("next_cursor")
+    if not items or nxt == cursor:
+        nxt = None
+    return {"items": items, "total": int(r.get("total") or 0), "next": nxt, "sort": sort}
+
+
 # ---------------------------------------------------------------- CLI
 def _fmt_time(t):
     return time.strftime("%Y-%m-%d", time.localtime(t)) if t else "?"
@@ -224,7 +333,23 @@ def main(argv):
             d = det.get(i) or {}
             print(f"{i:>11}  {d.get('title') or 'not found'}  updated {_fmt_time(d.get('updated'))}  {workshop_url(i)}")
         return 0
-    print(__doc__.split("\n\n")[-1])
+    if len(argv) >= 3 and argv[1] == "search":
+        args = argv[2:]
+        sort = "relevance"
+        if "--sort" in args:
+            i = args.index("--sort")
+            sort = args[i + 1]
+            del args[i:i + 2]
+        try:
+            r = search(" ".join(args), sort)
+        except SearchError as e:
+            print(e)
+            return 1
+        print(f"{r['total']} found ({SORTS[r['sort']][1]}):")
+        for m in r["items"]:
+            print(f"{m['id']:>11}  {m['title'][:50]:<50} {m['subscriptions']:>9} subscribers  updated {_fmt_time(m['updated'])}")
+        return 0
+    print(__doc__.split("\n\n")[2])
     return 2
 
 

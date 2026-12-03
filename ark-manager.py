@@ -346,6 +346,16 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(200, {"servers": out, "docker": states is not None})
         if path == "/api/discord":
             return self.send_json(200, discord_info())
+        if path == "/api/steamkey":
+            k = workshop.load_key()
+            return self.send_json(200, {"hasKey": bool(k), "keyEnd": k[-4:] if k else "", "file": workshop.key_path()})
+        if path == "/api/workshop/search":
+            q = parse_qs(urlparse(self.path).query)
+            try:
+                return self.send_json(200, workshop.search((q.get("q") or [""])[0], (q.get("sort") or ["relevance"])[0],
+                                                          (q.get("cursor") or ["*"])[0]))
+            except workshop.SearchError as e:
+                return self.send_json(400 if e.code in ("nokey", "badkey") else 502, {"error": str(e), "code": e.code})
         if path == "/api/workshop":
             q = parse_qs(urlparse(self.path).query)
             try:
@@ -893,6 +903,31 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(403, {"error": "Cross-origin request blocked"})
         if urlparse(self.path).path == "/api/discord":
             return self.discord_save()
+        if urlparse(self.path).path == "/api/steamkey":
+            try:
+                data = self.body_json()
+            except (ValueError, json.JSONDecodeError) as e:
+                return self.send_json(400, {"error": str(e)})
+            if data.get("clear"):
+                try:
+                    os.remove(workshop.key_path())
+                except FileNotFoundError:
+                    pass
+                return self.send_json(200, {"hasKey": False, "keyEnd": ""})
+            key = str(data.get("key") or "").strip()
+            if not workshop.KEY_RE.fullmatch(key):
+                return self.send_json(400, {"error": "That doesn't look like a Steam Web API key: it is 32 letters and numbers (0-9, A-F), shown on steamcommunity.com/dev/apikey."})
+            try:
+                workshop.check_key(key)
+            except workshop.SearchError as e:
+                if e.code == "badkey":
+                    return self.send_json(400, {"error": str(e), "code": e.code})
+                return self.send_json(502, {"error": f"{e} The key was not saved; try again when Steam can be reached.", "code": e.code})
+            try:
+                workshop.save_key(key)
+            except OSError as e:
+                return self.send_json(500, {"error": f"Couldn't save the key: {e}"})
+            return self.send_json(200, {"hasKey": True, "keyEnd": key[-4:]})
         m = re.fullmatch(r"/api/servers/([^/]+)/files", urlparse(self.path).path)
         if not m:
             return self.send_json(404, {"error": "Not found"})

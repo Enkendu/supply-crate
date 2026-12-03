@@ -25,8 +25,37 @@ MODS = {   # id: (title, app, updated)
 }
 CALLS = []
 STEAM_DOWN = [False]
+KEY = "0123456789ABCDEF0123456789ABCDEF"
+SEARCHES = []
+LIBRARY = [(str(5000000000 + i), f"Dino Storage {i}" if i % 2 else f"Structures Pack {i}", 1000000 - i * 1000) for i in range(30)]
 class FakeSteam(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
+    def do_GET(self):
+        u = urllib.parse.urlparse(self.path)
+        q = {k: v[0] for k, v in urllib.parse.parse_qs(u.query).items()}
+        SEARCHES.append((u.path, q))
+        if STEAM_DOWN[0]:
+            self.send_response(503); self.end_headers(); return
+        if u.path != "/IPublishedFileService/QueryFiles/v1/":
+            self.send_response(404); self.end_headers(); return
+        if q.get("key") != KEY:
+            self.send_response(403); self.send_header("Content-Length", "0"); self.end_headers(); return
+        words = q.get("search_text", "").lower()
+        hits = [m for m in LIBRARY if all(w in m[1].lower() for w in words.split())]
+        if q.get("totalonly") == "true":
+            body = {"response": {"total": len(hits)}}
+        else:
+            n = int(q.get("numperpage", 10)); start = 0 if q.get("cursor") == "*" else int(q["cursor"][1:])
+            page = hits[start:start + n]
+            body = {"response": {"total": len(hits), "next_cursor": f"c{start + n}" if start + n < len(hits) else q.get("cursor"),
+                                 "publishedfiledetails": [{"result": 1, "publishedfileid": i, "title": t, "preview_url": f"https://img/{i}.jpg",
+                                     "file_size": "52428800", "time_updated": NOW - 100, "time_created": NOW - 9999,
+                                     "lifetime_subscriptions": subs, "subscriptions": subs // 3,
+                                     "short_description": "[b]Store[/b] your [url=x]dinos[/url] safely.",
+                                     "vote_data": {"score": 0.873, "votes_up": 900, "votes_down": 100},
+                                     "tags": [{"tag": "Mod", "display_name": "Mod"}]} for i, t, subs in page]}}
+        b = json.dumps(body).encode()
+        self.send_response(200); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
     def do_POST(self):
         if STEAM_DOWN[0]:
             self.send_response(503); self.end_headers(); return
@@ -114,6 +143,42 @@ check("empty list from the page", r["mods"] == [] and len(r["extra"]) == 4)
 p = subprocess.run([sys.executable, os.path.join(REPO, "workshop.py"), "show", srv], capture_output=True, text=True, env=os.environ)
 check("CLI show", p.returncode == 0 and "Structures Plus" in p.stdout and "Update available" in p.stdout, p.stdout + p.stderr)
 
+# ---------------------------------------------------------------- search (module)
+try:
+    W.search("dino"); check("search without a key refused", False)
+except W.SearchError as e:
+    check("search without a key refused", e.code == "nokey")
+try:
+    W.check_key("F" * 32); check("wrong key refused by Steam", False)
+except W.SearchError as e:
+    check("wrong key refused by Steam (message has no key in it)", e.code == "badkey" and "F" * 32 not in str(e))
+W.check_key(KEY)
+check("key check uses a tiny query", SEARCHES[-1][1].get("totalonly") == "true" and SEARCHES[-1][1].get("numperpage") == "1")
+r = W.search("dino storage", "relevance", key=KEY)
+q = SEARCHES[-1][1]
+check("search asks for ARK mods (appid 346110), text, best match", q["appid"] == "346110" and q["creator_appid"] == "346110"
+      and q["search_text"] == "dino storage" and q["query_type"] == "12" and q["return_short_description"] == "true", q)
+check("search results", r["total"] == 15 and len(r["items"]) == 15 and r["items"][0]["title"].startswith("Dino Storage")
+      and r["items"][0]["score"] == 87 and r["items"][0]["subscriptions"] > 0 and r["items"][0]["tags"] == ["Mod"], r["items"][:1])
+check("BBCode removed from descriptions", r["items"][0]["description"] == "Store your dinos safely.", r["items"][0]["description"])
+check("last page has no 'more'", r["next"] is None)
+r = W.search("", "relevance", key=KEY)
+check("no words + best match -> most subscribed", r["sort"] == "popular" and SEARCHES[-1][1]["query_type"] == "9" and "search_text" not in SEARCHES[-1][1])
+r1 = W.search("", "popular", key=KEY)
+r2 = W.search("", "popular", cursor=r1["next"], key=KEY)
+check("paging with Steam's cursor", r1["next"] == "c20" and len(r1["items"]) == 20 and len(r2["items"]) == 10 and r2["next"] is None
+      and not set(m["id"] for m in r1["items"]) & set(m["id"] for m in r2["items"]))
+W.search("x", "trending", key=KEY)
+check("trending asks for 7 days", SEARCHES[-1][1]["query_type"] == "3" and SEARCHES[-1][1]["days"] == "7")
+W.search("x", "nonsense", key=KEY)
+check("unknown sort -> best match", SEARCHES[-1][1]["query_type"] == "12")
+STEAM_DOWN[0] = True
+try:
+    W.search("x", key=KEY); check("Steam down -> clear message", False)
+except W.SearchError as e:
+    check("Steam down -> clear message", e.code in ("offline", "steam"), str(e))
+STEAM_DOWN[0] = False
+
 # ---------------------------------------------------------------- manager API
 bin_ = os.path.join(tmp, "bin"); os.makedirs(bin_)
 open(os.path.join(bin_, "docker"), "w").write("#!/bin/bash\nexit 0\n"); os.chmod(os.path.join(bin_, "docker"), 0o755)
@@ -145,6 +210,39 @@ try:
           and j["items"]["2222222222"]["app"] == 4000, j)
     st_, j = get("/api/servers/Nope/mods")
     check("API mods: unknown server", st_ == 404)
+
+    def put(path, body, origin=None):
+        rq = urllib.request.Request(base + path, method="PUT", data=json.dumps(body).encode(),
+                                    headers=dict({"Content-Type": "application/json"}, **({"Origin": origin} if origin else {})))
+        try:
+            with urllib.request.urlopen(rq, timeout=20) as r_:
+                return r_.status, json.loads(r_.read())
+        except urllib.error.HTTPError as e:
+            return e.code, json.loads(e.read() or b"{}")
+    st_, j = get("/api/steamkey")
+    check("API key: none yet", st_ == 200 and j["hasKey"] is False)
+    st_, j = get("/api/workshop/search?q=dino")
+    check("API search without a key -> 400 nokey", st_ == 400 and j["code"] == "nokey", j)
+    st_, j = put("/api/steamkey", {"key": "not-a-key"})
+    check("API key: wrong format refused", st_ == 400 and "32 letters" in j["error"], j)
+    st_, j = put("/api/steamkey", {"key": "F" * 32})
+    check("API key: Steam refuses it -> not saved", st_ == 400 and j.get("code") == "badkey" and not os.path.exists(W.key_path()), j)
+    STEAM_DOWN[0] = True
+    st_, j = put("/api/steamkey", {"key": KEY})
+    check("API key: Steam unreachable -> not saved, clear message", st_ == 502 and "not saved" in j["error"] and not os.path.exists(W.key_path()), j)
+    STEAM_DOWN[0] = False
+    st_, j = put("/api/steamkey", {"key": KEY}, origin="http://evil.example")
+    check("API key: cross-origin save blocked", st_ == 403)
+    st_, j = put("/api/steamkey", {"key": " " + KEY + " "})
+    check("API key: saved", st_ == 200 and j["hasKey"] and j["keyEnd"] == "CDEF", j)
+    check("key file private (0600) and the key is never sent back", (os.stat(W.key_path()).st_mode & 0o777) == 0o600
+          and KEY not in json.dumps(get("/api/steamkey")[1]))
+    st_, j = get("/api/workshop/search?q=structures&sort=popular")
+    check("API search", st_ == 200 and j["total"] == 15 and j["sort"] == "popular" and j["items"][0]["title"].startswith("Structures"), j)
+    st_, j2 = get("/api/workshop/search?q=&sort=popular&cursor=c20")
+    check("API search: next page", st_ == 200 and len(j2["items"]) == 10, j2)
+    st_, j = put("/api/steamkey", {"clear": True})
+    check("API key: removed", st_ == 200 and not j["hasKey"] and not os.path.exists(W.key_path()))
 finally:
     proc.terminate(); proc.wait()
 
