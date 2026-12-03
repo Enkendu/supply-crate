@@ -486,7 +486,9 @@ def render_gus(base_text, p, max_players):
     t = ini_set(t, "SessionSettings", "Port", str(p["game"]))
     t = ini_set(t, "SessionSettings", "QueryPort", str(p["query"]))
     t = ini_set(t, "ServerSettings", "ActiveMods", ",".join(p["mods"]))
-    t = ini_set(t, "/Script/Engine.GameSession", "MaxPlayers", max_players)
+    # Written even when the base file has no [/Script/Engine.GameSession] yet, so the settings page shows the same
+    # max players as server.env (MAX_PLAYERS wins at start-up anyway).
+    t = ini_set(t, "/Script/Engine.GameSession", "MaxPlayers", max_players, add=True)
     return t if t.endswith("\n") else t + "\n"
 
 
