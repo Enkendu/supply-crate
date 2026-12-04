@@ -6,6 +6,32 @@ The goal is the feature set of the Windows "Ark Server Manager", as a web page y
 
 This is a living document: ✅ = done, **bold** = being worked on next.
 
+## Current focus: code quality (before any new features)
+
+The features work; the next job is making the code easy to read and maintain to normal industry standards before
+the repo goes public. Work through these **in this order**, one step at a time. Each step: no change in behaviour,
+all tests pass, checked on a real server, its own commit(s). New features wait until this list is done unless the
+maintainer asks for one.
+
+1. **Formatter and linter.** Add `pyproject.toml` with [ruff](https://docs.astral.sh/ruff/) settings (format +
+   lint, line length 120), run `ruff format` and fix `ruff check` findings, and run both in the GitHub tests
+   workflow. ruff is a development tool only: running Supply Crate still needs nothing but Python's standard library.
+2. **Split the web page.** `editor/template.html` (about 2,300 lines of HTML, CSS and JavaScript in one file) becomes
+   `editor/index.html`, `editor/style.css` and JavaScript files split by area (settings, crafting costs, stack sizes,
+   schedules, backups, mods, Discord, shared helpers). Clear names instead of short ones (`stParse` →
+   `parseStackOverride`), no dense one-line functions. `build.py` still produces the single built page.
+3. **Split the web server's routing.** Replace the long `do_GET` / `do_POST` if/else chains in `ark-manager.py`
+   (about 1,200 lines) with a route table and small handler functions grouped by area.
+4. **Type hints and docstrings** on every public function and class, and a type checker in the tests workflow.
+5. **Package layout.** Move the modules into a `supply_crate/` package with `pyproject.toml`, runnable as
+   `python3 -m supply_crate`. Keep `ark-manager.py` as a thin launcher so existing installs, the systemd service and
+   server `start.sh` scripts keep working.
+6. **Standard test runner.** Turn the PASS/FAIL scripts in `tests/` into pytest (or unittest) tests, keeping the
+   fakes for Docker, RCON, Discord and Steam, and run them with one command locally and on GitHub.
+
+Standards for all new or changed code, from now on: type hints and a docstring on public functions, descriptive
+names, functions short enough to read on one screen, ruff-clean once step 1 is in, and tests for every change.
+
 ## Principles
 - **100% free.** No paid tools, services, tiers or licensing strings. Only code and data we write ourselves or that
   is clearly under a permissive license compatible with this project. When in doubt, build our own.
@@ -172,7 +198,7 @@ This is a living document: ✅ = done, **bold** = being worked on next.
 8. **Open-source release:** ✅ GPL-3.0 (LICENSE, notice in the README); ✅ README with requirements and install;
    ✅ nothing bundled from the game or wikis; ✅ tests run on GitHub on every push; ✅ history checked for
    personal data; publish on GitHub; later: screenshots, optional Docker image for the manager.
-9. **Polish:** presets / copy settings between servers, cluster wizard, diff view before save, run the manager
+9. **Polish** (after the code-quality steps at the top): presets / copy settings between servers, cluster wizard, diff view before save, run the manager
    itself in Docker.
 
 ## Backlog — settings editor

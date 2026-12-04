@@ -217,7 +217,8 @@ All of them: `for t in tests/test_*.py; do python3 "$t" || exit 1; done` (GitHub
 
 Supply Crate was written with the help of an AI coding assistant. The author decided what to build and how it
 should behave, tested every feature on real ARK servers, and reviewed and committed every change. Bugs are still
-possible, so the tests in `tests/` and the safety rules above are part of how the code is checked.
+possible, so the tests in `tests/` and the safety rules above are part of how the code is checked. Standing
+instructions for AI assistants working on this repo are in [AGENTS.md](AGENTS.md).
 
 ## Use at your own risk
 
