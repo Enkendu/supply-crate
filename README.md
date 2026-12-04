@@ -64,7 +64,8 @@ It covers much of what the Windows server tools do, as a web page you can open f
   use it. Set it up on the manager's "Discord bot" page (step-by-step guide there). Nothing to install.
 - Python 3 standard library only. No installs, no accounts, no paid tiers.
 
-> Status: in active use on a few private servers. Expect rough edges; issues and ideas are welcome.
+> Status: in active use on a few private servers. Expect rough edges; issues and ideas are welcome. Built with AI assistance
+> ([details](#built-with-ai-assistance)).
 
 ## Requirements
 
@@ -211,6 +212,12 @@ All of them: `for t in tests/test_*.py; do python3 "$t" || exit 1; done` (GitHub
   fine on a home network, not for the internet).
 - It needs access to Docker, which is effectively root on that PC. Don't expose it beyond your LAN.
 - Never commit server folders: `server.env` and the INIs contain your passwords. `.gitignore` guards the common cases.
+
+## Built with AI assistance
+
+Supply Crate was written with the help of an AI coding assistant. The author decided what to build and how it
+should behave, tested every feature on real ARK servers, and reviewed and committed every change. Bugs are still
+possible, so the tests in `tests/` and the safety rules above are part of how the code is checked.
 
 ## Use at your own risk
 
