@@ -120,9 +120,10 @@ names, functions short enough to read on one screen, ruff-clean, and tests for e
 | Crafting costs | Crafting costs page: readable list, edit/add/remove, search, multiply many, duplicate check | ✅ |
 | Stack sizes | Stack sizes page: overrides with normal size (game files), multiplier math, add/normal/remove, set or multiply many | ✅ |
 | Engrams | Engrams page: level, points cost, hidden, no prerequisites, free at a level; normal level and cost from the game files; add/normal/remove | ✅ |
-| Loot | Visual editor (same pattern) | planned |
+| Loot | Loot crates page: every crate's normal loot (game files); change it or add to it; edit sets, entries, items, chances, quantity, quality, blueprints; undo per crate | ✅ |
 | Clusters | Shared cluster folder + `CLUSTER_ID` | planned |
 | Discord | Bot with `/status`, `/start`, `/stop`; alerts (crashes, crash guard, restarts, updates) posted in a channel | ✅ |
+| Discord announcements | When Discord is set up: every start, stop and restart (manual ones too) announced in that server's channel | planned |
 | Multi-user | Not planned: one password for the manager (`--password`); the Discord bot has its own allow-list | — |
 
 ## Safety rules (non-negotiable)
@@ -186,6 +187,8 @@ names, functions short enough to read on one screen, ruff-clean, and tests for e
      status and recent activity. Settings in `~/.config/ark-server-manager/discord.json` (0600), never in the repo.
      Gateway with heartbeat, resume and backoff; a refused token stops the bot with a clear message.
    - Later, if wanted: restart / save commands, crash alerts posted to Discord (with schedules).
+   - Planned: when Discord is set up, announce every start, stop and restart of a server in its channel, including
+     manual ones from the manager page or the bot (today only scheduled restarts, updates and crashes are posted).
    - Not planned: web access from outside the home network. The manager controls Docker (root-equivalent on the
      PC), so it stays on the home network. For full access away from home, connect to the home network with a VPN
      (e.g. WireGuard) and open the manager as usual.
@@ -248,7 +251,7 @@ names, functions short enough to read on one screen, ruff-clean, and tests for e
     Later: mod items (same reader on Content/Mods/<id>, if their packages read the same way).
   - ✅ B4 multiply the costs of the shown items.
   - Same pattern: ✅ stack sizes (Stack sizes page); ✅ engram overrides (Engrams page, reads EngramEntry*
-    files); later loot crates, dino spawns.
+    files); ✅ loot crates (Loot crates page, reads SupplyCrate* and LootItemSet* files); later dino spawns.
 
 ## Other tools we looked at
 arkmanager CLI (powerful, no UI — we use it inside the container), LinuxGSM (CLI), Beacon (advanced editors are
