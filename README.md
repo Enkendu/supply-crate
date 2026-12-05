@@ -5,6 +5,8 @@
 Free and self-hosted. Each server runs in Docker; Supply Crate gives you one web page to set up, start, stop,
 configure and back up all of them, from any PC on your network.
 
+![The settings editor: a server's Taming & Breeding settings, changed ones highlighted](docs/screenshot.png)
+
 - **Settings editor**: about 270 settings with readable names, laid out like the Windows Ark Server Manager. It
   edits your INI files in place (comments and unknown lines kept) and backs them up before every save.
 - **Safe start, stop and restart**: in-game countdown, save, and wait until the save has finished. Force stop for a
