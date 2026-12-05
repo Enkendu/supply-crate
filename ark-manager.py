@@ -42,6 +42,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 FILES = {  # id -> path relative to the server folder
@@ -50,9 +51,9 @@ FILES = {  # id -> path relative to the server folder
     "env": "server.env",
 }
 MAX_BODY = 5 * 1024 * 1024
-JOBS = {}  # server id -> {"action","started","proc","log"}
+JOBS: dict[str, dict[str, Any]] = {}  # server id -> {"action","started","proc","log"}
 JOBS_LOCK = threading.Lock()
-LAST_SAVE = {}  # server id -> time the last manual save started
+LAST_SAVE: dict[str, float] = {}  # server id -> time the last manual save started
 SAVE_COOLDOWN = 60  # seconds between manual saves
 NEW_SERVER_LOCK = threading.Lock()  # one server created at a time (ports and names are checked, then written)
 
@@ -69,8 +70,8 @@ import workshop  # noqa: E402
 import worlds  # noqa: E402
 
 GAMEDATA = gamedata.Scanner()  # item names + normal recipes read from each server's game files
-BOT = None  # discordbot.Runner, set in main()
-SCHED = None  # schedules.Scheduler, set in main()
+BOT: discordbot.Runner | None = None  # discordbot.Runner, set in main()
+SCHED: schedules.Scheduler | None = None  # schedules.Scheduler, set in main()
 
 # Terminal colour/cursor codes (arkmanager prints e.g. ESC[0;36m[INFO]ESC[0;39m) and other control characters.
 ANSI_RE = re.compile(
@@ -78,25 +79,28 @@ ANSI_RE = re.compile(
 )
 
 
-def clean_line(text):
+def clean_line(text: str) -> str:
+    """TEXT without terminal colour codes and control characters."""
     return ANSI_RE.sub("", text)
 
 
-RCON_LOCKS = {}  # server id -> lock, so one server only gets one RCON connection at a time
+RCON_LOCKS: dict[str, threading.Lock] = {}  # server id -> lock, so one server only gets one RCON connection at a time
 RCON_LOCKS_GUARD = threading.Lock()
-PLAYERS_CACHE = {}  # server id -> (time, result), shared by every open browser tab
+# server id -> (time, result), shared by every open browser tab
+PLAYERS_CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
 PLAYERS_TTL = 5
 PLAYER_ID = re.compile(r"[0-9A-Za-z]{5,40}")  # Steam IDs are 17 digits; Epic (crossplay) IDs are 32 hex characters
 # Console commands that would shut the server down without the safe save -> use Stop/Restart instead.
 BLOCKED_COMMANDS = {"doexit", "quit", "exit"}
 
 
-def rcon_lock(sid):
+def rcon_lock(sid: str) -> threading.Lock:
+    """The lock that keeps a server to one RCON connection at a time."""
     with RCON_LOCKS_GUARD:
         return RCON_LOCKS.setdefault(sid, threading.Lock())
 
 
-def rcon_run(sid, folder, command, timeout=15):
+def rcon_run(sid: str, folder: str, command: str, timeout: float = 15) -> str:
     """Run one RCON command; returns the reply text. Raises RuntimeError with a readable message."""
     try:
         port, pw, _ = rconlib.server_info(folder)
@@ -121,7 +125,7 @@ def rcon_run(sid, folder, command, timeout=15):
             r.close()
 
 
-def parse_players(text):
+def parse_players(text: str) -> list[dict[str, Any]]:
     """ListPlayers reply -> [{"n": 0, "name": ..., "id": ...}]. Lines look like '0. Some Name, 76561198000000000'."""
     out = []
     for line in text.splitlines():
@@ -131,7 +135,7 @@ def parse_players(text):
     return out
 
 
-def admin_log(folder, who, text):
+def admin_log(folder: str, who: str, text: str) -> None:
     """Keep a record of admin actions (kick, ban, broadcast, console) in <server>/manager-admin.log."""
     try:
         with open(os.path.join(folder, "manager-admin.log"), "a", encoding="utf-8") as f:
@@ -140,7 +144,7 @@ def admin_log(folder, who, text):
         pass
 
 
-def default_root():
+def default_root() -> str:
     """ARK_SERVERS_ROOT, else <parent of this repo>/Servers if it exists, else the parent of this repo.
 
     Works for both  ArkServers/{ark-server-manager, Servers/<server>...}
@@ -154,7 +158,8 @@ def default_root():
     return nested if os.path.isdir(nested) else parent
 
 
-def servers(root):
+def servers(root: str) -> list[str]:
+    """Names of the server folders in ROOT (each has compose.yaml and a config/ folder)."""
     out = []
     for name in sorted(os.listdir(root)):
         d = os.path.join(root, name)
@@ -167,7 +172,8 @@ def servers(root):
     return out
 
 
-def read_env(path):
+def read_env(path: str) -> dict[str, str]:
+    """KEY=value lines of an env file as a dict (values kept as written); {} if it can't be read."""
     vals = {}
     try:
         with open(path, encoding="utf-8") as f:
@@ -180,7 +186,8 @@ def read_env(path):
     return vals
 
 
-def container_name(folder):
+def container_name(folder: str) -> str | None:
+    """container_name: from the folder's compose.yaml, or None."""
     try:
         m = re.search(
             r"^\s*container_name:\s*(\S+)", Path(os.path.join(folder, "compose.yaml")).read_text(encoding="utf-8"), re.M
@@ -190,7 +197,7 @@ def container_name(folder):
         return None
 
 
-def docker_states():
+def docker_states() -> dict[str, dict[str, str]] | None:
     """{container_name: status text} or None if docker isn't reachable."""
     try:
         r = subprocess.run(
@@ -211,7 +218,7 @@ def docker_states():
         return None
 
 
-def container_state(ctr):
+def container_state(ctr: str) -> str | None:
     """'running', 'exited', 'created', ... or None if it doesn't exist / docker unavailable."""
     try:
         r = subprocess.run(
@@ -222,7 +229,8 @@ def container_state(ctr):
         return None
 
 
-def atomic_write(path, text):
+def atomic_write(path: str, text: str) -> None:
+    """Write TEXT to PATH via a temporary file, keeping the old file's mode and owner."""
     d = os.path.dirname(path)
     os.makedirs(d, exist_ok=True)
     st = os.stat(path) if os.path.exists(path) else None
@@ -241,7 +249,7 @@ def atomic_write(path, text):
         raise
 
 
-def crash_info(d, state, sid=None):
+def crash_info(d: str, state: str | None, sid: str | None = None) -> dict[str, Any]:
     """Signs of a crash loop (see schedules.crash_signals). The scheduler keeps each container's start time, so
     restarts made with the manager don't count as crashes."""
     c = schedules.crash_signals(d, state, schedules.BASES.get(sid) if sid else None)
@@ -249,7 +257,8 @@ def crash_info(d, state, sid=None):
     return c
 
 
-def discord_info():
+def discord_info() -> dict[str, Any]:
+    """The Discord bot settings and status for the page (the token itself is never sent)."""
     cfg = discordbot.load_config()
     app = discordbot.app_id_from_token(cfg["token"]) if cfg["token"] else ""
     return {
@@ -267,7 +276,8 @@ def discord_info():
     }
 
 
-def job_info(sid):
+def job_info(sid: str) -> dict[str, Any] | None:
+    """The server's current or last job: action, start time, running, exit code, log tail; or None."""
     with JOBS_LOCK:
         j = JOBS.get(sid)
         if not j:
@@ -290,10 +300,20 @@ def job_info(sid):
 
 
 class JobBusy(RuntimeError):
+    """The server already has a job running (start, stop, backup ...)."""
+
     pass
 
 
-def launch_job(sid, d, action, cmd, note="", log=None, extra=None):
+def launch_job(
+    sid: str,
+    d: str,
+    action: str,
+    cmd: list[str],
+    note: str = "",
+    log: str | None = None,
+    extra: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     """Run cmd in the server folder as the server's one job; returns job_info. Raises JobBusy."""
     with JOBS_LOCK:
         j = JOBS.get(sid)
@@ -311,10 +331,10 @@ def launch_job(sid, d, action, cmd, note="", log=None, extra=None):
                 cmd, cwd=d, stdout=lf, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True
             )
         JOBS[sid] = dict(extra or {}, action=action, started=time.time(), proc=proc, log=log, note=note)
-    return job_info(sid)
+    return job_info(sid)  # type: ignore[return-value]  # the job was just added
 
 
-def cancel_scheduled(sid):
+def cancel_scheduled(sid: str) -> bool:
     """SIGTERM a scheduled restart: it cancels during the countdown and ignores it once stopping has begun."""
     with JOBS_LOCK:
         j = JOBS.get(sid)
@@ -327,7 +347,8 @@ def cancel_scheduled(sid):
         return True
 
 
-def get_players(sid, d):
+def get_players(sid: str, d: str) -> dict[str, Any]:
+    """Who is online (ListPlayers over RCON), cached for PLAYERS_TTL seconds."""
     hit = PLAYERS_CACHE.get(sid)
     if hit and time.time() - hit[0] < PLAYERS_TTL:
         return hit[1]
@@ -356,53 +377,65 @@ def get_players(sid, d):
 class Host:
     """What the scheduler needs from the manager."""
 
-    def __init__(self, root):
+    def __init__(self, root: str) -> None:
         self.root = root
 
-    def servers(self):
+    def servers(self) -> list[str]:
+        """The server ids (folder names)."""
         return servers(self.root)
 
-    def folder(self, sid):
+    def folder(self, sid: str) -> str:
+        """A server's folder."""
         return os.path.join(self.root, sid)
 
-    def name(self, sid):
+    def name(self, sid: str) -> str:
+        """A server's session name (or its id)."""
         return read_env(os.path.join(self.folder(sid), "server.env")).get("SESSION_NAME") or sid
 
-    def container(self, sid):
+    def container(self, sid: str) -> str | None:
+        """A server's container name, or None."""
         return container_name(self.folder(sid))
 
-    def states(self):
+    def states(self) -> dict[str, str | None]:
+        """{server id: container state}, None for each when Docker can't be asked."""
         ds = docker_states()
         out = {}
         for sid in self.servers():
             c = self.container(sid)
-            out[sid] = ((ds or {}).get(c) or {}).get("state") if ds is not None else None
+            out[sid] = ((ds or {}).get(c) or {}).get("state") if ds is not None else None  # type: ignore[arg-type]  # get(None) is just a miss
         return out
 
-    def job(self, sid):
+    def job(self, sid: str) -> dict[str, Any] | None:
+        """The server's job (see job_info)."""
         return job_info(sid)
 
-    def launch(self, sid, action, cmd, note="", extra=None):
+    def launch(
+        self, sid: str, action: str, cmd: list[str], note: str = "", extra: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
+        """Start a job for the server (see launch_job); raises JobBusy."""
         return launch_job(sid, self.folder(sid), action, cmd, note=note, extra=extra)
 
-    def players(self, sid):
+    def players(self, sid: str) -> tuple[bool, int]:
+        """(answers RCON, players online), asked fresh."""
         PLAYERS_CACHE.pop(sid, None)
         res = get_players(sid, self.folder(sid))
         return bool(res.get("online")), len(res.get("players") or [])
 
-    def cancel(self, sid):
+    def cancel(self, sid: str) -> bool:
+        """Cancel a scheduled restart's countdown (see cancel_scheduled)."""
         return cancel_scheduled(sid)
 
-    def admin_log(self, sid, text):
+    def admin_log(self, sid: str, text: str) -> None:
+        """Add a line to the server's admin log, as "schedules"."""
         admin_log(self.folder(sid), "schedules", text)
 
 
-def warn_minutes(data: dict) -> str:
+def warn_minutes(data: dict[str, Any]) -> str:
     """The players' warning time before a stop, from a request body: 0 to 60 minutes, 5 if not given."""
     return str(max(0, min(60, int(data.get("warnMinutes", 5) or 0))))
 
 
-def server_summary(root: str, sid: str, states: dict | None) -> dict:
+def server_summary(root: str, sid: str, states: dict[str, dict[str, str]] | None) -> dict[str, Any]:
     """One server's line in /api/servers: name, container state, running job, save cooldown, crash signs."""
     d = os.path.join(root, sid)
     env = read_env(os.path.join(d, "server.env"))
@@ -436,7 +469,7 @@ ENV_SETTINGS = (
 
 def compose_override_warnings(d: str) -> list[str]:
     """Warnings for each server.env setting that the server's compose.yaml overrides."""
-    warnings = []
+    warnings: list[str] = []
     try:
         comp = Path(os.path.join(d, "compose.yaml")).read_text(encoding="utf-8")
     except OSError:
@@ -450,7 +483,7 @@ def compose_override_warnings(d: str) -> list[str]:
     return warnings
 
 
-def discord_ids(value: list | str | None, what: str) -> list[str]:
+def discord_ids(value: object, what: str) -> list[str]:
     """Discord IDs from a list or a comma/space separated text; pasted mentions like <@123> or <@&456> are fine.
 
     Raises ValueError naming the first entry that isn't a Discord ID.
@@ -496,13 +529,15 @@ class Handler(BaseHTTPRequestHandler):
 
     server_version = "ArkManager/1"
     root = "."
-    password = None
+    password: str | None = None
 
     # ---------- helpers ----------
-    def log_message(self, fmt, *args):
+    def log_message(self, fmt: str, *args: Any) -> None:
+        """Log each request to stderr (the journal when run as a service)."""
         sys.stderr.write(f"{self.address_string()} {fmt % args}\n")
 
-    def send_json(self, code, obj):
+    def send_json(self, code: int, obj: object) -> None:
+        """Answer with status CODE and OBJ as JSON."""
         body = json.dumps(obj).encode()
         self.send_response(code)
         self.send_header("Content-Type", "application/json")
@@ -511,7 +546,8 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def authed(self):
+    def authed(self) -> bool:
+        """True if no password is set or the request has it; otherwise answer 401 and return False."""
         if not self.password:
             return True
         h = self.headers.get("Authorization", "")
@@ -528,7 +564,8 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         return False
 
-    def same_origin(self):
+    def same_origin(self) -> bool:
+        """False when the request comes from another website's page (cross-origin)."""
         # Block other websites from posting to this server from your browser.
         origin = self.headers.get("Origin")
         if not origin:
@@ -536,19 +573,21 @@ class Handler(BaseHTTPRequestHandler):
         host = self.headers.get("Host", "")
         return urlparse(origin).netloc == host
 
-    def server_dir(self, sid):
+    def server_dir(self, sid: str) -> str | None:
+        """The server's folder, or None after answering 404 for an unknown server."""
         if sid not in servers(self.root):
             self.send_json(404, {"error": "Unknown server"})
             return None
         return os.path.join(self.root, sid)
 
-    def body_json(self):
+    def body_json(self) -> Any:
+        """The request body parsed as JSON ({} when empty). Raises ValueError if too large or not JSON."""
         n = int(self.headers.get("Content-Length") or 0)
         if n > MAX_BODY:
             raise ValueError("Request too large")
         return json.loads(self.rfile.read(n) or b"{}")
 
-    def request_json(self):
+    def request_json(self) -> Any:
         """The request body as JSON. Raises BadRequest (answered with 400) if it is too large or not JSON."""
         try:
             return self.body_json()
@@ -561,28 +600,32 @@ class Handler(BaseHTTPRequestHandler):
 
     def query_value(self, name: str, default: str | None = "") -> str | None:
         """The first value of one query string parameter, or default if it's missing or empty."""
-        return (self.query().get(name) or [default])[0]
+        return (self.query().get(name) or [default])[0]  # type: ignore[list-item]  # default may be None on purpose
 
-    def start_job(self, sid, d, action, cmd, note="", log=None):
+    def start_job(self, sid: str, d: str, action: str, cmd: list[str], note: str = "", log: str | None = None) -> None:
+        """Start a job and answer 202 with it, or 409 if the server is busy."""
         try:
             return self.send_json(202, {"job": launch_job(sid, d, action, cmd, note=note, log=log)})
         except JobBusy as e:
             return self.send_json(409, {"error": str(e)})
 
     # ---------- routing ----------
-    def do_GET(self):
+    def do_GET(self) -> None:
+        """Answer a GET request (after the password check)."""
         if not self.authed():
             return
         self.dispatch("GET")
 
-    def do_PUT(self):
+    def do_PUT(self) -> None:
+        """Answer a PUT request (after the password and same-origin checks)."""
         if not self.authed():
             return
         if not self.same_origin():
             return self.send_json(403, {"error": "Cross-origin request blocked"})
         self.dispatch("PUT")
 
-    def do_POST(self):
+    def do_POST(self) -> None:
+        """Answer a POST request (after the password and same-origin checks)."""
         if not self.authed():
             return
         if not self.same_origin():
@@ -614,7 +657,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_json(404, {"error": "Not found"})
 
     # ---------- the page ----------
-    def send_page(self):
+    def send_page(self) -> None:
+        """The settings editor page."""
         try:
             body = Path(os.path.join(HERE, "ark-settings-editor.html")).read_bytes()
         except OSError:
@@ -627,19 +671,22 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     # ---------- servers and their jobs (start, stop, restart, save, force stop) ----------
-    def list_servers(self):
+    def list_servers(self) -> None:
+        """GET /api/servers: every server's summary, and whether Docker answers."""
         states = docker_states()
         out = [server_summary(self.root, sid, states) for sid in servers(self.root)]
         return self.send_json(200, {"servers": out, "docker": states is not None})
 
-    def job_status(self, sid):
+    def job_status(self, sid: str) -> None:
         """Also works after a server was removed (its folder is gone)."""
         return self.send_json(200, {"job": job_info(sid)})
 
-    def server_job(self, sid, d):
+    def server_job(self, sid: str, d: str) -> None:
+        """GET …/job: the server's job."""
         return self.send_json(200, {"job": job_info(sid)})
 
-    def server_action(self, sid, d, action):
+    def server_action(self, sid: str, d: str, action: str) -> None:
+        """POST …/start|stop|restart|save|forcestop: run it as the server's job."""
         try:
             data = self.body_json()
         except (ValueError, json.JSONDecodeError):
@@ -662,7 +709,7 @@ class Handler(BaseHTTPRequestHandler):
             JOBS[sid] = {"action": action, "started": time.time(), "proc": proc, "log": log}
         return self.send_json(202, {"job": job_info(sid)})
 
-    def server_action_command(self, sid, d, action, warn):
+    def server_action_command(self, sid: str, d: str, action: str, warn: str) -> list[str] | None:
         """The command for start/stop/forcestop/save/restart, or None after answering why it can't run."""
         rcon = os.path.join(HERE, "rcon.py")
         if action == "start":
@@ -690,7 +737,8 @@ class Handler(BaseHTTPRequestHandler):
         return cmd
 
     # ---------- settings files (GameUserSettings.ini, Game.ini, server.env) ----------
-    def read_files(self, sid, d):
+    def read_files(self, sid: str, d: str) -> None:
+        """GET …/files: the settings files' text, plus compose.yaml override warnings."""
         files = {}
         for fid, rel in FILES.items():
             p = os.path.join(d, rel)
@@ -704,7 +752,8 @@ class Handler(BaseHTTPRequestHandler):
             },
         )
 
-    def save_files(self, sid, d):
+    def save_files(self, sid: str, d: str) -> None:
+        """PUT …/files: back up and write changed settings files (refused if changed on disk meanwhile)."""
         data = self.request_json()
         changes = {k: v for k, v in (data.get("files") or {}).items() if k in FILES and isinstance(v, str)}
         base = data.get("base") or {}
@@ -732,19 +781,21 @@ class Handler(BaseHTTPRequestHandler):
         )
 
     # ---------- server log and terminal ----------
-    def stream_logs(self, sid, d):
+    def stream_logs(self, sid: str, d: str) -> None:
         """Server-Sent Events: live `docker logs -f` plus the manager's action log.
         Survives container stop/start/recreate; ends when the browser disconnects."""
         ctr = container_name(d)
-        q = queue.Queue(maxsize=20000)
+        q: queue.Queue[tuple[str, str]] = queue.Queue(maxsize=20000)
         stop = threading.Event()
-        procs = []
+        procs: list[subprocess.Popen[bytes]] = []
 
-        def put(kind, text):
+        def put(kind: str, text: str) -> None:
+            """Queue one line for the browser (dropped if the queue is full)."""
             with contextlib.suppress(queue.Full):
                 q.put_nowait((kind, clean_line(text)))
 
-        def docker_reader():
+        def docker_reader() -> None:
+            """Thread body: follow `docker logs -f` across stops and restarts."""
             if not ctr:
                 put("info", "compose.yaml has no container_name, so there are no server logs to show.")
                 return
@@ -777,7 +828,7 @@ class Handler(BaseHTTPRequestHandler):
                     put("info", f"Can't run docker: {e}")
                     return
                 procs.append(p)
-                for raw in iter(p.stdout.readline, b""):
+                for raw in iter(p.stdout.readline, b""):  # type: ignore[union-attr]  # stdout=PIPE
                     if stop.is_set():
                         break
                     put("server", raw.decode("utf-8", "replace").rstrip("\r\n"))
@@ -787,7 +838,8 @@ class Handler(BaseHTTPRequestHandler):
                     put("info", "— server output ended (stopped or restarting) —")
                     stop.wait(2)
 
-        def action_reader():
+        def action_reader() -> None:
+            """Thread body: follow manager-last-action.log (rewritten by each job)."""
             path = os.path.join(d, "manager-last-action.log")
             pos, head, buf = None, b"", b""
             while not stop.is_set():
@@ -845,7 +897,8 @@ class Handler(BaseHTTPRequestHandler):
                 if p.poll() is None:
                     p.kill()
 
-    def open_terminal(self, sid, d):
+    def open_terminal(self, sid: str, d: str) -> None:
+        """POST …/terminal: open a terminal window with the server log (only from this PC)."""
         if self.client_address[0] not in ("127.0.0.1", "::1"):
             return self.send_json(400, {"error": "“Open in terminal” only works in a browser on the server PC itself."})
         ctr = container_name(d)
@@ -887,10 +940,12 @@ class Handler(BaseHTTPRequestHandler):
         )
 
     # ---------- players and admin commands over RCON ----------
-    def player_list(self, sid, d):
+    def player_list(self, sid: str, d: str) -> None:
+        """GET …/players: who is online."""
         return self.send_json(200, get_players(sid, d))
 
-    def admin_action(self, sid, d, kind):
+    def admin_action(self, sid: str, d: str, kind: str) -> None:
+        """POST …/rcon|broadcast|kick|ban|unban: one admin command over RCON, logged."""
         data = self.request_json()
         who = self.client_address[0]
         if kind == "rcon":
@@ -934,7 +989,8 @@ class Handler(BaseHTTPRequestHandler):
         return self.send_json(200, {"reply": reply, "command": command})
 
     # ---------- backups and undo points ----------
-    def list_backups(self, sid, d):
+    def list_backups(self, sid: str, d: str) -> None:
+        """GET …/backups: the current world and everything that can be restored."""
         ctr = container_name(d)
         try:
             items = backuplib.list_items(d)
@@ -950,9 +1006,10 @@ class Handler(BaseHTTPRequestHandler):
             },
         )
 
-    def backup_format(self, sid, d):
+    def backup_format(self, sid: str, d: str) -> None:
+        """GET …/backups/format?id=: does the backup's save format fit the launch options?"""
         try:
-            return self.send_json(200, backuplib.format_check(d, self.query_value("id")))
+            return self.send_json(200, backuplib.format_check(d, self.query_value("id")))  # type: ignore[arg-type]  # str default: never None
         except backuplib.BackupError as e:
             return self.send_json(404, {"error": str(e)})
         except Exception as e:  # never block a restore over a diagnostic
@@ -960,9 +1017,10 @@ class Handler(BaseHTTPRequestHandler):
                 200, {"match": True, "format": "unknown", "text": f"Couldn't check the save format: {e}"}
             )
 
-    def download_backup(self, sid, d):
+    def download_backup(self, sid: str, d: str) -> None:
+        """GET …/backups/download?id=: the backup file, or a folder as .tar.gz."""
         try:
-            it = backuplib.find(d, self.query_value("id"))
+            it = backuplib.find(d, self.query_value("id"))  # type: ignore[arg-type]  # str default: never None
         except backuplib.BackupError as e:
             return self.send_json(404, {"error": str(e)})
         path = backuplib.item_path(d, it)
@@ -989,7 +1047,8 @@ class Handler(BaseHTTPRequestHandler):
             pass
         self.close_connection = True
 
-    def backup_action(self, sid, d, action):
+    def backup_action(self, sid: str, d: str, action: str) -> None:
+        """POST …/backups/create|restore|delete."""
         data = self.request_json()
         if action == "delete":
             return self.delete_undo_points(sid, d, data)
@@ -997,7 +1056,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.restore_backup(sid, d, data)
         return self.create_backup(sid, d)
 
-    def delete_undo_points(self, sid, d, data):
+    def delete_undo_points(self, sid: str, d: str, data: dict[str, Any]) -> None:
         """Undo points only; never while a restore/import may be writing one."""
         job = job_info(sid)
         if job and job["running"]:
@@ -1005,7 +1064,7 @@ class Handler(BaseHTTPRequestHandler):
         ids = data.get("ids") or []
         if not isinstance(ids, list) or not ids:
             return self.send_json(400, {"error": "Nothing to delete."})
-        lines = []
+        lines: list[str] = []
         try:
             res = backuplib.delete_undo_points(d, [str(i) for i in ids], log=lines.append)
         except backuplib.BackupError as e:
@@ -1016,7 +1075,7 @@ class Handler(BaseHTTPRequestHandler):
             admin_log(d, "backups", line)
         return self.send_json(200, res)
 
-    def restore_backup(self, sid, d, data):
+    def restore_backup(self, sid: str, d: str, data: dict[str, Any]) -> None:
         """Settings: a quick file copy. World: stop (with warning) -> restore -> optional start, as a job."""
         try:
             it = backuplib.find(d, str(data.get("id") or ""))
@@ -1044,7 +1103,7 @@ class Handler(BaseHTTPRequestHandler):
         note = f"{it['name']}" + (" (launch options matched to its save format)" if match else "")
         return self.start_job(sid, d, "restore", cmd, note=note)
 
-    def create_backup(self, sid, d):
+    def create_backup(self, sid: str, d: str) -> None:
         """Save first if the server is running, then write the archive."""
         bpy, rcon = os.path.join(HERE, "backups.py"), os.path.join(HERE, "rcon.py")
         ctr = container_name(d)
@@ -1057,7 +1116,8 @@ class Handler(BaseHTTPRequestHandler):
         return self.start_job(sid, d, "backup", cmd)
 
     # ---------- worlds, new servers, removing servers ----------
-    def list_worlds(self):
+    def list_worlds(self) -> None:
+        """GET /api/worlds: every world that can be imported."""
         try:
             return self.send_json(
                 200, {"sources": worlds.sources(self.root, exclude=self.query_value("exclude", None))}
@@ -1065,7 +1125,7 @@ class Handler(BaseHTTPRequestHandler):
         except OSError as e:
             return self.send_json(500, {"error": f"Can't look for worlds: {e}"})
 
-    def import_world(self, sid, d):
+    def import_world(self, sid: str, d: str) -> None:
         """Stop (with warning) -> import a world (current one moved aside as an undo point) -> optional start."""
         data = self.request_json()
         src = str(data.get("source") or "")
@@ -1095,13 +1155,14 @@ class Handler(BaseHTTPRequestHandler):
         admin_log(d, self.client_address[0], f"imported a world: {src}")
         return self.start_job(sid, d, "import", cmd, note=src)
 
-    def new_server_defaults(self):
+    def new_server_defaults(self) -> None:
+        """GET /api/new-server: what the new-server wizard starts with."""
         try:
             return self.send_json(200, newsrv.defaults(self.root))
         except (OSError, newsrv.NewServerError) as e:
             return self.send_json(500, {"error": f"Can't prepare a new server: {e}"})
 
-    def new_server(self):
+    def new_server(self) -> None:
         """Wizard: {..., dryRun} -> problems only; otherwise create the folder (and optionally start it)."""
         data = self.request_json()
         if not isinstance(data, dict):
@@ -1143,7 +1204,7 @@ class Handler(BaseHTTPRequestHandler):
         out["job"] = self.first_job(p, start)
         return self.send_json(201, out)
 
-    def first_job(self, p, start):
+    def first_job(self, p: dict[str, Any], start: bool) -> dict[str, Any] | None:
         """After creating a server: copy its world in (then start if asked), or just start it. Returns the job."""
         sid = p["folder"]
         if p.get("world"):  # copy the world in (can take a while: a job), then start if asked
@@ -1187,7 +1248,7 @@ class Handler(BaseHTTPRequestHandler):
             JOBS[sid] = {"action": action, "started": time.time(), "proc": proc, "log": log}
         return job_info(sid)
 
-    def remove_server(self, sid, d):
+    def remove_server(self, sid: str, d: str) -> None:
         """Stop (with warning) -> remove the stopped container -> move the folder to Archive/. Nothing deleted."""
         data = self.request_json()
         name = read_env(os.path.join(d, "server.env")).get("SESSION_NAME") or sid
@@ -1203,7 +1264,8 @@ class Handler(BaseHTTPRequestHandler):
         return self.start_job(sid, d, "remove", cmd, log=log)
 
     # ---------- launch line and game data ----------
-    def launch_line(self, sid, d):
+    def launch_line(self, sid: str, d: str) -> None:
+        """GET …/launch: the launch line report."""
         ctr = container_name(d)
         try:
             rep = launchline.report(d, container_state(ctr) if ctr else None)
@@ -1211,7 +1273,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(500, {"error": f"Can't build the launch line: {e}"})
         return self.send_json(200, rep)
 
-    def game_data(self, sid, d):
+    def game_data(self, sid: str, d: str) -> None:
+        """GET …/gamedata[?rescan=1]: item names, recipes and stack sizes (scanned in the background)."""
         res = GAMEDATA.get(sid, d, rescan=self.query_value("rescan") == "1")
         err = GAMEDATA.error(sid)
         if err and not res.get("scanning"):
@@ -1219,11 +1282,13 @@ class Handler(BaseHTTPRequestHandler):
         return self.send_json(200, res)
 
     # ---------- mods and the Steam Workshop ----------
-    def steam_key(self):
+    def steam_key(self) -> None:
+        """GET /api/steamkey: whether a Steam Web API key is saved (only its last 4 characters)."""
         k = workshop.load_key()
         return self.send_json(200, {"hasKey": bool(k), "keyEnd": k[-4:] if k else "", "file": workshop.key_path()})
 
-    def save_steam_key(self):
+    def save_steam_key(self) -> None:
+        """PUT /api/steamkey: check the key with Steam and save it, or clear it."""
         data = self.request_json()
         if data.get("clear"):
             with contextlib.suppress(FileNotFoundError):
@@ -1254,16 +1319,20 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(500, {"error": f"Couldn't save the key: {e}"})
         return self.send_json(200, {"hasKey": True, "keyEnd": key[-4:]})
 
-    def workshop_search(self):
+    def workshop_search(self) -> None:
+        """GET /api/workshop/search?q=&sort=&cursor=: search the Workshop."""
         try:
             found = workshop.search(
-                self.query_value("q"), self.query_value("sort", "relevance"), self.query_value("cursor", "*")
+                self.query_value("q"),
+                self.query_value("sort", "relevance"),  # type: ignore[arg-type]  # str default: never None
+                self.query_value("cursor", "*"),
             )
         except workshop.SearchError as e:
             return self.send_json(400 if e.code in ("nokey", "badkey") else 502, {"error": str(e), "code": e.code})
         return self.send_json(200, found)
 
-    def workshop_details(self):
+    def workshop_details(self) -> None:
+        """GET /api/workshop?ids=: Workshop details for mod IDs."""
         try:
             ids = workshop.parse_ids(self.query_value("ids"))
         except ValueError as e:
@@ -1271,7 +1340,8 @@ class Handler(BaseHTTPRequestHandler):
         det, err = workshop.details(ids[:200], refresh=bool(self.query().get("refresh")))
         return self.send_json(200, {"items": det, "error": err})
 
-    def server_mods(self, sid, d):
+    def server_mods(self, sid: str, d: str) -> None:
+        """GET …/mods[?ids=]: the server's mods with Workshop details and status."""
         q = self.query(keep_blank_values=True)
         try:
             ids = workshop.parse_ids(q["ids"][0]) if "ids" in q else None
@@ -1280,10 +1350,12 @@ class Handler(BaseHTTPRequestHandler):
         return self.send_json(200, workshop.server_mods(d, ids, refresh=bool(q.get("refresh"))))
 
     # ---------- Discord bot ----------
-    def discord_settings(self):
+    def discord_settings(self) -> None:
+        """GET /api/discord: bot settings and status."""
         return self.send_json(200, discord_info())
 
-    def discord_save(self):
+    def discord_save(self) -> None:
+        """PUT /api/discord: check and save bot settings, then restart the bot."""
         data = self.request_json()
         cfg = discordbot.load_config()
         try:
@@ -1325,7 +1397,8 @@ class Handler(BaseHTTPRequestHandler):
         out["warning"] = warning
         return self.send_json(200, out)
 
-    def discord_test(self):
+    def discord_test(self) -> None:
+        """POST /api/discord/test: check the saved token with Discord."""
         cfg = discordbot.load_config()
         if not cfg["token"]:
             return self.send_json(400, {"error": "Paste the bot token first."})
@@ -1335,12 +1408,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(400, {"error": str(e)})
 
     # ---------- schedules and crash alerts ----------
-    def schedules_overview(self):
+    def schedules_overview(self) -> None:
+        """GET /api/schedules: the Schedules page."""
         if not SCHED:
             return self.send_json(503, {"error": "Schedules aren't running."})
         return self.send_json(200, SCHED.overview())
 
-    def schedules_save(self, what):
+    def schedules_save(self, what: str) -> None:
+        """PUT /api/schedules/<server id or "alerts">: save schedule or alert settings."""
         if not SCHED:
             return self.send_json(503, {"error": "Schedules aren't running."})
         data = self.request_json()
@@ -1357,7 +1432,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(500, {"error": f"Couldn't save the schedule: {e}"})
         return self.send_json(200, SCHED.overview())
 
-    def schedules_post(self, sid, action):
+    def schedules_post(self, sid: str, action: str) -> None:
+        """POST /api/schedules/<id>/check|cancel|test: check for updates, cancel, test alert."""
         if not SCHED:
             return self.send_json(503, {"error": "Schedules aren't running."})
         if sid == "alerts" and action == "test":
@@ -1384,7 +1460,7 @@ class Handler(BaseHTTPRequestHandler):
         return self.send_json(404, {"error": "Not found"})
 
 
-def changed_on_disk(d: str, changes: dict, base: dict) -> str | None:
+def changed_on_disk(d: str, changes: dict[str, str], base: dict[str, str | None]) -> str | None:
     """The name of the first file in changes that differs on disk from what the editor loaded (base), if any."""
     for fid in changes:
         p = os.path.join(d, FILES[fid])
@@ -1393,13 +1469,13 @@ def changed_on_disk(d: str, changes: dict, base: dict) -> str | None:
             fid in base
             and base[fid] is not None
             and cur is not None
-            and cur.replace("\r\n", "\n") != base[fid].replace("\r\n", "\n")
+            and cur.replace("\r\n", "\n") != base[fid].replace("\r\n", "\n")  # type: ignore[union-attr]  # checked for None above
         ):
             return os.path.basename(p)
     return None
 
 
-def back_up_and_write(d: str, changes: dict) -> str:
+def back_up_and_write(d: str, changes: dict[str, str]) -> str:
     """Copy the files about to change into config-backups/<stamp>/, then write the new text. Returns the stamp."""
     stamp = datetime.datetime.now().strftime("%Y-%m-%d-%H-%M-%S")
     bdir = os.path.join(d, "config-backups", stamp)
@@ -1494,7 +1570,8 @@ ROUTES = [
 ]
 
 
-def main():
+def main() -> None:
+    """Parse the command line, start the Discord bot and the scheduler, and serve until stopped."""
     ap = argparse.ArgumentParser(description="Supply Crate web UI")
     ap.add_argument(
         "--root",

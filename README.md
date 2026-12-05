@@ -206,6 +206,10 @@ Code style: [ruff](https://docs.astral.sh/ruff/) formats and checks the Python c
 It is a development tool only; Supply Crate itself doesn't need it. Install it with `pipx install ruff`, then
 before committing run `ruff format .` and `ruff check .` (GitHub runs both on every push).
 
+Type hints: every function has them, and [mypy](https://mypy-lang.org/) checks them (settings in `pyproject.toml`).
+Also a development tool only. Install it with `pipx install mypy`, then run `mypy` in the repo folder (GitHub runs
+it on every push).
+
 ## Safety rules the code follows
 
 1. Never kill a server mid-save: SaveWorld → wait for the save file to settle → switch off arkmanager's auto-restart → end the game process (no DoExit: arkmanager treats it as a crash and restarts the server, and ARK's own exit save gets cut off). Docker grace period 5 minutes.

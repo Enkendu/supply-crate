@@ -25,3 +25,22 @@ select = [
 # Tests put the repo folder on sys.path before importing its modules (until the package-layout step),
 # and hold long fixture lines (shell scripts, INI and log samples) that must stay exactly as they are.
 "tests/*" = ["E402", "E501"]
+
+# mypy (https://mypy-lang.org/) checks the type hints:
+#   mypy                 settings below; also run in .github/workflows/tests.yml
+[tool.mypy]
+python_version = "3.10"
+# The test scripts join in with code-quality step 6 (pytest), when they are rewritten anyway.
+files = ["*.py", "editor/build.py"]
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+disallow_any_generics = true
+check_untyped_defs = true
+# The code often reuses a short name for a value of another type (e.g. `cls` as text, later as a number).
+allow_redefinition_new = true
+local_partial_types = true
+strict_equality = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+warn_unreachable = true
+pretty = true

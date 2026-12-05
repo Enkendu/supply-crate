@@ -17,6 +17,10 @@ jobs:
           python3 -m pip install --quiet ruff==0.17.6
           ruff format --check --diff .
           ruff check --output-format=github .
+      - name: Types (mypy; settings in pyproject.toml)
+        run: |
+          python3 -m pip install --quiet mypy==2.3.1
+          mypy
       - name: Settings editor is built from its source
         run: python3 editor/build.py --check
       - name: Tests (fake RCON, Docker, Discord and Steam; nothing real is contacted)

@@ -24,7 +24,9 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections.abc import Iterable
 from pathlib import Path
+from typing import Any
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -37,17 +39,19 @@ MODS_DIR = os.path.join("data", "server", "ShooterGame", "Content", "Mods")
 _lock = threading.Lock()
 
 
-def config_dir():
+def config_dir() -> str:
+    """The manager's settings folder (ARK_MANAGER_CONFIG, or ~/.config/ark-server-manager)."""
     return os.environ.get("ARK_MANAGER_CONFIG") or os.path.join(
         os.path.expanduser("~"), ".config", "ark-server-manager"
     )
 
 
-def cache_path():
+def cache_path() -> str:
+    """Path of the Workshop details cache."""
     return os.path.join(config_dir(), "workshop-cache.json")
 
 
-def parse_ids(value):
+def parse_ids(value: str | list[Any] | None) -> list[str]:
     """'1,2 3', Workshop links (…?id=123), or a list -> ['1','2','3'] in order, no duplicates. Raises ValueError."""
     items = value if isinstance(value, list) else re.split(r"[\s,;]+", str(value or ""))
     out = []
@@ -64,12 +68,14 @@ def parse_ids(value):
     return out
 
 
-def workshop_url(mod_id):
+def workshop_url(mod_id: str) -> str:
+    """The mod's Steam Workshop page."""
     return f"https://steamcommunity.com/sharedfiles/filedetails/?id={mod_id}"
 
 
 # ---------------------------------------------------------------- cache
-def _load_cache():
+def _load_cache() -> dict[str, Any]:
+    """The details cache as a dict ({} if missing or unreadable)."""
     try:
         with open(cache_path(), encoding="utf-8") as f:
             c = json.load(f)
@@ -78,7 +84,8 @@ def _load_cache():
         return {}
 
 
-def _save_cache(c):
+def _save_cache(c: dict[str, Any]) -> None:
+    """Write the details cache (atomically; errors are ignored, it is only a cache)."""
     try:
         os.makedirs(config_dir(), mode=0o700, exist_ok=True)
         tmp = cache_path() + ".tmp"
@@ -90,7 +97,7 @@ def _save_cache(c):
 
 
 # ---------------------------------------------------------------- Steam
-def _fetch(ids):
+def _fetch(ids: list[str]) -> dict[str, dict[str, Any]]:
     """{id: details} from Steam for up to 100 ids per request. Raises OSError-ish errors on network trouble."""
     out = {}
     for i in range(0, len(ids), 100):
@@ -126,7 +133,9 @@ def _fetch(ids):
     return out
 
 
-def details(ids, refresh=False, max_age=MAX_AGE):
+def details(
+    ids: Iterable[str], refresh: bool = False, max_age: float = MAX_AGE
+) -> tuple[dict[str, dict[str, Any]], str | None]:
     """Return ({id: details}, error or None).
 
     Uses the cache; asks Steam for missing or old entries (all of them if refresh).
@@ -153,10 +162,10 @@ def details(ids, refresh=False, max_age=MAX_AGE):
 
 
 # ---------------------------------------------------------------- the server's installed copies
-def installed(folder):
+def installed(folder: str) -> dict[str, dict[str, Any]]:
     """{id: {"version": workshop update time it was installed from (or None), "time": file time}} for Content/Mods."""
     mods = os.path.join(folder, MODS_DIR)
-    out = {}
+    out: dict[str, dict[str, Any]] = {}
     try:
         names = os.listdir(mods)
     except OSError:
@@ -177,7 +186,7 @@ def installed(folder):
     return out
 
 
-def status(d, inst):
+def status(d: dict[str, Any] | None, inst: dict[str, Any] | None) -> tuple[str, str]:
     """(key, words) for one mod: what the page shows."""
     if d is None:
         return ("unknown", "Workshop details not loaded yet")
@@ -193,7 +202,7 @@ def status(d, inst):
     return ("ok", "Up to date")
 
 
-def server_mods(folder, ids=None, refresh=False):
+def server_mods(folder: str, ids: list[str] | None = None, refresh: bool = False) -> dict[str, Any]:
     """Everything the Mods page needs for one server.
 
     ids: the (maybe unsaved) list from the page; default: the list in server.env.
@@ -204,7 +213,8 @@ def server_mods(folder, ids=None, refresh=False):
     extra = [i for i in sorted(inst, key=lambda x: int(x)) if i not in ids]
     det, error = details(ids + extra, refresh=refresh)
 
-    def item(i, pos):
+    def item(i: str, pos: int | None) -> dict[str, Any]:
+        """One row of the Mods page; POS is its 1-based place in the list (None for extras)."""
         d = det.get(i)
         key, words = status(d, inst.get(i))
         return {
@@ -247,16 +257,20 @@ KEY_RE = re.compile(r"[0-9A-Fa-f]{32}")
 
 
 class SearchError(Exception):
-    def __init__(self, message, code=""):
+    """A Workshop search failed. CODE: nokey, badkey, busy, steam or offline (for the page)."""
+
+    def __init__(self, message: str, code: str = "") -> None:
         super().__init__(message)
         self.code = code
 
 
-def key_path():
+def key_path() -> str:
+    """Path of the file that holds the Steam Web API key."""
     return os.path.join(config_dir(), "steam.json")
 
 
-def load_key():
+def load_key() -> str:
+    """The saved Steam Web API key, or ""."""
     try:
         with open(key_path(), encoding="utf-8") as f:
             return str(json.load(f).get("apiKey") or "")
@@ -264,7 +278,8 @@ def load_key():
         return ""
 
 
-def save_key(key):
+def save_key(key: str) -> None:
+    """Save the Steam Web API key in a file only the user can read (0600)."""
     os.makedirs(config_dir(), mode=0o700, exist_ok=True)
     tmp = key_path() + ".tmp"
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
@@ -274,7 +289,7 @@ def save_key(key):
     os.replace(tmp, key_path())
 
 
-def _query(key, params):
+def _query(key: str, params: dict[str, str]) -> dict[str, Any]:
     """Call QueryFiles. Never puts the key in an error message."""
     q = dict(params, key=key, appid=str(ARK_APP), creator_appid=str(ARK_APP))
     url = API + "/IPublishedFileService/QueryFiles/v1/?" + urllib.parse.urlencode(q)
@@ -296,12 +311,14 @@ def _query(key, params):
         ) from e
 
 
-def check_key(key):
+def check_key(key: str) -> None:
     """Raises SearchError if Steam doesn't accept the key."""
     _query(key, {"query_type": "9", "numperpage": "1", "totalonly": "true", "cursor": "*"})
 
 
-def search(text, sort="relevance", cursor="*", key=None, per_page=20):
+def search(
+    text: str | None, sort: str = "relevance", cursor: str | None = "*", key: str | None = None, per_page: int = 20
+) -> dict[str, Any]:
     """{items, total, next, sort} for ARK: Survival Evolved Workshop items matching text."""
     key = key or load_key()
     if not key:
@@ -358,11 +375,13 @@ def search(text, sort="relevance", cursor="*", key=None, per_page=20):
 
 
 # ---------------------------------------------------------------- CLI
-def _fmt_time(t):
+def _fmt_time(t: float | None) -> str:
+    """A Unix time as YYYY-MM-DD, or "?"."""
     return time.strftime("%Y-%m-%d", time.localtime(t)) if t else "?"
 
 
-def main(argv):
+def main(argv: list[str]) -> int:
+    """Command-line entry point; returns the exit code (see the module docstring)."""
     if len(argv) >= 3 and argv[1] == "show":
         r = server_mods(argv[2])
         if r["error"]:

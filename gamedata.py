@@ -25,7 +25,9 @@ import struct
 import sys
 import threading
 import time
+from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
+from typing import Any, TypedDict
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -53,48 +55,54 @@ WANT = ("DescriptiveNameBase", "BaseCraftingResourceRequirements", "ItemQuantity
 
 
 class AssetError(Exception):
+    """A game file could not be read (not an Unreal package, or not in the expected layout)."""
+
     pass
 
 
 class _R:
+    """Little-endian reader over a byte buffer; B is the data, O the current offset."""
+
     __slots__ = ("b", "o")
 
-    def __init__(self, b, o=0):
+    def __init__(self, b: bytes, o: int = 0) -> None:
         self.b, self.o = b, o
 
-    def need(self, n):
+    def need(self, n: int) -> None:
+        """Raise AssetError unless N more bytes are available."""
         if n < 0 or self.o + n > len(self.b):
             raise AssetError("unexpected end of file")
 
-    def i32(self):
+    def i32(self) -> int:
         self.need(4)
         v = struct.unpack_from("<i", self.b, self.o)[0]
         self.o += 4
         return v
 
-    def u32(self):
+    def u32(self) -> int:
         self.need(4)
         v = struct.unpack_from("<I", self.b, self.o)[0]
         self.o += 4
         return v
 
-    def f32(self):
+    def f32(self) -> float:
         self.need(4)
         v = struct.unpack_from("<f", self.b, self.o)[0]
         self.o += 4
         return v
 
-    def u8(self):
+    def u8(self) -> int:
         self.need(1)
         v = self.b[self.o]
         self.o += 1
         return v
 
-    def skip(self, n):
+    def skip(self, n: int) -> None:
         self.need(n)
         self.o += n
 
-    def fstr(self):
+    def fstr(self) -> str:
+        """Read an Unreal FString (length-prefixed; negative length means UTF-16)."""
         n = self.i32()
         if n == 0:
             return ""
@@ -113,7 +121,37 @@ class _R:
         return v.rstrip("\0")
 
 
-def read_package(data):
+class Import(TypedDict):
+    """One entry of a package's import table."""
+
+    cls: str
+    outer: int
+    name: str
+
+
+class Export(TypedDict):
+    """One entry of a package's export table (SIZE bytes of data at offset OFF)."""
+
+    cls: int
+    super: int
+    outer: int
+    name: str
+    size: int
+    off: int
+
+
+class Package(TypedDict):
+    """What read_package returns: the raw data plus its name, import and export tables."""
+
+    data: bytes
+    ver: int
+    names: list[str]
+    imps: list[Import]
+    exps: list[Export]
+    fname: Callable[[_R], str]
+
+
+def read_package(data: bytes) -> Package:
     """Names, imports and exports of an Unreal package (the parts needed to find the class defaults)."""
     r = _R(data)
     if r.u32() != TAG:
@@ -137,14 +175,15 @@ def read_package(data):
     r.o = no
     names = [r.fstr() for _ in range(nc)]
 
-    def fname(rr):
+    def fname(rr: _R) -> str:
+        """Read an FName (name-table index + number) as text."""
         i, n = rr.i32(), rr.i32()
         if not 0 <= i < len(names):
             raise AssetError("bad name index")
         return names[i] + (f"_{n - 1}" if n else "")
 
     r.o = io
-    imps = []
+    imps: list[Import] = []
     for _ in range(ic):
         fname(r)  # class package: read to move past it, not needed
         cls = fname(r)
@@ -152,7 +191,7 @@ def read_package(data):
         name = fname(r)
         imps.append({"cls": cls, "outer": outer, "name": name})
     r.o = eo
-    exps = []
+    exps: list[Export] = []
     for _ in range(ec):
         cls = r.i32()
         sup = r.i32()
@@ -172,7 +211,8 @@ def read_package(data):
     return {"data": data, "ver": ver, "names": names, "imps": imps, "exps": exps, "fname": fname}
 
 
-def _ref(pkg, i):
+def _ref(pkg: Package, i: int) -> str | None:
+    """Name of the import (negative index) or export (positive index) I, or None for 0 / out of range."""
     if i < 0 and -i - 1 < len(pkg["imps"]):
         return pkg["imps"][-i - 1]["name"]
     if 0 < i <= len(pkg["exps"]):
@@ -180,12 +220,13 @@ def _ref(pkg, i):
     return None
 
 
-def read_props(pkg, exp, want=None):
+def read_props(pkg: Package, exp: Export, want: Iterable[str] | None = None) -> dict[str, Any]:
     """Tagged properties of one export as {name: value}. Only simple types and arrays of structs are decoded."""
     r = _R(pkg["data"], exp["off"])
     fname, ver = pkg["fname"], pkg["ver"]
 
-    def read_list(limit, want):
+    def read_list(limit: int, want: set[str] | None) -> dict[str, Any]:
+        """Read tagged properties up to byte offset LIMIT; keep only names in WANT (all when None)."""
         out = {}
         while r.o < limit:
             name = fname(r)
@@ -194,7 +235,7 @@ def read_props(pkg, exp, want=None):
             typ = fname(r)
             size = r.i32()
             idx = r.i32()
-            extra = None
+            extra: str | int | None = None
             if typ in ("StructProperty", "ByteProperty"):
                 extra = fname(r)
             elif typ == "BoolProperty":
@@ -205,7 +246,7 @@ def read_props(pkg, exp, want=None):
                 raise AssetError(f"bad size for {name}")
             start = r.o
             if want is None or name in want:
-                val = None
+                val: Any = None
                 if typ == "BoolProperty":
                     val = bool(extra)
                 elif typ == "FloatProperty":
@@ -229,7 +270,7 @@ def read_props(pkg, exp, want=None):
     return read_list(exp["off"] + exp["size"], set(want) if want else None)
 
 
-def read_item(data):
+def read_item(data: bytes) -> dict[str, Any] | None:
     """Return {"cls", "parent", "name", "recipe", "qty", "stack"}, or None if the file is not an item.
 
     A value of None means it is not set in this file (inherited from the parent item).
@@ -242,7 +283,7 @@ def read_item(data):
     gen = next((e for e in pkg["exps"] if e["name"] == cls), None)
     parent = _ref(pkg, gen["super"]) if gen else None
     p = read_props(pkg, cdo, WANT)
-    recipe = None
+    recipe: list[list[Any]] | None = None
     if "BaseCraftingResourceRequirements" in p:
         recipe = []
         for el in p["BaseCraftingResourceRequirements"]:
@@ -263,15 +304,18 @@ def read_item(data):
 
 
 # ---------------------------------------------------------------- scanning a server's game files
-def content_dir(folder):
+def content_dir(folder: str) -> str:
+    """The server's ShooterGame/Content folder (where the item files are)."""
     return os.path.join(folder, "data", "server", "ShooterGame", "Content")
 
 
-def cache_path(server_id):
+def cache_path(server_id: str) -> str:
+    """Path of the scan cache for one server."""
     return os.path.join(discordbot.config_dir(), "gamedata", f"{server_id}.json")
 
 
-def _walk(content):
+def _walk(content: str) -> Iterator[str]:
+    """Yield the paths of all PrimalItem*.uasset files, skipping mods, test assets and art folders."""
     for top in sorted(os.listdir(content)):
         if top in SKIP_TOP or not os.path.isdir(os.path.join(content, top)):
             continue
@@ -282,7 +326,7 @@ def _walk(content):
                     yield os.path.join(dp, fn)
 
 
-def scan(folder, server_id, progress=None):
+def scan(folder: str, server_id: str, progress: Callable[[int, int], object] | None = None) -> dict[str, Any]:
     """Read every item of the server's game install (cached per file). Returns the summary dict that the page uses."""
     content = content_dir(folder)
     if not os.path.isdir(content):
@@ -326,15 +370,16 @@ def scan(folder, server_id, progress=None):
     return summarize(out)
 
 
-def summarize(cache):
+def summarize(cache: dict[str, Any]) -> dict[str, Any]:
     """Items with their effective recipe (inherited from the parent class when the file doesn't set one)."""
-    by_cls = {}
+    by_cls: dict[str, dict[str, Any]] = {}
     for rel, (_, _, item) in cache.get("files", {}).items():
         if item and item.get("cls"):
             top = rel.split("/", 1)[0]
             by_cls.setdefault(item["cls"], dict(item, path=rel, dlc=EXPANSIONS.get(top, top)))
 
-    def effective(cls, key, seen=()):
+    def effective(cls: str, key: str, seen: tuple[str, ...] = ()) -> Any:
+        """Value of KEY for CLS, following parent classes until one sets it."""
         it = by_cls.get(cls)
         if not it or cls in seen:
             return None
@@ -375,7 +420,8 @@ def summarize(cache):
     }
 
 
-def load_cached(server_id):
+def load_cached(server_id: str) -> dict[str, Any] | None:
+    """Summary from the cache file, or None if there is none or it is from an older cache version."""
     try:
         with open(cache_path(server_id), encoding="utf-8") as f:
             cache = json.load(f)
@@ -387,11 +433,15 @@ def load_cached(server_id):
 class Scanner:
     """Background scans for the manager: one at a time per server, with progress."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.lock = threading.Lock()
-        self.state = {}  # sid -> {"running", "done", "total", "error", "result"}
+        self.state: dict[str, dict[str, Any]] = {}  # sid -> {"running", "done", "total", "error", "result"}
 
-    def get(self, sid, folder, rescan=False):
+    def get(self, sid: str, folder: str, rescan: bool = False) -> dict[str, Any]:
+        """Cached result for a server, or start a background scan and return its progress.
+
+        With RESCAN, always start a new scan. Returns {"scanning": True, "done", "total"} while one runs.
+        """
         with self.lock:
             st = self.state.get(sid)
             if st and st.get("running"):
@@ -409,8 +459,10 @@ class Scanner:
         threading.Thread(target=self._run, args=(sid, folder), daemon=True).start()
         return {"scanning": True, "done": 0, "total": 0}
 
-    def _run(self, sid, folder):
-        def prog(done, total):
+    def _run(self, sid: str, folder: str) -> None:
+        """Thread body: scan one server and store the result or the error."""
+
+        def prog(done: int, total: int) -> None:
             with self.lock:
                 self.state[sid].update(done=done, total=total)
 
@@ -422,12 +474,14 @@ class Scanner:
             with self.lock:
                 self.state[sid] = {"error": str(e), "result": load_cached(sid)}
 
-    def error(self, sid):
+    def error(self, sid: str) -> str | None:
+        """The last scan error for a server, if any."""
         with self.lock:
             return (self.state.get(sid) or {}).get("error")
 
 
-def main(argv):
+def main(argv: list[str]) -> int:
+    """Command-line entry point; returns the exit code (see the module docstring)."""
     if len(argv) >= 3 and argv[1] == "file":
         print(json.dumps(read_item(Path(argv[2]).read_bytes()), indent=1))
         return 0

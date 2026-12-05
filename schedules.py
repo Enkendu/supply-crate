@@ -28,7 +28,9 @@ import subprocess
 import sys
 import threading
 import time
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any, Protocol
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -51,19 +53,23 @@ EVERY_CHOICES = (30, 60, 120, 240)
 WARN_POINTS = {60, 45, 30, 20, 15, 10, 5, 4, 3, 2, 1}
 ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
 
-BASES = {}  # server id -> container start time (epoch) seen by the scheduler; ark-manager's crash_info uses it
+# server id -> container start time (epoch) seen by the scheduler; ark-manager's crash_info uses it
+BASES: dict[str, float | None] = {}
 
 
 # ---------------------------------------------------------------- settings and state files
-def config_path():
+def config_path() -> str:
+    """Path of the schedule settings file."""
     return os.path.join(discordbot.config_dir(), "schedules.json")
 
 
-def state_path():
+def state_path() -> str:
+    """Path of the scheduler's state file (pending restarts, last checks, events)."""
     return os.path.join(discordbot.config_dir(), "schedules-state.json")
 
 
-def _read_json(path):
+def _read_json(path: str) -> dict[str, Any]:
+    """A JSON object from a file ({} if missing, unreadable or not an object)."""
     try:
         with open(path, encoding="utf-8") as f:
             j = json.load(f)
@@ -72,7 +78,8 @@ def _read_json(path):
         return {}
 
 
-def _write_json(path, obj):
+def _write_json(path: str, obj: object) -> None:
+    """Write OBJ as JSON, atomically, readable only by the user (0600)."""
     os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
     tmp = path + ".tmp"
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
@@ -82,7 +89,8 @@ def _write_json(path, obj):
     os.replace(tmp, path)
 
 
-def defaults():
+def defaults() -> dict[str, Any]:
+    """Schedule settings for a server that has none yet (everything off except the crash guard)."""
     return {
         "restart": {"on": False, "time": "05:00", "days": [0, 1, 2, 3, 4, 5, 6]},
         "updates": {"on": False, "every": 60},
@@ -95,7 +103,7 @@ def defaults():
 ALERT_DEFAULTS = {"channelId": "", "crashes": True, "restarts": True, "updates": True}
 
 
-def normalize(data, base=None):
+def normalize(data: object, base: dict[str, Any] | None = None) -> dict[str, Any]:
     """Settings for one server from the page (partial is fine); raises ValueError with a readable message."""
     s = json.loads(json.dumps(base or defaults()))
     data = data if isinstance(data, dict) else {}
@@ -139,7 +147,8 @@ def normalize(data, base=None):
     return s
 
 
-def normalize_alerts(data, base=None):
+def normalize_alerts(data: object, base: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Alert settings from the page merged into BASE; raises ValueError for a bad channel ID."""
     a = dict(base or ALERT_DEFAULTS)
     data = data if isinstance(data, dict) else {}
     if "channelId" in data:
@@ -156,7 +165,8 @@ def normalize_alerts(data, base=None):
     return a
 
 
-def load():
+def load() -> dict[str, Any]:
+    """All schedule settings: {"servers": {sid: settings}, "alerts": {...}}; bad entries fall back to defaults."""
     j = _read_json(config_path())
     out = {"servers": {}, "alerts": dict(ALERT_DEFAULTS)}
     for sid, s in (j.get("servers") or {}).items():
@@ -170,7 +180,7 @@ def load():
 
 
 # ---------------------------------------------------------------- facts about a server
-def container_started(ctr):
+def container_started(ctr: str) -> tuple[float | None, int]:
     """(container start time as epoch or None, Docker restart count)."""
     try:
         r = subprocess.run(
@@ -192,12 +202,14 @@ def container_started(ctr):
     return t, int(parts[1]) if parts[1].isdigit() else 0
 
 
-def crash_signals(d, state, base=None, now=None, restarts=0):
+def crash_signals(
+    d: str, state: str | None, base: float | None = None, now: float | None = None, restarts: int = 0
+) -> dict[str, Any]:
     """Signs of a crash loop. ARK renames ShooterGame.log at every game start, keeping the file time, so a rotated
     log written after the container started = a game run that ended by itself (a crash; arkmanager restarted it).
     A fresh <Map>_FailedAndRestored.bak = ARK couldn't load the world."""
     now = now or time.time()
-    out = {
+    out: dict[str, Any] = {
         "loop": False,
         "runs": 0,
         "crashes": 0,
@@ -239,7 +251,7 @@ def crash_signals(d, state, base=None, now=None, restarts=0):
     return out
 
 
-def check_game_update(ctr):
+def check_game_update(ctr: str) -> tuple[bool | None, str]:
     """(True/False/None, words): asks arkmanager inside the running container. None = couldn't tell."""
     try:
         r = subprocess.run(
@@ -263,7 +275,7 @@ def check_game_update(ctr):
     return None, (last[-1][:200] if last else f"arkmanager exited with {r.returncode}")
 
 
-def update_on_start(d):
+def update_on_start(d: str) -> bool:
     """True when the container updates the game before every start (compose.yaml UPDATE_ON_START)."""
     try:
         comp = Path(os.path.join(d, "compose.yaml")).read_text(encoding="utf-8")
@@ -273,7 +285,7 @@ def update_on_start(d):
     return bool(m and m.group(1).lower() == "true")
 
 
-def next_daily(r, now, last_daily=None):
+def next_daily(r: dict[str, Any], now: float, last_daily: str | None = None) -> float | None:
     """Epoch of the next daily restart, or None."""
     if not r.get("on") or not r.get("days"):
         return None
@@ -290,7 +302,7 @@ def next_daily(r, now, last_daily=None):
     return None
 
 
-def fmt_time(t, now=None):
+def fmt_time(t: float | None, now: float | None = None) -> str:
     """This PC's clock: '05:00' today, otherwise 'Sat 7 Dec 05:00'."""
     if not t:
         return ""
@@ -302,32 +314,50 @@ def fmt_time(t, now=None):
 
 
 # ---------------------------------------------------------------- the scheduler thread
+class SchedulerHost(Protocol):
+    """What the Scheduler needs from the manager (ark-manager.py's Host; fakes in the tests)."""
+
+    def servers(self) -> list[str]: ...
+    def folder(self, sid: str) -> str: ...
+    def name(self, sid: str) -> str: ...
+    def container(self, sid: str) -> str | None: ...
+    def states(self) -> dict[str, str | None]: ...
+    def job(self, sid: str) -> dict[str, Any] | None: ...
+    def launch(self, sid: str, action: str, cmd: list[str], note: str, extra: dict[str, Any]) -> dict[str, Any]: ...
+    def players(self, sid: str) -> tuple[bool, int]: ...
+    def cancel(self, sid: str) -> bool: ...
+    def admin_log(self, sid: str, text: str) -> object: ...
+
+
 class Scheduler:
     """host must offer: servers() -> [sid]; folder(sid); name(sid); container(sid); states() -> {sid: state};
     job(sid) -> job dict or None; launch(sid, action, cmd, note, extra) -> job dict (raises RuntimeError);
     players(sid) -> (online, count); cancel(sid) -> bool; admin_log(sid, text)."""
 
-    def __init__(self, host, log=None):
+    def __init__(self, host: SchedulerHost, log: Callable[[str], object] | None = None) -> None:
         self.host = host
         self._log = log or (lambda *_: None)
         self.lock = threading.RLock()
         self.cfg = load()
         st = _read_json(state_path())
-        self.st = {
+        self.st: dict[str, Any] = {
             "servers": st.get("servers") if isinstance(st.get("servers"), dict) else {},
             "events": st.get("events") if isinstance(st.get("events"), list) else [],
         }
-        self.seen = {}  # sid -> set of rotated logs already reported (not saved: re-learned at start)
-        self.loop_since = {}
-        self.checking = set()
+        # sid -> rotated logs already reported (not saved: re-learned at start)
+        self.seen: dict[str, set[str]] = {}
+        self.loop_since: dict[str, float] = {}
+        self.checking: set[str] = set()
         self.stop_flag = threading.Event()
-        self.thread = None
+        self.thread: threading.Thread | None = None
 
     # ---------- settings
-    def settings(self, sid):
+    def settings(self, sid: str) -> dict[str, Any]:
+        """One server's schedule settings (defaults if none are saved)."""
         return self.cfg["servers"].get(sid) or defaults()
 
-    def set_settings(self, sid, data):
+    def set_settings(self, sid: str, data: object) -> dict[str, Any]:
+        """Check and save one server's settings from the page; returns them. Raises ValueError."""
         with self.lock:
             s = normalize(data, self.settings(sid))
             self.cfg["servers"][sid] = s
@@ -343,16 +373,19 @@ class Scheduler:
             self.save_state()
             return s
 
-    def set_alerts(self, data):
+    def set_alerts(self, data: object) -> dict[str, Any]:
+        """Check and save the alert settings; returns them. Raises ValueError."""
         with self.lock:
             self.cfg["alerts"] = normalize_alerts(data, self.cfg["alerts"])
             _write_json(config_path(), self.cfg)
             return self.cfg["alerts"]
 
-    def sst(self, sid):
+    def sst(self, sid: str) -> dict[str, Any]:
+        """One server's mutable state dict (created empty on first use)."""
         return self.st["servers"].setdefault(sid, {})
 
-    def save_state(self):
+    def save_state(self) -> None:
+        """Write the state file (keeping the last 150 events); errors are logged, not raised."""
         with self.lock:
             self.st["events"] = self.st["events"][-150:]
             try:
@@ -361,11 +394,12 @@ class Scheduler:
                 self._log(f"Couldn't save the schedule state: {e}")
 
     # ---------- alerts
-    def alert_target(self):
+    def alert_target(self) -> tuple[str, str]:
+        """(bot token, alert channel ID): the alert channel, else the bot's command channel."""
         cfg = discordbot.load_config()
         return cfg["token"], self.cfg["alerts"].get("channelId") or cfg.get("channelId") or ""
 
-    def alert(self, sid, kind, emoji, text, discord_extra=""):
+    def alert(self, sid: str, kind: str, emoji: str, text: str, discord_extra: str = "") -> None:
         """Record an event (shown on the page) and post it in Discord if alerts of this kind are on.
         kind: crash, restart, update, info. text uses {name} for the server's name."""
         name = self.host.name(sid) if sid else ""
@@ -386,7 +420,8 @@ class Scheduler:
         msg = f"{emoji} " + text.replace("{name}", f"**{name}**") + discord_extra
         threading.Thread(target=self._post, args=(token, ch, msg), daemon=True).start()
 
-    def _post(self, token, ch, msg):
+    def _post(self, token: str, ch: str, msg: str) -> None:
+        """Thread body: post one alert in Discord; a failure becomes an event on the page."""
         try:
             discordbot.rest(
                 token, "POST", f"/channels/{ch}/messages", {"content": msg[:2000], "allowed_mentions": {"parse": []}}
@@ -404,7 +439,8 @@ class Scheduler:
                 )
             self.save_state()
 
-    def test_alert(self):
+    def test_alert(self) -> None:
+        """Post a test message in the alert channel. Raises ValueError or discordbot.DiscordError."""
         token, ch = self.alert_target()
         if not token:
             raise ValueError("Set up the Discord bot first (Discord bot page): alerts are posted by the bot.")
@@ -422,11 +458,13 @@ class Scheduler:
         )
 
     # ---------- loop
-    def start(self):
+    def start(self) -> None:
+        """Start the background thread."""
         self.thread = threading.Thread(target=self.run, daemon=True, name="schedules")
         self.thread.start()
 
-    def run(self):
+    def run(self) -> None:
+        """Thread body: tick every TICK seconds until stop_flag is set."""
         while not self.stop_flag.is_set():
             try:
                 self.tick()
@@ -434,7 +472,8 @@ class Scheduler:
                 self._log(f"schedule tick failed: {e!r}")
             self.stop_flag.wait(TICK)
 
-    def tick(self, now=None):
+    def tick(self, now: float | None = None) -> None:
+        """Look at every server once."""
         now = now or time.time()
         states = self.host.states()
         for sid in self.host.servers():
@@ -444,7 +483,8 @@ class Scheduler:
                 self._log(f"{sid}: schedule check failed: {e!r}")
         self.save_state()
 
-    def tick_server(self, sid, state, now):
+    def tick_server(self, sid: str, state: str | None, now: float) -> None:
+        """One server: follow jobs, crash guard, players-left waits, daily restart, update checks."""
         d, ctr = self.host.folder(sid), self.host.container(sid)
         s, ss = self.settings(sid), self.sst(sid)
         base, restarts = container_started(ctr) if ctr and state in ("running", "restarting") else (None, 0)
@@ -502,7 +542,8 @@ class Scheduler:
             self.check_now(sid, auto=True)
 
     # ---------- restarts
-    def trigger(self, sid, reason, chat, now):
+    def trigger(self, sid: str, reason: str, chat: str, now: float) -> None:
+        """Restart now, or wait for players to leave when the server's setting says so."""
         s, ss = self.settings(sid), self.sst(sid)
         online, n = self.host.players(sid)
         if s["players"] == "wait" and online and n > 0:
@@ -517,7 +558,9 @@ class Scheduler:
             return
         self.launch_restart(sid, reason, chat, now, players=n if online else None)
 
-    def launch_restart(self, sid, reason, chat, now, note="", players="ask"):
+    def launch_restart(
+        self, sid: str, reason: str, chat: str, now: float, note: str = "", players: int | str | None = "ask"
+    ) -> None:
         """players: how many are online (None = the server doesn't answer RCON), or "ask"."""
         s, ss = self.settings(sid), self.sst(sid)
         if players == "ask":
@@ -550,7 +593,10 @@ class Scheduler:
             how = "the server isn't answering RCON, so no countdown"
         self.alert(sid, "restart", "🔄", f"Restarting {{name}} ({reason}): {how}.")
 
-    def watch_jobs(self, sid, ss, job, state, now):
+    def watch_jobs(
+        self, sid: str, ss: dict[str, Any], job: dict[str, Any] | None, state: str | None, now: float
+    ) -> None:
+        """Follow restart and crash-guard jobs this scheduler launched, and alert on how they ended."""
         a = ss.get("active")
         if a:
             if not job or job.get("started") != a["started"]:
@@ -605,7 +651,19 @@ class Scheduler:
                 self.alert(sid, "crash", "🔴", "Couldn't stop {name} after it kept crashing. Check it in the manager.")
 
     # ---------- crash guard
-    def crash_check(self, sid, d, s, ss, state, base, restarts, busy, now):
+    def crash_check(
+        self,
+        sid: str,
+        d: str,
+        s: dict[str, Any],
+        ss: dict[str, Any],
+        state: str | None,
+        base: float | None,
+        restarts: int,
+        busy: bool,
+        now: float,
+    ) -> None:
+        """Alert on crashes; stop a server that stays in a crash loop for CONFIRM seconds."""
         sig = crash_signals(d, state, base, now, restarts)
         if state not in ("running", "restarting"):
             self.seen.pop(sid, None)
@@ -661,7 +719,8 @@ class Scheduler:
             force = not online  # can't save without RCON
         self.guard_stop(sid, force, why, sig.get("lastSave"))
 
-    def guard_stop(self, sid, force, why, last_save=None):
+    def guard_stop(self, sid: str, force: bool, why: str, last_save: float | None = None) -> None:
+        """Stop a crash-looping server (FORCE: without saving) as a manager job, and alert."""
         ss = self.sst(sid)
         cmd = ["bash", "./stop.sh", "--force"] if force else ["bash", "./stop.sh", "0"]
         try:
@@ -686,7 +745,7 @@ class Scheduler:
         )
 
     # ---------- update checks
-    def check_now(self, sid, auto=False):
+    def check_now(self, sid: str, auto: bool = False) -> bool:
         """Look for game and mod updates in the background. auto: restart if found (and switched on)."""
         with self.lock:
             if sid in self.checking:
@@ -695,10 +754,11 @@ class Scheduler:
         threading.Thread(target=self._check, args=(sid, auto), daemon=True).start()
         return True
 
-    def _check(self, sid, auto):
+    def _check(self, sid: str, auto: bool) -> None:
+        """Thread body of check_now: check mods (Workshop) and game (arkmanager), maybe restart."""
         try:
             d, ctr = self.host.folder(sid), self.host.container(sid)
-            res = {"at": time.time(), "game": None, "gameText": "", "mods": [], "error": None}
+            res: dict[str, Any] = {"at": time.time(), "game": None, "gameText": "", "mods": [], "error": None}
             try:
                 mods = workshop.server_mods(d, refresh=True)
                 res["mods"] = [
@@ -767,7 +827,7 @@ class Scheduler:
             with self.lock:
                 self.checking.discard(sid)
 
-    def cancel(self, sid):
+    def cancel(self, sid: str) -> str | None:
         """Drop a restart that waits for players, or stop a countdown that is still running."""
         with self.lock:
             ss = self.sst(sid)
@@ -781,11 +841,12 @@ class Scheduler:
         return None
 
     # ---------- for the page
-    def overview(self):
+    def overview(self) -> dict[str, Any]:
+        """Everything the Schedules page shows: per-server settings and state, alerts, recent events."""
         now = time.time()
         token, ch = self.alert_target()
         dcfg = discordbot.load_config()
-        out = {
+        out: dict[str, Any] = {
             "now": now,
             "tz": time.strftime("%Z"),
             "nowText": time.strftime("%H:%M"),
@@ -831,7 +892,7 @@ class Scheduler:
 
 
 # ---------------------------------------------------------------- the restart job (runs in the server folder)
-def count_players(folder):
+def count_players(folder: str) -> int | None:
     """Players online, or None when the server doesn't answer RCON."""
     try:
         port, pw, _ = rconlib.server_info(folder)
@@ -847,7 +908,8 @@ def count_players(folder):
     return sum(1 for line in txt.splitlines() if re.match(r"\s*\d+\.\s+.*,\s*[0-9A-Za-z]{5,40}\s*$", line))
 
 
-def chat(folder, text):
+def chat(folder: str, text: str) -> bool:
+    """Send an in-game chat message over RCON; False if the server doesn't answer."""
     try:
         port, pw, _ = rconlib.server_info(folder)
         r = rconlib.Rcon(port, pw, timeout=5)
@@ -860,7 +922,7 @@ def chat(folder, text):
         return False
 
 
-def run_restart(folder, warn, reason=""):
+def run_restart(folder: str, warn: int, reason: str = "") -> int:
     """In-game countdown (skips ahead when nobody is online), then stop.sh 0 (save) and start.sh (updates first).
     SIGTERM during the countdown cancels (exit 10); once stopping has begun it is ignored."""
     cancelled = threading.Event()
@@ -897,7 +959,8 @@ def run_restart(folder, warn, reason=""):
     return subprocess.call(["bash", "./start.sh"], cwd=folder)
 
 
-def main(argv):
+def main(argv: list[str]) -> int:
+    """Command-line entry point; returns the exit code (see the module docstring)."""
     import argparse
 
     ap = argparse.ArgumentParser(description="Supply Crate schedules")
@@ -917,7 +980,7 @@ def main(argv):
     if mods.get("error"):
         print(mods["error"])
     try:
-        ctr = re.search(
+        ctr = re.search(  # type: ignore[union-attr]  # no match: AttributeError, caught below
             r"^\s*container_name:\s*(\S+)", Path(os.path.join(a.folder, "compose.yaml")).read_text(), re.M
         ).group(1)
     except (OSError, AttributeError):

@@ -33,12 +33,20 @@ maintainer asks for one.
    by area, longer ones split (backups, new server, Discord, saving files). Checked by sending 159 requests to the
    old and new versions and comparing every answer. Left for later: the live log stream (`stream_logs`) is still
    one long function._
-4. **Type hints and docstrings** on every public function and class, and a type checker in the tests workflow.
+4. ✅ **Type hints and docstrings** on every public function and class, and a type checker in the tests workflow.
+   _Done: every function in the modules, `ark-manager.py` and `editor/build.py` has type hints, and every public
+   one a docstring; [mypy](https://mypy-lang.org/) checks them (settings in `pyproject.toml`, run by the tests
+   workflow). JSON-shaped data is `dict[str, Any]`; game-file tables are `TypedDict`s; what the scheduler needs
+   from the manager is the `SchedulerHost` protocol. Where mypy can't follow correct code there is a
+   `# type: ignore[code]` with the reason (25 of them). Checked by comparing the code with hints and docstrings
+   removed: identical apart from two unused `=None` defaults dropped and two values given a local name. The test
+   scripts are not type-checked yet (step 6)._
 5. **Package layout.** Move the modules into a `supply_crate/` package with `pyproject.toml`, runnable as
    `python3 -m supply_crate`. Keep `ark-manager.py` as a thin launcher so existing installs, the systemd service and
    server `start.sh` scripts keep working.
 6. **Standard test runner.** Turn the PASS/FAIL scripts in `tests/` into pytest (or unittest) tests, keeping the
-   fakes for Docker, RCON, Discord and Steam, and run them with one command locally and on GitHub.
+   fakes for Docker, RCON, Discord and Steam, and run them with one command locally and on GitHub. Add `tests/` to
+   mypy's `files` in `pyproject.toml` (checked, but test helpers need no annotations).
 
 Standards for all new or changed code, from now on: type hints and a docstring on public functions, descriptive
 names, functions short enough to read on one screen, ruff-clean, and tests for every change.

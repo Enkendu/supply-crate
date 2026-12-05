@@ -58,7 +58,7 @@ def inline_scripts(lines: list[str]) -> list[str]:
     first, last = found[0], found[-1]
     if found != list(range(first, last + 1)):
         sys.exit("index.html: the <script src=...> lines must be next to each other")
-    listed = [SCRIPT_TAG.match(lines[i].strip()).group(1) for i in found]
+    listed = [SCRIPT_TAG.match(lines[i].strip()).group(1) for i in found]  # type: ignore[union-attr]  # found holds matching lines
     on_disk = sorted(f"js/{p.name}" for p in (HERE / "js").glob("*.js"))
     if sorted(listed) != on_disk:
         sys.exit(f"index.html must list every file in editor/js exactly once. Listed: {listed}, on disk: {on_disk}")

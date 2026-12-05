@@ -34,7 +34,9 @@ import sys
 import tarfile
 import tempfile
 import time
+from collections.abc import Callable, Iterable
 from pathlib import Path
+from typing import Any, TypeAlias
 
 SAVED = os.path.join("data", "server", "ShooterGame", "Saved")
 ARKS = os.path.join(SAVED, "SavedArks")
@@ -54,14 +56,17 @@ BAK_KINDS = {
     "FailedAndRestored": "The save that FAILED to load (kept by ARK for diagnosis)",
 }
 TINY_BACKUP = 200 * 1024  # a world compresses to MBs; a backup this small has no world in it
+Log: TypeAlias = Callable[[str], object]  # where progress messages go (print, or a job's log)
 
 
 class BackupError(Exception):
+    """A backup, restore or delete could not be done; the message is for the user."""
+
     pass
 
 
 # ---------- helpers ----------
-def _setting(folder, name, default=None):
+def _setting(folder: str, name: str, default: str) -> str:
     """A value from server.env, else from compose.yaml (environment: NAME: value)."""
     try:
         with open(os.path.join(folder, "server.env"), encoding="utf-8") as f:
@@ -83,11 +88,13 @@ def _setting(folder, name, default=None):
     return default
 
 
-def map_name(folder):
+def map_name(folder: str) -> str:
+    """The server's map (SERVER_MAP), TheIsland by default."""
     return _setting(folder, "SERVER_MAP", "TheIsland")
 
 
-def container_name(folder):
+def container_name(folder: str) -> str | None:
+    """container_name: from compose.yaml, or None."""
     try:
         m = re.search(
             r"^\s*container_name:\s*\"?([^\"\s]+)",
@@ -99,7 +106,7 @@ def container_name(folder):
         return None
 
 
-def server_running(folder):
+def server_running(folder: str) -> bool | None:
     """True / False, or None if docker can't be asked."""
     ctr = container_name(folder)
     try:
@@ -111,7 +118,8 @@ def server_running(folder):
     return bool(ctr) and ctr in r.stdout.split()
 
 
-def _stamp_time(text, fmt_re, fmt):
+def _stamp_time(text: str, fmt_re: str, fmt: str) -> float | None:
+    """Unix time of the first FMT_RE match in TEXT, parsed with strptime FMT; None if there is none."""
     m = re.search(fmt_re, text)
     if not m:
         return None
@@ -121,7 +129,8 @@ def _stamp_time(text, fmt_re, fmt):
         return None
 
 
-def _dir_size(path):
+def _dir_size(path: str) -> int:
+    """Total size in bytes of the files under PATH."""
     total = 0
     for root, _, files in os.walk(path):
         for f in files:
@@ -130,15 +139,17 @@ def _dir_size(path):
     return total
 
 
-def _now_stamp():
+def _now_stamp() -> str:
+    """Local time as YYYY-MM-DD_HH.MM.SS, for folder and file names."""
     return datetime.datetime.now().strftime("%Y-%m-%d_%H.%M.%S")
 
 
 # ---------- listing ----------
-def current_world(folder):
+def current_world(folder: str) -> dict[str, Any]:
+    """The map's world file: whether it exists, its time and size, and warnings about leftover files."""
     mp = map_name(folder)
     arks = os.path.join(folder, ARKS)
-    out = {"map": mp, "file": f"{mp}.ark", "exists": False, "warnings": []}
+    out: dict[str, Any] = {"map": mp, "file": f"{mp}.ark", "exists": False, "warnings": []}
     try:
         st = os.stat(os.path.join(arks, f"{mp}.ark"))
         out.update(exists=True, time=st.st_mtime, size=st.st_size)
@@ -161,10 +172,10 @@ def current_world(folder):
     return out
 
 
-def list_items(folder):
+def list_items(folder: str) -> list[dict[str, Any]]:
     """Everything restorable for this server, newest first."""
     mp = map_name(folder)
-    items = []
+    items: list[dict[str, Any]] = []
 
     bdir = os.path.join(folder, BACKUP_DIR)
     if os.path.isdir(bdir):
@@ -266,7 +277,7 @@ def list_items(folder):
             t = None
             m = re.search(r"(\d{4})-(\d{2})-(\d{2})[-_](\d{2})[-.](\d{2})[-.](\d{2})", name)
             if m:
-                t = datetime.datetime(*map(int, m.groups())).timestamp()
+                t = datetime.datetime(*map(int, m.groups())).timestamp()  # type: ignore[arg-type]  # mypy cannot count *map() args
             t = t or os.stat(p).st_mtime
             size = sum(os.path.getsize(src) for src, _ in files)
             items.append(
@@ -286,7 +297,7 @@ def list_items(folder):
     return items
 
 
-def _archive_has_world(path, mp):
+def _archive_has_world(path: str, mp: str) -> bool:
     """Only used for small archives (cheap to read): does it contain <time>/<Map>.ark?"""
     try:
         with tarfile.open(path, "r:*") as tar:
@@ -295,7 +306,7 @@ def _archive_has_world(path, mp):
         return False
 
 
-def _settings_files_in(path):
+def _settings_files_in(path: str) -> list[tuple[str, str]]:
     """[(source path, destination relative to the server folder)] for a config-backups entry."""
     out = []
     if os.path.isdir(path):
@@ -309,21 +320,23 @@ def _settings_files_in(path):
     return out
 
 
-def find(folder, item_id):
+def find(folder: str, item_id: str) -> dict[str, Any]:
+    """The backup item with this id; BackupError if it is gone."""
     for it in list_items(folder):
         if it["id"] == item_id:
             return it
     raise BackupError("That backup no longer exists. Reload the list.")
 
 
-def item_path(folder, it):
+def item_path(folder: str, it: dict[str, Any]) -> str:
+    """Path of a backup item's file or folder."""
     kind, name = it["id"].split(":", 1)
     base = {"backup": BACKUP_DIR, "aside": ASIDE_DIR, "save": ARKS, "bak": ARKS, "settings": CONFIG_BACKUPS}[kind]
     return os.path.join(folder, base, name)
 
 
 # ---------- deleting undo points ----------
-def delete_undo_points(folder, ids, log=print):
+def delete_undo_points(folder: str, ids: Iterable[str], log: Log = print) -> dict[str, Any]:
     """Permanently delete undo points (saves-set-aside/<time>/). Nothing else can be deleted this way: every id
     must be an undo point that exists, and its folder must sit directly inside saves-set-aside/."""
     root = os.path.realpath(os.path.join(folder, ASIDE_DIR))
@@ -353,10 +366,10 @@ def delete_undo_points(folder, ids, log=print):
 
 
 # ---------- save format ----------
-_FORMAT_CACHE = {}
+_FORMAT_CACHE: dict[tuple[str, float, int], dict[str, Any]] = {}
 
 
-def world_format(folder, it):
+def world_format(folder: str, it: dict[str, Any]) -> dict[str, Any]:
     """{"format": "new"|"classic"|"unknown", "version"} of the world inside a backup item. Reads 2 bytes; for an
     archive it decompresses up to the world file (a few seconds for a big .tar.bz2), so results are cached."""
     import launchline as L
@@ -380,7 +393,7 @@ def world_format(folder, it):
                 for m in tar:
                     parts = [p for p in m.name.replace("\\", "/").split("/") if p not in ("", ".")]
                     if m.isfile() and len(parts) == 2 and parts[1] == f"{mp}.ark":
-                        with tar.extractfile(m) as f:
+                        with tar.extractfile(m) as f:  # type: ignore[union-attr]  # None only for non-files
                             head = f.read(2)
                         if len(head) == 2:
                             v = int.from_bytes(head, "little", signed=True)
@@ -395,7 +408,7 @@ def world_format(folder, it):
     return out
 
 
-def format_check(folder, item_id):
+def format_check(folder: str, item_id: str) -> dict[str, Any]:
     """Does the backup's world fit the launch options the next start will use? For the restore confirmation."""
     import launchline as L
 
@@ -438,7 +451,7 @@ def format_check(folder, item_id):
 
 
 # ---------- create ----------
-def create(folder, log=print):
+def create(folder: str, log: Log = print) -> str:  # type: ignore[return]  # the loop always returns or raises
     """Write data/backup/<day>/main.<time>.tar.bz2 (same layout as arkmanager's backups) from the saved world."""
     mp = map_name(folder)
     arks = os.path.join(folder, ARKS)
@@ -493,7 +506,7 @@ def create(folder, log=print):
             raise
 
 
-def _wait_for_save(arks, mp, log, quiet_secs=10, max_wait=120):
+def _wait_for_save(arks: str, mp: str, log: Log, quiet_secs: float = 10, max_wait: float = 120) -> None:
     """Wait while ARK is writing a save (<Map>.tmp changed in the last few seconds)."""
     tmp = os.path.join(arks, f"{mp}.tmp")
     start, said = time.time(), False
@@ -512,7 +525,11 @@ def _wait_for_save(arks, mp, log, quiet_secs=10, max_wait=120):
 
 
 # ---------- restore ----------
-def restore(folder, item_id, log=print, match_format=False):
+def restore(folder: str, item_id: str, log: Log = print, match_format: bool = False) -> dict[str, Any]:
+    """Restore a backup item: settings files, or the world (the server must be stopped).
+
+    With MATCH_FORMAT, a world restore also makes -newsaveformat in server.env fit the restored world.
+    """
     it = find(folder, item_id)
     if not it["restorable"]:
         raise BackupError(f"{it['name']} can't be restored: {it['note']}")
@@ -531,7 +548,8 @@ def restore(folder, item_id, log=print, match_format=False):
     return res
 
 
-def _restore_settings(folder, it, log):
+def _restore_settings(folder: str, it: dict[str, Any], log: Log) -> dict[str, Any]:
+    """Put a config-backups entry's files back, keeping the current ones in <time>-before-restore/."""
     files = _settings_files_in(item_path(folder, it))
     stamp = _now_stamp()
     keep = os.path.join(folder, CONFIG_BACKUPS, f"{stamp}-before-restore")
@@ -547,7 +565,8 @@ def _restore_settings(folder, it, log):
     return {"restored": done, "previous": f"{CONFIG_BACKUPS}/{stamp}-before-restore"}
 
 
-def _atomic_copy(src, dst):
+def _atomic_copy(src: str, dst: str) -> None:
+    """Copy SRC over DST via a temporary file, keeping DST's permissions."""
     d = os.path.dirname(dst)
     st = os.stat(dst) if os.path.exists(dst) else None
     fd, tmp = tempfile.mkstemp(dir=d, prefix=".tmp-")
@@ -562,13 +581,22 @@ def _atomic_copy(src, dst):
         raise
 
 
-def _restore_world(folder, it, log):
+def _restore_world(folder: str, it: dict[str, Any], log: Log) -> dict[str, Any]:
+    """Restore a world backup item with replace_world."""
     return replace_world(
         folder, it["name"], it["id"], it["scope"] == "full", lambda mp, stage: _stage(folder, it, mp, stage), log
     )
 
 
-def replace_world(folder, label, ident, full, stage_fn, log, create_dirs=False):
+def replace_world(
+    folder: str,
+    label: str,
+    ident: str,
+    full: bool,
+    stage_fn: Callable[[str, str], None],
+    log: Log,
+    create_dirs: bool = False,
+) -> dict[str, Any]:
     """Put a world in place of the current one, safely. Used by restore and by worlds.py (import).
 
     stage_fn(map_name, staging_dir) must copy <Map>.ark (and for a full restore the .arkprofile/.arktribe files
@@ -680,7 +708,8 @@ def replace_world(folder, label, ident, full, stage_fn, log, create_dirs=False):
         shutil.rmtree(stage, ignore_errors=True)
 
 
-def _stage(folder, it, mp, stage):
+def _stage(folder: str, it: dict[str, Any], mp: str, stage: str) -> None:
+    """stage_fn for a backup item: copy its world (and players, tribes, SaveGames) into STAGE."""
     src = item_path(folder, it)
     if it["kind"] in ("save", "bak"):
         shutil.copy2(src, os.path.join(stage, f"{mp}.ark"))
@@ -695,7 +724,7 @@ def _stage(folder, it, mp, stage):
         _extract(src, mp, stage)
 
 
-def _extract(archive, mp, stage):
+def _extract(archive: str, mp: str, stage: str) -> None:
     """Copy the world, player/tribe files and SaveGames out of a backup archive. Ignores everything else
     (e.g. the INIs inside: settings are restored separately). Never writes outside the staging folder."""
     try:
@@ -716,12 +745,12 @@ def _extract(archive, mp, stage):
             else:
                 continue
             os.makedirs(os.path.dirname(dst), exist_ok=True)
-            with tar.extractfile(m) as fsrc, open(dst, "wb") as fdst:
+            with tar.extractfile(m) as fsrc, open(dst, "wb") as fdst:  # type: ignore[union-attr]  # None only for non-files
                 shutil.copyfileobj(fsrc, fdst, 1024 * 1024)
             os.utime(dst, (m.mtime, m.mtime))
 
 
-def _open_perms(path):
+def _open_perms(path: str) -> None:
     """The game runs as the container's user; make sure it can read and overwrite what we put in place."""
     if os.path.isdir(path):
         os.chmod(path, 0o777)
@@ -735,7 +764,8 @@ def _open_perms(path):
 
 
 # ---------- command line ----------
-def main(argv):
+def main(argv: list[str]) -> int:
+    """Command-line entry point; returns the exit code (see the module docstring)."""
     if (
         len(argv) < 3
         or argv[1] not in ("list", "create", "restore", "format", "delete")

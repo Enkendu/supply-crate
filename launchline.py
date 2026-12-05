@@ -24,6 +24,8 @@ import re
 import shlex
 import subprocess
 import sys
+from collections.abc import Iterator, Sequence
+from typing import Any
 
 SAVED = os.path.join("data", "server", "ShooterGame", "Saved")
 ARKS = os.path.join(SAVED, "SavedArks")
@@ -89,7 +91,8 @@ KNOWN_FLAGS = {
 
 
 # ---------------------------------------------------------------- small helpers
-def _read(path, limit=None):
+def _read(path: str, limit: int | None = None) -> bytes | None:
+    """File contents (at most LIMIT bytes), or None if it can't be read."""
     try:
         with open(path, "rb") as f:
             return f.read(limit) if limit else f.read()
@@ -97,7 +100,8 @@ def _read(path, limit=None):
         return None
 
 
-def read_env_file(path):
+def read_env_file(path: str) -> dict[str, str]:
+    """KEY=value lines of an env file as a dict (comments, `export` and surrounding quotes removed)."""
     out = {}
     data = _read(path)
     for line in (data or b"").decode("utf-8-sig", "replace").splitlines():
@@ -113,7 +117,7 @@ def read_env_file(path):
     return out
 
 
-def compose_environment(folder):
+def compose_environment(folder: str) -> dict[str, str]:
     """The environment: block of compose.yaml as a dict (map or list form). Simple YAML only."""
     text = (_read(os.path.join(folder, "compose.yaml")) or b"").decode("utf-8", "replace")
     out, indent = {}, None
@@ -140,7 +144,7 @@ def compose_environment(folder):
     return out
 
 
-def container_env(folder):
+def container_env(folder: str) -> dict[str, str]:
     """Environment the container gets: image defaults < server.env (env_file) < compose environment:."""
     env = dict(IMAGE_ENV)
     env.update(read_env_file(os.path.join(folder, "server.env")))
@@ -148,7 +152,8 @@ def container_env(folder):
     return env
 
 
-def container_name(folder):
+def container_name(folder: str) -> str | None:
+    """container_name: from compose.yaml, or None."""
     m = re.search(
         r"^\s*container_name:\s*\"?([^\"\s]+)",
         (_read(os.path.join(folder, "compose.yaml")) or b"").decode("utf-8", "replace"),
@@ -157,10 +162,11 @@ def container_name(folder):
     return m.group(1) if m else None
 
 
-def _expand(value, env):
+def _expand(value: str, env: dict[str, str]) -> str:
     """${VAR}, ${VAR:-default}, $VAR, like the shell would for arkmanager's config files."""
 
-    def rep(m):
+    def rep(m: re.Match[str]) -> str:
+        """Replacement for one $VAR / ${VAR:-default} match."""
         name, default = m.group(1) or m.group(3), m.group(2)
         v = env.get(name, "")
         return v if v or default is None else default
@@ -168,7 +174,7 @@ def _expand(value, env):
     return re.sub(r"\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-([^}]*))?\}|\$([A-Za-z_][A-Za-z0-9_]*)", rep, value)
 
 
-def _cfg_assignments(text, env):
+def _cfg_assignments(text: str, env: dict[str, str]) -> Iterator[tuple[str, str]]:
     """Yield (varname, value) for ark_/arkopt_/arkflag_ assignments in an arkmanager config file, in file order.
     Understands  NAME=value  # comment  and  [ -z "${X}" ] || NAME=value  (skipped when X is empty)."""
     for line in text.splitlines():
@@ -193,7 +199,7 @@ def _cfg_assignments(text, env):
         yield m.group(1), _expand(v, env)
 
 
-def _arkopt(token):
+def _arkopt(token: str) -> tuple[str, str]:
     """arkmanager's addArkOpt: '-Flag' -> ('arkflag_Flag','true'); '-Name=val' -> ('arkopt_Name','val')."""
     name, sep, val = token.partition("=")
     dash = name.startswith("-")
@@ -204,7 +210,7 @@ def _arkopt(token):
 
 
 # ---------------------------------------------------------------- the three lines
-def next_line(folder):
+def next_line(folder: str) -> list[str]:
     """argv (without the program) that the next start will use, plus where each part comes from."""
     env = container_env(folder)
     inst = _read(os.path.join(folder, AM_DIR, "instances", "main.cfg"))
@@ -229,7 +235,8 @@ def next_line(folder):
     url = env.get("SERVER_MAP") or "TheIsland"
     used, opts = set(), []
 
-    def add(name):
+    def add(name: str) -> None:
+        """Add one config variable to the URL or the option list, once."""
         if name in used:
             return
         used.add(name)
@@ -252,7 +259,7 @@ def next_line(folder):
     return [url, *opts]
 
 
-def running_line(container, docker="docker"):
+def running_line(container: str | None, docker: str = "docker") -> list[str] | None:
     """argv of the live ShooterGameServer (program name dropped), or None if it isn't running / can't be read."""
     if not container:
         return None
@@ -291,7 +298,7 @@ def running_line(container, docker="docker"):
     return argv[1:] if argv and "ShooterGame" in argv[0] else argv
 
 
-def logged_line(folder, max_files=40):
+def logged_line(folder: str, max_files: int = 40) -> dict[str, Any] | None:
     """Newest 'Commandline:' line in ARK's logs: {"args", "file", "time"} or None."""
     d = os.path.join(folder, LOGS)
     try:
@@ -309,7 +316,8 @@ def logged_line(folder, max_files=40):
             )
             started = None
             if stamp:
-                started = datetime.datetime(*map(int, stamp.groups()), tzinfo=datetime.timezone.utc).timestamp()
+                parts = map(int, stamp.groups())
+                started = datetime.datetime(*parts, tzinfo=datetime.timezone.utc).timestamp()  # type: ignore[misc, arg-type]
             return {
                 "args": split_line(m.group(1).decode("utf-8", "replace").strip()),
                 "file": n,
@@ -319,7 +327,7 @@ def logged_line(folder, max_files=40):
     return None
 
 
-def split_line(text):
+def split_line(text: str) -> list[str]:
     """Split a logged command line into args. Linux quotes the map URL (it has spaces); Windows logs don't."""
     text = text.strip()
     if text.startswith('"'):
@@ -334,7 +342,7 @@ def split_line(text):
 
 
 # ---------------------------------------------------------------- parse, mask, compare
-def parse(args):
+def parse(args: Sequence[str] | None) -> dict[str, Any]:
     """argv -> {"map", "query": [[key, value|None]], "opts": [tokens]}"""
     args = list(args or [])
     url = next((a for a in args if not a.startswith("-")), "")
@@ -346,7 +354,8 @@ def parse(args):
     return {"map": parts[0], "query": query, "opts": [a for a in args if a.startswith("-")]}
 
 
-def masked(args):
+def masked(args: Sequence[str] | None) -> list[str]:
+    """Copy of ARGS with password values in the map URL replaced by dots."""
     out = []
     for a in args or []:
         if not a.startswith("-") and "?" in a:
@@ -360,20 +369,22 @@ def masked(args):
     return out
 
 
-def text_of(args):
+def text_of(args: Sequence[str] | None) -> str:
     """One readable line, map URL quoted like the Linux log does."""
     return " ".join((f'"{a}"') if (" " in a and not a.startswith("-")) else a for a in args or [])
 
 
-def _flagkey(tok):
+def _flagkey(tok: str) -> str:
+    """A switch's name without its value, lower-case: '-Foo=1' -> '-foo'."""
     return tok.split("=", 1)[0].lower()
 
 
-def has_flag(args, flag):
+def has_flag(args: Sequence[str] | None, flag: str) -> bool:
+    """Whether the command line has the switch FLAG (case-insensitive, with or without a value)."""
     return any(_flagkey(t) == flag.lower() for t in parse(args)["opts"])
 
 
-def diff(old, new):
+def diff(old: Sequence[str] | None, new: Sequence[str] | None) -> list[dict[str, Any]]:
     """What changes going from old to new (case-insensitive like ARK). Secrets are compared, never shown."""
     a, b = parse(old), parse(new)
     out = []
@@ -385,7 +396,7 @@ def diff(old, new):
         va, vb = qa.get(k), qb.get(k)
         if va and vb and va[1] == vb[1]:
             continue
-        name = (vb or va)[0]
+        name = (vb or va)[0]  # type: ignore[index]  # k is in qa or qb, so one is set
         secret = k in SECRET_KEYS
         out.append(
             {
@@ -400,12 +411,13 @@ def diff(old, new):
     for k in list(oa) + [k for k in ob if k not in oa]:
         if oa.get(k) is not None and ob.get(k) is not None and oa[k].lower() == ob[k].lower():
             continue
-        out.append({"what": (ob.get(k) or oa.get(k)).split("=", 1)[0], "from": oa.get(k), "to": ob.get(k)})
+        what = (ob.get(k) or oa.get(k)).split("=", 1)[0]  # type: ignore[union-attr]  # k is in oa or ob
+        out.append({"what": what, "from": oa.get(k), "to": ob.get(k)})
     return out
 
 
 # ---------------------------------------------------------------- save format
-def save_format(path):
+def save_format(path: str) -> dict[str, Any] | None:
     """{"version", "format": "new"|"classic"|"unknown"} from the first two bytes of an .ark file, or None."""
     head = _read(path, 2)
     if not head or len(head) < 2:
@@ -415,11 +427,13 @@ def save_format(path):
     return {"version": v, "format": fmt}
 
 
-def map_name(folder):
+def map_name(folder: str) -> str:
+    """The map the server starts (SERVER_MAP), TheIsland by default."""
     return container_env(folder).get("SERVER_MAP") or "TheIsland"
 
 
-def world_info(folder):
+def world_info(folder: str) -> dict[str, Any]:
+    """The map's .ark save: file name, whether it exists, and its time, size and save format."""
     mp = map_name(folder)
     path = os.path.join(folder, ARKS, mp + ".ark")
     info = {"file": mp + ".ark", "exists": os.path.isfile(path)}
@@ -430,7 +444,7 @@ def world_info(folder):
 
 
 # ---------------------------------------------------------------- the report
-def report(folder, state=None, docker="docker"):
+def report(folder: str, state: str | None = None, docker: str = "docker") -> dict[str, Any]:
     """Everything the Launch line page shows. state = docker container state ('running', 'exited', None...)."""
     ctr = container_name(folder)
     nxt = next_line(folder)
@@ -458,7 +472,8 @@ def report(folder, state=None, docker="docker"):
             }
         )
 
-    def view(args):
+    def view(args: Sequence[str]) -> dict[str, Any]:
+        """One command line as the page shows it: masked args, text and parsed parts."""
         return {"args": masked(args), "text": text_of(masked(args)), "parsed": parse(masked(args))}
 
     return {
@@ -476,7 +491,13 @@ def report(folder, state=None, docker="docker"):
     }
 
 
-def save_format_checks(world, nxt, run, state):
+def save_format_checks(
+    world: dict[str, Any], nxt: Sequence[str], run: Sequence[str] | None, state: str | None
+) -> list[dict[str, str]]:
+    """Messages ({level, id, text}) comparing the world's save format with the launch lines.
+
+    NXT is the next start's line, RUN the live one (None when not running).
+    """
     out = []
     if not world.get("exists"):
         out.append(
@@ -550,7 +571,7 @@ def save_format_checks(world, nxt, run, state):
     return out
 
 
-def env_text_blocks_world(folder, env_text):
+def env_text_blocks_world(folder: str, env_text: str) -> str | None:
     """For the editor's Save: would this server.env make the world unloadable? Returns a message or None."""
     world = world_info(folder)
     if world.get("format") != "new":
@@ -573,7 +594,8 @@ def env_text_blocks_world(folder, env_text):
 
 
 # ---------------------------------------------------------------- CLI
-def main(argv):
+def main(argv: list[str]) -> int:
+    """Command-line entry point; returns the exit code (see the module docstring)."""
     if len(argv) != 3 or argv[1] not in ("show", "check", "json"):
         sys.exit(__doc__)
     folder = os.path.abspath(argv[2])
@@ -589,7 +611,10 @@ def main(argv):
     try:
         ctr = container_name(folder)
         r = subprocess.run(
-            ["docker", "inspect", "-f", "{{.State.Status}}", ctr], capture_output=True, text=True, timeout=10
+            ["docker", "inspect", "-f", "{{.State.Status}}", ctr],  # type: ignore[list-item]  # None: TypeError below
+            capture_output=True,
+            text=True,
+            timeout=10,
         )
         state = r.stdout.strip() if r.returncode == 0 else None
     except (OSError, subprocess.SubprocessError, TypeError):

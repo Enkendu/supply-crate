@@ -22,7 +22,11 @@ from pathlib import Path
 AUTH, EXEC = 3, 2
 
 
-def server_info(folder):
+def server_info(folder: str) -> tuple[int, str, str]:
+    """Return (RCON port, admin password, path of the map's .ark save) for a server folder.
+
+    Values in server.env win over compose.yaml. Exits with a message if ADMIN_PASSWORD is not set.
+    """
     env = {}
     with open(os.path.join(folder, "server.env"), encoding="utf-8") as f:
         for line in f:
@@ -31,7 +35,8 @@ def server_info(folder):
                 env[k.strip()] = v.strip()
     compose = Path(os.path.join(folder, "compose.yaml")).read_text(encoding="utf-8")
 
-    def cval(name, default=None):
+    def cval(name: str, default: str) -> str:
+        """Value of NAME from compose.yaml, or DEFAULT."""
         m = re.search(r"^\s*" + name + r"\s*:\s*\"?([^\"\n]+)\"?", compose, re.M)
         return m.group(1).strip() if m else default
 
@@ -45,7 +50,10 @@ def server_info(folder):
 
 
 class Rcon:
-    def __init__(self, port, password, host="127.0.0.1", timeout=10):
+    """A logged-in Source RCON connection to one ARK server."""
+
+    def __init__(self, port: int, password: str, host: str = "127.0.0.1", timeout: float = 10) -> None:
+        """Connect to the RCON port and log in; raises PermissionError for a wrong password."""
         self.s = socket.create_connection((host, port), timeout=timeout)
         self.n = 0
         rid = self._send(AUTH, password)
@@ -58,13 +66,15 @@ class Rcon:
                 return
         raise ConnectionError("No RCON auth reply")
 
-    def _send(self, kind, body):
+    def _send(self, kind: int, body: str) -> int:
+        """Send one packet and return its request id."""
         self.n += 1
         data = struct.pack("<ii", self.n, kind) + body.encode("utf-8") + b"\x00\x00"
         self.s.sendall(struct.pack("<i", len(data)) + data)
         return self.n
 
-    def _read(self, n):
+    def _read(self, n: int) -> bytes:
+        """Read exactly N bytes from the socket."""
         buf = b""
         while len(buf) < n:
             chunk = self.s.recv(n - len(buf))
@@ -73,25 +83,32 @@ class Rcon:
             buf += chunk
         return buf
 
-    def _recv(self):
+    def _recv(self) -> tuple[int, int, str]:
+        """Read one packet: (request id, packet type, body text)."""
         size = struct.unpack("<i", self._read(4))[0]
         payload = self._read(size)
         rid, kind = struct.unpack("<ii", payload[:8])
         return rid, kind, payload[8:-2].decode("utf-8", "replace")
 
-    def cmd(self, command, timeout=None):
+    def cmd(self, command: str, timeout: float | None = None) -> str:
+        """Run a console command and return the server's reply (stripped)."""
         if timeout:
             self.s.settimeout(timeout)
         self._send(EXEC, command)
         _, _, body = self._recv()
         return body.strip()
 
-    def close(self):
+    def close(self) -> None:
+        """Close the connection, ignoring errors."""
         with contextlib.suppress(OSError):
             self.s.close()
 
 
-def save_and_wait(folder, timeout=300, settle=15):
+def save_and_wait(folder: str, timeout: float = 300, settle: float = 15) -> int:
+    """Send SaveWorld, then wait until the .ark file is newer and has stopped changing for SETTLE seconds.
+
+    Returns 0 when the save finished, 1 on timeout.
+    """
     port, pw, save = server_info(folder)
     before = os.stat(save).st_mtime if os.path.exists(save) else 0
     r = Rcon(port, pw)
@@ -119,7 +136,8 @@ def save_and_wait(folder, timeout=300, settle=15):
     return 1
 
 
-def main(argv):
+def main(argv: list[str]) -> int:
+    """Command-line entry point; returns the exit code (see the module docstring)."""
     if len(argv) < 3:
         print(__doc__)
         return 2

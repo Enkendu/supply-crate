@@ -34,8 +34,9 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections.abc import Callable
 from pathlib import Path
-from typing import ClassVar
+from typing import Any, ClassVar
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -61,17 +62,20 @@ FATAL_CLOSE = {
 
 
 # ---------------------------------------------------------------- settings
-def config_dir():
+def config_dir() -> str:
+    """The manager's settings folder (ARK_MANAGER_CONFIG, or ~/.config/ark-server-manager)."""
     return os.environ.get("ARK_MANAGER_CONFIG") or os.path.join(
         os.path.expanduser("~"), ".config", "ark-server-manager"
     )
 
 
-def config_path():
+def config_path() -> str:
+    """Path of the Discord bot settings file."""
     return os.path.join(config_dir(), "discord.json")
 
 
-def load_config():
+def load_config() -> dict[str, Any]:
+    """The bot settings with every key present and of the right type (defaults when there is no file)."""
     try:
         with open(config_path(), encoding="utf-8") as f:
             c = json.load(f)
@@ -87,7 +91,8 @@ def load_config():
     }
 
 
-def save_config(c):
+def save_config(c: dict[str, Any]) -> None:
+    """Write the bot settings, readable only by the user (0600)."""
     os.makedirs(config_dir(), mode=0o700, exist_ok=True)
     tmp = config_path() + ".tmp"
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
@@ -100,7 +105,7 @@ def save_config(c):
 SNOWFLAKE = re.compile(r"\d{17,20}")
 
 
-def app_id_from_token(token):
+def app_id_from_token(token: str) -> str:
     """A bot token starts with the bot's user id in base64; for bots that is also the application id."""
     try:
         part = token.split(".")[0]
@@ -109,7 +114,8 @@ def app_id_from_token(token):
         return ""
 
 
-def invite_url(app_id):
+def invite_url(app_id: str) -> str:
+    """The link that adds the bot to a Discord server ("" without an application id)."""
     return (
         (
             f"https://discord.com/oauth2/authorize?client_id={app_id}&scope=bot%20applications.commands"
@@ -122,12 +128,18 @@ def invite_url(app_id):
 
 # ---------------------------------------------------------------- Discord REST
 class DiscordError(Exception):
-    def __init__(self, status, message):
+    """A Discord API call failed; STATUS is the HTTP status (0 = Discord couldn't be reached)."""
+
+    def __init__(self, status: int, message: str) -> None:
         super().__init__(message)
         self.status = status
 
 
-def rest(token, method, path, body=None, tries=4):
+def rest(token: str, method: str, path: str, body: object = None, tries: int = 4) -> Any:
+    """Call Discord's REST API; returns the JSON answer (None if empty).
+
+    Retries rate limits and network errors up to TRIES times; raises DiscordError.
+    """
     url = API + path
     data = json.dumps(body).encode() if body is not None else None
     for attempt in range(tries):
@@ -159,7 +171,7 @@ def rest(token, method, path, body=None, tries=4):
             raise DiscordError(0, f"Can't reach Discord: {getattr(e, 'reason', e)}") from e
 
 
-def check_token(token):
+def check_token(token: str) -> dict[str, Any]:
     """{name, id, appId, invite} for a token, or raises DiscordError."""
     me = rest(token, "GET", "/users/@me", tries=2)
     app_id = app_id_from_token(token) or me.get("id")
@@ -173,15 +185,20 @@ def check_token(token):
 
 # ---------------------------------------------------------------- a small WebSocket client (RFC 6455)
 class WSClosed(Exception):
-    def __init__(self, code, reason=""):
+    """The WebSocket was closed; CODE is the close code (1006 = connection lost)."""
+
+    def __init__(self, code: int, reason: str = "") -> None:
         super().__init__(f"closed {code} {reason}")
         self.code = code
 
 
 class WebSocket:
+    """A minimal WebSocket client (RFC 6455): text messages, pings, close."""
+
     GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 
-    def __init__(self, url, timeout=30):
+    def __init__(self, url: str, timeout: float = 30) -> None:
+        """Connect and do the opening handshake (ws:// or wss://)."""
         u = urllib.parse.urlsplit(url)
         secure = u.scheme == "wss"
         port = u.port or (443 if secure else 80)
@@ -193,7 +210,7 @@ class WebSocket:
         self.buf = b""
         key = base64.b64encode(os.urandom(16)).decode()
         path = (u.path or "/") + (f"?{u.query}" if u.query else "")
-        host = u.hostname + (f":{u.port}" if u.port else "")
+        host = u.hostname + (f":{u.port}" if u.port else "")  # type: ignore[operator]  # a ws:// URL always has a host
         self.sock.sendall(
             (
                 f"GET {path} HTTP/1.1\r\nHost: {host}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
@@ -215,7 +232,8 @@ class WebSocket:
             raise WSClosed(1006, "bad handshake")
         self.sock.settimeout(None)
 
-    def _read(self, n):
+    def _read(self, n: int) -> bytes:
+        """Exactly N bytes from the connection (buffered)."""
         while len(self.buf) < n:
             chunk = self.sock.recv(65536)
             if not chunk:
@@ -224,7 +242,8 @@ class WebSocket:
         out, self.buf = self.buf[:n], self.buf[n:]
         return out
 
-    def _send_frame(self, opcode, payload):
+    def _send_frame(self, opcode: int, payload: bytes) -> None:
+        """Send one masked frame (clients must mask)."""
         mask = os.urandom(4)
         n = len(payload)
         head = bytes([0x80 | opcode])
@@ -238,10 +257,11 @@ class WebSocket:
         with self.send_lock:
             self.sock.sendall(head + mask + body)
 
-    def send(self, text):
+    def send(self, text: str) -> None:
+        """Send a text message."""
         self._send_frame(0x1, text.encode())
 
-    def recv(self):
+    def recv(self) -> str:
         """Next complete text message. Answers pings; raises WSClosed when the other side closes."""
         parts, kind = [], None
         while True:
@@ -273,7 +293,8 @@ class WebSocket:
             if fin and kind:
                 return b"".join(parts).decode(errors="replace")
 
-    def close(self, code=1000):
+    def close(self, code: int = 1000) -> None:
+        """Send a close frame and close the socket, ignoring errors."""
         with contextlib.suppress(OSError):
             self._send_frame(0x8, struct.pack("!H", code))
         with contextlib.suppress(OSError):
@@ -284,11 +305,14 @@ class WebSocket:
 
 # ---------------------------------------------------------------- talking to the manager on this PC
 class Manager:
-    def __init__(self, base, password=None):
+    """Client for the manager's own HTTP API on this PC (Basic auth when a password is set)."""
+
+    def __init__(self, base: str, password: str | None = None) -> None:
         self.base = base.rstrip("/")
         self.auth = ("Basic " + base64.b64encode(f"bot:{password}".encode()).decode()) if password else None
 
-    def call(self, method, path, body=None, timeout=30):
+    def call(self, method: str, path: str, body: object = None, timeout: float = 30) -> tuple[int, dict[str, Any]]:
+        """Call the manager's API: (HTTP status, JSON answer). Status 0 when the manager can't be reached."""
         h = {"Content-Type": "application/json"}
         if self.auth:
             h["Authorization"] = self.auth
@@ -306,14 +330,16 @@ class Manager:
         except (urllib.error.URLError, OSError) as e:
             return 0, {"error": f"Can't reach the manager: {getattr(e, 'reason', e)}"}
 
-    def servers(self):
+    def servers(self) -> list[dict[str, Any]]:
+        """The manager's server list (GET /api/servers); RuntimeError if it doesn't answer."""
         st, j = self.call("GET", "/api/servers")
         if st != 200:
             raise RuntimeError(j.get("error") or "The manager didn't answer.")
         return j["servers"]
 
 
-def ram_available_gb():
+def ram_available_gb() -> float | None:
+    """Free memory (MemAvailable) in GB, or None if it can't be read."""
     try:
         m = re.search(r"^MemAvailable:\s+(\d+)\s*kB", Path(MEMINFO).read_text(), re.M)
         return int(m.group(1)) / 1024**2 if m else None
@@ -323,36 +349,41 @@ def ram_available_gb():
 
 # ---------------------------------------------------------------- the bot
 class Bot:
-    def __init__(self, cfg, manager, log=None):
+    """The Discord bot: a Gateway connection plus the /status, /start and /stop commands."""
+
+    def __init__(self, cfg: dict[str, Any], manager: Manager, log: Callable[[str], object] | None = None) -> None:
         self.cfg = cfg
         self.token = cfg["token"]
         self.mgr = manager
         self.app_id = app_id_from_token(self.token)
         self.stop_flag = threading.Event()
-        self.ws = None
-        self.seq = None
-        self.session_id = None
-        self.resume_url = None
+        self.ws: WebSocket | None = None
+        self.seq: int | None = None
+        self.session_id: str | None = None
+        self.resume_url: str | None = None
         self.acked = True
-        self.guilds = {}
-        self.registered = set()
-        self.status = {"state": "off", "message": "", "user": None, "since": None}
-        self.events = []
+        self.guilds: dict[str, str] = {}
+        self.registered: set[str] = set()
+        self.status: dict[str, Any] = {"state": "off", "message": "", "user": None, "since": None}
+        self.events: list[str] = []
         self._log = log or (lambda *_: None)
         self.lock = threading.Lock()
 
     # ---------- status shown on the manager page
-    def note(self, text):
+    def note(self, text: str) -> None:
+        """Add a line to the bot's event list (shown on the manager page) and the log."""
         line = f"{time.strftime('%Y-%m-%d %H:%M:%S')}  {text}"
         with self.lock:
             self.events.append(line)
             del self.events[:-40]
         self._log(line)
 
-    def set_state(self, state, message=""):
+    def set_state(self, state: str, message: str = "") -> None:
+        """Set the connection state shown on the manager page."""
         self.status.update(state=state, message=message, since=time.time())
 
-    def info(self):
+    def info(self) -> dict[str, Any]:
+        """Status for the manager page: state, Discord servers, invite link and recent events."""
         return dict(
             self.status,
             guilds=[{"id": k, "name": v} for k, v in self.guilds.items()],
@@ -362,16 +393,19 @@ class Bot:
         )
 
     # ---------- gateway
-    def gateway_url(self):
+    def gateway_url(self) -> str:
+        """The Gateway WebSocket URL (from Discord, unless GATEWAY is set)."""
         if GATEWAY:
             return GATEWAY
         j = rest(self.token, "GET", "/gateway/bot")
         return j["url"].rstrip("/") + "/?v=10&encoding=json"
 
-    def send(self, op, d):
-        self.ws.send(json.dumps({"op": op, "d": d}))
+    def send(self, op: int, d: object) -> None:
+        """Send one Gateway message."""
+        self.ws.send(json.dumps({"op": op, "d": d}))  # type: ignore[union-attr]  # only called while connected
 
-    def _heartbeat(self, ws, interval):
+    def _heartbeat(self, ws: WebSocket, interval: float) -> None:
+        """Thread body: send heartbeats every INTERVAL seconds; close WS when one goes unanswered."""
         time.sleep(interval * random.random())
         while not self.stop_flag.is_set() and self.ws is ws:
             if not self.acked:  # no answer to the last heartbeat: the connection is dead
@@ -386,7 +420,7 @@ class Bot:
             if self.stop_flag.wait(interval):
                 return
 
-    def run(self):
+    def run(self) -> None:
         """Stay connected until stop() is called or the token is refused."""
         backoff = 1
         url = None
@@ -451,13 +485,16 @@ class Bot:
             backoff = min(backoff * 2, 60)
         self.set_state("off", "Stopped.")
 
-    def stop(self):
+    def stop(self) -> None:
+        """Disconnect and stop run()."""
         self.stop_flag.set()
         w = self.ws
         if w:
             w.close()
 
-    def dispatch(self, msg):
+    def dispatch(self, msg: dict[str, Any]) -> None:
+        """Handle one Gateway message (heartbeat acks, reconnect requests, READY, guilds, interactions)."""
+        d: Any  # the event's data: JSON from Discord
         op, d, t = msg.get("op"), msg.get("d"), msg.get("t")
         if msg.get("s") is not None:
             self.seq = msg["s"]
@@ -495,7 +532,7 @@ class Bot:
                 threading.Thread(target=self.on_interaction, args=(d,), daemon=True).start()
 
     # ---------- slash commands
-    COMMANDS: ClassVar[list] = [
+    COMMANDS: ClassVar[list[dict[str, Any]]] = [
         {"name": "status", "description": "Which ARK servers are up, and who is online", "type": 1},
         {
             "name": "start",
@@ -529,7 +566,8 @@ class Bot:
         },
     ]
 
-    def register(self, guild_id):
+    def register(self, guild_id: str) -> None:
+        """Thread body: add the slash commands to one Discord server."""
         try:
             rest(self.token, "PUT", f"/applications/{self.app_id}/guilds/{guild_id}/commands", self.COMMANDS)
             self.registered.add(guild_id)
@@ -537,19 +575,21 @@ class Bot:
         except DiscordError as e:
             self.note(f"Couldn't add the commands to “{self.guilds.get(guild_id, guild_id)}”: {e}")
 
-    def respond(self, it, kind, data=None):
-        body = {"type": kind}
+    def respond(self, it: dict[str, Any], kind: int, data: dict[str, Any] | None = None) -> None:
+        """Answer an interaction (KIND is Discord's interaction callback type)."""
+        body: dict[str, Any] = {"type": kind}
         if data is not None:
             body["data"] = data
         rest(self.token, "POST", f"/interactions/{it['id']}/{it['token']}/callback", body)
 
-    def edit_original(self, it, content, components=None):
-        body = {"content": content[:2000]}
+    def edit_original(self, it: dict[str, Any], content: str, components: list[Any] | None = None) -> None:
+        """Change the original answer to an interaction."""
+        body: dict[str, Any] = {"content": content[:2000]}
         if components is not None:
             body["components"] = components
         rest(self.token, "PATCH", f"/webhooks/{self.app_id}/{it['token']}/messages/@original", body)
 
-    def post(self, channel_id, content, it=None):
+    def post(self, channel_id: str | None, content: str, it: dict[str, Any] | None = None) -> None:
         """A new message in the channel (works after the 15-minute interaction window); falls back to a follow-up."""
         try:
             rest(
@@ -572,7 +612,8 @@ class Bot:
                     pass
             self.note(f"Couldn't post in the channel (give the bot 'Send Messages' there): {e}")
 
-    def who(self, it):
+    def who(self, it: dict[str, Any]) -> tuple[str, str, list[str]]:
+        """(user id, display name, role ids) of whoever used the interaction."""
         u = (it.get("member") or {}).get("user") or it.get("user") or {}
         return (
             u.get("id", ""),
@@ -580,7 +621,8 @@ class Bot:
             (it.get("member") or {}).get("roles") or [],
         )
 
-    def allowed(self, it):
+    def allowed(self, it: dict[str, Any]) -> tuple[bool, str]:
+        """Whether this user may use the commands here, and if not, why (for the reply)."""
         uid, _, roles = self.who(it)
         if not it.get("guild_id"):
             return False, "Use the commands in your Discord server, not in a direct message."
@@ -600,10 +642,12 @@ class Bot:
         return False, "You're not on the list of people allowed to use the ARK commands."
 
     @staticmethod
-    def opts(it):
+    def opts(it: dict[str, Any]) -> dict[str, Any]:
+        """The command's options as {name: value}."""
         return {o["name"]: o.get("value") for o in (it.get("data") or {}).get("options") or []}
 
-    def find_server(self, servers, value):
+    def find_server(self, servers: list[dict[str, Any]], value: object) -> dict[str, Any] | None:
+        """The server whose id or name is VALUE, else the one server containing it, else None."""
         v = str(value or "").strip().lower()
         for s in servers:
             if s["id"].lower() == v or s["name"].lower() == v:
@@ -612,8 +656,9 @@ class Bot:
         return hits[0] if len(hits) == 1 else None
 
     @staticmethod
-    def label(s):
-        st = s.get("state")
+    def label(s: dict[str, Any]) -> str:
+        """A server's state in words for Discord: running, stopped, starting, crash loop? ..."""
+        st: Any = s.get("state")  # JSON from the manager
         if s.get("job") and s["job"].get("running"):
             return {
                 "start": "starting",
@@ -629,7 +674,8 @@ class Bot:
             st, st or "unknown"
         )
 
-    def on_interaction(self, it):
+    def on_interaction(self, it: dict[str, Any]) -> None:
+        """Thread body: handle one slash command, autocomplete request or button click."""
         try:
             kind = it.get("type")
             if kind == 4:
@@ -638,7 +684,7 @@ class Bot:
             if not ok:
                 return self.respond(it, 4, {"content": why, "flags": EPHEMERAL})
             if kind == 2:
-                name = (it.get("data") or {}).get("name")
+                name: Any = (it.get("data") or {}).get("name")
                 uid, uname, _ = self.who(it)
                 self.note(f"{uname} ({uid}) used /{name} {json.dumps(self.opts(it)) if self.opts(it) else ''}".rstrip())
                 {"status": self.cmd_status, "start": self.cmd_start, "stop": self.cmd_stop}.get(name, self.cmd_unknown)(
@@ -653,10 +699,12 @@ class Bot:
             with contextlib.suppress(Exception):
                 self.edit_original(it, f"Something went wrong: {e}")
 
-    def cmd_unknown(self, it):
+    def cmd_unknown(self, it: dict[str, Any]) -> None:
+        """Reply to a command this bot doesn't know."""
         self.respond(it, 4, {"content": "Unknown command.", "flags": EPHEMERAL})
 
-    def autocomplete(self, it):
+    def autocomplete(self, it: dict[str, Any]) -> None:
+        """Offer server names for the `server` option, likeliest first (stopped ones for /start)."""
         typed = ""
         for o in (it.get("data") or {}).get("options") or []:
             if o.get("focused"):
@@ -685,7 +733,8 @@ class Bot:
             c.pop("_rank")
         self.respond(it, 8, {"choices": choices[:25]})
 
-    def cmd_status(self, it):
+    def cmd_status(self, it: dict[str, Any]) -> None:
+        """/status: each server's state and who is online."""
         self.respond(it, 5)  # "thinking…": asking each server for its players can take a few seconds
         servers = self.mgr.servers()
         lines = ["**ARK servers**"]
@@ -708,7 +757,8 @@ class Bot:
             lines.append(f"-# {ram:.1f} GB of memory free on the server PC")
         self.edit_original(it, "\n".join(lines) if servers else "No servers found.")
 
-    def cmd_start(self, it):
+    def cmd_start(self, it: dict[str, Any]) -> None:
+        """/start: check the server and free memory, start it, then wait for it to come up."""
         o = self.opts(it)
         self.respond(it, 5)
         servers = self.mgr.servers()
@@ -746,7 +796,8 @@ class Bot:
         self.note(f"Started {s['id']}.")
         self.watch_start(s, it, j.get("job") or {})
 
-    def watch_start(self, s, it, job):
+    def watch_start(self, s: dict[str, Any], it: dict[str, Any], job: dict[str, Any]) -> None:
+        """Post in the channel when a started server is up, fails, crash-loops or times out."""
         sid = urllib.parse.quote(s["id"])
         started = time.time()
         ch = it.get("channel_id")
@@ -782,7 +833,8 @@ class Bot:
                     it,
                 )
 
-    def cmd_stop(self, it):
+    def cmd_stop(self, it: dict[str, Any]) -> None:
+        """/stop: ask for confirmation with Stop / Cancel buttons."""
         o = self.opts(it)
         try:
             servers = self.mgr.servers()
@@ -823,7 +875,8 @@ class Bot:
             },
         )
 
-    def on_button(self, it):
+    def on_button(self, it: dict[str, Any]) -> None:
+        """A Stop / Cancel button: stop the server and follow the stop."""
         cid = (it.get("data") or {}).get("custom_id") or ""
         if cid == "cancel":
             return self.respond(it, 7, {"content": "Cancelled. Nothing was changed.", "components": []})
@@ -853,7 +906,8 @@ class Bot:
         )
         self.watch_stop(sid, name, it)
 
-    def watch_stop(self, sid, name, it):
+    def watch_stop(self, sid: str, name: str, it: dict[str, Any]) -> None:
+        """Post in the channel when the stop has finished or failed (gives up after 90 minutes)."""
         q = urllib.parse.quote(sid)
         started = time.time()
         while not self.stop_flag.wait(POLL):
@@ -877,13 +931,16 @@ class Bot:
 class Runner:
     """Starts/stops the bot thread when the settings change. Used by ark-manager.py."""
 
-    def __init__(self, manager_url, password=None, log=None):
+    def __init__(
+        self, manager_url: str, password: str | None = None, log: Callable[[str], object] | None = None
+    ) -> None:
         self.manager_url, self.password, self.log = manager_url, password, log
-        self.bot = None
-        self.thread = None
+        self.bot: Bot | None = None
+        self.thread: threading.Thread | None = None
         self.lock = threading.Lock()
 
-    def apply(self, cfg=None):
+    def apply(self, cfg: dict[str, Any] | None = None) -> None:
+        """Restart the bot with CFG (default: the saved settings); stop it when disabled."""
         cfg = cfg or load_config()
         with self.lock:
             if self.bot:
@@ -896,14 +953,16 @@ class Runner:
                 self.thread = threading.Thread(target=self.bot.run, daemon=True, name="discord-bot")
                 self.thread.start()
 
-    def info(self):
+    def info(self) -> dict[str, Any]:
+        """The bot's status for the page ("off" when it isn't running)."""
         b = self.bot
         if not b:
             return {"state": "off", "message": "The bot is off.", "events": []}
         return b.info()
 
 
-def main(argv):
+def main(argv: list[str]) -> int:
+    """Command-line entry point; returns the exit code (see the module docstring)."""
     import argparse
 
     ap = argparse.ArgumentParser(description="Supply Crate Discord bot")

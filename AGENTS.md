@@ -13,6 +13,8 @@ Read this before changing anything in Supply Crate. It applies in every new chat
 ## Every change
 - All tests pass: `for t in tests/test_*.py; do python3 "$t" || exit 1; done` (until step 6 changes the runner).
 - `ruff format .` and `ruff check .` are clean (settings in `pyproject.toml`; GitHub checks both).
+- `mypy` is clean (settings in `pyproject.toml`; GitHub checks it). Prefer a precise type to `Any`; where mypy
+  can't follow code that is right, use `# type: ignore[code]  # why`, never a bare ignore.
 - If you touched `editor/`, rebuild with `python3 editor/build.py`; GitHub checks it with `--check`. Format the
   JavaScript and CSS with `npx prettier --write editor/` (settings in `.prettierrc.json`).
 - New or changed code: type hints and a docstring on public functions, descriptive names, short functions,
