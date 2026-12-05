@@ -52,6 +52,11 @@ function settingLocations(c) {
     ];
   return c.f === 'M' ? [['M', GAME_SECTION]] : [['G', GUS_SECTION]];
 }
+function settingFilesLabel(c) {
+  // the file(s) a setting is kept in, as shown under its name
+  if (c.f === 'GM') return 'Game.ini + GameUserSettings.ini';
+  return c.f === 'M' ? 'Game.ini' : 'GameUserSettings.ini';
+}
 function readSetting(c) {
   for (const [f, sec] of settingLocations(c)) {
     const v = state[f]?.get(sec, c.k);

@@ -112,8 +112,7 @@ function settingRowHtml(c) {
   return (
     `<div class="row ${changed ? 'changed' : ''} ${edited ? 'edited' : ''}">\n` +
     `    <div><div class="lab">${escapeHtml(c.l)}${tags}</div><div class="key">${escapeHtml(c.k)} ` +
-    `· ${c.f.startsWith('G') ? 'GameUserSettings.ini' : 'Game.ini'}` +
-    `${c.f === 'GM' ? ' + GameUserSettings.ini' : ''}${c.d !== '' ? ` · default ${escapeHtml(c.d)}` : ''}` +
+    `· ${settingFilesLabel(c)}${c.d !== '' ? ` · default ${escapeHtml(c.d)}` : ''}` +
     `</div>${help}${envHelp}</div>\n` +
     `    <div class="ctl">${controlHtml('c:' + c.k, c.t, v, c, false)}</div>\n` +
     `    <div class="acts">${reset}</div>\n` +
