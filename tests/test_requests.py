@@ -1,0 +1,132 @@
+"""Tests for how the manager reads request values: the players' warning time (warnMinutes) before a stop.
+
+A value that isn't a number is refused with 400 before anything starts; it used to crash the request.
+"""
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+from supply_crate import manager as M
+
+from .support import REPO, CheckCase, Sandbox, free_port, write_program
+
+
+class WarnMinutesTest(CheckCase):
+    def test_values(self):
+        cases: list[tuple[object, str]] = [
+            ({}, "5"),
+            ({"warnMinutes": 7}, "7"),
+            ({"warnMinutes": "7"}, "7"),
+            ({"warnMinutes": 2.9}, "2"),
+            ({"warnMinutes": None}, "0"),
+            ({"warnMinutes": ""}, "0"),
+            ({"warnMinutes": -3}, "0"),
+            ({"warnMinutes": 500}, "60"),
+            ([], "5"),
+        ]
+        for body, want in cases:
+            self.check(f"{body!r} -> {want}", M.warn_minutes(body) == want, M.warn_minutes(body))
+        for bad in ("abc", "7 minutes", [5], {"m": 5}, float("inf"), float("nan")):
+            try:
+                M.warn_minutes({"warnMinutes": bad})
+                refused = False
+            except M.BadRequest:
+                refused = True
+            self.check(f"{bad!r} refused", refused)
+
+
+sandbox: Sandbox
+tmp: str
+srv: str
+base: str
+mgr: subprocess.Popen[bytes]
+
+
+def setUpModule():
+    global sandbox, tmp, srv, base, mgr
+    sandbox = Sandbox()
+    tmp = tempfile.mkdtemp()
+    bin_ = os.path.join(tmp, "bin")
+    write_program(bin_, "docker", "#!/bin/bash\nexit 0\n")  # no containers
+    os.environ["PATH"] = bin_ + ":" + os.environ["PATH"]
+    srv = os.path.join(tmp, "root", "Alpha")
+    os.makedirs(os.path.join(srv, "config"))
+    Path(os.path.join(srv, "server.env")).write_text("SESSION_NAME=Alpha\n")
+    Path(os.path.join(srv, "compose.yaml")).write_text("services:\n  ark:\n    container_name: ark-alpha\n")
+    write_program(srv, "stop.sh", '#!/bin/bash\necho "$1" > stopped-with\n')
+    write_program(srv, "start.sh", "#!/bin/bash\nexit 0\n")
+    port = free_port()
+    base = f"http://127.0.0.1:{port}"
+    cmd = [
+        sys.executable,
+        os.path.join(REPO, "ark-manager.py"),
+        "--root",
+        os.path.join(tmp, "root"),
+        "--port",
+        str(port),
+    ]
+    mgr = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for _ in range(50):
+        try:
+            urllib.request.urlopen(base + "/api/servers", timeout=2).close()
+            break
+        except OSError:
+            time.sleep(0.2)
+
+
+def tearDownModule():
+    mgr.terminate()
+    mgr.wait()
+    shutil.rmtree(tmp, ignore_errors=True)
+    sandbox.restore()
+
+
+def post(path, body):
+    req = urllib.request.Request(
+        base + path, json.dumps(body).encode(), {"Content-Type": "application/json"}, method="POST"
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return r.status, json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        return e.code, json.loads(e.read() or b"{}")
+
+
+def wait_job():
+    for _ in range(50):
+        with urllib.request.urlopen(base + "/api/servers/Alpha/job", timeout=5) as r:
+            job = json.loads(r.read())["job"]
+        if not job or not job["running"]:
+            return job
+        time.sleep(0.2)
+    return None
+
+
+class StopRequestTest(CheckCase):
+    """The steps run in order (by name) on one server."""
+
+    def test_1_bad_warning_time_refused(self):
+        marker = os.path.join(srv, "stopped-with")
+        st, j = post("/api/servers/Alpha/stop", {"warnMinutes": "abc"})
+        self.check("stop: 'abc' -> 400", st == 400, (st, j))
+        self.check("stop: the answer says what's wrong", "warnMinutes" in j.get("error", ""), j)
+        st, j = post("/api/servers/Alpha/remove", {"confirm": "Alpha", "warnMinutes": "soon"})
+        self.check("remove: 'soon' -> 400", st == 400, (st, j))
+        self.check("nothing was stopped", not os.path.exists(marker))
+        self.check("no job started", wait_job() is None)
+        self.check("the server folder is still there", os.path.isdir(srv))
+
+    def test_2_number_as_text_still_works(self):
+        st, j = post("/api/servers/Alpha/stop", {"warnMinutes": "7"})
+        self.check("stop: '7' -> 202", st == 202, (st, j))
+        wait_job()
+        marker = Path(os.path.join(srv, "stopped-with"))
+        self.check("stop.sh got 7 minutes", marker.is_file() and marker.read_text().strip() == "7")

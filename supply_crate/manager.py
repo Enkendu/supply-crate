@@ -434,9 +434,17 @@ class Host:
         admin_log(self.folder(sid), "schedules", text)
 
 
-def warn_minutes(data: dict[str, Any]) -> str:
-    """The players' warning time before a stop, from a request body: 0 to 60 minutes, 5 if not given."""
-    return str(max(0, min(60, int(data.get("warnMinutes", 5) or 0))))
+def warn_minutes(data: object) -> str:
+    """The players' warning time before a stop, from a request body: 0 to 60 minutes, 5 if not given.
+
+    Raises BadRequest (answered with 400, before anything is started) when it isn't a number.
+    """
+    value = data.get("warnMinutes", 5) if isinstance(data, dict) else 5
+    try:
+        minutes = int(value or 0)
+    except (TypeError, ValueError, OverflowError):
+        raise BadRequest("warnMinutes must be a number of minutes (0 to 60).") from None
+    return str(max(0, min(60, minutes)))
 
 
 def server_summary(root: str, sid: str, states: dict[str, dict[str, str]] | None) -> dict[str, Any]:
@@ -521,6 +529,130 @@ NEW_SERVER_SUMMARY = (
     "world",
     "worldLabel",
 )
+
+
+class LogStream:
+    """What the live log panel shows for one server folder: the container's `docker logs -f` (kind "server",
+    plus "info" notes) and the manager's action log (kind "manager"), queued by two background threads.
+
+    Following the container survives stops, starts and re-creation. `close()` stops both threads.
+    """
+
+    def __init__(self, folder: str) -> None:
+        self.folder = folder
+        self.ctr = container_name(folder)
+        self.queue: queue.Queue[tuple[str, str]] = queue.Queue(maxsize=20000)
+        self.stop = threading.Event()
+        self.procs: list[subprocess.Popen[bytes]] = []
+
+    def start(self) -> None:
+        """Start following the container and the action log."""
+        for fn in (self.follow_server, self.follow_action_log):
+            threading.Thread(target=fn, daemon=True).start()
+
+    def close(self) -> None:
+        """Stop following; kill any `docker logs` still running."""
+        self.stop.set()
+        for p in self.procs:
+            if p.poll() is None:
+                p.kill()
+
+    def put(self, kind: str, text: str) -> None:
+        """Queue one line for the browser (dropped if the queue is full)."""
+        with contextlib.suppress(queue.Full):
+            self.queue.put_nowait((kind, clean_line(text)))
+
+    def next_batch(self, wait: float = 15, most: int = 300) -> list[tuple[str, str]]:
+        """Up to MOST queued lines, waiting up to WAIT seconds for the first one; [] if none came."""
+        try:
+            items = [self.queue.get(timeout=wait)]
+        except queue.Empty:
+            return []
+        while len(items) < most:
+            try:
+                items.append(self.queue.get_nowait())
+            except queue.Empty:
+                break
+        return items
+
+    def follow_server(self) -> None:
+        """Thread body: follow `docker logs -f` across stops and restarts, with a note while it isn't running."""
+        ctr = self.ctr
+        if not ctr:
+            self.put("info", "compose.yaml has no container_name, so there are no server logs to show.")
+            return
+        first, since, last_note = True, None, None
+        while not self.stop.is_set():
+            state = container_state(ctr)
+            if not first and state != "running":
+                note = waiting_note(state)
+                if note != last_note:
+                    self.put("info", note)
+                    last_note = note
+                self.stop.wait(3)
+                continue
+            if first and state is None:
+                first = False
+                continue
+            first, last_note = False, None
+            if not self.read_docker_logs(ctr, since):
+                return
+            since = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            if not self.stop.is_set():
+                self.put("info", "— server output ended (stopped or restarting) —")
+                self.stop.wait(2)
+
+    def read_docker_logs(self, ctr: str, since: str | None) -> bool:
+        """Queue `docker logs -f` until it ends: output since SINCE, or the last 500 lines if there was no earlier
+        read (e.g. the container didn't exist when the panel opened). False if docker can't be run."""
+        args = ["docker", "logs", "-f"] + (["--tail", "500"] if since is None else ["--since", since]) + [ctr]
+        try:
+            p = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
+        except OSError as e:
+            self.put("info", f"Can't run docker: {e}")
+            return False
+        self.procs.append(p)
+        for raw in iter(p.stdout.readline, b""):  # type: ignore[union-attr]  # stdout=PIPE
+            if self.stop.is_set():
+                break
+            self.put("server", raw.decode("utf-8", "replace").rstrip("\r\n"))
+        p.wait()
+        return True
+
+    def follow_action_log(self) -> None:
+        """Thread body: follow manager-last-action.log (rewritten by each job); starts with its last 20 lines."""
+        path = os.path.join(self.folder, "manager-last-action.log")
+        pos, head, buf = None, b"", b""
+        while not self.stop.is_set():
+            try:
+                data = Path(path).read_bytes()
+            except OSError:
+                self.stop.wait(1)
+                continue
+            if pos is None:
+                for line in data.decode("utf-8", "replace").splitlines()[-20:]:
+                    self.put("manager", line)
+                pos, head = len(data), data[:40]
+            elif not data.startswith(head) or len(data) < pos:
+                pos, head, buf = 0, data[:40], b""  # a new action rewrote the log
+            else:
+                head = data[:40]  # the first line may still have been growing when we last looked
+            if len(data) > pos:
+                buf += data[pos:]
+                pos = len(data)
+                *lines, buf = buf.split(b"\n")
+                for line in lines:
+                    self.put("manager", line.decode("utf-8", "replace").rstrip("\r"))
+            self.stop.wait(1)
+
+
+def waiting_note(state: str | None) -> str:
+    """The log panel's note while the container isn't running."""
+    return {
+        None: "Server container doesn't exist yet. Waiting for it to start…",
+        "exited": "Server is stopped. Waiting for it to start…",
+        "created": "Server container created. Waiting for it to start…",
+    }.get(state, f"Server container is {state}. Waiting…")
 
 
 class BadRequest(Exception):
@@ -695,7 +827,7 @@ class Handler(BaseHTTPRequestHandler):
             data = self.body_json()
         except (ValueError, json.JSONDecodeError):
             data = {}
-        warn = str(max(0, min(60, int(data.get("warnMinutes", 5)))))
+        warn = warn_minutes(data)
         with JOBS_LOCK:
             j = JOBS.get(sid)
             if j and j["proc"].poll() is None:
@@ -782,120 +914,30 @@ class Handler(BaseHTTPRequestHandler):
 
     # ---------- server log and terminal ----------
     def stream_logs(self, sid: str, d: str) -> None:
-        """Server-Sent Events: live `docker logs -f` plus the manager's action log.
-        Survives container stop/start/recreate; ends when the browser disconnects."""
-        ctr = container_name(d)
-        q: queue.Queue[tuple[str, str]] = queue.Queue(maxsize=20000)
-        stop = threading.Event()
-        procs: list[subprocess.Popen[bytes]] = []
-
-        def put(kind: str, text: str) -> None:
-            """Queue one line for the browser (dropped if the queue is full)."""
-            with contextlib.suppress(queue.Full):
-                q.put_nowait((kind, clean_line(text)))
-
-        def docker_reader() -> None:
-            """Thread body: follow `docker logs -f` across stops and restarts."""
-            if not ctr:
-                put("info", "compose.yaml has no container_name, so there are no server logs to show.")
-                return
-            first, since, last_note = True, None, None
-            while not stop.is_set():
-                state = container_state(ctr)
-                if not first and state != "running":
-                    note = {
-                        None: "Server container doesn't exist yet. Waiting for it to start…",
-                        "exited": "Server is stopped. Waiting for it to start…",
-                        "created": "Server container created. Waiting for it to start…",
-                    }.get(state, f"Server container is {state}. Waiting…")
-                    if note != last_note:
-                        put("info", note)
-                        last_note = note
-                    stop.wait(3)
-                    continue
-                if first and state is None:
-                    first = False
-                    continue
-                last_note = None
-                # No earlier read (e.g. the container didn't exist when the panel opened): show recent output.
-                args = ["docker", "logs", "-f"] + (["--tail", "500"] if since is None else ["--since", since]) + [ctr]
-                first = False
-                try:
-                    p = subprocess.Popen(
-                        args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL
-                    )
-                except OSError as e:
-                    put("info", f"Can't run docker: {e}")
-                    return
-                procs.append(p)
-                for raw in iter(p.stdout.readline, b""):  # type: ignore[union-attr]  # stdout=PIPE
-                    if stop.is_set():
-                        break
-                    put("server", raw.decode("utf-8", "replace").rstrip("\r\n"))
-                p.wait()
-                since = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-                if not stop.is_set():
-                    put("info", "— server output ended (stopped or restarting) —")
-                    stop.wait(2)
-
-        def action_reader() -> None:
-            """Thread body: follow manager-last-action.log (rewritten by each job)."""
-            path = os.path.join(d, "manager-last-action.log")
-            pos, head, buf = None, b"", b""
-            while not stop.is_set():
-                try:
-                    data = Path(path).read_bytes()
-                except OSError:
-                    stop.wait(1)
-                    continue
-                if pos is None:
-                    for line in data.decode("utf-8", "replace").splitlines()[-20:]:
-                        put("manager", line)
-                    pos, head = len(data), data[:40]
-                elif not data.startswith(head) or len(data) < pos:
-                    pos, head, buf = 0, data[:40], b""  # a new action rewrote the log
-                else:
-                    head = data[:40]  # the first line may still have been growing when we last looked
-                if len(data) > pos:
-                    buf += data[pos:]
-                    pos = len(data)
-                    *lines, buf = buf.split(b"\n")
-                    for line in lines:
-                        put("manager", line.decode("utf-8", "replace").rstrip("\r"))
-                stop.wait(1)
-
+        """Server-Sent Events: live `docker logs -f` plus the manager's action log (see LogStream).
+        Ends when the browser disconnects."""
+        stream = LogStream(d)
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Accel-Buffering", "no")
         self.end_headers()
-        for fn in (docker_reader, action_reader):
-            threading.Thread(target=fn, daemon=True).start()
+        stream.start()
         try:
             self.wfile.write(b"retry: 3000\n\n")
             self.wfile.flush()
             while True:
-                try:
-                    items = [q.get(timeout=15)]
-                except queue.Empty:
+                items = stream.next_batch()
+                if items:
+                    payload = json.dumps([{"k": k, "t": t} for k, t in items])
+                    self.wfile.write(b"data: " + payload.encode() + b"\n\n")
+                else:
                     self.wfile.write(b": ping\n\n")  # keeps the connection alive and detects closed tabs
-                    self.wfile.flush()
-                    continue
-                while len(items) < 300:
-                    try:
-                        items.append(q.get_nowait())
-                    except queue.Empty:
-                        break
-                payload = json.dumps([{"k": k, "t": t} for k, t in items])
-                self.wfile.write(b"data: " + payload.encode() + b"\n\n")
                 self.wfile.flush()
         except (BrokenPipeError, ConnectionResetError, OSError):
             pass
         finally:
-            stop.set()
-            for p in procs:
-                if p.poll() is None:
-                    p.kill()
+            stream.close()
 
     def open_terminal(self, sid: str, d: str) -> None:
         """POST …/terminal: open a terminal window with the server log (only from this PC)."""
