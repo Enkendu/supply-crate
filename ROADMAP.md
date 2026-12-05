@@ -121,6 +121,7 @@ names, functions short enough to read on one screen, ruff-clean, and tests for e
 | Stack sizes | Stack sizes page: overrides with normal size (game files), multiplier math, add/normal/remove, set or multiply many | ✅ |
 | Engrams | Engrams page: level, points cost, hidden, no prerequisites, free at a level; normal level and cost from the game files; add/normal/remove | ✅ |
 | Loot | Loot crates page: every crate's normal loot (game files); change it or add to it; edit sets, entries, items, chances, quantity, quality, blueprints; undo per crate | ✅ |
+| Dino spawns | Dino spawns page: spawn more or less everywhere (by tag, optional area limit), replace or remove everywhere, and per spawn area: normal creatures with their share (game files), remove or add creatures | ✅ |
 | Clusters | Shared cluster folder + `CLUSTER_ID` | planned |
 | Discord | Bot with `/status`, `/start`, `/stop`; alerts (crashes, crash guard, restarts, updates) posted in a channel | ✅ |
 | Discord announcements | Manual starts, stops and restarts (manager page or bot) posted in the alert channel, with who asked; a switch for each | ✅ |
@@ -252,7 +253,8 @@ names, functions short enough to read on one screen, ruff-clean, and tests for e
     Later: mod items (same reader on Content/Mods/<id>, if their packages read the same way).
   - ✅ B4 multiply the costs of the shown items.
   - Same pattern: ✅ stack sizes (Stack sizes page); ✅ engram overrides (Engrams page, reads EngramEntry*
-    files); ✅ loot crates (Loot crates page, reads SupplyCrate* and LootItemSet* files); later dino spawns.
+    files); ✅ loot crates (Loot crates page, reads SupplyCrate* and LootItemSet* files); ✅ dino spawns (Dino spawns page, reads
+    *_Character_BP* creature files, only their tables and class defaults, and *SpawnEntries* spawn areas).
 
 ## Other tools we looked at
 arkmanager CLI (powerful, no UI — we use it inside the container), LinuxGSM (CLI), Beacon (advanced editors are
