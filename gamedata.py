@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Read item names, normal crafting recipes and normal stack sizes from the game files of a server (ARK: Survival Evolved).
-Python 3 standard library only.
+"""Read item names, normal crafting recipes and normal stack sizes from a server's game files.
+
+For ARK: Survival Evolved. Python 3 standard library only.
 
 Every item is a small Unreal Engine package (<Content>/.../PrimalItem*.uasset). Its class default object holds
 DescriptiveNameBase (the in-game name), BaseCraftingResourceRequirements (the normal recipe) and MaxItemQuantity
-(the normal stack size; most items inherit it from a base item such as PrimalItemAmmo_Base or PrimalItemResourceGeneric). This reads only
-those values. Nothing from the game is shipped with the manager: each install reads its own files, and the
-result is cached in ~/.config/ark-server-manager/gamedata/<server>.json (re-read only for files that changed).
+(the normal stack size; most items inherit it from a base item such as PrimalItemAmmo_Base or
+PrimalItemResourceGeneric). This reads only those values. Nothing from the game is shipped with the manager:
+each install reads its own files, and the result is cached in
+~/.config/ark-server-manager/gamedata/<server>.json (re-read only for files that changed).
 
     python3 gamedata.py scan <server-folder>             # scan and print a summary
     python3 gamedata.py item <server-folder> <ClassName>  # one item's name and recipe
@@ -16,19 +18,37 @@ Format notes (ARK's engine is UE 4.5-era, file version 405): legacy version -3 w
 entries store SerialSize and SerialOffset as 64-bit numbers (later engines' layout); properties are tagged
 (name, type, size, array index, type data, value); arrays of structs hold each element as a tagged list.
 """
-import json, os, struct, sys, threading, time
+
+import json
+import os
+import struct
+import sys
+import threading
+import time
+from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import discordbot   # noqa: E402  (config_dir)
+import discordbot  # noqa: E402
 
 TAG = 0x9E2A83C1
-CACHE_VERSION = 2   # 2: stack sizes
+CACHE_VERSION = 2  # 2: stack sizes
 SKIP_TOP = {"Mods", "OldAssets", "TestAssets", "Repros", "ExampleContent", "Movies", "Ogg", "Localization", "Splash"}
-EXPANSIONS = {"PrimalEarth": "", "ScorchedEarth": "Scorched Earth", "Aberration": "Aberration", "Extinction": "Extinction",
-              "Genesis": "Genesis 1", "Genesis2": "Genesis 2", "Fjordur": "Fjordur", "LostIsland": "Lost Island",
-              "Valguero": "Valguero", "EndGame": "Extinction", "Abyss": "Abyss", "Ragnarok": "Ragnarok",
-              "CrystalIsles": "Crystal Isles"}
+EXPANSIONS = {
+    "PrimalEarth": "",
+    "ScorchedEarth": "Scorched Earth",
+    "Aberration": "Aberration",
+    "Extinction": "Extinction",
+    "Genesis": "Genesis 1",
+    "Genesis2": "Genesis 2",
+    "Fjordur": "Fjordur",
+    "LostIsland": "Lost Island",
+    "Valguero": "Valguero",
+    "EndGame": "Extinction",
+    "Abyss": "Abyss",
+    "Ragnarok": "Ragnarok",
+    "CrystalIsles": "Crystal Isles",
+}
 WANT = ("DescriptiveNameBase", "BaseCraftingResourceRequirements", "ItemQuantity", "MaxItemQuantity")
 
 
@@ -47,19 +67,32 @@ class _R:
             raise AssetError("unexpected end of file")
 
     def i32(self):
-        self.need(4); v = struct.unpack_from("<i", self.b, self.o)[0]; self.o += 4; return v
+        self.need(4)
+        v = struct.unpack_from("<i", self.b, self.o)[0]
+        self.o += 4
+        return v
 
     def u32(self):
-        self.need(4); v = struct.unpack_from("<I", self.b, self.o)[0]; self.o += 4; return v
+        self.need(4)
+        v = struct.unpack_from("<I", self.b, self.o)[0]
+        self.o += 4
+        return v
 
     def f32(self):
-        self.need(4); v = struct.unpack_from("<f", self.b, self.o)[0]; self.o += 4; return v
+        self.need(4)
+        v = struct.unpack_from("<f", self.b, self.o)[0]
+        self.o += 4
+        return v
 
     def u8(self):
-        self.need(1); v = self.b[self.o]; self.o += 1; return v
+        self.need(1)
+        v = self.b[self.o]
+        self.o += 1
+        return v
 
     def skip(self, n):
-        self.need(n); self.o += n
+        self.need(n)
+        self.o += n
 
     def fstr(self):
         n = self.i32()
@@ -68,11 +101,15 @@ class _R:
         if n < 0:
             if n < -65536:
                 raise AssetError("bad string")
-            self.need(-n * 2); v = self.b[self.o:self.o - n * 2].decode("utf-16-le", "replace"); self.o += -n * 2
+            self.need(-n * 2)
+            v = self.b[self.o : self.o - n * 2].decode("utf-16-le", "replace")
+            self.o += -n * 2
         else:
             if n > 65536:
                 raise AssetError("bad string")
-            self.need(n); v = self.b[self.o:self.o + n].decode("latin-1"); self.o += n
+            self.need(n)
+            v = self.b[self.o : self.o + n].decode("latin-1")
+            self.o += n
         return v.rstrip("\0")
 
 
@@ -83,14 +120,17 @@ def read_package(data):
         raise AssetError("not an Unreal package")
     legacy = r.i32()
     if legacy != -4:
-        r.i32()                                   # UE3 version
-    ver = r.i32(); r.i32()                        # UE4 file version, licensee version
+        r.i32()  # UE3 version
+    ver = r.i32()
+    r.i32()  # UE4 file version, licensee version
     if legacy <= -2:
         n = r.i32()
         if not 0 <= n < 1000:
             raise AssetError("bad custom version count")
         r.skip(n * (8 if legacy == -2 else 20))
-    r.i32(); r.fstr(); r.u32()                    # header size, folder name, package flags
+    r.i32()
+    r.fstr()
+    r.u32()  # header size, folder name, package flags
     nc, no, ec, eo, ic, io = (r.i32() for _ in range(6))
     if not (0 <= nc < 100000 and 0 <= ec < 100000 and 0 <= ic < 100000):
         raise AssetError("bad table sizes")
@@ -106,16 +146,26 @@ def read_package(data):
     r.o = io
     imps = []
     for _ in range(ic):
-        cls_pkg = fname(r); cls = fname(r); outer = r.i32(); name = fname(r)
+        fname(r)  # class package: read to move past it, not needed
+        cls = fname(r)
+        outer = r.i32()
+        name = fname(r)
         imps.append({"cls": cls, "outer": outer, "name": name})
     r.o = eo
     exps = []
     for _ in range(ec):
-        cls = r.i32(); sup = r.i32(); outer = r.i32(); name = fname(r); r.u32()
-        size = r.i32(); r.i32(); off = r.i32(); r.i32()        # 64-bit SerialSize / SerialOffset
-        r.skip(12 + 16 + 4)                                    # forced/notclient/notserver, guid, package flags
+        cls = r.i32()
+        sup = r.i32()
+        outer = r.i32()
+        name = fname(r)
+        r.u32()
+        size = r.i32()
+        r.i32()
+        off = r.i32()
+        r.i32()  # 64-bit SerialSize / SerialOffset
+        r.skip(12 + 16 + 4)  # forced/notclient/notserver, guid, package flags
         if ver >= 365:
-            r.i32()                                            # not for editor game
+            r.i32()  # not for editor game
         if not (0 <= off <= len(data) and 0 <= size <= len(data) - off):
             raise AssetError("bad export offset")
         exps.append({"cls": cls, "super": sup, "outer": outer, "name": name, "size": size, "off": off})
@@ -141,7 +191,9 @@ def read_props(pkg, exp, want=None):
             name = fname(r)
             if name == "None":
                 break
-            typ = fname(r); size = r.i32(); idx = r.i32()
+            typ = fname(r)
+            size = r.i32()
+            idx = r.i32()
             extra = None
             if typ in ("StructProperty", "ByteProperty"):
                 extra = fname(r)
@@ -178,12 +230,15 @@ def read_props(pkg, exp, want=None):
 
 
 def read_item(data):
-    """{"cls", "parent", "name", "recipe", "qty", "stack"} (None = not set in this file, inherited) or None if not an item."""
+    """Return {"cls", "parent", "name", "recipe", "qty", "stack"}, or None if the file is not an item.
+
+    A value of None means it is not set in this file (inherited from the parent item).
+    """
     pkg = read_package(data)
     cdo = next((e for e in pkg["exps"] if e["name"].startswith("Default__") and e["name"].endswith("_C")), None)
     if not cdo:
         return None
-    cls = cdo["name"][len("Default__"):]
+    cls = cdo["name"][len("Default__") :]
     gen = next((e for e in pkg["exps"] if e["name"] == cls), None)
     parent = _ref(pkg, gen["super"]) if gen else None
     p = read_props(pkg, cdo, WANT)
@@ -197,8 +252,14 @@ def read_item(data):
             amt = el.get("BaseResourceRequirement", 1.0)
             recipe.append([res, round(float(amt), 4), bool(el.get("bCraftingRequireExactResourceType", False))])
     stack = p.get("MaxItemQuantity")
-    return {"cls": cls, "parent": parent, "name": p.get("DescriptiveNameBase"), "recipe": recipe, "qty": p.get("ItemQuantity"),
-            "stack": int(stack) if isinstance(stack, (int, float)) else None}
+    return {
+        "cls": cls,
+        "parent": parent,
+        "name": p.get("DescriptiveNameBase"),
+        "recipe": recipe,
+        "qty": p.get("ItemQuantity"),
+        "stack": int(stack) if isinstance(stack, (int, float)) else None,
+    }
 
 
 # ---------------------------------------------------------------- scanning a server's game files
@@ -279,7 +340,7 @@ def summarize(cache):
             return None
         v = it.get(key)
         if v is None and it.get("parent"):
-            return effective(it["parent"], key, seen + (cls,))
+            return effective(it["parent"], key, (*seen, cls))
         return v
 
     items, names, stacks = [], {}, []
@@ -292,12 +353,26 @@ def summarize(cache):
             stacks.append({"cls": cls, "name": name, "dlc": it["dlc"], "stack": st if st else 1, "set": st is not None})
         recipe = effective(cls, "recipe")
         if recipe:
-            items.append({"cls": cls, "name": name or cls, "dlc": it["dlc"], "folder": os.path.dirname(it["path"]),
-                          "recipe": recipe, "own": it.get("recipe") is not None})
+            items.append(
+                {
+                    "cls": cls,
+                    "name": name or cls,
+                    "dlc": it["dlc"],
+                    "folder": os.path.dirname(it["path"]),
+                    "recipe": recipe,
+                    "own": it.get("recipe") is not None,
+                }
+            )
     items.sort(key=lambda x: (x["name"].lower(), x["cls"]))
     stacks.sort(key=lambda x: (x["name"].lower(), x["cls"]))
-    return {"items": items, "names": names, "stacks": stacks, "scanned": cache.get("scanned"), "errors": cache.get("errors", 0),
-            "files": len(cache.get("files", {}))}
+    return {
+        "items": items,
+        "names": names,
+        "stacks": stacks,
+        "scanned": cache.get("scanned"),
+        "errors": cache.get("errors", 0),
+        "files": len(cache.get("files", {})),
+    }
 
 
 def load_cached(server_id):
@@ -314,7 +389,7 @@ class Scanner:
 
     def __init__(self):
         self.lock = threading.Lock()
-        self.state = {}      # sid -> {"running", "done", "total", "error", "result"}
+        self.state = {}  # sid -> {"running", "done", "total", "error", "result"}
 
     def get(self, sid, folder, rescan=False):
         with self.lock:
@@ -324,7 +399,7 @@ class Scanner:
             if not rescan:
                 if st and st.get("result"):
                     return dict(st["result"], scanning=False)
-                if st and st.get("error"):       # don't start over on every page refresh
+                if st and st.get("error"):  # don't start over on every page refresh
                     return {"scanning": False, "items": [], "names": {}, "error": st["error"]}
                 cached = load_cached(sid)
                 if cached:
@@ -338,11 +413,12 @@ class Scanner:
         def prog(done, total):
             with self.lock:
                 self.state[sid].update(done=done, total=total)
+
         try:
             res = scan(folder, sid, prog)
             with self.lock:
                 self.state[sid] = {"result": res}
-        except Exception as e:      # shown on the page; the old cache (if any) stays usable
+        except Exception as e:  # shown on the page; the old cache (if any) stays usable
             with self.lock:
                 self.state[sid] = {"error": str(e), "result": load_cached(sid)}
 
@@ -353,7 +429,7 @@ class Scanner:
 
 def main(argv):
     if len(argv) >= 3 and argv[1] == "file":
-        print(json.dumps(read_item(open(argv[2], "rb").read()), indent=1))
+        print(json.dumps(read_item(Path(argv[2]).read_bytes()), indent=1))
         return 0
     if len(argv) >= 3 and argv[1] in ("scan", "item"):
         folder = os.path.abspath(argv[2])
@@ -361,8 +437,10 @@ def main(argv):
         t = time.time()
         res = scan(folder, sid, lambda d, n: print(f"  {d}/{n}", file=sys.stderr))
         if argv[1] == "scan":
-            print(f"{len(res['items'])} craftable items from {res['files']} item files in {time.time() - t:.1f} s"
-                  f" ({res['errors']} unreadable)")
+            print(
+                f"{len(res['items'])} craftable items from {res['files']} item files in {time.time() - t:.1f} s"
+                f" ({res['errors']} unreadable)"
+            )
         else:
             it = next((i for i in res["items"] if i["cls"].lower() == argv[3].lower()), None)
             print(json.dumps(it, indent=1) if it else "Not found (or not craftable).")

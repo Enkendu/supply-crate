@@ -17,29 +17,54 @@ It normally runs inside ark-manager.py (set it up on the manager's "Discord bot"
     python3 discordbot.py check     # test the saved token
 Settings: ~/.config/ark-server-manager/discord.json (or $ARK_MANAGER_CONFIG/discord.json), private (0600).
 """
-import base64, hashlib, json, os, random, re, socket, ssl, struct, sys, threading, time, urllib.error, urllib.parse, urllib.request
+
+import base64
+import contextlib
+import hashlib
+import json
+import os
+import random
+import re
+import socket
+import ssl
+import struct
+import sys
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+from typing import ClassVar
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-API = os.environ.get("ARK_DISCORD_API", "https://discord.com/api/v10")        # tests point these at a fake
-GATEWAY = os.environ.get("ARK_DISCORD_GATEWAY", "")                            # "" = ask Discord
+API = os.environ.get("ARK_DISCORD_API", "https://discord.com/api/v10")  # tests point these at a fake
+GATEWAY = os.environ.get("ARK_DISCORD_GATEWAY", "")  # "" = ask Discord
 USER_AGENT = "DiscordBot (https://github.com/ark-server-manager, 1.0)"
-INTENTS = 1                      # GUILDS only: tells us which Discord servers the bot is in. Nothing privileged.
-PERMISSIONS = 1024 | 2048        # View Channels + Send Messages: all the bot needs to post "server is up"
+INTENTS = 1  # GUILDS only: tells us which Discord servers the bot is in. Nothing privileged.
+PERMISSIONS = 1024 | 2048  # View Channels + Send Messages: all the bot needs to post "server is up"
 EPHEMERAL = 64
-UP_TIMEOUT = 45 * 60             # how long to wait for a started server to answer before giving up
-POLL = float(os.environ.get("ARK_DISCORD_POLL", 15))   # seconds between checks while waiting for a start / stop
+UP_TIMEOUT = 45 * 60  # how long to wait for a started server to answer before giving up
+POLL = float(os.environ.get("ARK_DISCORD_POLL", 15))  # seconds between checks while waiting for a start / stop
 NEED_RAM_GB = 12
-MEMINFO = os.environ.get("ARK_MEMINFO", "/proc/meminfo")    # tests point this at a fake
-FATAL_CLOSE = {4004: "Discord refused the bot token. Paste a new token on the Discord bot page.",
-               4010: "Invalid shard.", 4011: "Sharding required.", 4012: "Invalid API version.",
-               4013: "Invalid intents.", 4014: "Disallowed intents."}
+MEMINFO = os.environ.get("ARK_MEMINFO", "/proc/meminfo")  # tests point this at a fake
+FATAL_CLOSE = {
+    4004: "Discord refused the bot token. Paste a new token on the Discord bot page.",
+    4010: "Invalid shard.",
+    4011: "Sharding required.",
+    4012: "Invalid API version.",
+    4013: "Invalid intents.",
+    4014: "Disallowed intents.",
+}
 
 
 # ---------------------------------------------------------------- settings
 def config_dir():
-    return os.environ.get("ARK_MANAGER_CONFIG") or os.path.join(os.path.expanduser("~"), ".config", "ark-server-manager")
+    return os.environ.get("ARK_MANAGER_CONFIG") or os.path.join(
+        os.path.expanduser("~"), ".config", "ark-server-manager"
+    )
 
 
 def config_path():
@@ -52,11 +77,14 @@ def load_config():
             c = json.load(f)
     except (OSError, ValueError):
         c = {}
-    return {"enabled": bool(c.get("enabled")), "token": str(c.get("token") or ""),
-            "access": "discord" if c.get("access") == "discord" else "list",
-            "allowedUsers": [str(x) for x in c.get("allowedUsers") or []],
-            "allowedRoles": [str(x) for x in c.get("allowedRoles") or []],
-            "channelId": str(c.get("channelId") or "")}
+    return {
+        "enabled": bool(c.get("enabled")),
+        "token": str(c.get("token") or ""),
+        "access": "discord" if c.get("access") == "discord" else "list",
+        "allowedUsers": [str(x) for x in c.get("allowedUsers") or []],
+        "allowedRoles": [str(x) for x in c.get("allowedRoles") or []],
+        "channelId": str(c.get("channelId") or ""),
+    }
 
 
 def save_config(c):
@@ -82,8 +110,14 @@ def app_id_from_token(token):
 
 
 def invite_url(app_id):
-    return (f"https://discord.com/oauth2/authorize?client_id={app_id}&scope=bot%20applications.commands"
-            f"&permissions={PERMISSIONS}") if app_id else ""
+    return (
+        (
+            f"https://discord.com/oauth2/authorize?client_id={app_id}&scope=bot%20applications.commands"
+            f"&permissions={PERMISSIONS}"
+        )
+        if app_id
+        else ""
+    )
 
 
 # ---------------------------------------------------------------- Discord REST
@@ -97,9 +131,12 @@ def rest(token, method, path, body=None, tries=4):
     url = API + path
     data = json.dumps(body).encode() if body is not None else None
     for attempt in range(tries):
-        req = urllib.request.Request(url, data=data, method=method,
-                                     headers={"Authorization": f"Bot {token}", "User-Agent": USER_AGENT,
-                                              "Content-Type": "application/json"})
+        req = urllib.request.Request(
+            url,
+            data=data,
+            method=method,
+            headers={"Authorization": f"Bot {token}", "User-Agent": USER_AGENT, "Content-Type": "application/json"},
+        )
         try:
             with urllib.request.urlopen(req, timeout=20) as r:
                 raw = r.read()
@@ -114,20 +151,24 @@ def rest(token, method, path, body=None, tries=4):
                 time.sleep(min(float(j.get("retry_after") or 1), 30) + 0.1)
                 continue
             msg = j.get("message") or raw.decode(errors="replace")[:200] or str(e)
-            raise DiscordError(e.code, f"Discord said {e.code}: {msg}")
+            raise DiscordError(e.code, f"Discord said {e.code}: {msg}") from e
         except (urllib.error.URLError, OSError) as e:
             if attempt < tries - 1:
                 time.sleep(1 + attempt * 2)
                 continue
-            raise DiscordError(0, f"Can't reach Discord: {getattr(e, 'reason', e)}")
+            raise DiscordError(0, f"Can't reach Discord: {getattr(e, 'reason', e)}") from e
 
 
 def check_token(token):
     """{name, id, appId, invite} for a token, or raises DiscordError."""
     me = rest(token, "GET", "/users/@me", tries=2)
     app_id = app_id_from_token(token) or me.get("id")
-    return {"name": me.get("global_name") or me.get("username"), "id": me.get("id"), "appId": app_id,
-            "invite": invite_url(app_id)}
+    return {
+        "name": me.get("global_name") or me.get("username"),
+        "id": me.get("id"),
+        "appId": app_id,
+        "invite": invite_url(app_id),
+    }
 
 
 # ---------------------------------------------------------------- a small WebSocket client (RFC 6455)
@@ -153,8 +194,12 @@ class WebSocket:
         key = base64.b64encode(os.urandom(16)).decode()
         path = (u.path or "/") + (f"?{u.query}" if u.query else "")
         host = u.hostname + (f":{u.port}" if u.port else "")
-        self.sock.sendall((f"GET {path} HTTP/1.1\r\nHost: {host}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
-                           f"Sec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\nUser-Agent: {USER_AGENT}\r\n\r\n").encode())
+        self.sock.sendall(
+            (
+                f"GET {path} HTTP/1.1\r\nHost: {host}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                f"Sec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\nUser-Agent: {USER_AGENT}\r\n\r\n"
+            ).encode()
+        )
         while b"\r\n\r\n" not in self.buf:
             chunk = self.sock.recv(4096)
             if not chunk:
@@ -164,7 +209,7 @@ class WebSocket:
         lines = head.decode("latin-1").split("\r\n")
         if " 101 " not in lines[0] + " ":
             raise WSClosed(1006, f"handshake refused: {lines[0]}")
-        hdrs = {k.strip().lower(): v.strip() for k, _, v in (l.partition(":") for l in lines[1:])}
+        hdrs = {k.strip().lower(): v.strip() for k, _, v in (line.partition(":") for line in lines[1:])}
         want = base64.b64encode(hashlib.sha1((key + self.GUID).encode()).digest()).decode()
         if hdrs.get("sec-websocket-accept") != want:
             raise WSClosed(1006, "bad handshake")
@@ -213,10 +258,8 @@ class WebSocket:
                 data = bytes(b ^ mask[i % 4] for i, b in enumerate(data))
             if op == 0x8:
                 code = struct.unpack("!H", data[:2])[0] if len(data) >= 2 else 1005
-                try:
+                with contextlib.suppress(OSError):
                     self._send_frame(0x8, data[:2])
-                except OSError:
-                    pass
                 raise WSClosed(code, data[2:].decode(errors="replace"))
             if op == 0x9:
                 self._send_frame(0xA, data)
@@ -231,18 +274,12 @@ class WebSocket:
                 return b"".join(parts).decode(errors="replace")
 
     def close(self, code=1000):
-        try:
+        with contextlib.suppress(OSError):
             self._send_frame(0x8, struct.pack("!H", code))
-        except OSError:
-            pass
-        try:
+        with contextlib.suppress(OSError):
             self.sock.shutdown(socket.SHUT_RDWR)
-        except OSError:
-            pass
-        try:
+        with contextlib.suppress(OSError):
             self.sock.close()
-        except OSError:
-            pass
 
 
 # ---------------------------------------------------------------- talking to the manager on this PC
@@ -255,8 +292,9 @@ class Manager:
         h = {"Content-Type": "application/json"}
         if self.auth:
             h["Authorization"] = self.auth
-        req = urllib.request.Request(self.base + path, method=method, headers=h,
-                                     data=json.dumps(body).encode() if body is not None else None)
+        req = urllib.request.Request(
+            self.base + path, method=method, headers=h, data=json.dumps(body).encode() if body is not None else None
+        )
         try:
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 return r.status, json.loads(r.read() or b"{}")
@@ -277,8 +315,8 @@ class Manager:
 
 def ram_available_gb():
     try:
-        m = re.search(r"^MemAvailable:\s+(\d+)\s*kB", open(MEMINFO).read(), re.M)
-        return int(m.group(1)) / 1024 ** 2 if m else None
+        m = re.search(r"^MemAvailable:\s+(\d+)\s*kB", Path(MEMINFO).read_text(), re.M)
+        return int(m.group(1)) / 1024**2 if m else None
     except OSError:
         return None
 
@@ -315,8 +353,13 @@ class Bot:
         self.status.update(state=state, message=message, since=time.time())
 
     def info(self):
-        return dict(self.status, guilds=[{"id": k, "name": v} for k, v in self.guilds.items()],
-                    appId=self.app_id, invite=invite_url(self.app_id), events=list(self.events))
+        return dict(
+            self.status,
+            guilds=[{"id": k, "name": v} for k, v in self.guilds.items()],
+            appId=self.app_id,
+            invite=invite_url(self.app_id),
+            events=list(self.events),
+        )
 
     # ---------- gateway
     def gateway_url(self):
@@ -331,7 +374,7 @@ class Bot:
     def _heartbeat(self, ws, interval):
         time.sleep(interval * random.random())
         while not self.stop_flag.is_set() and self.ws is ws:
-            if not self.acked:          # no answer to the last heartbeat: the connection is dead
+            if not self.acked:  # no answer to the last heartbeat: the connection is dead
                 self.note("Discord stopped answering; reconnecting.")
                 ws.close(4000)
                 return
@@ -364,8 +407,18 @@ class Bot:
                 if self.session_id:
                     self.send(6, {"token": self.token, "session_id": self.session_id, "seq": self.seq})
                 else:
-                    self.send(2, {"token": self.token, "intents": INTENTS,
-                                  "properties": {"os": "linux", "browser": "ark-server-manager", "device": "ark-server-manager"}})
+                    self.send(
+                        2,
+                        {
+                            "token": self.token,
+                            "intents": INTENTS,
+                            "properties": {
+                                "os": "linux",
+                                "browser": "ark-server-manager",
+                                "device": "ark-server-manager",
+                            },
+                        },
+                    )
                 backoff = 1
                 while not self.stop_flag.is_set():
                     self.dispatch(json.loads(ws.recv()))
@@ -376,7 +429,7 @@ class Bot:
                     self.set_state("error", FATAL_CLOSE[e.code])
                     self.note(FATAL_CLOSE[e.code])
                     return
-                if e.code in (4007, 4009, 1000):      # the session can't be resumed: identify again
+                if e.code in (4007, 4009, 1000):  # the session can't be resumed: identify again
                     self.session_id, self.seq = None, None
                 self.set_state("connecting", f"Reconnecting (Discord closed the connection: {e.code}).")
             except DiscordError as e:
@@ -412,9 +465,9 @@ class Bot:
             self.acked = True
         elif op == 1:
             self.send(1, self.seq)
-        elif op == 7:                       # Discord asks us to reconnect (and resume)
+        elif op == 7:  # Discord asks us to reconnect (and resume)
             raise WSClosed(4000, "reconnect requested")
-        elif op == 9:                       # invalid session
+        elif op == 9:  # invalid session
             if not d:
                 self.session_id, self.seq = None, None
             time.sleep(1 + random.random() * 4)
@@ -442,16 +495,38 @@ class Bot:
                 threading.Thread(target=self.on_interaction, args=(d,), daemon=True).start()
 
     # ---------- slash commands
-    COMMANDS = [
+    COMMANDS: ClassVar[list] = [
         {"name": "status", "description": "Which ARK servers are up, and who is online", "type": 1},
-        {"name": "start", "description": "Start an ARK server", "type": 1, "options": [
-            {"type": 3, "name": "server", "description": "Which server", "required": True, "autocomplete": True},
-            {"type": 5, "name": "force", "description": "Start even if the PC is low on free memory", "required": False}]},
-        {"name": "stop", "description": "Safely stop an ARK server (warns players and saves first)", "type": 1,
-         "options": [
-            {"type": 3, "name": "server", "description": "Which server", "required": True, "autocomplete": True},
-            {"type": 4, "name": "minutes", "description": "Minutes of in-game warning (default 5)", "required": False,
-             "min_value": 0, "max_value": 60}]},
+        {
+            "name": "start",
+            "description": "Start an ARK server",
+            "type": 1,
+            "options": [
+                {"type": 3, "name": "server", "description": "Which server", "required": True, "autocomplete": True},
+                {
+                    "type": 5,
+                    "name": "force",
+                    "description": "Start even if the PC is low on free memory",
+                    "required": False,
+                },
+            ],
+        },
+        {
+            "name": "stop",
+            "description": "Safely stop an ARK server (warns players and saves first)",
+            "type": 1,
+            "options": [
+                {"type": 3, "name": "server", "description": "Which server", "required": True, "autocomplete": True},
+                {
+                    "type": 4,
+                    "name": "minutes",
+                    "description": "Minutes of in-game warning (default 5)",
+                    "required": False,
+                    "min_value": 0,
+                    "max_value": 60,
+                },
+            ],
+        },
     ]
 
     def register(self, guild_id):
@@ -477,13 +552,21 @@ class Bot:
     def post(self, channel_id, content, it=None):
         """A new message in the channel (works after the 15-minute interaction window); falls back to a follow-up."""
         try:
-            rest(self.token, "POST", f"/channels/{channel_id}/messages",
-                 {"content": content[:2000], "allowed_mentions": {"parse": []}})
+            rest(
+                self.token,
+                "POST",
+                f"/channels/{channel_id}/messages",
+                {"content": content[:2000], "allowed_mentions": {"parse": []}},
+            )
         except DiscordError as e:
             if it is not None:
                 try:
-                    rest(self.token, "POST", f"/webhooks/{self.app_id}/{it['token']}",
-                         {"content": content[:2000], "allowed_mentions": {"parse": []}})
+                    rest(
+                        self.token,
+                        "POST",
+                        f"/webhooks/{self.app_id}/{it['token']}",
+                        {"content": content[:2000], "allowed_mentions": {"parse": []}},
+                    )
                     return
                 except DiscordError:
                     pass
@@ -491,7 +574,11 @@ class Bot:
 
     def who(self, it):
         u = (it.get("member") or {}).get("user") or it.get("user") or {}
-        return u.get("id", ""), u.get("global_name") or u.get("username") or "someone", (it.get("member") or {}).get("roles") or []
+        return (
+            u.get("id", ""),
+            u.get("global_name") or u.get("username") or "someone",
+            (it.get("member") or {}).get("roles") or [],
+        )
 
     def allowed(self, it):
         uid, _, roles = self.who(it)
@@ -500,12 +587,14 @@ class Bot:
         ch = self.cfg.get("channelId")
         if ch and it.get("channel_id") != ch:
             return False, "The ARK commands only work in the channel chosen in the manager."
-        if self.cfg.get("access") == "discord":     # Discord's own channel / command permissions decide
+        if self.cfg.get("access") == "discord":  # Discord's own channel / command permissions decide
             return True, ""
         users, rls = set(self.cfg.get("allowedUsers") or []), set(self.cfg.get("allowedRoles") or [])
         if not users and not rls:
-            return False, ("Nobody is allowed to use the ARK commands yet. Add your Discord user ID (or a role) "
-                           "on the manager's Discord bot page, or let Discord decide who may use them.")
+            return False, (
+                "Nobody is allowed to use the ARK commands yet. Add your Discord user ID (or a role) "
+                "on the manager's Discord bot page, or let Discord decide who may use them."
+            )
         if uid in users or rls.intersection(roles):
             return True, ""
         return False, "You're not on the list of people allowed to use the ARK commands."
@@ -526,11 +615,19 @@ class Bot:
     def label(s):
         st = s.get("state")
         if s.get("job") and s["job"].get("running"):
-            return {"start": "starting", "restart": "restarting", "stop": "stopping", "forcestop": "stopping",
-                    "import": "importing a world", "remove": "being removed"}.get(s["job"]["action"], s["job"]["action"])
+            return {
+                "start": "starting",
+                "restart": "restarting",
+                "stop": "stopping",
+                "forcestop": "stopping",
+                "import": "importing a world",
+                "remove": "being removed",
+            }.get(s["job"]["action"], s["job"]["action"])
         if st == "restarting" or (s.get("crash") or {}).get("loop"):
             return "crash loop?"
-        return {"running": "running", "exited": "stopped", "created": "stopped", "not created": "never started"}.get(st, st or "unknown")
+        return {"running": "running", "exited": "stopped", "created": "stopped", "not created": "never started"}.get(
+            st, st or "unknown"
+        )
 
     def on_interaction(self, it):
         try:
@@ -544,17 +641,17 @@ class Bot:
                 name = (it.get("data") or {}).get("name")
                 uid, uname, _ = self.who(it)
                 self.note(f"{uname} ({uid}) used /{name} {json.dumps(self.opts(it)) if self.opts(it) else ''}".rstrip())
-                {"status": self.cmd_status, "start": self.cmd_start, "stop": self.cmd_stop}.get(name, self.cmd_unknown)(it)
+                {"status": self.cmd_status, "start": self.cmd_start, "stop": self.cmd_stop}.get(name, self.cmd_unknown)(
+                    it
+                )
             elif kind == 3:
                 self.on_button(it)
         except DiscordError as e:
             self.note(f"Discord error while answering: {e}")
-        except Exception as e:   # never let one command kill the bot
+        except Exception as e:  # never let one command kill the bot
             self.note(f"Error handling a command: {e!r}")
-            try:
+            with contextlib.suppress(Exception):
                 self.edit_original(it, f"Something went wrong: {e}")
-            except Exception:
-                pass
 
     def cmd_unknown(self, it):
         self.respond(it, 4, {"content": "Unknown command.", "flags": EPHEMERAL})
@@ -574,15 +671,22 @@ class Bot:
             if typed and typed not in s["name"].lower() and typed not in s["id"].lower():
                 continue
             lab = self.label(s)
-            choices.append({"name": f"{s['name']} ({lab})"[:100], "value": s["id"][:100],
-                            "_rank": 0 if (name == "start" and lab != "running") or (name == "stop" and lab == "running") else 1})
+            choices.append(
+                {
+                    "name": f"{s['name']} ({lab})"[:100],
+                    "value": s["id"][:100],
+                    "_rank": 0
+                    if (name == "start" and lab != "running") or (name == "stop" and lab == "running")
+                    else 1,
+                }
+            )
         choices.sort(key=lambda c: (c["_rank"], c["name"].lower()))
         for c in choices:
             c.pop("_rank")
         self.respond(it, 8, {"choices": choices[:25]})
 
     def cmd_status(self, it):
-        self.respond(it, 5)          # "thinking…": asking each server for its players can take a few seconds
+        self.respond(it, 5)  # "thinking…": asking each server for its players can take a few seconds
         servers = self.mgr.servers()
         lines = ["**ARK servers**"]
         for s in servers:
@@ -593,7 +697,9 @@ class Bot:
                 st, p = self.mgr.call("GET", f"/api/servers/{urllib.parse.quote(s['id'])}/players", timeout=20)
                 if st == 200 and p.get("online"):
                     names = [x.get("name") or "?" for x in p.get("players") or []]
-                    line += f" · {len(names)} player{'s' if len(names) != 1 else ''}" + (f": {', '.join(names)}" if names else "")
+                    line += f" · {len(names)} player{'s' if len(names) != 1 else ''}" + (
+                        f": {', '.join(names)}" if names else ""
+                    )
                 elif st == 200:
                     line += " · not answering yet (still loading?)"
             lines.append(line)
@@ -615,19 +721,28 @@ class Bot:
         if s.get("job") and s["job"].get("running"):
             return self.edit_original(it, f"**{s['name']}** is busy ({lab}). Try again when that's done.")
         if lab == "crash loop?":
-            return self.edit_original(it, f"**{s['name']}** looks stuck in a crash loop. Check it in the manager at home; "
-                                          "starting it again from here won't help.")
+            return self.edit_original(
+                it,
+                f"**{s['name']}** looks stuck in a crash loop. Check it in the manager at home; "
+                "starting it again from here won't help.",
+            )
         ram = ram_available_gb()
         if ram is not None and ram < NEED_RAM_GB and not o.get("force"):
-            return self.edit_original(it, f"Not starting **{s['name']}**: only {ram:.1f} GB of memory is free on the PC, and an "
-                                          f"ARK server needs about {NEED_RAM_GB} GB. Running out can crash a server mid-save. "
-                                          "Stop another server first, or use `/start` with `force: True` if you're sure.")
+            return self.edit_original(
+                it,
+                f"Not starting **{s['name']}**: only {ram:.1f} GB of memory is free on the PC, and an "
+                f"ARK server needs about {NEED_RAM_GB} GB. Running out can crash a server mid-save. "
+                "Stop another server first, or use `/start` with `force: True` if you're sure.",
+            )
         st, j = self.mgr.call("POST", f"/api/servers/{urllib.parse.quote(s['id'])}/start", {})
         if st != 202:
             return self.edit_original(it, f"Couldn't start **{s['name']}**: {j.get('error') or st}")
         _, uname, _ = self.who(it)
-        self.edit_original(it, f"▶️ Starting **{s['name']}** (asked by {uname}). This usually takes 5 to 15 minutes; "
-                               "I'll post here when it's up.")
+        self.edit_original(
+            it,
+            f"▶️ Starting **{s['name']}** (asked by {uname}). This usually takes 5 to 15 minutes; "
+            "I'll post here when it's up.",
+        )
         self.note(f"Started {s['id']}.")
         self.watch_start(s, it, j.get("job") or {})
 
@@ -640,13 +755,19 @@ class Bot:
             if st == 200 and p.get("online"):
                 n = len(p.get("players") or [])
                 mins = max(1, round((time.time() - started) / 60))
-                return self.post(ch, f"🟢 **{s['name']}** is up and accepting players (took about {mins} min)."
-                                     + (f" {n} online." if n else ""), it)
+                return self.post(
+                    ch,
+                    f"🟢 **{s['name']}** is up and accepting players (took about {mins} min)."
+                    + (f" {n} online." if n else ""),
+                    it,
+                )
             st, j = self.mgr.call("GET", f"/api/jobs/{sid}")
             jb = j.get("job") if st == 200 else None
             if jb and not jb.get("running") and jb.get("action") == "start" and jb.get("exitCode") not in (0, None):
                 tail = "\n".join((jb.get("log") or "").strip().splitlines()[-4:])
-                return self.post(ch, f"🔴 **{s['name']}** didn't start (exit code {jb['exitCode']}).\n```\n{tail[-1500:]}\n```", it)
+                return self.post(
+                    ch, f"🔴 **{s['name']}** didn't start (exit code {jb['exitCode']}).\n```\n{tail[-1500:]}\n```", it
+                )
             try:
                 cur = self.find_server(self.mgr.servers(), s["id"])
             except RuntimeError:
@@ -654,8 +775,12 @@ class Bot:
             if cur and self.label(cur) == "crash loop?":
                 return self.post(ch, f"🔴 **{s['name']}** looks stuck in a crash loop. Check it in the manager.", it)
             if time.time() - started > UP_TIMEOUT:
-                return self.post(ch, f"🟡 **{s['name']}** still isn't answering after {UP_TIMEOUT // 60} minutes. "
-                                     "It may still be updating; check it in the manager.", it)
+                return self.post(
+                    ch,
+                    f"🟡 **{s['name']}** still isn't answering after {UP_TIMEOUT // 60} minutes. "
+                    "It may still be updating; check it in the manager.",
+                    it,
+                )
 
     def cmd_stop(self, it):
         o = self.opts(it)
@@ -665,17 +790,38 @@ class Bot:
             return self.respond(it, 4, {"content": str(e), "flags": EPHEMERAL})
         s = self.find_server(servers, o.get("server"))
         if not s:
-            return self.respond(it, 4, {"content": f"There's no server called “{o.get('server')}”.", "flags": EPHEMERAL})
+            return self.respond(
+                it, 4, {"content": f"There's no server called “{o.get('server')}”.", "flags": EPHEMERAL}
+            )
         if self.label(s) != "running":
-            return self.respond(it, 4, {"content": f"**{s['name']}** isn't running ({self.label(s)}).", "flags": EPHEMERAL})
+            return self.respond(
+                it, 4, {"content": f"**{s['name']}** isn't running ({self.label(s)}).", "flags": EPHEMERAL}
+            )
         mins = o.get("minutes")
         mins = 5 if mins is None else max(0, min(60, int(mins)))
         warn = f"with a {mins}-minute warning in game" if mins else "right away (no warning)"
-        self.respond(it, 4, {"flags": EPHEMERAL,
-                             "content": f"Stop **{s['name']}** {warn}? Players are warned, the world is saved, then it stops.",
-                             "components": [{"type": 1, "components": [
-                                 {"type": 2, "style": 4, "label": f"Stop {s['name']}"[:80], "custom_id": f"stop:{s['id']}:{mins}"[:100]},
-                                 {"type": 2, "style": 2, "label": "Cancel", "custom_id": "cancel"}]}]})
+        self.respond(
+            it,
+            4,
+            {
+                "flags": EPHEMERAL,
+                "content": f"Stop **{s['name']}** {warn}? Players are warned, the world is saved, then it stops.",
+                "components": [
+                    {
+                        "type": 1,
+                        "components": [
+                            {
+                                "type": 2,
+                                "style": 4,
+                                "label": f"Stop {s['name']}"[:80],
+                                "custom_id": f"stop:{s['id']}:{mins}"[:100],
+                            },
+                            {"type": 2, "style": 2, "label": "Cancel", "custom_id": "cancel"},
+                        ],
+                    }
+                ],
+            },
+        )
 
     def on_button(self, it):
         cid = (it.get("data") or {}).get("custom_id") or ""
@@ -693,12 +839,18 @@ class Bot:
         except RuntimeError:
             pass
         if st != 202:
-            return self.respond(it, 7, {"content": f"Couldn't stop **{name}**: {j.get('error') or st}", "components": []})
+            return self.respond(
+                it, 7, {"content": f"Couldn't stop **{name}**: {j.get('error') or st}", "components": []}
+            )
         _, uname, _ = self.who(it)
         self.respond(it, 7, {"content": f"Stopping **{name}**…", "components": []})
         self.note(f"Stopping {sid} ({mins} min warning).")
-        self.post(it.get("channel_id"), f"⏹️ Stopping **{name}** (asked by {uname})"
-                  + (f": players get a {mins}-minute warning, then the world is saved." if mins else ": saving now."), it)
+        self.post(
+            it.get("channel_id"),
+            f"⏹️ Stopping **{name}** (asked by {uname})"
+            + (f": players get a {mins}-minute warning, then the world is saved." if mins else ": saving now."),
+            it,
+        )
         self.watch_stop(sid, name, it)
 
     def watch_stop(self, sid, name, it):
@@ -711,8 +863,12 @@ class Bot:
                 if jb.get("exitCode") == 0:
                     return self.post(it.get("channel_id"), f"⚫ **{name}** is stopped. The world was saved.", it)
                 tail = "\n".join((jb.get("log") or "").strip().splitlines()[-4:])
-                return self.post(it.get("channel_id"), f"🔴 Stopping **{name}** failed (exit code {jb.get('exitCode')}). "
-                                 f"It may still be running; check the manager.\n```\n{tail[-1500:]}\n```", it)
+                return self.post(
+                    it.get("channel_id"),
+                    f"🔴 Stopping **{name}** failed (exit code {jb.get('exitCode')}). "
+                    f"It may still be running; check the manager.\n```\n{tail[-1500:]}\n```",
+                    it,
+                )
             if time.time() - started > 90 * 60:
                 return
 
@@ -720,6 +876,7 @@ class Bot:
 # ---------------------------------------------------------------- running inside the manager
 class Runner:
     """Starts/stops the bot thread when the settings change. Used by ark-manager.py."""
+
     def __init__(self, manager_url, password=None, log=None):
         self.manager_url, self.password, self.log = manager_url, password, log
         self.bot = None
@@ -748,6 +905,7 @@ class Runner:
 
 def main(argv):
     import argparse
+
     ap = argparse.ArgumentParser(description="Supply Crate Discord bot")
     ap.add_argument("cmd", choices=("run", "check"))
     ap.add_argument("--manager", default="http://127.0.0.1:8080")
@@ -765,7 +923,7 @@ def main(argv):
             return 1
         print(f"OK: the token belongs to {r['name']}. Invite link: {r['invite']}")
         return 0
-    bot = Bot(cfg, Manager(a.manager, a.password), log=lambda l: print(l, flush=True))
+    bot = Bot(cfg, Manager(a.manager, a.password), log=lambda msg: print(msg, flush=True))
     try:
         bot.run()
     except KeyboardInterrupt:

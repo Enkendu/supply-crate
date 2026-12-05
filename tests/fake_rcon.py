@@ -8,10 +8,19 @@ SaveWorld (writes <save-file> slowly, like the real thing), DoExit (closes and q
 Anything else gets "Server received, But no response!!" like ARK does.
 Every command received is appended to fake-rcon-commands.log in the current folder.
 """
-import os, socket, struct, sys, threading, time
 
-PLAYERS = [["Rex Rider", "76561198000000001"], ["Dodo, the Brave", "76561198000000002"],
-           ["EpicFriend", "0002a1b2c3d4e5f60718293a4b5c6d7e"]]
+import os
+import socket
+import struct
+import sys
+import threading
+import time
+
+PLAYERS = [
+    ["Rex Rider", "76561198000000001"],
+    ["Dodo, the Brave", "76561198000000002"],
+    ["EpicFriend", "0002a1b2c3d4e5f60718293a4b5c6d7e"],
+]
 BANNED = set()
 CHAT = []
 
@@ -61,10 +70,14 @@ def reply_for(cmd, save):
         return out
     if w == "saveworld":
         if save:
+
             def slow():
                 with open(save, "wb") as f:
                     for _ in range(5):
-                        f.write(os.urandom(100000)); f.flush(); time.sleep(1)
+                        f.write(os.urandom(100000))
+                        f.flush()
+                        time.sleep(1)
+
             threading.Thread(target=slow, daemon=True).start()
         return "World Saved"
     return "Server received, But no response!!"

@@ -7,18 +7,36 @@ Makes a throwaway server folder, starts the fake RCON server and ark-manager.py 
 ports, then checks the player list, broadcast, console, kick, ban and the safety checks.
 No docker needed (the manager just tries RCON when docker isn't there).
 """
-import json, os, socket, subprocess, sys, tempfile, time, urllib.error, urllib.request
+
+import json
+import os
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def free_port():
-    s = socket.socket(); s.bind(("127.0.0.1", 0)); p = s.getsockname()[1]; s.close(); return p
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    p = s.getsockname()[1]
+    s.close()
+    return p
 
 
 def call(base, path, body=None):
-    req = urllib.request.Request(base + path, data=None if body is None else json.dumps(body).encode(),
-                                 headers={"Content-Type": "application/json"}, method="GET" if body is None else "POST")
+    req = urllib.request.Request(
+        base + path,
+        data=None if body is None else json.dumps(body).encode(),
+        headers={"Content-Type": "application/json"},
+        method="GET" if body is None else "POST",
+    )
     try:
         with urllib.request.urlopen(req, timeout=20) as r:
             return r.status, json.loads(r.read())
@@ -31,9 +49,10 @@ def main():
     srv = os.path.join(tmp, "Test-Server")
     os.makedirs(os.path.join(srv, "config"))
     rport, mport = free_port(), free_port()
-    open(os.path.join(srv, "compose.yaml"), "w").write(
-        f"services:\n  ark:\n    container_name: ark-test-nonexistent\n    environment:\n      RCON_PORT: \"{rport}\"\n")
-    open(os.path.join(srv, "server.env"), "w").write("SESSION_NAME=Test Server\nADMIN_PASSWORD=secret\n")
+    Path(os.path.join(srv, "compose.yaml")).write_text(
+        f'services:\n  ark:\n    container_name: ark-test-nonexistent\n    environment:\n      RCON_PORT: "{rport}"\n'
+    )
+    Path(os.path.join(srv, "server.env")).write_text("SESSION_NAME=Test Server\nADMIN_PASSWORD=secret\n")
     procs = []
     fails = 0
 
@@ -44,8 +63,13 @@ def main():
 
     try:
         base = f"http://127.0.0.1:{mport}/"
-        procs.append(subprocess.Popen([sys.executable, os.path.join(REPO, "ark-manager.py"), "--root", tmp, "--port", str(mport)],
-                                      stderr=subprocess.DEVNULL, stdout=subprocess.DEVNULL))
+        procs.append(
+            subprocess.Popen(
+                [sys.executable, os.path.join(REPO, "ark-manager.py"), "--root", tmp, "--port", str(mport)],
+                stderr=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+            )
+        )
         for _ in range(100):  # wait up to 20 s for the manager to answer (slow machines, CI)
             try:
                 urllib.request.urlopen(base, timeout=2).close()
@@ -56,8 +80,13 @@ def main():
         code, j = call(base, "api/servers/Test-Server/players")
         check("offline when RCON is down", code == 200 and j["online"] is False and "not reachable" in j["message"], j)
 
-        procs.append(subprocess.Popen([sys.executable, os.path.join(REPO, "tests", "fake_rcon.py"), str(rport), "secret"],
-                                      cwd=tmp, stdout=subprocess.DEVNULL))
+        procs.append(
+            subprocess.Popen(
+                [sys.executable, os.path.join(REPO, "tests", "fake_rcon.py"), str(rport), "secret"],
+                cwd=tmp,
+                stdout=subprocess.DEVNULL,
+            )
+        )
         time.sleep(6)  # let the 5 s players cache expire
         code, j = call(base, "api/servers/Test-Server/players")
         names = [p["name"] for p in j.get("players", [])]
@@ -89,13 +118,17 @@ def main():
         code, j = call(base, "api/servers/Nope/players")
         check("unknown server 404", code == 404)
 
-        sent = open(os.path.join(tmp, "fake-rcon-commands.log")).read()
+        sent = Path(os.path.join(tmp, "fake-rcon-commands.log")).read_text()
         check("no DoExit ever reached the server", "doexit" not in sent.lower(), sent)
-        log = open(os.path.join(srv, "manager-admin.log")).read()
-        check("admin log records kick and ban", "kick: 76561198000000001 (Rex Rider)" in log and "ban: 76561198000000002" in log, log)
+        log = Path(os.path.join(srv, "manager-admin.log")).read_text()
+        check(
+            "admin log records kick and ban",
+            "kick: 76561198000000001 (Rex Rider)" in log and "ban: 76561198000000002" in log,
+            log,
+        )
 
         # wrong password -> clear message
-        open(os.path.join(srv, "server.env"), "w").write("ADMIN_PASSWORD=wrong\n")
+        Path(os.path.join(srv, "server.env")).write_text("ADMIN_PASSWORD=wrong\n")
         code, j = call(base, "api/servers/Test-Server/rcon", {"command": "ListPlayers"})
         check("wrong password explained", code == 502 and "password rejected" in j["error"], j)
     finally:

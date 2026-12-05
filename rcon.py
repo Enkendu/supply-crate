@@ -9,7 +9,15 @@ Usage:
 Reads the admin password from <server-folder>/server.env (ADMIN_PASSWORD) and the
 RCON port and map from <server-folder>/compose.yaml (RCON_PORT, SERVER_MAP).
 """
-import os, re, socket, struct, sys, time
+
+import contextlib
+import os
+import re
+import socket
+import struct
+import sys
+import time
+from pathlib import Path
 
 AUTH, EXEC = 3, 2
 
@@ -21,10 +29,12 @@ def server_info(folder):
             if "=" in line and not line.lstrip().startswith("#"):
                 k, v = line.rstrip("\n").split("=", 1)
                 env[k.strip()] = v.strip()
-    compose = open(os.path.join(folder, "compose.yaml"), encoding="utf-8").read()
+    compose = Path(os.path.join(folder, "compose.yaml")).read_text(encoding="utf-8")
+
     def cval(name, default=None):
         m = re.search(r"^\s*" + name + r"\s*:\s*\"?([^\"\n]+)\"?", compose, re.M)
         return m.group(1).strip() if m else default
+
     port = int(env.get("RCON_PORT") or cval("RCON_PORT", "27020"))
     mapname = env.get("SERVER_MAP") or cval("SERVER_MAP", "TheIsland")
     password = env.get("ADMIN_PASSWORD")
@@ -77,10 +87,8 @@ class Rcon:
         return body.strip()
 
     def close(self):
-        try:
+        with contextlib.suppress(OSError):
             self.s.close()
-        except OSError:
-            pass
 
 
 def save_and_wait(folder, timeout=300, settle=15):
@@ -132,7 +140,7 @@ def main(argv):
     r = Rcon(port, pw)
     try:
         print(r.cmd(" ".join(argv[2:]), timeout=60))
-    except (ConnectionError, socket.timeout):
+    except (TimeoutError, ConnectionError):
         # DoExit closes the connection without replying; that's expected.
         if argv[2].lower() != "doexit":
             raise

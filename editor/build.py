@@ -10,7 +10,11 @@ catalog.txt format (one setting per line, '|' separated):
           GM = both, G:<Section> = GameUserSettings.ini [<Section>]
     type: b = on/off, n = decimal, i = whole number, s = text, p = password
 """
-import json, os, sys
+
+import json
+import os
+import sys
+from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(os.path.dirname(HERE), "ark-settings-editor.html")
@@ -29,12 +33,12 @@ def load_catalog():
             if k.lower() in seen:
                 sys.exit(f"catalog.txt line {n}: duplicate key {k}")
             seen.add(k.lower())
-            rows.append(dict(k=k, f=fl, c=cat, l=label, t=t, d=d, mn=mn, mx=mx, st=st, h=h))
+            rows.append({"k": k, "f": fl, "c": cat, "l": label, "t": t, "d": d, "mn": mn, "mx": mx, "st": st, "h": h})
     return rows
 
 
 def build():
-    tpl = open(os.path.join(HERE, "template.html"), encoding="utf-8").read()
+    tpl = Path(os.path.join(HERE, "template.html")).read_text(encoding="utf-8")
     if tpl.count("/*CATALOG*/[]") != 1:
         sys.exit("template.html must contain the /*CATALOG*/[] placeholder exactly once")
     return tpl.replace("/*CATALOG*/[]", json.dumps(load_catalog(), ensure_ascii=False))
@@ -43,8 +47,12 @@ def build():
 if __name__ == "__main__":
     html = build()
     if "--check" in sys.argv:
-        same = os.path.exists(OUT) and open(OUT, encoding="utf-8").read() == html
-        print("ark-settings-editor.html is up to date" if same else "ark-settings-editor.html is OUT OF DATE: run python3 editor/build.py")
+        same = os.path.exists(OUT) and Path(OUT).read_text(encoding="utf-8") == html
+        print(
+            "ark-settings-editor.html is up to date"
+            if same
+            else "ark-settings-editor.html is OUT OF DATE: run python3 editor/build.py"
+        )
         sys.exit(0 if same else 1)
     with open(OUT, "w", encoding="utf-8") as f:
         f.write(html)

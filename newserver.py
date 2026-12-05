@@ -15,31 +15,59 @@ other server folder (compose.yaml) and against ports in use on this PC (/proc/ne
                                 [--admin-password X] [--join-password X] [--ports GAME,QUERY,RCON]
     python3 newserver.py remove <servers-root> --server <folder>   # stopped server -> Archive/<folder>-removed-<time>
 """
-import datetime, os, re, secrets, shutil, string, subprocess, sys, tempfile
+
+import contextlib
+import datetime
+import os
+import re
+import secrets
+import shutil
+import string
+import subprocess
+import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import launchline  # noqa: E402
 
 TEMPLATE = os.path.join(HERE, "templates", "server")
-PROC_NET = "/proc/net"        # tests point these somewhere else
+PROC_NET = "/proc/net"  # tests point these somewhere else
 MEMINFO = "/proc/meminfo"
-NEED_DISK_GB = 30             # Linux game files ~20 GB + mods + saves and backups
-NEED_RAM_GB = 12              # an ASE server needs about this much free memory
-GAME_PORT_FIRST, QUERY_PORT_FIRST, RCON_OFFSET = 7777, 27015, 10   # query 2701x pairs with RCON 2702x
+NEED_DISK_GB = 30  # Linux game files ~20 GB + mods + saves and backups
+NEED_RAM_GB = 12  # an ASE server needs about this much free memory
+GAME_PORT_FIRST, QUERY_PORT_FIRST, RCON_OFFSET = 7777, 27015, 10  # query 2701x pairs with RCON 2702x
 RESERVED_FOLDERS = {"ark-server-manager", "archive", "servers"}
 
 # Official ARK: Survival Evolved maps: (SERVER_MAP value, name shown)
 MAPS = [
-    ("TheIsland", "The Island"), ("TheCenter", "The Center"), ("ScorchedEarth_P", "Scorched Earth"),
-    ("Ragnarok", "Ragnarok"), ("Aberration_P", "Aberration"), ("Extinction", "Extinction"),
-    ("Valguero_P", "Valguero"), ("Genesis", "Genesis: Part 1"), ("CrystalIsles", "Crystal Isles"),
-    ("Gen2", "Genesis: Part 2"), ("LostIsland", "Lost Island"), ("Fjordur", "Fjordur"),
+    ("TheIsland", "The Island"),
+    ("TheCenter", "The Center"),
+    ("ScorchedEarth_P", "Scorched Earth"),
+    ("Ragnarok", "Ragnarok"),
+    ("Aberration_P", "Aberration"),
+    ("Extinction", "Extinction"),
+    ("Valguero_P", "Valguero"),
+    ("Genesis", "Genesis: Part 1"),
+    ("CrystalIsles", "Crystal Isles"),
+    ("Gen2", "Genesis: Part 2"),
+    ("LostIsland", "Lost Island"),
+    ("Fjordur", "Fjordur"),
 ]
 SECRET_ENV = ("SERVER_PASSWORD", "ADMIN_PASSWORD")
 # server.env lines never copied from another server (they belong to that server, or are set by the wizard)
-NOT_COPIED_ENV = {"SESSION_NAME", "SERVER_PASSWORD", "ADMIN_PASSWORD", "GAME_MOD_IDS", "SERVER_MAP",
-                  "SERVER_MAP_MOD_ID", "GAME_CLIENT_PORT", "UDP_SOCKET_PORT", "SERVER_LIST_PORT", "RCON_PORT"}
+NOT_COPIED_ENV = {
+    "SESSION_NAME",
+    "SERVER_PASSWORD",
+    "ADMIN_PASSWORD",
+    "GAME_MOD_IDS",
+    "SERVER_MAP",
+    "SERVER_MAP_MOD_ID",
+    "GAME_CLIENT_PORT",
+    "UDP_SOCKET_PORT",
+    "SERVER_LIST_PORT",
+    "RCON_PORT",
+}
 PASSWORD_RE = re.compile(r"[A-Za-z0-9_.@%+!:-]{1,64}")
 PW_ALPHABET = string.ascii_letters + string.digits
 
@@ -66,7 +94,11 @@ def server_folders(root):
         return out
     for n in names:
         d = os.path.join(root, n)
-        if os.path.isdir(d) and os.path.isfile(os.path.join(d, "compose.yaml")) and os.path.isdir(os.path.join(d, "config")):
+        if (
+            os.path.isdir(d)
+            and os.path.isfile(os.path.join(d, "compose.yaml"))
+            and os.path.isdir(os.path.join(d, "config"))
+        ):
             out.append(n)
     return out
 
@@ -98,7 +130,9 @@ def compose_ports(folder):
 
 
 def compose_value(folder, key):
-    m = re.search(r"^\s*" + re.escape(key) + r":\s*\"?([^\"\s#]+)", _read(os.path.join(folder, "compose.yaml")) or "", re.M)
+    m = re.search(
+        r"^\s*" + re.escape(key) + r":\s*\"?([^\"\s#]+)", _read(os.path.join(folder, "compose.yaml")) or "", re.M
+    )
     return m.group(1) if m else None
 
 
@@ -127,12 +161,10 @@ def host_ports(proc_net=None):
             f = line.split()
             if len(f) < 4 or ":" not in f[1]:
                 continue
-            if name.startswith("tcp") and f[3] != "0A":      # only LISTEN for TCP
+            if name.startswith("tcp") and f[3] != "0A":  # only LISTEN for TCP
                 continue
-            try:
+            with contextlib.suppress(ValueError):
                 used.add(int(f[1].rsplit(":", 1)[1], 16))
-            except ValueError:
-                pass
     used.discard(0)
     try:
         r = subprocess.run(["docker", "ps", "--format", "{{.Ports}}"], capture_output=True, text=True, timeout=10)
@@ -166,7 +198,7 @@ def suggest_ports(root, extra_used=()):
             raise NewServerError("No free game ports found.")
     busy |= {game, game + 1}
     query = rcon = None
-    for q in range(QUERY_PORT_FIRST, 27100):          # keep the 2701x / 2702x pairing the existing servers use
+    for q in range(QUERY_PORT_FIRST, 27100):  # keep the 2701x / 2702x pairing the existing servers use
         if q not in busy and q + RCON_OFFSET not in busy:
             query, rcon = q, q + RCON_OFFSET
             break
@@ -234,10 +266,15 @@ def defaults(root):
     servers = server_folders(root)
     return {
         "maps": [{"id": m, "name": n} for m, n in MAPS],
-        "servers": [{"id": s, "name": launchline.read_env_file(os.path.join(root, s, "server.env")).get("SESSION_NAME") or s,
-                     "map": compose_value(os.path.join(root, s), "SERVER_MAP") or "",
-                     "mods": launchline.read_env_file(os.path.join(root, s, "server.env")).get("GAME_MOD_IDS", "")}
-                    for s in servers],
+        "servers": [
+            {
+                "id": s,
+                "name": launchline.read_env_file(os.path.join(root, s, "server.env")).get("SESSION_NAME") or s,
+                "map": compose_value(os.path.join(root, s), "SERVER_MAP") or "",
+                "mods": launchline.read_env_file(os.path.join(root, s, "server.env")).get("GAME_MOD_IDS", ""),
+            }
+            for s in servers
+        ],
         "ports": suggest_ports(root),
         "adminPassword": generate_password(),
         "preflight": preflight(root),
@@ -272,12 +309,17 @@ def plan(root, req, check_host=True):
     elif len(name) > 80:
         problems.append("The server name is too long (80 characters at most).")
     elif re.search(r"[\"\\$`?]", name) or any(ord(c) < 32 for c in name):
-        problems.append('The server name can\'t contain " \\ $ ` or ?.')
+        problems.append("The server name can't contain \" \\ $ ` or ?.")
     folder = str(req.get("folder") or "").strip() or (unique_folder(root, folder_from_name(name)) if name else "")
     if folder and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", folder):
-        problems.append("The folder name can only use letters, numbers, - _ and . (and must start with a letter or number).")
-    elif folder and (folder.lower() in RESERVED_FOLDERS or os.path.exists(os.path.join(root, folder))
-                     or folder.lower() in {n.lower() for n in os.listdir(root)}):
+        problems.append(
+            "The folder name can only use letters, numbers, - _ and . (and must start with a letter or number)."
+        )
+    elif folder and (
+        folder.lower() in RESERVED_FOLDERS
+        or os.path.exists(os.path.join(root, folder))
+        or folder.lower() in {n.lower() for n in os.listdir(root)}
+    ):
         problems.append(f"There is already a folder called {folder} in {root}.")
     map_id = str(req.get("map") or "TheIsland").strip()
     if not re.fullmatch(r"[A-Za-z0-9_]{2,64}", map_id):
@@ -291,25 +333,28 @@ def plan(root, req, check_host=True):
     world = str(req.get("world") or "").strip()
     world_src = None
     if world:
-        import worlds   # only needed when a world is imported
+        import worlds  # only needed when a world is imported
+
         try:
             world_src = worlds.resolve(root, world)
         except worlds.ImportError_ as e:
             problems.append(f"World to import: {e}")
         else:
             if world_src["map"] != map_id:
-                problems.append(f"The world to import is for the map {world_src['map']}; set the map to {world_src['map']}.")
+                problems.append(
+                    f"The world to import is for the map {world_src['map']}; set the map to {world_src['map']}."
+                )
     raw_mods = req.get("mods")
-    if raw_mods is None and world_src:                            # not given: the mods the world was played with
+    if raw_mods is None and world_src:  # not given: the mods the world was played with
         raw_mods = ",".join(world_src["mods"])
-    if raw_mods is None and copy_from in server_folders(root):   # not given: the copied server's mods
+    if raw_mods is None and copy_from in server_folders(root):  # not given: the copied server's mods
         raw_mods = launchline.read_env_file(os.path.join(root, copy_from, "server.env")).get("GAME_MOD_IDS", "")
     try:
         mods = _mods(raw_mods)
     except NewServerError as e:
         problems.append(str(e))
         mods = []
-    if map_mod:   # a mod map is loaded from its mod, which goes first in the list
+    if map_mod:  # a mod map is loaded from its mod, which goes first in the list
         mods = [map_mod] + [x for x in mods if x != map_mod]
     admin = str(req.get("adminPassword") or "")
     join = str(req.get("joinPassword") or "")
@@ -317,7 +362,9 @@ def plan(root, req, check_host=True):
         problems.append("Set an admin password (it is also the RCON password the manager uses).")
     for label, pw in (("admin password", admin), ("join password", join)):
         if pw and not PASSWORD_RE.fullmatch(pw):
-            problems.append(f"The {label} can use letters, numbers and _ . @ % + ! : - only (no spaces), up to 64 characters.")
+            problems.append(
+                f"The {label} can use letters, numbers and _ . @ % + ! : - only (no spaces), up to 64 characters."
+            )
     if admin and join and admin == join:
         problems.append("Use a different admin password from the join password, or players could use admin commands.")
     if copy_from and copy_from not in server_folders(root):
@@ -330,16 +377,35 @@ def plan(root, req, check_host=True):
     if folder:
         _, containers, projects = taken(root)
         if container in containers:
-            problems.append(f"The container name {container} is already used by {containers[container]}. Pick another folder name.")
+            problems.append(
+                f"The container name {container} is already used by {containers[container]}. Pick another folder name."
+            )
         elif container in (docker_names() or set()):
             problems.append(f"A Docker container called {container} already exists. Pick another folder name.")
         if project in projects:
-            problems.append(f"The Docker Compose project name {project} is already used by {projects[project]}. Pick another folder name.")
-    p = {"name": name, "folder": folder, "path": os.path.join(root, folder) if folder else "", "map": map_id,
-         "world": world, "worldLabel": world_src["label"] if world_src else "",
-         "mapModId": map_mod, "mods": mods, "adminPassword": admin, "joinPassword": join, "copyFrom": copy_from,
-         "game": game, "raw": (game + 1) if game else None, "query": query, "rcon": rcon,
-         "container": container, "project": project}
+            problems.append(
+                f"The Docker Compose project name {project} is already used by {projects[project]}. Pick another "
+                "folder name."
+            )
+    p = {
+        "name": name,
+        "folder": folder,
+        "path": os.path.join(root, folder) if folder else "",
+        "map": map_id,
+        "world": world,
+        "worldLabel": world_src["label"] if world_src else "",
+        "mapModId": map_mod,
+        "mods": mods,
+        "adminPassword": admin,
+        "joinPassword": join,
+        "copyFrom": copy_from,
+        "game": game,
+        "raw": (game + 1) if game else None,
+        "query": query,
+        "rcon": rcon,
+        "container": container,
+        "project": project,
+    }
     return p, problems
 
 
@@ -375,17 +441,26 @@ def render_compose(base_text, p, tz=None, ids=None):
     i = 0
     while i < len(lines) and (lines[i].startswith("#") or not lines[i].strip()):
         i += 1
-    header = [f"# {p['name']} - ARK: Survival Evolved (hermsi/ark-server, arkmanager inside)",
-              f"# Created {datetime.date.today():%Y-%m-%d} by Supply Crate. Runs on its own: the manager is optional.",
-              f"# Start:  ./start.sh        Stop safely: ./stop.sh        Logs: docker logs -f {p['container']}",
-              "# Settings: edit config/GameUserSettings.ini and config/Game.ini, then ./stop.sh && ./start.sh"]
+    header = [
+        f"# {p['name']} - ARK: Survival Evolved (hermsi/ark-server, arkmanager inside)",
+        f"# Created {datetime.date.today():%Y-%m-%d} by Supply Crate. Runs on its own: the manager is optional.",
+        f"# Start:  ./start.sh        Stop safely: ./stop.sh        Logs: docker logs -f {p['container']}",
+        "# Settings: edit config/GameUserSettings.ini and config/Game.ini, then ./stop.sh && ./start.sh",
+    ]
     t = "\n".join(header + lines[i:])
-    q = lambda v: f'"{v}"'
+
+    def q(v):
+        return f'"{v}"'
+
     t = _sub_once(t, r"^name:\s*.*$", f"name: {p['project']}", "name:")
     t = _sub_once(t, r"^(\s*)container_name:\s*.*$", rf"\g<1>container_name: {p['container']}", "container_name:")
     t = _sub_once(t, r"^(\s*)SERVER_MAP:\s*.*$", rf"\g<1>SERVER_MAP: {p['map']}", "SERVER_MAP:")
-    for key, val in (("GAME_CLIENT_PORT", p["game"]), ("UDP_SOCKET_PORT", p["raw"]),
-                     ("SERVER_LIST_PORT", p["query"]), ("RCON_PORT", p["rcon"])):
+    for key, val in (
+        ("GAME_CLIENT_PORT", p["game"]),
+        ("UDP_SOCKET_PORT", p["raw"]),
+        ("SERVER_LIST_PORT", p["query"]),
+        ("RCON_PORT", p["rcon"]),
+    ):
         t = _sub_once(t, rf"^(\s*){key}:\s*.*$", rf"\g<1>{key}: {q(val)}", f"{key}:")
     if tz:
         t = re.sub(r"^(\s*)TZ:\s*.*$", rf"\g<1>TZ: {tz}", t, count=1, flags=re.M)
@@ -398,9 +473,11 @@ def render_compose(base_text, p, tz=None, ids=None):
     if not m:
         raise NewServerError("compose.yaml: no ports: list")
     ind = re.match(r"(\s*)", m.group(2)).group(1)
-    block = "".join(f'{ind}- "{a}:{a}/{proto}"\n' for a, proto in
-                    ((p["game"], "udp"), (p["raw"], "udp"), (p["query"], "udp"), (p["rcon"], "tcp")))
-    t = t[:m.start(2)] + block + t[m.end(2):]
+    block = "".join(
+        f'{ind}- "{a}:{a}/{proto}"\n'
+        for a, proto in ((p["game"], "udp"), (p["raw"], "udp"), (p["query"], "udp"), (p["rcon"], "tcp"))
+    )
+    t = t[: m.start(2)] + block + t[m.end(2) :]
     if not t.endswith("\n"):
         t += "\n"
     return t
@@ -408,16 +485,31 @@ def render_compose(base_text, p, tz=None, ids=None):
 
 def render_env(base_text, p):
     """server.env: the example's (or the copied server's) lines, with this server's name, passwords and mods."""
-    vals = {"SESSION_NAME": p["name"], "SERVER_PASSWORD": p["joinPassword"], "ADMIN_PASSWORD": p["adminPassword"],
-            "GAME_MOD_IDS": ",".join(p["mods"])}
-    out, done = [f"# Secrets and per-server values for {p['name']}. Keep this file private.",
-                 "# These are passed to the server on the command line and OVERRIDE the same keys in GameUserSettings.ini."], set()
+    vals = {
+        "SESSION_NAME": p["name"],
+        "SERVER_PASSWORD": p["joinPassword"],
+        "ADMIN_PASSWORD": p["adminPassword"],
+        "GAME_MOD_IDS": ",".join(p["mods"]),
+    }
+    out, done = (
+        [
+            f"# Secrets and per-server values for {p['name']}. Keep this file private.",
+            "# These are passed to the server on the command line and OVERRIDE the same keys in GameUserSettings.ini.",
+        ],
+        set(),
+    )
     lines = base_text.replace("\r\n", "\n").split("\n")
     i = 0
-    while i < len(lines) and lines[i].startswith("#") and not re.match(r"#\s*Steam Workshop|#\s*Launch options", lines[i]):
-        i += 1     # replace the leading comment block
+    while (
+        i < len(lines) and lines[i].startswith("#") and not re.match(r"#\s*Steam Workshop|#\s*Launch options", lines[i])
+    ):
+        i += 1  # replace the leading comment block
     for line in lines[i:]:
-        k = line.split("=", 1)[0].replace("export ", "").strip() if "=" in line and not line.lstrip().startswith("#") else None
+        k = (
+            line.split("=", 1)[0].replace("export ", "").strip()
+            if "=" in line and not line.lstrip().startswith("#")
+            else None
+        )
         if k in vals:
             if k not in done:
                 out.append(f"{k}={vals[k]}")
@@ -427,7 +519,7 @@ def render_env(base_text, p):
         else:
             out.append(line)
     missing = [k for k in ("SESSION_NAME", "SERVER_PASSWORD", "ADMIN_PASSWORD", "GAME_MOD_IDS") if k not in done]
-    if missing:   # keep them near the top, in the usual order
+    if missing:  # keep them near the top, in the usual order
         out[2:2] = [f"{k}={vals[k]}" for k in missing]
     while out and not out[-1].strip():
         out.pop()
@@ -454,7 +546,7 @@ def ini_set(text, section, key, value, add=False):
             s = lines[i].strip()
             if "=" in s and not s.startswith((";", "#")) and s.split("=", 1)[0].strip().lower() == key.lower():
                 if hit:
-                    lines[i] = None          # a duplicate of a single-value key would win in ARK: drop it
+                    lines[i] = None  # a duplicate of a single-value key would win in ARK: drop it
                 else:
                     lines[i] = f"{s.split('=', 1)[0].strip()}={value}"
                     hit = True
@@ -472,7 +564,7 @@ def ini_set(text, section, key, value, add=False):
         return "\n".join(lines)
     while lines and not lines[-1].strip():
         lines.pop()
-    return "\n".join(lines + ["", f"[{section}]", f"{key}={value}", ""])
+    return "\n".join([*lines, "", f"[{section}]", f"{key}={value}", ""])
 
 
 def render_gus(base_text, p, max_players):
@@ -495,43 +587,58 @@ def render_gus(base_text, p, max_players):
 def render_readme(p, manager_dir):
     rcon = os.path.join(manager_dir, "rcon.py")
     mods = ",".join(p["mods"]) or "none"
-    rows = [("Map", p["map"] + (f" (mod {p['mapModId']})" if p["mapModId"] else "")),
-            ("Game port", f"{p['game']}/udp (raw socket {p['raw']}/udp)"),
-            ("Query port", f"{p['query']}/udp"),
-            ("RCON", f"{p['rcon']}/tcp (LAN only, don't forward)"),
-            ("Container", f"`{p['container']}`"),
-            ("Mods", mods)]
+    rows = [
+        ("Map", p["map"] + (f" (mod {p['mapModId']})" if p["mapModId"] else "")),
+        ("Game port", f"{p['game']}/udp (raw socket {p['raw']}/udp)"),
+        ("Query port", f"{p['query']}/udp"),
+        ("RCON", f"{p['rcon']}/tcp (LAN only, don't forward)"),
+        ("Container", f"`{p['container']}`"),
+        ("Mods", mods),
+    ]
     if p["copyFrom"]:
         rows.append(("Settings", f"copied from {p['copyFrom']} when created"))
     if p.get("world"):
         rows.append(("World", f"imported from {p.get('worldLabel') or p['world']} when created"))
-    out = [f"# {p['name']}", "",
-           f"Created {datetime.date.today():%Y-%m-%d} with Supply Crate. This folder runs on its own with Docker: "
-           "the manager is optional.", "", "| | |", "|---|---|"]
+    out = [
+        f"# {p['name']}",
+        "",
+        f"Created {datetime.date.today():%Y-%m-%d} with Supply Crate. This folder runs on its own with Docker: "
+        "the manager is optional.",
+        "",
+        "| | |",
+        "|---|---|",
+    ]
     out += [f"| {a} | {b} |" for a, b in rows]
-    out += ["", "For play from the internet, forward the game, raw socket and query ports (UDP) on your router. "
-            "Never forward the RCON port.", "",
-            "## Files",
-            "- `start.sh`, `stop.sh`: one-line wrappers that find and call the shared scripts in `ark-server-manager/scripts/`",
-            "- `compose.yaml`: the server definition (map, ports, container)",
-            "- `server.env`: session name, passwords, max players, mod list and launch options. **These override the INI.** Keep it private.",
-            "- `config/GameUserSettings.ini`, `config/Game.ini`: your settings. Copied into the server on every start.",
-            "- `data/`: game files, saves (`data/server/ShooterGame/Saved/SavedArks`), backups (`data/backup`), logs",
-            "",
-            "## First start",
-            f"`./start.sh` downloads the game files and mods first (about 20 GB or more), which can take a long time. "
-            f"Follow along with `docker logs -f {p['container']}`.",
-            "",
-            "## Everyday",
-            "- Start: `./start.sh`",
-            "- Stop safely: `./stop.sh` (5-minute warning) or `./stop.sh 0` (no warning)",
-            "- Stuck in a crash loop / not answering RCON: `./stop.sh --force` (no save)",
-            f"- Save the world now: `python3 {rcon} . --save-and-wait`",
-            f"- Any RCON command: `python3 {rcon} . ListPlayers` (uses ADMIN_PASSWORD from server.env)",
-            "- Change settings: edit `config/` and `server.env` (or use the manager), then `./stop.sh` and `./start.sh`",
-            "- Update game/mods: just restart. Updates run on start.",
-            "",
-            "Avoid `docker compose down` / `docker stop` while players are on. Use `./stop.sh`.", ""]
+    out += [
+        "",
+        "For play from the internet, forward the game, raw socket and query ports (UDP) on your router. "
+        "Never forward the RCON port.",
+        "",
+        "## Files",
+        "- `start.sh`, `stop.sh`: one-line wrappers that find and call the shared scripts in "
+        "`ark-server-manager/scripts/`",
+        "- `compose.yaml`: the server definition (map, ports, container)",
+        "- `server.env`: session name, passwords, max players, mod list and launch options. **These override the "
+        "INI.** Keep it private.",
+        "- `config/GameUserSettings.ini`, `config/Game.ini`: your settings. Copied into the server on every start.",
+        "- `data/`: game files, saves (`data/server/ShooterGame/Saved/SavedArks`), backups (`data/backup`), logs",
+        "",
+        "## First start",
+        f"`./start.sh` downloads the game files and mods first (about 20 GB or more), which can take a long time. "
+        f"Follow along with `docker logs -f {p['container']}`.",
+        "",
+        "## Everyday",
+        "- Start: `./start.sh`",
+        "- Stop safely: `./stop.sh` (5-minute warning) or `./stop.sh 0` (no warning)",
+        "- Stuck in a crash loop / not answering RCON: `./stop.sh --force` (no save)",
+        f"- Save the world now: `python3 {rcon} . --save-and-wait`",
+        f"- Any RCON command: `python3 {rcon} . ListPlayers` (uses ADMIN_PASSWORD from server.env)",
+        "- Change settings: edit `config/` and `server.env` (or use the manager), then `./stop.sh` and `./start.sh`",
+        "- Update game/mods: just restart. Updates run on start.",
+        "",
+        "Avoid `docker compose down` / `docker stop` while players are on. Use `./stop.sh`.",
+        "",
+    ]
     return "\n".join(out)
 
 
@@ -566,10 +673,22 @@ def create(root, req, log=print, check_host=True):
             notes.append(f"{p['copyFrom']}'s compose.yaml has an unusual layout ({e}); used the standard one instead.")
     if compose is None:
         compose = render_compose(tpl_compose, p, tz, ids)
-    env_base = (_read(os.path.join(src, "server.env")) if src else None) or _read(os.path.join(TEMPLATE, "server.env.example")) or ""
+    env_base = (
+        (_read(os.path.join(src, "server.env")) if src else None)
+        or _read(os.path.join(TEMPLATE, "server.env.example"))
+        or ""
+    )
     env = render_env(env_base, p)
-    gus_src = (_read(os.path.join(src, "config", "GameUserSettings.ini")) if src else None) or _read(os.path.join(TEMPLATE, "config", "GameUserSettings.ini")) or "[ServerSettings]\n"
-    game_ini = (_read(os.path.join(src, "config", "Game.ini")) if src else None) or _read(os.path.join(TEMPLATE, "config", "Game.ini")) or "[/script/shootergame.shootergamemode]\n"
+    gus_src = (
+        (_read(os.path.join(src, "config", "GameUserSettings.ini")) if src else None)
+        or _read(os.path.join(TEMPLATE, "config", "GameUserSettings.ini"))
+        or "[ServerSettings]\n"
+    )
+    game_ini = (
+        (_read(os.path.join(src, "config", "Game.ini")) if src else None)
+        or _read(os.path.join(TEMPLATE, "config", "Game.ini"))
+        or "[/script/shootergame.shootergamemode]\n"
+    )
     maxp = launchline.read_env_file(os.path.join(src, "server.env")).get("MAX_PLAYERS") if src else None
     maxp = maxp or launchline.read_env_file(os.path.join(TEMPLATE, "server.env.example")).get("MAX_PLAYERS") or "70"
     gus = render_gus(gus_src, p, maxp)
@@ -579,9 +698,14 @@ def create(root, req, log=print, check_host=True):
     tmp = tempfile.mkdtemp(prefix=f".new-{p['folder']}-", dir=root)
     try:
         os.makedirs(os.path.join(tmp, "config"))
-        os.makedirs(os.path.join(tmp, "data"))   # made by us, so Docker doesn't create it owned by root
-        files = {"compose.yaml": compose, "server.env": env, "config/GameUserSettings.ini": gus,
-                 "config/Game.ini": game_ini, "README.md": readme}
+        os.makedirs(os.path.join(tmp, "data"))  # made by us, so Docker doesn't create it owned by root
+        files = {
+            "compose.yaml": compose,
+            "server.env": env,
+            "config/GameUserSettings.ini": gus,
+            "config/Game.ini": game_ini,
+            "README.md": readme,
+        }
         for rel, text in files.items():
             with open(os.path.join(tmp, rel), "w", encoding="utf-8", newline="\n") as f:
                 f.write(text)
@@ -607,26 +731,48 @@ def preflight(root):
     checks = []
     disk = ram = None
     try:
-        disk = shutil.disk_usage(root).free / 1024 ** 3
+        disk = shutil.disk_usage(root).free / 1024**3
         lvl = "ok" if disk >= NEED_DISK_GB else "bad"
-        checks.append({"level": lvl, "text": f"{disk:.0f} GB free on the servers' drive"
-                       + ("." if lvl == "ok" else f": a new server needs about {NEED_DISK_GB} GB (game files, mods, saves, backups).")})
+        checks.append(
+            {
+                "level": lvl,
+                "text": f"{disk:.0f} GB free on the servers' drive"
+                + (
+                    "."
+                    if lvl == "ok"
+                    else f": a new server needs about {NEED_DISK_GB} GB (game files, mods, saves, backups)."
+                ),
+            }
+        )
     except OSError as e:
         checks.append({"level": "warn", "text": f"Couldn't check free disk space: {e}"})
     mem = _read(MEMINFO)
     m = re.search(r"^MemAvailable:\s+(\d+)\s*kB", mem or "", re.M)
     if m:
-        ram = int(m.group(1)) / 1024 ** 2
+        ram = int(m.group(1)) / 1024**2
         lvl = "ok" if ram >= NEED_RAM_GB else "bad"
-        checks.append({"level": lvl, "text": f"{ram:.1f} GB of memory available"
-                       + ("." if lvl == "ok" else f": an ARK server needs about {NEED_RAM_GB} GB. Stop another server first, "
-                          "or the PC may run out of memory and kill a server mid-save.")})
+        checks.append(
+            {
+                "level": lvl,
+                "text": f"{ram:.1f} GB of memory available"
+                + (
+                    "."
+                    if lvl == "ok"
+                    else f": an ARK server needs about {NEED_RAM_GB} GB. Stop another server first, "
+                    "or the PC may run out of memory and kill a server mid-save."
+                ),
+            }
+        )
     else:
         checks.append({"level": "warn", "text": "Couldn't check free memory."})
     if docker_names() is None:
         checks.append({"level": "bad", "text": "Docker isn't reachable, so the server can't be started from here."})
-    return {"ok": not any(c["level"] == "bad" for c in checks), "checks": checks,
-            "diskFreeGB": round(disk, 1) if disk is not None else None, "ramFreeGB": round(ram, 1) if ram is not None else None}
+    return {
+        "ok": not any(c["level"] == "bad" for c in checks),
+        "checks": checks,
+        "diskFreeGB": round(disk, 1) if disk is not None else None,
+        "ramFreeGB": round(ram, 1) if ram is not None else None,
+    }
 
 
 # ---------------------------------------------------------------- removing a server
@@ -647,7 +793,9 @@ def container_state(ctr):
             return None
         if ctr not in r.stdout.split():
             return ""
-        r = subprocess.run(["docker", "inspect", "-f", "{{.State.Status}}", ctr], capture_output=True, text=True, timeout=15)
+        r = subprocess.run(
+            ["docker", "inspect", "-f", "{{.State.Status}}", ctr], capture_output=True, text=True, timeout=15
+        )
         return r.stdout.strip() if r.returncode == 0 else None
     except (OSError, subprocess.SubprocessError):
         return None
@@ -666,34 +814,45 @@ def remove(root, folder, log=print):
     if state is None:
         raise NewServerError("Can't ask Docker about the server's container, so nothing was changed.")
     if state in ("running", "restarting", "paused"):
-        raise NewServerError(f"The server is still {state}. Stop it first (Remove does this for you); "
-                             "if it is stuck in a crash loop, use Force stop.")
+        raise NewServerError(
+            f"The server is still {state}. Stop it first (Remove does this for you); "
+            "if it is stuck in a crash loop, use Force stop."
+        )
     dest_root = archive_dir(root)
     stamp = datetime.datetime.now().strftime("%Y-%m-%d_%H.%M.%S")
     dest = os.path.join(dest_root, f"{folder}-removed-{stamp}")
     try:
         os.makedirs(dest_root, exist_ok=True)
     except OSError as e:
-        raise NewServerError(f"Can't create {dest_root}: {e}")
+        raise NewServerError(f"Can't create {dest_root}: {e}") from e
     if os.stat(dest_root).st_dev != os.stat(d).st_dev:
-        raise NewServerError(f"{dest_root} is on a different drive, so the folder can't simply be moved there. Nothing was changed.")
+        raise NewServerError(
+            f"{dest_root} is on a different drive, so the folder can't simply be moved there. Nothing was changed."
+        )
     if state:
         r = subprocess.run(["docker", "rm", ctr], capture_output=True, text=True, timeout=60)
         if r.returncode != 0:
-            raise NewServerError(f"Docker couldn't remove the container {ctr}: {(r.stderr or r.stdout).strip()}. Nothing was moved.")
+            raise NewServerError(
+                f"Docker couldn't remove the container {ctr}: {(r.stderr or r.stdout).strip()}. Nothing was moved."
+            )
         log(f"Removed the stopped container {ctr} (it is made again by ./start.sh if you bring the server back).")
         project = compose_value(d, "name") or folder.lower()
         subprocess.run(["docker", "network", "rm", f"{project}_default"], capture_output=True, text=True, timeout=30)
     try:
         os.rename(d, dest)
     except OSError as e:
-        raise NewServerError(f"Couldn't move {d} to {dest}: {e}. The container was removed; ./start.sh makes it again.")
+        raise NewServerError(
+            f"Couldn't move {d} to {dest}: {e}. The container was removed; ./start.sh makes it again."
+        ) from e
     try:
         with open(os.path.join(dest, "REMOVED.txt"), "w", encoding="utf-8") as f:
-            f.write(f"Removed from the manager on {stamp}. It was {d}\n"
-                    "Nothing was deleted: the world, backups, settings and game files are all in this folder.\n"
-                    f"To bring it back: move this folder back to {root}/{folder} and run ./start.sh there.\n"
-                    "To free the disk space for good: delete this folder (the data/ folder holds the ~20 GB of game files).\n")
+            f.write(
+                f"Removed from the manager on {stamp}. It was {d}\n"
+                "Nothing was deleted: the world, backups, settings and game files are all in this folder.\n"
+                f"To bring it back: move this folder back to {root}/{folder} and run ./start.sh there.\n"
+                "To free the disk space for good: delete this folder (the data/ folder holds the ~20 GB of game "
+                "files).\n"
+            )
     except OSError:
         pass
     log(f"Moved the server folder to {dest}. Nothing was deleted.")
@@ -712,13 +871,19 @@ def _default_root():
 
 def main(argv):
     import argparse
+
     ap = argparse.ArgumentParser(description="Create a new ARK server folder.", usage=__doc__)
     ap.add_argument("cmd", choices=("ports", "check", "create", "remove"))
     ap.add_argument("--server", help="remove: the server folder name (it must be stopped)")
     ap.add_argument("root", nargs="?", default=_default_root())
-    ap.add_argument("--name"); ap.add_argument("--folder"); ap.add_argument("--map", default="TheIsland")
-    ap.add_argument("--map-mod-id", default=""); ap.add_argument("--copy-from", default="")
-    ap.add_argument("--mods", default=None, help="default: none, or the --copy-from server's mods"); ap.add_argument("--admin-password"); ap.add_argument("--join-password", default="")
+    ap.add_argument("--name")
+    ap.add_argument("--folder")
+    ap.add_argument("--map", default="TheIsland")
+    ap.add_argument("--map-mod-id", default="")
+    ap.add_argument("--copy-from", default="")
+    ap.add_argument("--mods", default=None, help="default: none, or the --copy-from server's mods")
+    ap.add_argument("--admin-password")
+    ap.add_argument("--join-password", default="")
     ap.add_argument("--ports", help="GAME,QUERY,RCON (raw socket = GAME+1)")
     a = ap.parse_args(argv[1:])
     if a.cmd == "ports":
@@ -751,16 +916,29 @@ def main(argv):
         ports = suggest_ports(a.root)
     admin = a.admin_password or generate_password()
     try:
-        p = create(a.root, {"name": a.name, "folder": a.folder, "map": a.map, "mapModId": a.map_mod_id,
-                            "copyFrom": a.copy_from, "mods": a.mods, "adminPassword": admin,
-                            "joinPassword": a.join_password, "ports": ports})
+        p = create(
+            a.root,
+            {
+                "name": a.name,
+                "folder": a.folder,
+                "map": a.map,
+                "mapModId": a.map_mod_id,
+                "copyFrom": a.copy_from,
+                "mods": a.mods,
+                "adminPassword": admin,
+                "joinPassword": a.join_password,
+                "ports": ports,
+            },
+        )
     except NewServerError as e:
         print("Not created:\n" + str(e))
         return 2
     for n in p["notes"]:
         print("Note: " + n)
-    print(f"Ports: game {p['game']}, raw {p['raw']}, query {p['query']}, RCON {p['rcon']}. "
-          f"Admin password is in {os.path.join(p['path'], 'server.env')}.")
+    print(
+        f"Ports: game {p['game']}, raw {p['raw']}, query {p['query']}, RCON {p['rcon']}. "
+        f"Admin password is in {os.path.join(p['path'], 'server.env')}."
+    )
     print(f"Start it with: cd '{p['path']}' && ./start.sh")
     return 0
 

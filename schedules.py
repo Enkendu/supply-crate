@@ -17,30 +17,41 @@ The restart itself runs as a normal manager job (it shows up in the Server log):
     python3 schedules.py restart <server-folder> [--warn 15] [--reason "for a game update"]
 Settings: ~/.config/ark-server-manager/schedules.json, state: schedules-state.json (both 0600).
 """
-import datetime, json, os, re, signal, subprocess, sys, threading, time
+
+import contextlib
+import datetime
+import json
+import os
+import re
+import signal
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import rcon as rconlib      # noqa: E402
-import launchline           # noqa: E402
-import workshop             # noqa: E402
-import discordbot           # noqa: E402
+import discordbot  # noqa: E402
+import launchline  # noqa: E402
+import rcon as rconlib  # noqa: E402
+import workshop  # noqa: E402
 
-TICK = float(os.environ.get("ARK_SCHEDULE_TICK", 30))          # seconds between looks at the servers
-MINUTE = float(os.environ.get("ARK_COUNTDOWN_MINUTE", 60))     # tests make the in-game countdown fast
-WAIT_MAX = 6 * 3600          # longest wait for players to leave before restarting anyway
-DAILY_GRACE = 60 * 60        # a daily restart still happens if the manager was busy / off for up to an hour
-UP_TIMEOUT = 45 * 60         # how long to wait for a restarted server to answer again
-BOOT_GRACE = 15 * 60         # no update checks in the first 15 minutes after a start (it just updated)
+TICK = float(os.environ.get("ARK_SCHEDULE_TICK", 30))  # seconds between looks at the servers
+MINUTE = float(os.environ.get("ARK_COUNTDOWN_MINUTE", 60))  # tests make the in-game countdown fast
+WAIT_MAX = 6 * 3600  # longest wait for players to leave before restarting anyway
+DAILY_GRACE = 60 * 60  # a daily restart still happens if the manager was busy / off for up to an hour
+UP_TIMEOUT = 45 * 60  # how long to wait for a restarted server to answer again
+BOOT_GRACE = 15 * 60  # no update checks in the first 15 minutes after a start (it just updated)
 CRASH_WINDOW = 20 * 60
-CRASH_ENDS = 2               # game ended by itself this often in the window (container start known) = crash loop
-CRASH_RUNS_NO_BASE = 3       # without the container start time: rotated logs in the window (old rule)
-CONFIRM = 50                 # a crash loop must still be there this many seconds later before the guard acts
+CRASH_ENDS = 2  # game ended by itself this often in the window (container start known) = crash loop
+CRASH_RUNS_NO_BASE = 3  # without the container start time: rotated logs in the window (old rule)
+CONFIRM = 50  # a crash loop must still be there this many seconds later before the guard acts
 EVERY_CHOICES = (30, 60, 120, 240)
 WARN_POINTS = {60, 45, 30, 20, 15, 10, 5, 4, 3, 2, 1}
 ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
 
-BASES = {}       # server id -> container start time (epoch) seen by the scheduler; ark-manager's crash_info uses it
+BASES = {}  # server id -> container start time (epoch) seen by the scheduler; ark-manager's crash_info uses it
 
 
 # ---------------------------------------------------------------- settings and state files
@@ -72,9 +83,13 @@ def _write_json(path, obj):
 
 
 def defaults():
-    return {"restart": {"on": False, "time": "05:00", "days": [0, 1, 2, 3, 4, 5, 6]},
-            "updates": {"on": False, "every": 60},
-            "warn": 15, "players": "countdown", "crashGuard": True}
+    return {
+        "restart": {"on": False, "time": "05:00", "days": [0, 1, 2, 3, 4, 5, 6]},
+        "updates": {"on": False, "every": 60},
+        "warn": 15,
+        "players": "countdown",
+        "crashGuard": True,
+    }
 
 
 ALERT_DEFAULTS = {"channelId": "", "crashes": True, "restarts": True, "updates": True}
@@ -130,8 +145,10 @@ def normalize_alerts(data, base=None):
     if "channelId" in data:
         ch = re.sub(r"[<#>]", "", str(data["channelId"] or "")).strip()
         if ch and not discordbot.SNOWFLAKE.fullmatch(ch):
-            raise ValueError("That isn't a Discord channel ID (a long number, 17 to 20 digits). "
-                             "Right-click the channel → Copy Channel ID.")
+            raise ValueError(
+                "That isn't a Discord channel ID (a long number, 17 to 20 digits). "
+                "Right-click the channel → Copy Channel ID."
+            )
         a["channelId"] = ch
     for k in ("crashes", "restarts", "updates"):
         if k in data:
@@ -147,10 +164,8 @@ def load():
             out["servers"][sid] = normalize(s)
         except (ValueError, TypeError):
             out["servers"][sid] = defaults()
-    try:
+    with contextlib.suppress(ValueError):
         out["alerts"] = normalize_alerts(j.get("alerts"))
-    except ValueError:
-        pass
     return out
 
 
@@ -158,8 +173,12 @@ def load():
 def container_started(ctr):
     """(container start time as epoch or None, Docker restart count)."""
     try:
-        r = subprocess.run(["docker", "inspect", "-f", "{{.State.StartedAt}} {{.RestartCount}}", ctr],
-                           capture_output=True, text=True, timeout=10)
+        r = subprocess.run(
+            ["docker", "inspect", "-f", "{{.State.StartedAt}} {{.RestartCount}}", ctr],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
     except (OSError, subprocess.SubprocessError):
         return None, 0
     parts = r.stdout.split() if r.returncode == 0 else []
@@ -178,14 +197,20 @@ def crash_signals(d, state, base=None, now=None, restarts=0):
     log written after the container started = a game run that ended by itself (a crash; arkmanager restarted it).
     A fresh <Map>_FailedAndRestored.bak = ARK couldn't load the world."""
     now = now or time.time()
-    out = {"loop": False, "runs": 0, "crashes": 0, "ends": [], "failedLoad": False, "lastSave": None,
-           "since": base, "restarts": restarts}
+    out = {
+        "loop": False,
+        "runs": 0,
+        "crashes": 0,
+        "ends": [],
+        "failedLoad": False,
+        "lastSave": None,
+        "since": base,
+        "restarts": restarts,
+    }
     saved = os.path.join(d, "data", "server", "ShooterGame", "Saved")
     mp = launchline.map_name(d)
-    try:
+    with contextlib.suppress(OSError):
         out["lastSave"] = os.path.getmtime(os.path.join(saved, "SavedArks", mp + ".ark"))
-    except OSError:
-        pass
     if state not in ("running", "restarting"):
         return out
     start = now - CRASH_WINDOW
@@ -207,20 +232,22 @@ def crash_signals(d, state, base=None, now=None, restarts=0):
         out["failedLoad"] = t >= start and (not base or t > base)
     except OSError:
         pass
-    if base:
-        loop = out["crashes"] >= CRASH_ENDS
-    else:
-        loop = out["runs"] >= CRASH_RUNS_NO_BASE
-    out["loop"] = bool(loop or out["failedLoad"] or state == "restarting"
-                       or (restarts >= 2 and base and now - base < CRASH_WINDOW))
+    loop = out["crashes"] >= CRASH_ENDS if base else out["runs"] >= CRASH_RUNS_NO_BASE
+    out["loop"] = bool(
+        loop or out["failedLoad"] or state == "restarting" or (restarts >= 2 and base and now - base < CRASH_WINDOW)
+    )
     return out
 
 
 def check_game_update(ctr):
     """(True/False/None, words): asks arkmanager inside the running container. None = couldn't tell."""
     try:
-        r = subprocess.run(["docker", "exec", "-u", "steam", ctr, "arkmanager", "checkupdate", "@main"],
-                           capture_output=True, text=True, timeout=300)
+        r = subprocess.run(
+            ["docker", "exec", "-u", "steam", ctr, "arkmanager", "checkupdate", "@main"],
+            capture_output=True,
+            text=True,
+            timeout=300,
+        )
     except subprocess.TimeoutExpired:
         return None, "arkmanager took too long to answer"
     except (OSError, subprocess.SubprocessError) as e:
@@ -232,14 +259,14 @@ def check_game_update(ctr):
         return True, (f"game build {cur.group(1)} → {av.group(1)}" if cur and av else "a game update")
     if re.search(r"up to date", out, re.I):
         return False, "game is up to date"
-    last = [l.strip() for l in out.splitlines() if l.strip()]
+    last = [line.strip() for line in out.splitlines() if line.strip()]
     return None, (last[-1][:200] if last else f"arkmanager exited with {r.returncode}")
 
 
 def update_on_start(d):
     """True when the container updates the game before every start (compose.yaml UPDATE_ON_START)."""
     try:
-        comp = open(os.path.join(d, "compose.yaml"), encoding="utf-8").read()
+        comp = Path(os.path.join(d, "compose.yaml")).read_text(encoding="utf-8")
     except OSError:
         return False
     m = re.search(r"^\s*UPDATE_ON_START:\s*\"?(\w+)", comp, re.M)
@@ -286,9 +313,11 @@ class Scheduler:
         self.lock = threading.RLock()
         self.cfg = load()
         st = _read_json(state_path())
-        self.st = {"servers": st.get("servers") if isinstance(st.get("servers"), dict) else {},
-                   "events": st.get("events") if isinstance(st.get("events"), list) else []}
-        self.seen = {}            # sid -> set of rotated logs already reported (not saved: re-learned at start)
+        self.st = {
+            "servers": st.get("servers") if isinstance(st.get("servers"), dict) else {},
+            "events": st.get("events") if isinstance(st.get("events"), list) else [],
+        }
+        self.seen = {}  # sid -> set of rotated logs already reported (not saved: re-learned at start)
         self.loop_since = {}
         self.checking = set()
         self.stop_flag = threading.Event()
@@ -346,10 +375,8 @@ class Scheduler:
         self.save_state()
         self._log(f"{sid}: {plain}")
         if sid:
-            try:
+            with contextlib.suppress(Exception):
                 self.host.admin_log(sid, plain)
-            except Exception:
-                pass
         want = {"crash": "crashes", "restart": "restarts", "update": "updates"}.get(kind)
         if not want or not self.cfg["alerts"].get(want):
             return
@@ -361,12 +388,20 @@ class Scheduler:
 
     def _post(self, token, ch, msg):
         try:
-            discordbot.rest(token, "POST", f"/channels/{ch}/messages",
-                            {"content": msg[:2000], "allowed_mentions": {"parse": []}})
+            discordbot.rest(
+                token, "POST", f"/channels/{ch}/messages", {"content": msg[:2000], "allowed_mentions": {"parse": []}}
+            )
         except discordbot.DiscordError as e:
             with self.lock:
-                self.st["events"].append({"t": time.time(), "sid": "", "name": "", "kind": "info",
-                                          "text": f"Couldn't post an alert in Discord: {e}"})
+                self.st["events"].append(
+                    {
+                        "t": time.time(),
+                        "sid": "",
+                        "name": "",
+                        "kind": "info",
+                        "text": f"Couldn't post an alert in Discord: {e}",
+                    }
+                )
             self.save_state()
 
     def test_alert(self):
@@ -375,9 +410,16 @@ class Scheduler:
             raise ValueError("Set up the Discord bot first (Discord bot page): alerts are posted by the bot.")
         if not ch:
             raise ValueError("Give the channel ID for alerts first.")
-        discordbot.rest(token, "POST", f"/channels/{ch}/messages",
-                        {"content": "🔔 Test alert from Supply Crate. Crash and restart alerts will show up here.",
-                         "allowed_mentions": {"parse": []}}, tries=2)
+        discordbot.rest(
+            token,
+            "POST",
+            f"/channels/{ch}/messages",
+            {
+                "content": "🔔 Test alert from Supply Crate. Crash and restart alerts will show up here.",
+                "allowed_mentions": {"parse": []},
+            },
+            tries=2,
+        )
 
     # ---------- loop
     def start(self):
@@ -388,7 +430,7 @@ class Scheduler:
         while not self.stop_flag.is_set():
             try:
                 self.tick()
-            except Exception as e:      # never let one bad tick stop the schedules
+            except Exception as e:  # never let one bad tick stop the schedules
                 self._log(f"schedule tick failed: {e!r}")
             self.stop_flag.wait(TICK)
 
@@ -439,16 +481,24 @@ class Scheduler:
                     ss["lastDaily"] = today
                     self.alert(sid, "info", "", "Daily restart skipped: {name} isn't running.")
                 elif ss.get("pending"):
-                    ss["lastDaily"] = today          # a restart is already waiting for players to leave
+                    ss["lastDaily"] = today  # a restart is already waiting for players to leave
                 elif not busy and not ss.get("active"):
                     ss["lastDaily"] = today
                     self.trigger(sid, "daily restart", "(daily restart)", now)
         # restart when an update comes out
         u = s["updates"]
         busy = bool((self.host.job(sid) or {}).get("running"))
-        if (u["on"] and state == "running" and not busy and not ss.get("pending") and not ss.get("active")
-                and not ss.get("awaitUp") and sid not in self.checking and not (base and now - base < BOOT_GRACE)
-                and now - ss.get("lastCheck", 0) >= u["every"] * 60):
+        if (
+            u["on"]
+            and state == "running"
+            and not busy
+            and not ss.get("pending")
+            and not ss.get("active")
+            and not ss.get("awaitUp")
+            and sid not in self.checking
+            and not (base and now - base < BOOT_GRACE)
+            and now - ss.get("lastCheck", 0) >= u["every"] * 60
+        ):
             self.check_now(sid, auto=True)
 
     # ---------- restarts
@@ -457,8 +507,13 @@ class Scheduler:
         online, n = self.host.players(sid)
         if s["players"] == "wait" and online and n > 0:
             ss["pending"] = {"reason": reason, "chat": chat, "since": now, "players": n}
-            self.alert(sid, "restart", "⏳", f"{{name}}: {reason} is waiting for {n} player{'s' if n != 1 else ''} "
-                                             f"to leave (at most {WAIT_MAX // 3600} hours, then it restarts with the countdown).")
+            self.alert(
+                sid,
+                "restart",
+                "⏳",
+                f"{{name}}: {reason} is waiting for {n} player{'s' if n != 1 else ''} "
+                f"to leave (at most {WAIT_MAX // 3600} hours, then it restarts with the countdown).",
+            )
             return
         self.launch_restart(sid, reason, chat, now, players=n if online else None)
 
@@ -469,10 +524,20 @@ class Scheduler:
             online, n = self.host.players(sid)
             players = n if online else None
         warn = s["warn"]
-        cmd = [sys.executable, os.path.join(HERE, "schedules.py"), "restart", ".", "--warn", str(warn), "--reason", chat]
+        cmd = [
+            sys.executable,
+            os.path.join(HERE, "schedules.py"),
+            "restart",
+            ".",
+            "--warn",
+            str(warn),
+            "--reason",
+            chat,
+        ]
         try:
-            job = self.host.launch(sid, "restart", cmd, f"scheduled: {reason}" + (f" ({note})" if note else ""),
-                                   {"scheduled": reason})
+            job = self.host.launch(
+                sid, "restart", cmd, f"scheduled: {reason}" + (f" ({note})" if note else ""), {"scheduled": reason}
+            )
         except RuntimeError as e:
             self.alert(sid, "restart", "🔴", f"Couldn't restart {{name}} ({reason}): {e}")
             return
@@ -489,7 +554,7 @@ class Scheduler:
         a = ss.get("active")
         if a:
             if not job or job.get("started") != a["started"]:
-                ss.pop("active")          # the manager was restarted meanwhile; nothing left to follow
+                ss.pop("active")  # the manager was restarted meanwhile; nothing left to follow
             elif not job.get("running"):
                 ss.pop("active")
                 code = job.get("exitCode")
@@ -499,21 +564,35 @@ class Scheduler:
                     self.alert(sid, "restart", "✋", f"The restart of {{name}} ({a['reason']}) was cancelled.")
                 else:
                     tail = "\n".join((job.get("log") or "").strip().splitlines()[-4:])
-                    self.alert(sid, "restart", "🔴", f"Restarting {{name}} failed (exit code {code}). "
-                                                     "It may still be running or stopped; check it in the manager.",
-                               f"\n```\n{tail[-1500:]}\n```" if tail else "")
+                    self.alert(
+                        sid,
+                        "restart",
+                        "🔴",
+                        f"Restarting {{name}} failed (exit code {code}). "
+                        "It may still be running or stopped; check it in the manager.",
+                        f"\n```\n{tail[-1500:]}\n```" if tail else "",
+                    )
         w = ss.get("awaitUp")
         if w:
-            online, n = self.host.players(sid) if state == "running" else (False, 0)
+            online, _count = self.host.players(sid) if state == "running" else (False, 0)
             if online:
                 ss.pop("awaitUp")
                 mins = max(1, round((now - w["since"]) / 60))
-                self.alert(sid, "restart", "🟢", f"{{name}} is back up after the {w['reason']} "
-                                                 f"(took about {mins} min to start).")
+                self.alert(
+                    sid,
+                    "restart",
+                    "🟢",
+                    f"{{name}} is back up after the {w['reason']} (took about {mins} min to start).",
+                )
             elif now - w["since"] > UP_TIMEOUT:
                 ss.pop("awaitUp")
-                self.alert(sid, "restart", "🟡", f"{{name}} still isn't answering {UP_TIMEOUT // 60} minutes after the "
-                                                 f"{w['reason']}. It may still be updating; check it in the manager.")
+                self.alert(
+                    sid,
+                    "restart",
+                    "🟡",
+                    f"{{name}} still isn't answering {UP_TIMEOUT // 60} minutes after the "
+                    f"{w['reason']}. It may still be updating; check it in the manager.",
+                )
             elif state not in ("running", "restarting") and now - w["since"] > 120:
                 ss.pop("awaitUp")
                 self.alert(sid, "restart", "🔴", f"{{name}} didn't come back after the {w['reason']}: it is stopped.")
@@ -534,12 +613,17 @@ class Scheduler:
             return
         names = {n for n, _ in sig["ends"]}
         if sid not in self.seen:
-            self.seen[sid] = names          # first look after a (manager) start: don't report old crashes
+            self.seen[sid] = names  # first look after a (manager) start: don't report old crashes
         new = names - self.seen[sid]
         self.seen[sid] |= names
         if new and not sig["loop"] and not busy:
-            self.alert(sid, "crash", "💥", "{name} crashed and restarted itself"
-                       + (f" ({sig['crashes']} times in the last 20 minutes)." if sig["crashes"] > 1 else "."))
+            self.alert(
+                sid,
+                "crash",
+                "💥",
+                "{name} crashed and restarted itself"
+                + (f" ({sig['crashes']} times in the last 20 minutes)." if sig["crashes"] > 1 else "."),
+            )
         if not sig["loop"] or busy:
             self.loop_since.pop(sid, None)
             return
@@ -563,13 +647,18 @@ class Scheduler:
             why.append("ARK couldn't load the world (it wrote a FailedAndRestored.bak)")
         why = "; ".join(why) or "it keeps crashing"
         if not s["crashGuard"]:
-            self.alert(sid, "crash", "🔴", f"{{name}} looks stuck in a crash loop ({why}). The crash guard is off "
-                                           "for this server, so it was left running.")
+            self.alert(
+                sid,
+                "crash",
+                "🔴",
+                f"{{name}} looks stuck in a crash loop ({why}). The crash guard is off "
+                "for this server, so it was left running.",
+            )
             return
         force = sig["failedLoad"] or state == "restarting"
         if not force:
             online, _ = self.host.players(sid)
-            force = not online           # can't save without RCON
+            force = not online  # can't save without RCON
         self.guard_stop(sid, force, why, sig.get("lastSave"))
 
     def guard_stop(self, sid, force, why, last_save=None):
@@ -578,19 +667,23 @@ class Scheduler:
         try:
             job = self.host.launch(sid, "forcestop" if force else "stop", cmd, f"crash guard: {why}", {"guard": True})
         except RuntimeError as e:
-            self.alert(sid, "crash", "🔴", f"{{name}} looks stuck in a crash loop ({why}), but the crash guard "
-                                           f"couldn't stop it: {e}")
+            self.alert(
+                sid,
+                "crash",
+                "🔴",
+                f"{{name}} looks stuck in a crash loop ({why}), but the crash guard couldn't stop it: {e}",
+            )
             return
         ss["guardJob"] = {"started": job["started"], "force": force}
         ss["crashStop"] = {"at": time.time(), "force": force, "why": why}
         if force:
-            when = (f" Last save: {time.strftime('%Y-%m-%d %H:%M', time.localtime(last_save))}."
-                    if last_save else "")
+            when = f" Last save: {time.strftime('%Y-%m-%d %H:%M', time.localtime(last_save))}." if last_save else ""
             how = f"Stopping it without saving (a save could make things worse).{when}"
         else:
             how = "Stopping it safely (saving first)."
-        self.alert(sid, "crash", "🛑", f"{{name}} kept crashing ({why}). {how} "
-                                       "Check the Server log before starting it again.")
+        self.alert(
+            sid, "crash", "🛑", f"{{name}} kept crashing ({why}). {how} Check the Server log before starting it again."
+        )
 
     # ---------- update checks
     def check_now(self, sid, auto=False):
@@ -608,7 +701,9 @@ class Scheduler:
             res = {"at": time.time(), "game": None, "gameText": "", "mods": [], "error": None}
             try:
                 mods = workshop.server_mods(d, refresh=True)
-                res["mods"] = [{"id": m["id"], "title": m.get("title") or m["id"]} for m in mods["mods"] if m["status"] == "update"]
+                res["mods"] = [
+                    {"id": m["id"], "title": m.get("title") or m["id"]} for m in mods["mods"] if m["status"] == "update"
+                ]
                 res["error"] = mods.get("error")
             except Exception as e:
                 res["error"] = f"Couldn't check the mods: {e}"
@@ -624,21 +719,26 @@ class Scheduler:
                 ss["lastCheck"] = res["at"]
                 ss["lastCheckResult"] = res
             found_game = bool(res["game"])
-            if not uos or not (found_game or res["mods"]) or not running:     # a restart wouldn't install it
+            if not uos or not (found_game or res["mods"]) or not running:  # a restart wouldn't install it
                 self.save_state()
                 return
             s = self.settings(sid)
             if not (auto or s["updates"]["on"]):
                 self.save_state()
                 return
-            key = ("game:" + res["gameText"] + ";" if found_game else "") + ",".join(sorted(m["id"] for m in res["mods"]))
+            key = ("game:" + res["gameText"] + ";" if found_game else "") + ",".join(
+                sorted(m["id"] for m in res["mods"])
+            )
             what = []
             if found_game:
                 what.append(res["gameText"])
             if res["mods"]:
                 names = [m["title"] for m in res["mods"]]
-                what.append(("mod update: " if len(names) == 1 else "mod updates: ") + ", ".join(names[:6])
-                            + (f" and {len(names) - 6} more" if len(names) > 6 else ""))
+                what.append(
+                    ("mod update: " if len(names) == 1 else "mod updates: ")
+                    + ", ".join(names[:6])
+                    + (f" and {len(names) - 6} more" if len(names) > 6 else "")
+                )
             what = "; ".join(what)
             with self.lock:
                 ss = self.sst(sid)
@@ -646,8 +746,13 @@ class Scheduler:
                 if key == ss.get("lastUpdateKey"):
                     if base and base > ss.get("lastUpdateAt", 0) and ss.get("stuckKey") != key:
                         ss["stuckKey"] = key
-                        self.alert(sid, "update", "🟡", f"{{name}} still shows an update after restarting for it ({what}). "
-                                                        "Not restarting again for the same update; check the Mods page.")
+                        self.alert(
+                            sid,
+                            "update",
+                            "🟡",
+                            f"{{name}} still shows an update after restarting for it ({what}). "
+                            "Not restarting again for the same update; check the Mods page.",
+                        )
                     self.save_state()
                     return
                 if ss.get("pending") or ss.get("active") or (self.host.job(sid) or {}).get("running"):
@@ -671,9 +776,8 @@ class Scheduler:
                 self.alert(sid, "restart", "✋", "The waiting restart of {name} was cancelled.")
                 return "cancelled"
         job = self.host.job(sid)
-        if job and job.get("running") and job.get("scheduled"):
-            if self.host.cancel(sid):
-                return "cancelling"
+        if job and job.get("running") and job.get("scheduled") and self.host.cancel(sid):
+            return "cancelling"
         return None
 
     # ---------- for the page
@@ -681,10 +785,15 @@ class Scheduler:
         now = time.time()
         token, ch = self.alert_target()
         dcfg = discordbot.load_config()
-        out = {"now": now, "tz": time.strftime("%Z"), "nowText": time.strftime("%H:%M"), "alerts": dict(self.cfg["alerts"]),
-               "discord": {"hasToken": bool(token), "commandChannel": dcfg.get("channelId") or "",
-                           "alertChannel": ch},
-               "servers": [], "events": []}
+        out = {
+            "now": now,
+            "tz": time.strftime("%Z"),
+            "nowText": time.strftime("%H:%M"),
+            "alerts": dict(self.cfg["alerts"]),
+            "discord": {"hasToken": bool(token), "commandChannel": dcfg.get("channelId") or "", "alertChannel": ch},
+            "servers": [],
+            "events": [],
+        }
         states = self.host.states()
         for sid in self.host.servers():
             s = self.settings(sid)
@@ -697,14 +806,25 @@ class Scheduler:
                     ss[k][f + "Text"] = fmt_time(ss[k][f], now)
             if ss.get("lastCheckResult"):
                 ss["lastCheckResult"]["atText"] = fmt_time(ss["lastCheckResult"]["at"], now)
-            out["servers"].append({
-                "id": sid, "name": self.host.name(sid), "state": states.get(sid), "settings": s,
-                "next": nxt, "nextText": fmt_time(nxt, now),
-                "lastCheck": ss.get("lastCheck"), "check": ss.get("lastCheckResult"), "checking": sid in self.checking,
-                "pending": ss.get("pending"), "active": ss.get("active"), "awaitUp": ss.get("awaitUp"),
-                "crashStop": ss.get("crashStop"),
-                "job": job if job and (job.get("scheduled") or job.get("guard")) else None,
-                "updateOnStart": update_on_start(self.host.folder(sid))})
+            out["servers"].append(
+                {
+                    "id": sid,
+                    "name": self.host.name(sid),
+                    "state": states.get(sid),
+                    "settings": s,
+                    "next": nxt,
+                    "nextText": fmt_time(nxt, now),
+                    "lastCheck": ss.get("lastCheck"),
+                    "check": ss.get("lastCheckResult"),
+                    "checking": sid in self.checking,
+                    "pending": ss.get("pending"),
+                    "active": ss.get("active"),
+                    "awaitUp": ss.get("awaitUp"),
+                    "crashStop": ss.get("crashStop"),
+                    "job": job if job and (job.get("scheduled") or job.get("guard")) else None,
+                    "updateOnStart": update_on_start(self.host.folder(sid)),
+                }
+            )
         with self.lock:
             out["events"] = [dict(e, when=fmt_time(e["t"], now)) for e in reversed(self.st["events"][-150:])]
         return out
@@ -724,7 +844,7 @@ def count_players(folder):
         return None
     finally:
         r.close()
-    return sum(1 for l in txt.splitlines() if re.match(r"\s*\d+\.\s+.*,\s*[0-9A-Za-z]{5,40}\s*$", l))
+    return sum(1 for line in txt.splitlines() if re.match(r"\s*\d+\.\s+.*,\s*[0-9A-Za-z]{5,40}\s*$", line))
 
 
 def chat(folder, text):
@@ -767,7 +887,7 @@ def run_restart(folder, warn, reason=""):
         chat(folder, "The server restart was cancelled.")
         print("Cancelled. The server keeps running.", flush=True)
         return 10
-    signal.signal(signal.SIGTERM, signal.SIG_IGN)      # never cut off the save from here on
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)  # never cut off the save from here on
     print("Stopping (the world is saved first)…", flush=True)
     rc = subprocess.call(["bash", "./stop.sh", "0"], cwd=folder)
     if rc != 0:
@@ -779,6 +899,7 @@ def run_restart(folder, warn, reason=""):
 
 def main(argv):
     import argparse
+
     ap = argparse.ArgumentParser(description="Supply Crate schedules")
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("restart", help="countdown, safe stop, start (what a scheduled restart runs)")
@@ -796,11 +917,13 @@ def main(argv):
     if mods.get("error"):
         print(mods["error"])
     try:
-        ctr = re.search(r"^\s*container_name:\s*(\S+)", open(os.path.join(a.folder, "compose.yaml")).read(), re.M).group(1)
+        ctr = re.search(
+            r"^\s*container_name:\s*(\S+)", Path(os.path.join(a.folder, "compose.yaml")).read_text(), re.M
+        ).group(1)
     except (OSError, AttributeError):
         ctr = None
     if ctr:
-        g, text = check_game_update(ctr)
+        _, text = check_game_update(ctr)
         print(f"Game: {text}")
     return 0
 

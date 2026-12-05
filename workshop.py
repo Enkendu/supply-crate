@@ -13,21 +13,34 @@ it installed into Content/Mods/<id>/__modversion__.info). Results are cached in
 Searching the Workshop needs a Steam Web API key (free, from https://steamcommunity.com/dev/apikey). It is kept
 in ~/.config/ark-server-manager/steam.json (readable only by you) and never shown again or stored in the project.
 """
-import json, os, re, sys, threading, time, urllib.error, urllib.parse, urllib.request
+
+import contextlib
+import json
+import os
+import re
+import sys
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import launchline  # noqa: E402
 
-API = os.environ.get("ARK_STEAM_API", "https://api.steampowered.com")      # tests point this at a fake
-ARK_APP = 346110          # ARK: Survival Evolved (Workshop items list it as consumer_app_id)
-MAX_AGE = 3600            # refresh cached details after an hour
+API = os.environ.get("ARK_STEAM_API", "https://api.steampowered.com")  # tests point this at a fake
+ARK_APP = 346110  # ARK: Survival Evolved (Workshop items list it as consumer_app_id)
+MAX_AGE = 3600  # refresh cached details after an hour
 MODS_DIR = os.path.join("data", "server", "ShooterGame", "Content", "Mods")
 _lock = threading.Lock()
 
 
 def config_dir():
-    return os.environ.get("ARK_MANAGER_CONFIG") or os.path.join(os.path.expanduser("~"), ".config", "ark-server-manager")
+    return os.environ.get("ARK_MANAGER_CONFIG") or os.path.join(
+        os.path.expanduser("~"), ".config", "ark-server-manager"
+    )
 
 
 def cache_path():
@@ -81,13 +94,16 @@ def _fetch(ids):
     """{id: details} from Steam for up to 100 ids per request. Raises OSError-ish errors on network trouble."""
     out = {}
     for i in range(0, len(ids), 100):
-        chunk = ids[i:i + 100]
+        chunk = ids[i : i + 100]
         form = {"itemcount": str(len(chunk))}
         for n, mid in enumerate(chunk):
             form[f"publishedfileids[{n}]"] = mid
-        req = urllib.request.Request(API + "/ISteamRemoteStorage/GetPublishedFileDetails/v1/",
-                                     data=urllib.parse.urlencode(form).encode(), method="POST",
-                                     headers={"User-Agent": "ark-server-manager"})
+        req = urllib.request.Request(
+            API + "/ISteamRemoteStorage/GetPublishedFileDetails/v1/",
+            data=urllib.parse.urlencode(form).encode(),
+            method="POST",
+            headers={"User-Agent": "ark-server-manager"},
+        )
         with urllib.request.urlopen(req, timeout=15) as r:
             j = json.loads(r.read())
         for d in (j.get("response") or {}).get("publishedfiledetails") or []:
@@ -111,7 +127,10 @@ def _fetch(ids):
 
 
 def details(ids, refresh=False, max_age=MAX_AGE):
-    """({id: details}, error or None). Uses the cache; asks Steam for missing or old entries (all of them if refresh)."""
+    """Return ({id: details}, error or None).
+
+    Uses the cache; asks Steam for missing or old entries (all of them if refresh).
+    """
     ids = [str(i) for i in ids]
     with _lock:
         cache = _load_cache()
@@ -122,12 +141,14 @@ def details(ids, refresh=False, max_age=MAX_AGE):
             try:
                 got = _fetch(need)
                 cache.update(got)
-                for i in need:          # Steam didn't mention it at all: treat as not found
+                for i in need:  # Steam didn't mention it at all: treat as not found
                     if i not in got:
                         cache[i] = {"found": False, "fetched": now}
                 _save_cache(cache)
             except (urllib.error.URLError, OSError, ValueError) as e:
-                error = f"Couldn't reach the Steam Workshop ({getattr(e, 'reason', e)}). Showing what was saved earlier."
+                error = (
+                    f"Couldn't reach the Steam Workshop ({getattr(e, 'reason', e)}). Showing what was saved earlier."
+                )
         return {i: cache[i] for i in ids if i in cache}, error
 
 
@@ -146,10 +167,8 @@ def installed(folder):
             continue
         mid = m.group(1)
         ver = None
-        try:
-            ver = int(open(os.path.join(mods, mid, "__modversion__.info")).read().strip())
-        except (OSError, ValueError):
-            pass
+        with contextlib.suppress(OSError, ValueError):
+            ver = int(Path(os.path.join(mods, mid, "__modversion__.info")).read_text().strip())
         try:
             t = os.stat(os.path.join(mods, n)).st_mtime
         except OSError:
@@ -175,31 +194,49 @@ def status(d, inst):
 
 
 def server_mods(folder, ids=None, refresh=False):
-    """Everything the Mods page needs for one server. ids: the (maybe unsaved) list from the page; default server.env."""
+    """Everything the Mods page needs for one server.
+
+    ids: the (maybe unsaved) list from the page; default: the list in server.env.
+    """
     if ids is None:
         ids = parse_ids(launchline.read_env_file(os.path.join(folder, "server.env")).get("GAME_MOD_IDS", ""))
     inst = installed(folder)
     extra = [i for i in sorted(inst, key=lambda x: int(x)) if i not in ids]
     det, error = details(ids + extra, refresh=refresh)
+
     def item(i, pos):
         d = det.get(i)
         key, words = status(d, inst.get(i))
-        return {"id": i, "position": pos, "url": workshop_url(i), "title": (d or {}).get("title"),
-                "preview": (d or {}).get("preview"), "size": (d or {}).get("size"), "updated": (d or {}).get("updated"),
-                "installed": i in inst, "installedVersion": (inst.get(i) or {}).get("version"),
-                "status": key, "statusText": words}
+        return {
+            "id": i,
+            "position": pos,
+            "url": workshop_url(i),
+            "title": (d or {}).get("title"),
+            "preview": (d or {}).get("preview"),
+            "size": (d or {}).get("size"),
+            "updated": (d or {}).get("updated"),
+            "installed": i in inst,
+            "installedVersion": (inst.get(i) or {}).get("version"),
+            "status": key,
+            "statusText": words,
+        }
+
     mods = [item(i, n + 1) for n, i in enumerate(ids)]
     others = [item(i, None) for i in extra]
-    for o in others:      # for mods not in the list "downloads on next start" makes no sense
+    for o in others:  # for mods not in the list "downloads on next start" makes no sense
         if o["status"] == "update":
             o["statusText"] = "Not in the list, so it isn't loaded or updated"
-    return {"mods": mods, "extra": others, "error": error,
-            "updates": sum(m["status"] == "update" for m in mods),
-            "problems": sum(m["status"] in ("missing", "wrong-game") for m in mods)}
+    return {
+        "mods": mods,
+        "extra": others,
+        "error": error,
+        "updates": sum(m["status"] == "update" for m in mods),
+        "problems": sum(m["status"] in ("missing", "wrong-game") for m in mods),
+    }
 
 
 # ---------------------------------------------------------------- search (needs the user's Steam Web API key)
-SORTS = {   # name: (QueryFiles query_type, words for the page)
+SORTS = {  # name: (QueryFiles query_type, words for the page)
     "relevance": (12, "Best match"),
     "popular": (9, "Most subscribed"),
     "trending": (3, "Trending this week"),
@@ -247,12 +284,16 @@ def _query(key, params):
             return json.loads(r.read()).get("response") or {}
     except urllib.error.HTTPError as e:
         if e.code in (401, 403):
-            raise SearchError("Steam refused the API key. Check it on steamcommunity.com/dev/apikey and paste it again.", "badkey")
+            raise SearchError(
+                "Steam refused the API key. Check it on steamcommunity.com/dev/apikey and paste it again.", "badkey"
+            ) from e
         if e.code == 429:
-            raise SearchError("Steam says too many searches. Wait a minute and try again.", "busy")
-        raise SearchError(f"Steam answered with an error ({e.code}). Try again in a moment.", "steam")
+            raise SearchError("Steam says too many searches. Wait a minute and try again.", "busy") from e
+        raise SearchError(f"Steam answered with an error ({e.code}). Try again in a moment.", "steam") from e
     except (urllib.error.URLError, OSError, ValueError) as e:
-        raise SearchError(f"Couldn't reach the Steam Workshop ({getattr(e, 'reason', e.__class__.__name__)}).", "offline")
+        raise SearchError(
+            f"Couldn't reach the Steam Workshop ({getattr(e, 'reason', e.__class__.__name__)}).", "offline"
+        ) from e
 
 
 def check_key(key):
@@ -269,11 +310,19 @@ def search(text, sort="relevance", cursor="*", key=None, per_page=20):
     if sort not in SORTS:
         sort = "relevance"
     if sort == "relevance" and not text:
-        sort = "popular"            # "best match" needs words to match
+        sort = "popular"  # "best match" needs words to match
     qt = SORTS[sort][0]
-    params = {"query_type": str(qt), "numperpage": str(max(1, min(50, per_page))), "cursor": cursor or "*",
-              "return_vote_data": "true", "return_tags": "true", "return_previews": "true",
-              "return_short_description": "true", "return_metadata": "true", "filetype": "0"}
+    params = {
+        "query_type": str(qt),
+        "numperpage": str(max(1, min(50, per_page))),
+        "cursor": cursor or "*",
+        "return_vote_data": "true",
+        "return_tags": "true",
+        "return_previews": "true",
+        "return_short_description": "true",
+        "return_metadata": "true",
+        "filetype": "0",
+    }
     if text:
         params["search_text"] = text
     if qt == 3:
@@ -285,18 +334,23 @@ def search(text, sort="relevance", cursor="*", key=None, per_page=20):
         if d.get("result", 1) != 1 or not d.get("publishedfileid"):
             continue
         votes = d.get("vote_data") or {}
-        items.append({
-            "id": str(d["publishedfileid"]), "title": d.get("title") or f"Mod {d['publishedfileid']}",
-            "preview": d.get("preview_url"), "size": int(d.get("file_size") or 0) or None,
-            "updated": int(d.get("time_updated") or 0) or None, "created": int(d.get("time_created") or 0) or None,
-            "subscriptions": int(d.get("lifetime_subscriptions") or d.get("subscriptions") or 0),
-            "current": int(d.get("subscriptions") or 0),
-            "score": round(float(votes.get("score") or 0) * 100) if votes else None,
-            "votes": int(votes.get("votes_up") or 0) + int(votes.get("votes_down") or 0) if votes else 0,
-            "tags": [t.get("display_name") or t.get("tag") for t in d.get("tags") or [] if isinstance(t, dict)][:6],
-            "description": re.sub(r"\[/?[a-zA-Z0-9*]+(=[^\]]*)?\]", "", d.get("short_description") or "")[:400],
-            "url": workshop_url(d["publishedfileid"]),
-        })
+        items.append(
+            {
+                "id": str(d["publishedfileid"]),
+                "title": d.get("title") or f"Mod {d['publishedfileid']}",
+                "preview": d.get("preview_url"),
+                "size": int(d.get("file_size") or 0) or None,
+                "updated": int(d.get("time_updated") or 0) or None,
+                "created": int(d.get("time_created") or 0) or None,
+                "subscriptions": int(d.get("lifetime_subscriptions") or d.get("subscriptions") or 0),
+                "current": int(d.get("subscriptions") or 0),
+                "score": round(float(votes.get("score") or 0) * 100) if votes else None,
+                "votes": int(votes.get("votes_up") or 0) + int(votes.get("votes_down") or 0) if votes else 0,
+                "tags": [t.get("display_name") or t.get("tag") for t in d.get("tags") or [] if isinstance(t, dict)][:6],
+                "description": re.sub(r"\[/?[a-zA-Z0-9*]+(=[^\]]*)?\]", "", d.get("short_description") or "")[:400],
+                "url": workshop_url(d["publishedfileid"]),
+            }
+        )
     nxt = r.get("next_cursor")
     if not items or nxt == cursor:
         nxt = None
@@ -314,7 +368,10 @@ def main(argv):
         if r["error"]:
             print("NOTE:", r["error"])
         for m in r["mods"]:
-            print(f"{m['position']:2d}. {m['id']:>11}  {(m['title'] or '?')[:40]:<40} updated {_fmt_time(m['updated'])}  {m['statusText']}")
+            print(
+                f"{m['position']:2d}. {m['id']:>11}  {(m['title'] or '?')[:40]:<40} updated {_fmt_time(m['updated'])} "
+                f" {m['statusText']}"
+            )
         if r["extra"]:
             print("Installed but not in the list:")
             for m in r["extra"]:
@@ -339,7 +396,7 @@ def main(argv):
         if "--sort" in args:
             i = args.index("--sort")
             sort = args[i + 1]
-            del args[i:i + 2]
+            del args[i : i + 2]
         try:
             r = search(" ".join(args), sort)
         except SearchError as e:
@@ -347,7 +404,10 @@ def main(argv):
             return 1
         print(f"{r['total']} found ({SORTS[r['sort']][1]}):")
         for m in r["items"]:
-            print(f"{m['id']:>11}  {m['title'][:50]:<50} {m['subscriptions']:>9} subscribers  updated {_fmt_time(m['updated'])}")
+            print(
+                f"{m['id']:>11}  {m['title'][:50]:<50} {m['subscriptions']:>9} subscribers  updated "
+                f"{_fmt_time(m['updated'])}"
+            )
         return 0
     print(__doc__.split("\n\n")[2])
     return 2

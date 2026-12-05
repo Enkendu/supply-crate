@@ -13,9 +13,11 @@ the repo goes public. Work through these **in this order**, one step at a time. 
 all tests pass, checked on a real server, its own commit(s). New features wait until this list is done unless the
 maintainer asks for one.
 
-1. **Formatter and linter.** Add `pyproject.toml` with [ruff](https://docs.astral.sh/ruff/) settings (format +
+1. ✅ **Formatter and linter.** Add `pyproject.toml` with [ruff](https://docs.astral.sh/ruff/) settings (format +
    lint, line length 120), run `ruff format` and fix `ruff check` findings, and run both in the GitHub tests
    workflow. ruff is a development tool only: running Supply Crate still needs nothing but Python's standard library.
+   _Done: rules E, W, F, I, UP, B, SIM, C4, RUF; files opened with `with` or `pathlib`; long strings split;
+   tests may import after setting `sys.path` and keep long fixture lines._
 2. **Split the web page.** `editor/template.html` (about 2,300 lines of HTML, CSS and JavaScript in one file) becomes
    `editor/index.html`, `editor/style.css` and JavaScript files split by area (settings, crafting costs, stack sizes,
    schedules, backups, mods, Discord, shared helpers). Clear names instead of short ones (`stParse` →
@@ -30,7 +32,7 @@ maintainer asks for one.
    fakes for Docker, RCON, Discord and Steam, and run them with one command locally and on GitHub.
 
 Standards for all new or changed code, from now on: type hints and a docstring on public functions, descriptive
-names, functions short enough to read on one screen, ruff-clean once step 1 is in, and tests for every change.
+names, functions short enough to read on one screen, ruff-clean, and tests for every change.
 
 ## Principles
 - **100% free.** No paid tools, services, tiers or licensing strings. Only code and data we write ourselves or that

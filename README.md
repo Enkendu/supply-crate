@@ -195,6 +195,10 @@ python3 tests/test_gamedata.py     # builds small item files in the game's forma
 ```
 All of them: `for t in tests/test_*.py; do python3 "$t" || exit 1; done` (GitHub runs these on every push).
 
+Code style: [ruff](https://docs.astral.sh/ruff/) formats and checks the Python code (settings in `pyproject.toml`).
+It is a development tool only; Supply Crate itself doesn't need it. Install it with `pipx install ruff`, then
+before committing run `ruff format .` and `ruff check .` (GitHub runs both on every push).
+
 ## Safety rules the code follows
 
 1. Never kill a server mid-save: SaveWorld → wait for the save file to settle → switch off arkmanager's auto-restart → end the game process (no DoExit: arkmanager treats it as a crash and restarts the server, and ARK's own exit save gets cut off). Docker grace period 5 minutes.

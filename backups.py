@@ -23,7 +23,18 @@ A world restore never deletes anything. It first prepares and checks the chosen 
 current world (and ARK's .bak/.tmp recovery files, which ARK would otherwise load instead) into
 saves-set-aside/<time>/, then puts the backup in place. World-only restores keep the current players and tribes.
 """
-import datetime, os, re, shutil, subprocess, sys, tarfile, tempfile, time
+
+import contextlib
+import datetime
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import time
+from pathlib import Path
 
 SAVED = os.path.join("data", "server", "ShooterGame", "Saved")
 ARKS = os.path.join(SAVED, "SavedArks")
@@ -32,13 +43,17 @@ BACKUP_DIR = os.path.join("data", "backup")
 ASIDE_DIR = "saves-set-aside"
 CONFIG_BACKUPS = "config-backups"
 PLAYER_EXT = (".arkprofile", ".profilebak", ".arktribe", ".tribebak")
-SETTINGS_FILES = {"GameUserSettings.ini": os.path.join("config", "GameUserSettings.ini"),
-                  "Game.ini": os.path.join("config", "Game.ini"),
-                  "server.env": "server.env"}
-BAK_KINDS = {"AntiCorruptionBackup": "ARK's anti-corruption copy of the world",
-             "NewLaunchBackup": "Copy ARK made when the server last started",
-             "FailedAndRestored": "The save that FAILED to load (kept by ARK for diagnosis)"}
-TINY_BACKUP = 200 * 1024   # a world compresses to MBs; a backup this small has no world in it
+SETTINGS_FILES = {
+    "GameUserSettings.ini": os.path.join("config", "GameUserSettings.ini"),
+    "Game.ini": os.path.join("config", "Game.ini"),
+    "server.env": "server.env",
+}
+BAK_KINDS = {
+    "AntiCorruptionBackup": "ARK's anti-corruption copy of the world",
+    "NewLaunchBackup": "Copy ARK made when the server last started",
+    "FailedAndRestored": "The save that FAILED to load (kept by ARK for diagnosis)",
+}
+TINY_BACKUP = 200 * 1024  # a world compresses to MBs; a backup this small has no world in it
 
 
 class BackupError(Exception):
@@ -49,13 +64,18 @@ class BackupError(Exception):
 def _setting(folder, name, default=None):
     """A value from server.env, else from compose.yaml (environment: NAME: value)."""
     try:
-        for line in open(os.path.join(folder, "server.env"), encoding="utf-8"):
-            if line.startswith(name + "="):
-                return line.split("=", 1)[1].strip() or default
+        with open(os.path.join(folder, "server.env"), encoding="utf-8") as f:
+            for line in f:
+                if line.startswith(name + "="):
+                    return line.split("=", 1)[1].strip() or default
     except OSError:
         pass
     try:
-        m = re.search(r"^\s*" + name + r"\s*:\s*\"?([^\"\n#]+)\"?", open(os.path.join(folder, "compose.yaml"), encoding="utf-8").read(), re.M)
+        m = re.search(
+            r"^\s*" + name + r"\s*:\s*\"?([^\"\n#]+)\"?",
+            Path(os.path.join(folder, "compose.yaml")).read_text(encoding="utf-8"),
+            re.M,
+        )
         if m:
             return m.group(1).strip()
     except OSError:
@@ -69,7 +89,11 @@ def map_name(folder):
 
 def container_name(folder):
     try:
-        m = re.search(r"^\s*container_name:\s*\"?([^\"\s]+)", open(os.path.join(folder, "compose.yaml"), encoding="utf-8").read(), re.M)
+        m = re.search(
+            r"^\s*container_name:\s*\"?([^\"\s]+)",
+            Path(os.path.join(folder, "compose.yaml")).read_text(encoding="utf-8"),
+            re.M,
+        )
         return m.group(1) if m else None
     except OSError:
         return None
@@ -101,10 +125,8 @@ def _dir_size(path):
     total = 0
     for root, _, files in os.walk(path):
         for f in files:
-            try:
+            with contextlib.suppress(OSError):
                 total += os.path.getsize(os.path.join(root, f))
-            except OSError:
-                pass
     return total
 
 
@@ -125,13 +147,17 @@ def current_world(folder):
     try:
         tmp = os.stat(os.path.join(arks, f"{mp}.tmp"))
         if not out["exists"] or tmp.st_mtime > out["time"]:
-            out["warnings"].append(f"{mp}.tmp is newer than the world file: a save was cut off at some point. "
-                                   "The world file itself is the last complete save; the .tmp is harmless.")
+            out["warnings"].append(
+                f"{mp}.tmp is newer than the world file: a save was cut off at some point. "
+                "The world file itself is the last complete save; the .tmp is harmless."
+            )
     except OSError:
         pass
     if os.path.exists(os.path.join(arks, f"{mp}_FailedAndRestored.bak")):
-        out["warnings"].append(f"{mp}_FailedAndRestored.bak exists: ARK failed to load a world at some point and "
-                               "fell back to a copy. Check the world is the one you expect.")
+        out["warnings"].append(
+            f"{mp}_FailedAndRestored.bak exists: ARK failed to load a world at some point and "
+            "fell back to a copy. Check the world is the one you expect."
+        )
     return out
 
 
@@ -151,10 +177,20 @@ def list_items(folder):
                 rel = os.path.relpath(p, bdir)
                 t = _stamp_time(f, r"\d{4}-\d{2}-\d{2}_\d{2}\.\d{2}\.\d{2}", "%Y-%m-%d_%H.%M.%S") or st.st_mtime
                 tiny = st.st_size < TINY_BACKUP and not _archive_has_world(p, mp)
-                items.append({"id": "backup:" + rel, "kind": "backup", "scope": "full", "name": f, "time": t,
-                              "size": st.st_size, "restorable": not tiny,
-                              "note": "Probably empty: no world file in it (made while there was no saved world)" if tiny
-                              else "World, player profiles, tribes, mod data and settings"})
+                items.append(
+                    {
+                        "id": "backup:" + rel,
+                        "kind": "backup",
+                        "scope": "full",
+                        "name": f,
+                        "time": t,
+                        "size": st.st_size,
+                        "restorable": not tiny,
+                        "note": "Probably empty: no world file in it (made while there was no saved world)"
+                        if tiny
+                        else "World, player profiles, tribes, mod data and settings",
+                    }
+                )
 
     adir = os.path.join(folder, ASIDE_DIR)
     if os.path.isdir(adir):
@@ -166,15 +202,23 @@ def list_items(folder):
             # Undoing a world-only restore must stay world-only (that folder holds no player files).
             has_players = any(f.endswith(PLAYER_EXT) for f in os.listdir(p))
             note = ""
-            try:
-                note = open(os.path.join(p, "INFO.txt"), encoding="utf-8").readline().strip()
-            except OSError:
-                pass
+            with contextlib.suppress(OSError), open(os.path.join(p, "INFO.txt"), encoding="utf-8") as f:
+                note = f.readline().strip()
             t = _stamp_time(name, r"\d{4}-\d{2}-\d{2}_\d{2}\.\d{2}\.\d{2}", "%Y-%m-%d_%H.%M.%S") or os.stat(p).st_mtime
-            items.append({"id": "aside:" + name, "kind": "aside", "scope": "full" if has_players else "world", "name": name, "time": t,
-                          "size": _dir_size(p), "restorable": has_world,
-                          "note": (note or "World and players moved aside by a restore") if has_world
-                          else (note + " — no world file in it").strip(" —")})
+            items.append(
+                {
+                    "id": "aside:" + name,
+                    "kind": "aside",
+                    "scope": "full" if has_players else "world",
+                    "name": name,
+                    "time": t,
+                    "size": _dir_size(p),
+                    "restorable": has_world,
+                    "note": (note or "World and players moved aside by a restore")
+                    if has_world
+                    else (note + " — no world file in it").strip(" —"),
+                }
+            )
 
     arks = os.path.join(folder, ARKS)
     if os.path.isdir(arks):
@@ -183,14 +227,34 @@ def list_items(folder):
             if not os.path.isfile(p) or not f.startswith(mp + "_"):
                 continue
             st = os.stat(p)
-            rest = f[len(mp) + 1:]
+            rest = f[len(mp) + 1 :]
             if f.endswith(".ark") and re.fullmatch(r"\d{2}\.\d{2}\.\d{4}_\d{2}\.\d{2}\.\d{2}\.ark", rest):
-                items.append({"id": "save:" + f, "kind": "save", "scope": "world", "name": f, "time": st.st_mtime,
-                              "size": st.st_size, "restorable": True, "note": "ARK's own dated copy of the world"})
+                items.append(
+                    {
+                        "id": "save:" + f,
+                        "kind": "save",
+                        "scope": "world",
+                        "name": f,
+                        "time": st.st_mtime,
+                        "size": st.st_size,
+                        "restorable": True,
+                        "note": "ARK's own dated copy of the world",
+                    }
+                )
             elif f.endswith(".bak") and rest[:-4] in BAK_KINDS:
                 kind = rest[:-4]
-                items.append({"id": "bak:" + f, "kind": "bak", "scope": "world", "name": f, "time": st.st_mtime,
-                              "size": st.st_size, "restorable": kind != "FailedAndRestored", "note": BAK_KINDS[kind]})
+                items.append(
+                    {
+                        "id": "bak:" + f,
+                        "kind": "bak",
+                        "scope": "world",
+                        "name": f,
+                        "time": st.st_mtime,
+                        "size": st.st_size,
+                        "restorable": kind != "FailedAndRestored",
+                        "note": BAK_KINDS[kind],
+                    }
+                )
 
     cdir = os.path.join(folder, CONFIG_BACKUPS)
     if os.path.isdir(cdir):
@@ -205,9 +269,18 @@ def list_items(folder):
                 t = datetime.datetime(*map(int, m.groups())).timestamp()
             t = t or os.stat(p).st_mtime
             size = sum(os.path.getsize(src) for src, _ in files)
-            items.append({"id": "settings:" + name, "kind": "settings", "scope": "settings", "name": name, "time": t,
-                          "size": size, "restorable": True,
-                          "note": ", ".join(sorted({os.path.basename(dst) for _, dst in files}))})
+            items.append(
+                {
+                    "id": "settings:" + name,
+                    "kind": "settings",
+                    "scope": "settings",
+                    "name": name,
+                    "time": t,
+                    "size": size,
+                    "restorable": True,
+                    "note": ", ".join(sorted({os.path.basename(dst) for _, dst in files})),
+                }
+            )
 
     items.sort(key=lambda i: i["time"], reverse=True)
     return items
@@ -287,6 +360,7 @@ def world_format(folder, it):
     """{"format": "new"|"classic"|"unknown", "version"} of the world inside a backup item. Reads 2 bytes; for an
     archive it decompresses up to the world file (a few seconds for a big .tar.bz2), so results are cached."""
     import launchline as L
+
     mp = map_name(folder)
     src = item_path(folder, it)
     path = os.path.join(src, f"{mp}.ark") if it["kind"] == "aside" else src
@@ -310,7 +384,10 @@ def world_format(folder, it):
                             head = f.read(2)
                         if len(head) == 2:
                             v = int.from_bytes(head, "little", signed=True)
-                            out = {"version": v, "format": "new" if v >= L.NEW_FORMAT_MIN else "classic" if 1 <= v <= 9 else "unknown"}
+                            out = {
+                                "version": v,
+                                "format": "new" if v >= L.NEW_FORMAT_MIN else "classic" if 1 <= v <= 9 else "unknown",
+                            }
                         break
         except (tarfile.TarError, OSError, EOFError):
             pass
@@ -321,22 +398,42 @@ def world_format(folder, it):
 def format_check(folder, item_id):
     """Does the backup's world fit the launch options the next start will use? For the restore confirmation."""
     import launchline as L
+
     it = find(folder, item_id)
     if it["scope"] == "settings":
         return {"scope": "settings", "match": True}
     w = world_format(folder, it)
     has = L.has_flag(L.next_line(folder), L.NEWSAVE_FLAG)
-    out = {"scope": it["scope"], "format": w["format"], "version": w["version"], "launchHas": has, "match": True, "text": ""}
+    out = {
+        "scope": it["scope"],
+        "format": w["format"],
+        "version": w["version"],
+        "launchHas": has,
+        "match": True,
+        "text": "",
+    }
     if w["format"] == "new" and not has:
-        out.update(match=False, text=(f"This backup's world is in the new save format (version {w['version']}), but the launch "
-                                      "options don't have -newsaveformat. Restored like that, the server can't load the world: "
-                                      "it falls back to an older copy and crash-loops (start.sh refuses to start it)."))
+        out.update(
+            match=False,
+            text=(
+                f"This backup's world is in the new save format (version {w['version']}), but the launch "
+                "options don't have -newsaveformat. Restored like that, the server can't load the world: "
+                "it falls back to an older copy and crash-loops (start.sh refuses to start it)."
+            ),
+        )
     elif w["format"] == "classic" and has:
-        out.update(match=False, text=(f"This backup's world is in the classic save format (version {w['version']}), but the "
-                                      "launch options have -newsaveformat. ARK would load it and convert it to the new "
-                                      "format at its next save, for good (one way)."))
+        out.update(
+            match=False,
+            text=(
+                f"This backup's world is in the classic save format (version {w['version']}), but the "
+                "launch options have -newsaveformat. ARK would load it and convert it to the new "
+                "format at its next save, for good (one way)."
+            ),
+        )
     elif w["format"] == "unknown":
-        out["text"] = "Couldn't read the save format of this backup's world. Check the Launch line page after restoring."
+        out["text"] = (
+            "Couldn't read the save format of this backup's world. Check the Launch line page after restoring."
+        )
     return out
 
 
@@ -354,9 +451,11 @@ def create(folder, log=print):
     try:
         os.makedirs(day_dir, exist_ok=True)
     except OSError as e:
-        raise BackupError(f"Can't create {day_dir}: {e}")
+        raise BackupError(f"Can't create {day_dir}: {e}") from e
     if not os.access(day_dir, os.W_OK):
-        raise BackupError(f"The manager can't write to {day_dir}. It must run as the same user as PUID in compose.yaml.")
+        raise BackupError(
+            f"The manager can't write to {day_dir}. It must run as the same user as PUID in compose.yaml."
+        )
     out = os.path.join(day_dir, f"main.{stamp}.tar.bz2")
     for attempt in (1, 2):
         before = os.stat(world).st_mtime
@@ -423,6 +522,7 @@ def restore(folder, item_id, log=print, match_format=False):
     if match_format:
         import launchline as L
         import worlds
+
         fmt = L.world_info(folder).get("format", "unknown")
         if fmt in ("new", "classic"):
             worlds.match_launch_options(folder, fmt, log, _now_stamp())
@@ -463,8 +563,9 @@ def _atomic_copy(src, dst):
 
 
 def _restore_world(folder, it, log):
-    return replace_world(folder, it["name"], it["id"], it["scope"] == "full",
-                         lambda mp, stage: _stage(folder, it, mp, stage), log)
+    return replace_world(
+        folder, it["name"], it["id"], it["scope"] == "full", lambda mp, stage: _stage(folder, it, mp, stage), log
+    )
 
 
 def replace_world(folder, label, ident, full, stage_fn, log, create_dirs=False):
@@ -485,10 +586,15 @@ def replace_world(folder, label, ident, full, stage_fn, log, create_dirs=False):
     if create_dirs and not os.path.isdir(arks):
         try:
             os.makedirs(arks)
-            for d in (os.path.join(folder, "data", "server"), os.path.join(folder, "data", "server", "ShooterGame"), saved, arks):
+            for d in (
+                os.path.join(folder, "data", "server"),
+                os.path.join(folder, "data", "server", "ShooterGame"),
+                saved,
+                arks,
+            ):
                 os.chmod(d, 0o775)
         except OSError as e:
-            raise BackupError(f"Can't create {arks}: {e}")
+            raise BackupError(f"Can't create {arks}: {e}") from e
     for d in (arks, saved):
         if not os.path.isdir(d):
             raise BackupError(f"{d} doesn't exist. Has this server been started at least once?")
@@ -506,13 +612,15 @@ def replace_world(folder, label, ident, full, stage_fn, log, create_dirs=False):
         if not os.path.isfile(staged_world) or os.path.getsize(staged_world) == 0:
             raise BackupError(f"{label} doesn't contain a {mp}.ark world file. Nothing was changed.")
         staged = sorted(os.listdir(stage))
-        log(f"  contains: {mp}.ark ({os.path.getsize(staged_world) / 1e6:.1f} MB)"
+        log(
+            f"  contains: {mp}.ark ({os.path.getsize(staged_world) / 1e6:.1f} MB)"
             + (f", {sum(f.endswith(PLAYER_EXT) for f in staged)} player/tribe files" if full else "")
-            + (", mod data (SaveGames)" if "SaveGames" in staged else ""))
+            + (", mod data (SaveGames)" if "SaveGames" in staged else "")
+        )
 
         # 2. Move the current world (and what belongs with it) aside.
         n = 2
-        while os.path.exists(os.path.join(aside_root, stamp)):      # two restores/imports in the same second
+        while os.path.exists(os.path.join(aside_root, stamp)):  # two restores/imports in the same second
             stamp = f"{_now_stamp()}-{n}"
             n += 1
         aside = os.path.join(aside_root, stamp)
@@ -531,11 +639,16 @@ def replace_world(folder, label, ident, full, stage_fn, log, create_dirs=False):
             moved.append("SaveGames/")
         if moved:
             with open(os.path.join(aside, "INFO.txt"), "w", encoding="utf-8") as f:
-                f.write(f"Current world set aside on {stamp} before putting {label} in place\n"
-                        f"Restored item: {ident}\nMoved here: {', '.join(moved)}\n")
-            log(f"Current world moved aside to {ASIDE_DIR}/{stamp}/ ({len(moved)} item(s)); restore it from the list to undo.")
+                f.write(
+                    f"Current world set aside on {stamp} before putting {label} in place\n"
+                    f"Restored item: {ident}\nMoved here: {', '.join(moved)}\n"
+                )
+            log(
+                f"Current world moved aside to {ASIDE_DIR}/{stamp}/ ({len(moved)} item(s)); restore it from the list "
+                "to undo."
+            )
         else:
-            os.rmdir(aside)      # nothing to undo: there was no world yet
+            os.rmdir(aside)  # nothing to undo: there was no world yet
             log("There was no world here yet, so nothing needed to be moved aside.")
 
         # 3. Put the backup in place.
@@ -557,7 +670,10 @@ def replace_world(folder, label, ident, full, stage_fn, log, create_dirs=False):
                 shutil.move(os.path.join(aside, f), dst)
             raise
         with open(os.path.join(aside_root, "HISTORY.txt"), "a", encoding="utf-8") as f:
-            f.write(f"{stamp}  restored {ident}  " + (f"(previous world in {stamp}/)\n" if moved else "(there was no world before)\n"))
+            f.write(
+                f"{stamp}  restored {ident}  "
+                + (f"(previous world in {stamp}/)\n" if moved else "(there was no world before)\n")
+            )
         log(f"Put {label} in place as {mp}.ark" + ("" if full else " (players and tribes unchanged)") + ".")
         return {"aside": f"{ASIDE_DIR}/{stamp}" if moved else None}
     finally:
@@ -583,15 +699,15 @@ def _extract(archive, mp, stage):
     """Copy the world, player/tribe files and SaveGames out of a backup archive. Ignores everything else
     (e.g. the INIs inside: settings are restored separately). Never writes outside the staging folder."""
     try:
-        tar = tarfile.open(archive, "r:*")
+        tar = tarfile.open(archive, "r:*")  # noqa: SIM115  (closed by the `with tar:` below)
     except (tarfile.TarError, OSError) as e:
-        raise BackupError(f"Can't open {os.path.basename(archive)}: {e}")
+        raise BackupError(f"Can't open {os.path.basename(archive)}: {e}") from e
     with tar:
         for m in tar:
             parts = [p for p in m.name.replace("\\", "/").split("/") if p not in ("", ".")]
             if ".." in parts or m.name.startswith("/") or len(parts) < 2:
                 continue
-            rel = parts[1:]                       # drop the archive's top folder (<time>/)
+            rel = parts[1:]  # drop the archive's top folder (<time>/)
             name = rel[0]
             if len(rel) == 1 and m.isfile() and (name == f"{mp}.ark" or name.endswith(PLAYER_EXT)):
                 dst = os.path.join(stage, name)
@@ -620,19 +736,32 @@ def _open_perms(path):
 
 # ---------- command line ----------
 def main(argv):
-    if len(argv) < 3 or argv[1] not in ("list", "create", "restore", "format", "delete") or (argv[1] in ("restore", "format", "delete") and len(argv) < 4):
+    if (
+        len(argv) < 3
+        or argv[1] not in ("list", "create", "restore", "format", "delete")
+        or (argv[1] in ("restore", "format", "delete") and len(argv) < 4)
+    ):
         print(__doc__.split("\n\n")[1])
         return 2
     folder = os.path.abspath(argv[2])
     try:
         if argv[1] == "list":
             cw = current_world(folder)
-            print(f"Current world: {cw['file']}" + (f"  {datetime.datetime.fromtimestamp(cw['time']):%Y-%m-%d %H:%M}  {cw['size'] / 1e6:.1f} MB" if cw["exists"] else "  (none)"))
+            print(
+                f"Current world: {cw['file']}"
+                + (
+                    f"  {datetime.datetime.fromtimestamp(cw['time']):%Y-%m-%d %H:%M}  {cw['size'] / 1e6:.1f} MB"
+                    if cw["exists"]
+                    else "  (none)"
+                )
+            )
             for w in cw["warnings"]:
                 print("  ! " + w)
             for it in list_items(folder):
-                print(f"{datetime.datetime.fromtimestamp(it['time']):%Y-%m-%d %H:%M}  {it['size'] / 1e6:7.1f} MB  "
-                      f"{'   ' if it['restorable'] else 'no '} {it['id']}  - {it['note']}")
+                print(
+                    f"{datetime.datetime.fromtimestamp(it['time']):%Y-%m-%d %H:%M}  {it['size'] / 1e6:7.1f} MB  "
+                    f"{'   ' if it['restorable'] else 'no '} {it['id']}  - {it['note']}"
+                )
         elif argv[1] == "create":
             create(folder)
         elif argv[1] == "delete":
@@ -640,8 +769,10 @@ def main(argv):
             print(f"Freed {r['freed'] / 1e6:.0f} MB.")
         elif argv[1] == "format":
             c = format_check(folder, argv[3])
-            print(f"World: {c.get('format')} save format (version {c.get('version')}); launch options "
-                  f"{'have' if c.get('launchHas') else 'lack'} -newsaveformat. " + (c.get("text") or "They fit."))
+            print(
+                f"World: {c.get('format')} save format (version {c.get('version')}); launch options "
+                f"{'have' if c.get('launchHas') else 'lack'} -newsaveformat. " + (c.get("text") or "They fit.")
+            )
         else:
             restore(folder, argv[3], match_format="--match-format" in argv[4:])
     except BackupError as e:

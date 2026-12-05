@@ -1,0 +1,27 @@
+# Development settings only. Running Supply Crate needs nothing but Python's standard library, Bash and Docker.
+# ruff (https://docs.astral.sh/ruff/) formats and lints the code:
+#   ruff format .        rewrite files in the house style
+#   ruff check .         report problems (add --fix for the safe automatic fixes)
+# Both run in .github/workflows/tests.yml.
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes: unused names, undefined names
+    "I",    # import order
+    "UP",   # newer Python syntax where it reads better
+    "B",    # bugbear: likely bugs
+    "SIM",  # simpler equivalent code
+    "C4",   # cleaner comprehensions
+    "RUF",  # ruff's own checks
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests put the repo folder on sys.path before importing its modules (until the package-layout step),
+# and hold long fixture lines (shell scripts, INI and log samples) that must stay exactly as they are.
+"tests/*" = ["E402", "E501"]
