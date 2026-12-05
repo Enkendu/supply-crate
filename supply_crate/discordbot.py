@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Discord bot for Supply Crate (ARK server manager). Python 3 standard library only: nothing to install.
 
 The bot connects OUT to Discord (like a browser does) and listens for three slash commands:
@@ -12,9 +11,9 @@ Who may use the commands is set on the manager page: either only the Discord use
 (access "list", the default), or anyone Discord lets use them (access "discord": the Discord server's own channel
 access and its Server Settings → Integrations command permissions decide).
 
-It normally runs inside ark-manager.py (set it up on the manager's "Discord bot" page). It can also run alone:
-    python3 discordbot.py run   [--manager http://127.0.0.1:8080] [--password X]
-    python3 discordbot.py check     # test the saved token
+It normally runs inside the manager (set it up on the manager's "Discord bot" page). It can also run alone:
+    python3 -m supply_crate.discordbot run   [--manager http://127.0.0.1:8080] [--password X]
+    python3 -m supply_crate.discordbot check     # test the saved token
 Settings: ~/.config/ark-server-manager/discord.json (or $ARK_MANAGER_CONFIG/discord.json), private (0600).
 """
 
@@ -37,9 +36,6 @@ import urllib.request
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, ClassVar
-
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
 
 API = os.environ.get("ARK_DISCORD_API", "https://discord.com/api/v10")  # tests point these at a fake
 GATEWAY = os.environ.get("ARK_DISCORD_GATEWAY", "")  # "" = ask Discord
@@ -929,7 +925,7 @@ class Bot:
 
 # ---------------------------------------------------------------- running inside the manager
 class Runner:
-    """Starts/stops the bot thread when the settings change. Used by ark-manager.py."""
+    """Starts/stops the bot thread when the settings change. Used by manager.py."""
 
     def __init__(
         self, manager_url: str, password: str | None = None, log: Callable[[str], object] | None = None

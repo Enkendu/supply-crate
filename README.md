@@ -50,7 +50,7 @@ It covers much of what the Windows server tools do, as a web page you can open f
   passwords, ports picked automatically (checked against your other servers and against ports in use on the PC),
   game-default settings or a copy of another server's settings, and an optional first start after a disk and memory
   check. It writes a normal server folder (`compose.yaml`, `server.env`, `config/`, `start.sh`, `stop.sh`, README)
-  that keeps working with `./start.sh` / `./stop.sh` without the manager. Command line: `newserver.py`.
+  that keeps working with `./start.sh` / `./stop.sh` without the manager. Command line: `python3 -m supply_crate.newserver`.
 - **Import a world** from another server, any server's backup, or an old install in `Archive/` (e.g. a Windows
   Ark Server Manager or Palisade install), in the new-server wizard or on the Backups page. Players, tribes and mod
   data come along; the current world is kept as an undo point; `-newsaveformat` is set to match the world.
@@ -89,13 +89,17 @@ The examples below use `/srv/ArkServers`; use your own folder instead.
 ```
 /srv/ArkServers/
     ark-server-manager/                 <- this repo (code only)
-        ark-manager.py                  web server + API (start/stop/save/logs/files)
+        ark-manager.py                  starts the manager (same as python3 -m supply_crate)
+        supply_crate/                   the Python code (standard library only)
+            manager.py                  web server + API (start/stop/save/logs/files)
+            rcon.py                     talks to a server over RCON (save, chat, ListPlayers…)
+            backups.py                  list / create / restore world and settings backups (also a CLI)
+            launchline.py               launch line view + save-format check (also a CLI)
+            newserver.py, worlds.py     new servers, removing servers, importing worlds (also CLIs)
+            schedules.py                schedules, update restarts, crash guard, alerts (runs in the manager)
+            gamedata.py                 item names, normal recipes + stack sizes read from the game files (also a CLI)
+            workshop.py, discordbot.py  Steam Workshop details and search; the optional Discord bot
         ark-settings-editor.html        the UI (built from editor/; also works opened directly in Chrome/Edge)
-        rcon.py                         talks to a server over RCON (save, chat, ListPlayers…)
-        backups.py                      list / create / restore world and settings backups (also a CLI)
-        launchline.py                   launch line view + save-format check (also a CLI)
-        schedules.py                    schedules, update restarts, crash guard, alerts (runs in the manager)
-        gamedata.py                     item names, normal recipes + stack sizes read from the game files (also a CLI)
         scripts/start.sh, stop.sh       safe start/stop for any server folder
         editor/                         editor source: index.html, style.css, js/, catalog.txt;
                                         build with: python3 editor/build.py
@@ -124,6 +128,7 @@ Each server runs in its own container from the [hermsi/ark-server](https://hub.d
 # Run the manager (this PC only)
 python3 /srv/ArkServers/ark-server-manager/ark-manager.py
 # open http://localhost:8080
+# (or, from the repo folder: python3 -m supply_crate)
 
 # From other devices on your network (a password is required)
 python3 ark-manager.py --lan --password 'pick-one'
@@ -133,10 +138,10 @@ Your user must be in the `docker` group (`docker ps` works without sudo) for Sta
 To run it in the background at boot, see the comments at the top of `ark-manager.service`.
 
 ### Add a server
-Easiest: "+ New server…" in the manager, or from a terminal:
+Easiest: "+ New server…" in the manager, or from a terminal in the repo folder:
 ```bash
-python3 newserver.py ports                                   # suggested free ports and what is taken
-python3 newserver.py create --name "My Server" --map Ragnarok [--copy-from Other-Server] [--mods 731604991]
+python3 -m supply_crate.newserver ports                      # suggested free ports and what is taken
+python3 -m supply_crate.newserver create --name "My Server" --map Ragnarok [--copy-from Other-Server] [--mods 731604991]
 ```
 By hand:
 ```bash
@@ -148,16 +153,23 @@ cp server.env.example server.env      # then edit it
 ```
 
 ### Command line
+In a server folder:
 ```bash
 ./stop.sh            # 5-minute warning, save, stop      ./stop.sh 0  (no warning)
 ./stop.sh --force    # crash loop / no RCON: NO save, stop at once (waits for a save already being written)
 ./start.sh
-python3 /srv/ArkServers/ark-server-manager/rcon.py /srv/ArkServers/Servers/My-Server ListPlayers
-python3 /srv/ArkServers/ark-server-manager/rcon.py /srv/ArkServers/Servers/My-Server --save-and-wait
-python3 /srv/ArkServers/ark-server-manager/launchline.py show /srv/ArkServers/Servers/My-Server
-python3 /srv/ArkServers/ark-server-manager/worlds.py list                       # worlds that can be imported
-python3 /srv/ArkServers/ark-server-manager/worlds.py import /srv/ArkServers/Servers/My-Server server:Other-Server  # server stopped
-python3 /srv/ArkServers/ark-server-manager/newserver.py remove --server My-Server   # stopped server -> Archive/
+```
+The tools in `supply_crate/` run as `python3 -m supply_crate.<tool>` from the repo folder (from anywhere else, put
+`PYTHONPATH=/srv/ArkServers/ark-server-manager` in front):
+```bash
+cd /srv/ArkServers/ark-server-manager
+python3 -m supply_crate.rcon /srv/ArkServers/Servers/My-Server ListPlayers
+python3 -m supply_crate.rcon /srv/ArkServers/Servers/My-Server --save-and-wait
+python3 -m supply_crate.launchline show /srv/ArkServers/Servers/My-Server
+python3 -m supply_crate.backups list /srv/ArkServers/Servers/My-Server
+python3 -m supply_crate.worlds list                                   # worlds that can be imported
+python3 -m supply_crate.worlds import /srv/ArkServers/Servers/My-Server server:Other-Server  # server stopped
+python3 -m supply_crate.newserver remove --server My-Server           # stopped server -> Archive/
 ```
 `start.sh` refuses to start when the world is in the new save format (save version 11) and `ARK_EXTRA_OPTS` lacks
 `-newsaveformat`. Set `ARK_SKIP_LAUNCH_CHECK=1` to start anyway.

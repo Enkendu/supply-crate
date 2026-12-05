@@ -1,10 +1,9 @@
-#!/usr/bin/env python3
 """Talk to an ARK server over RCON (Python 3 standard library only).
 
-Usage:
-    python3 rcon.py <server-folder> <command...>     e.g.  rcon.py Island-Server ListPlayers
-    python3 rcon.py <server-folder> --save-and-wait  SaveWorld, then wait until the save file has finished writing
-    python3 rcon.py <server-folder> --check          exit 0 if RCON answers (server is up and accepting commands)
+Usage (from the repo folder):
+    python3 -m supply_crate.rcon <server-folder> <command...>     e.g. Servers/Island-Server ListPlayers
+    python3 -m supply_crate.rcon <server-folder> --save-and-wait  SaveWorld, then wait until the save has been written
+    python3 -m supply_crate.rcon <server-folder> --check          exit 0 if RCON answers (server up, accepting commands)
 
 Reads the admin password from <server-folder>/server.env (ADMIN_PASSWORD) and the
 RCON port and map from <server-folder>/compose.yaml (RCON_PORT, SERVER_MAP).

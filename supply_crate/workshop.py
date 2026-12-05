@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Steam Workshop details for a server's mods. Python 3 standard library only.
 
 Asks Steam's public GetPublishedFileDetails (no API key needed) for each mod's name, picture, size and last
@@ -6,9 +5,9 @@ update, and compares that with the copy installed in the server (arkmanager writ
 it installed into Content/Mods/<id>/__modversion__.info). Results are cached in
 ~/.config/ark-server-manager/workshop-cache.json so the page still works when Steam can't be reached.
 
-    python3 workshop.py show <server-folder>        # the server's mods and their status
-    python3 workshop.py info <id-or-link> ...       # Workshop details for mod IDs or links
-    python3 workshop.py search <words> [--sort popular|relevance|trending|updated|newest]
+    python3 -m supply_crate.workshop show <server-folder>        # the server's mods and their status
+    python3 -m supply_crate.workshop info <id-or-link> ...       # Workshop details for mod IDs or links
+    python3 -m supply_crate.workshop search <words> [--sort popular|relevance|trending|updated|newest]
 
 Searching the Workshop needs a Steam Web API key (free, from https://steamcommunity.com/dev/apikey). It is kept
 in ~/.config/ark-server-manager/steam.json (readable only by you) and never shown again or stored in the project.
@@ -28,9 +27,7 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
-import launchline  # noqa: E402
+from . import launchline
 
 API = os.environ.get("ARK_STEAM_API", "https://api.steampowered.com")  # tests point this at a fake
 ARK_APP = 346110  # ARK: Survival Evolved (Workshop items list it as consumer_app_id)

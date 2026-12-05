@@ -18,8 +18,9 @@ import urllib.request
 from pathlib import Path
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+os.environ["PYTHONPATH"] = REPO  # the module command lines below run `python3 -m supply_crate.…`
 sys.path.insert(0, REPO)
-import launchline as L
+from supply_crate import launchline as L
 
 fails = 0
 
@@ -242,12 +243,12 @@ check(
     "new world, running without flag -> danger",
     levels(new, ["LostIsland?listen", "-NoBattlEye"]).get("newsave-running") == "danger",
 )
-r = subprocess.run([sys.executable, os.path.join(REPO, "launchline.py"), "check", new], capture_output=True, text=True)
+r = subprocess.run([sys.executable, "-m", "supply_crate.launchline", "check", new], capture_output=True, text=True)
 check("CLI check exits 3 and says why", r.returncode == 3 and "REFUSING TO START" in r.stdout, r.stdout + r.stderr)
 with open(os.path.join(old, "server.env"), "a") as f:
     f.write("ARK_EXTRA_OPTS=-newsaveformat\n")
 check("classic world + flag -> warn (conversion is one way)", levels(old).get("newsave-convert") == "warn", levels(old))
-r = subprocess.run([sys.executable, os.path.join(REPO, "launchline.py"), "check", old], capture_output=True, text=True)
+r = subprocess.run([sys.executable, "-m", "supply_crate.launchline", "check", old], capture_output=True, text=True)
 check("CLI check: warning doesn't block", r.returncode == 0 and "Note:" in r.stdout, r.stdout)
 check("no world yet -> info only", set(levels(none_).values()) == {"info"})
 check(
@@ -340,7 +341,7 @@ try:
             sys.executable,
             "-c",
             f"import sys; sys.argv=['ark-manager.py','--root',{os.path.join(tmp, 'root')!r},'--port','{port}']; "
-            f"sys.path.insert(0,{REPO!r}); import launchline; launchline.PROC={proc!r}; import runpy; runpy.run_path({os.path.join(REPO, 'ark-manager.py')!r}, run_name='__main__')",
+            f"sys.path.insert(0,{REPO!r}); from supply_crate import launchline; launchline.PROC={proc!r}; import runpy; runpy.run_path({os.path.join(REPO, 'ark-manager.py')!r}, run_name='__main__')",
         ],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,

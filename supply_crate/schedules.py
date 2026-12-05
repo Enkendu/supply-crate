@@ -1,7 +1,6 @@
-#!/usr/bin/env python3
 """Schedules, update restarts and the crash guard for Supply Crate. Python 3 standard library only.
 
-Runs inside ark-manager.py (a background thread that looks at every server every 30 seconds):
+Runs inside the manager (a background thread that looks at every server every 30 seconds):
   - Daily restart at a set time (and days). A restart also installs game and mod updates, because the
     container updates before every start (UPDATE_ON_START: "true" in compose.yaml).
   - Restart when an update comes out: mod updates are seen on the Steam Workshop (no key needed), game updates
@@ -14,7 +13,7 @@ Runs inside ark-manager.py (a background thread that looks at every server every
   - Alerts are listed on the manager's Schedules page and, if a Discord bot token is saved, posted in a channel.
 
 The restart itself runs as a normal manager job (it shows up in the Server log):
-    python3 schedules.py restart <server-folder> [--warn 15] [--reason "for a game update"]
+    python3 -m supply_crate.schedules restart <server-folder> [--warn 15] [--reason "for a game update"]
 Settings: ~/.config/ark-server-manager/schedules.json, state: schedules-state.json (both 0600).
 """
 
@@ -32,12 +31,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Protocol
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
-import discordbot  # noqa: E402
-import launchline  # noqa: E402
-import rcon as rconlib  # noqa: E402
-import workshop  # noqa: E402
+from . import discordbot, launchline, module_command, workshop
+from . import rcon as rconlib
 
 TICK = float(os.environ.get("ARK_SCHEDULE_TICK", 30))  # seconds between looks at the servers
 MINUTE = float(os.environ.get("ARK_COUNTDOWN_MINUTE", 60))  # tests make the in-game countdown fast
@@ -315,7 +310,7 @@ def fmt_time(t: float | None, now: float | None = None) -> str:
 
 # ---------------------------------------------------------------- the scheduler thread
 class SchedulerHost(Protocol):
-    """What the Scheduler needs from the manager (ark-manager.py's Host; fakes in the tests)."""
+    """What the Scheduler needs from the manager (manager.py's Host; fakes in the tests)."""
 
     def servers(self) -> list[str]: ...
     def folder(self, sid: str) -> str: ...
@@ -568,8 +563,7 @@ class Scheduler:
             players = n if online else None
         warn = s["warn"]
         cmd = [
-            sys.executable,
-            os.path.join(HERE, "schedules.py"),
+            *module_command("schedules"),
             "restart",
             ".",
             "--warn",

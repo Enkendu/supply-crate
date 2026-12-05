@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Launch line view for one server folder. Python 3 standard library only.
 
 Shows the full ARK command line three ways and checks the world's save format against it:
@@ -13,8 +12,8 @@ format. Version 11 = written by a server launched with -newsaveformat (all Windo
 use it). A version-11 world only loads with -newsaveformat; without it ARK fails to load it, falls back to an
 older dated save and then crash-loops ("Can't load world save file").
 
-    python3 launchline.py show  <server-folder>   # print everything (passwords hidden)
-    python3 launchline.py check <server-folder>   # exit 3 if the next start would not load the world
+    python3 -m supply_crate.launchline show  <server-folder>   # print everything (passwords hidden)
+    python3 -m supply_crate.launchline check <server-folder>   # exit 3 if the next start would not load the world
 """
 
 import datetime

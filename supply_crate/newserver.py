@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Create a new ARK server folder. Python 3 standard library only.
 
 Writes exactly what a hand-made server folder has: compose.yaml, server.env, config/GameUserSettings.ini,
@@ -8,12 +7,13 @@ working with ./start.sh and ./stop.sh even if the manager is never run again.
 Ports: every server needs four (game, game+1 raw socket, query, RCON). Suggestions are checked against every
 other server folder (compose.yaml) and against ports in use on this PC (/proc/net and `docker ps`).
 
-    python3 newserver.py ports  [<servers-root>]          # suggested free ports and what is taken
-    python3 newserver.py check  [<servers-root>]          # disk / RAM check before a first start
-    python3 newserver.py create <servers-root> --name "My Server" [--map TheIsland] [--map-mod-id ID]
+    python3 -m supply_crate.newserver ports  [<servers-root>]          # suggested free ports and what is taken
+    python3 -m supply_crate.newserver check  [<servers-root>]          # disk / RAM check before a first start
+    python3 -m supply_crate.newserver create <servers-root> --name "My Server" [--map TheIsland] [--map-mod-id ID]
                                 [--copy-from <server-folder-name>] [--mods 1,2,3] [--folder My-Server]
                                 [--admin-password X] [--join-password X] [--ports GAME,QUERY,RCON]
-    python3 newserver.py remove <servers-root> --server <folder>   # stopped server -> Archive/<folder>-removed-<time>
+    python3 -m supply_crate.newserver remove <servers-root> --server <folder>
+        stopped server -> Archive/<folder>-removed-<time>
 """
 
 import contextlib
@@ -29,11 +29,9 @@ import tempfile
 from collections.abc import Callable, Iterable
 from typing import Any
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
-import launchline  # noqa: E402
+from . import REPO_DIR, launchline
 
-TEMPLATE = os.path.join(HERE, "templates", "server")
+TEMPLATE = os.path.join(REPO_DIR, "templates", "server")
 PROC_NET = "/proc/net"  # tests point these somewhere else
 MEMINFO = "/proc/meminfo"
 NEED_DISK_GB = 30  # Linux game files ~20 GB + mods + saves and backups
@@ -350,7 +348,7 @@ def plan(root: str, req: dict[str, Any], check_host: bool = True) -> tuple[dict[
     world = str(req.get("world") or "").strip()
     world_src = None
     if world:
-        import worlds  # only needed when a world is imported
+        from . import worlds  # only needed when a world is imported
 
         try:
             world_src = worlds.resolve(root, world)
@@ -607,7 +605,7 @@ def render_gus(base_text: str, p: dict[str, Any], max_players: str) -> str:
 
 def render_readme(p: dict[str, Any], manager_dir: str) -> str:
     """README.md for the new server folder."""
-    rcon = os.path.join(manager_dir, "rcon.py")
+    rcon = f"PYTHONPATH={manager_dir} python3 -m supply_crate.rcon"
     mods = ",".join(p["mods"]) or "none"
     rows = [
         ("Map", p["map"] + (f" (mod {p['mapModId']})" if p["mapModId"] else "")),
@@ -653,8 +651,8 @@ def render_readme(p: dict[str, Any], manager_dir: str) -> str:
         "- Start: `./start.sh`",
         "- Stop safely: `./stop.sh` (5-minute warning) or `./stop.sh 0` (no warning)",
         "- Stuck in a crash loop / not answering RCON: `./stop.sh --force` (no save)",
-        f"- Save the world now: `python3 {rcon} . --save-and-wait`",
-        f"- Any RCON command: `python3 {rcon} . ListPlayers` (uses ADMIN_PASSWORD from server.env)",
+        f"- Save the world now: `{rcon} . --save-and-wait`",
+        f"- Any RCON command: `{rcon} . ListPlayers` (uses ADMIN_PASSWORD from server.env)",
         "- Change settings: edit `config/` and `server.env` (or use the manager), then `./stop.sh` and `./start.sh`",
         "- Update game/mods: just restart. Updates run on start.",
         "",
@@ -717,7 +715,7 @@ def create(
     maxp = launchline.read_env_file(os.path.join(src, "server.env")).get("MAX_PLAYERS") if src else None
     maxp = maxp or launchline.read_env_file(os.path.join(TEMPLATE, "server.env.example")).get("MAX_PLAYERS") or "70"
     gus = render_gus(gus_src, p, maxp)
-    readme = render_readme(p, HERE)
+    readme = render_readme(p, REPO_DIR)
 
     # Build in a hidden folder next to the final one, then rename: the manager never sees a half-made server.
     tmp = tempfile.mkdtemp(prefix=f".new-{p['folder']}-", dir=root)
@@ -890,7 +888,7 @@ def _default_root() -> str:
     env = os.environ.get("ARK_SERVERS_ROOT")
     if env:
         return env
-    parent = os.path.dirname(HERE)
+    parent = os.path.dirname(REPO_DIR)
     nested = os.path.join(parent, "Servers")
     return nested if os.path.isdir(nested) else parent
 

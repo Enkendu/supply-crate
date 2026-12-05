@@ -1,12 +1,13 @@
-#!/usr/bin/env python3
 """World and settings backups for one server folder: list, create, restore. Python 3 standard library only.
 
-Used by ark-manager.py (Backups page) and handy from a terminal:
-    python3 backups.py list    <server-folder>
-    python3 backups.py create  <server-folder>        # back up the saved world (save first if the server is running)
-    python3 backups.py restore <server-folder> <id> [--match-format]   # world restores need the server stopped
-    python3 backups.py format  <server-folder> <id>   # save format of a backup's world vs. the launch options
-    python3 backups.py delete  <server-folder> <id>…  # permanently delete undo points (aside:… ids only)
+Used by the manager (Backups page) and handy from a terminal (run from the repo folder):
+    python3 -m supply_crate.backups list    <server-folder>
+    python3 -m supply_crate.backups create  <server-folder>
+        back up the saved world (save first if the server is running)
+    python3 -m supply_crate.backups restore <server-folder> <id> [--match-format]
+        world restores need the server stopped
+    python3 -m supply_crate.backups format  <server-folder> <id>   # save format of a backup's world vs. launch options
+    python3 -m supply_crate.backups delete  <server-folder> <id>…  # permanently delete undo points (aside:… ids only)
 
 --match-format: after a world restore, add or remove -newsaveformat in server.env so the launch options fit the
 restored world (a world saved with -newsaveformat only loads with it), like importing a world does.
@@ -372,7 +373,7 @@ _FORMAT_CACHE: dict[tuple[str, float, int], dict[str, Any]] = {}
 def world_format(folder: str, it: dict[str, Any]) -> dict[str, Any]:
     """{"format": "new"|"classic"|"unknown", "version"} of the world inside a backup item. Reads 2 bytes; for an
     archive it decompresses up to the world file (a few seconds for a big .tar.bz2), so results are cached."""
-    import launchline as L
+    from . import launchline as L
 
     mp = map_name(folder)
     src = item_path(folder, it)
@@ -410,7 +411,7 @@ def world_format(folder: str, it: dict[str, Any]) -> dict[str, Any]:
 
 def format_check(folder: str, item_id: str) -> dict[str, Any]:
     """Does the backup's world fit the launch options the next start will use? For the restore confirmation."""
-    import launchline as L
+    from . import launchline as L
 
     it = find(folder, item_id)
     if it["scope"] == "settings":
@@ -537,8 +538,8 @@ def restore(folder: str, item_id: str, log: Log = print, match_format: bool = Fa
         return _restore_settings(folder, it, log)
     res = _restore_world(folder, it, log)
     if match_format:
-        import launchline as L
-        import worlds
+        from . import launchline as L
+        from . import worlds
 
         fmt = L.world_info(folder).get("format", "unknown")
         if fmt in ("new", "classic"):

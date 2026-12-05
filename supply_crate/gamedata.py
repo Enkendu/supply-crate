@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Read item names, normal crafting recipes and normal stack sizes from a server's game files.
 
 For ARK: Survival Evolved. Python 3 standard library only.
@@ -10,9 +9,9 @@ PrimalItemResourceGeneric). This reads only those values. Nothing from the game 
 each install reads its own files, and the result is cached in
 ~/.config/ark-server-manager/gamedata/<server>.json (re-read only for files that changed).
 
-    python3 gamedata.py scan <server-folder>             # scan and print a summary
-    python3 gamedata.py item <server-folder> <ClassName>  # one item's name and recipe
-    python3 gamedata.py file <path.uasset>                # read one item file (for checking)
+    python3 -m supply_crate.gamedata scan <server-folder>             # scan and print a summary
+    python3 -m supply_crate.gamedata item <server-folder> <ClassName>  # one item's name and recipe
+    python3 -m supply_crate.gamedata file <path.uasset>                # read one item file (for checking)
 
 Format notes (ARK's engine is UE 4.5-era, file version 405): legacy version -3 with a UE3 version int; export
 entries store SerialSize and SerialOffset as 64-bit numbers (later engines' layout); properties are tagged
@@ -29,9 +28,7 @@ from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
 from typing import Any, TypedDict
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
-import discordbot  # noqa: E402
+from . import discordbot
 
 TAG = 0x9E2A83C1
 CACHE_VERSION = 2  # 2: stack sizes

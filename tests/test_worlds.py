@@ -20,11 +20,12 @@ import urllib.request
 from pathlib import Path
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+os.environ["PYTHONPATH"] = REPO  # the module command lines below run `python3 -m supply_crate.…`
 sys.path.insert(0, REPO)
-import backups as B
-import launchline as L
-import newserver as N
-import worlds as W
+from supply_crate import backups as B
+from supply_crate import launchline as L
+from supply_crate import newserver as N
+from supply_crate import worlds as W
 
 fails = 0
 
@@ -226,7 +227,7 @@ check(
 )
 check(
     "launch check passes after import",
-    subprocess.run([sys.executable, os.path.join(REPO, "launchline.py"), "check", beta], capture_output=True).returncode
+    subprocess.run([sys.executable, "-m", "supply_crate.launchline", "check", beta], capture_output=True).returncode
     == 0,
 )
 check("result reports the change", r["format"] == "new" and r["changes"], r)
@@ -369,7 +370,7 @@ check(
     "Fresh" not in N.server_folders(root) and "rm " not in Path(os.environ["DOCKER_LOG"]).read_text(),
 )
 r = subprocess.run(
-    [sys.executable, os.path.join(REPO, "newserver.py"), "remove", root, "--server", "nope"],
+    [sys.executable, "-m", "supply_crate.newserver", "remove", root, "--server", "nope"],
     capture_output=True,
     text=True,
 )

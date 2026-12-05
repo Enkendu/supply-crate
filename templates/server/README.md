@@ -16,7 +16,7 @@ Copy this folder to your servers folder (e.g. `/srv/ArkServers/Servers/My-Server
 | `./stop.sh` | Warn players for 5 minutes, save, wait for the save to finish, stop |
 | `./stop.sh 0` | Same, no warning |
 | `./stop.sh --force` | Server not answering (e.g. still booting): Docker stop; the container saves on the way out |
-| `python3 /srv/ArkServers/ark-server-manager/rcon.py . ListPlayers` | Any RCON command |
+| `PYTHONPATH=/srv/ArkServers/ark-server-manager python3 -m supply_crate.rcon . ListPlayers` | Any RCON command |
 
 Never stop with `docker stop` / `docker compose down` while players are on: use `./stop.sh`.
 

@@ -22,6 +22,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+os.environ["PYTHONPATH"] = REPO  # the module command lines below run `python3 -m supply_crate.…`
 fails = 0
 
 
@@ -160,7 +161,7 @@ threading.Thread(target=ThreadingHTTPServer(("127.0.0.1", sport), FakeSteam).ser
 os.environ["ARK_STEAM_API"] = f"http://127.0.0.1:{sport}"
 os.environ["ARK_MANAGER_CONFIG"] = os.path.join(tmp, "cfg")
 sys.path.insert(0, REPO)
-import workshop as W
+from supply_crate import workshop as W
 
 # ---------------------------------------------------------------- parsing
 check(
@@ -289,7 +290,7 @@ check(
 r = W.server_mods(srv, ids=[])
 check("empty list from the page", r["mods"] == [] and len(r["extra"]) == 4)
 p = subprocess.run(
-    [sys.executable, os.path.join(REPO, "workshop.py"), "show", srv], capture_output=True, text=True, env=os.environ
+    [sys.executable, "-m", "supply_crate.workshop", "show", srv], capture_output=True, text=True, env=os.environ
 )
 check(
     "CLI show",

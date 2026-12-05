@@ -269,7 +269,7 @@ MEM = os.path.join(tmp, "meminfo")
 Path(MEM).write_text("MemAvailable:   20000000 kB\n")
 os.environ["ARK_MEMINFO"] = MEM
 sys.path.insert(0, REPO)
-import discordbot as D
+from supply_crate import discordbot as D
 
 # ---------------------------------------------------------------- unit: token, websocket, config
 check("app id from token", D.app_id_from_token(GOOD) == APP)
@@ -316,7 +316,7 @@ os.chmod(os.path.join(bin_, "docker"), 0o755)
 os.environ["PATH"] = bin_ + ":" + os.environ["PATH"]
 os.environ["STATE_DIR"] = STATE
 sys.path.insert(0, REPO)
-import newserver as N
+from supply_crate import newserver as N
 
 N.PROC_NET = os.path.join(tmp, "none")
 SERVERS = {}

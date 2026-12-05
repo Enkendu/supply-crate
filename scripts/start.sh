@@ -6,7 +6,7 @@ cd "$SERVER_DIR"
 # Refuse to start when the launch line can't load the saved world (e.g. a -newsaveformat world without the switch:
 # ARK would fail to load it, fall back to an older save and crash-loop). ARK_SKIP_LAUNCH_CHECK=1 skips this.
 if [ "${ARK_SKIP_LAUNCH_CHECK:-0}" != 1 ] && command -v python3 >/dev/null 2>&1; then
-  rc=0; python3 "$MANAGER_DIR/launchline.py" check "$SERVER_DIR" || rc=$?
+  rc=0; python3 -m supply_crate.launchline check "$SERVER_DIR" || rc=$?
   if [ "$rc" -eq 3 ]; then
     echo "Not started. Fix the launch options in server.env (ARK_EXTRA_OPTS), or run with ARK_SKIP_LAUNCH_CHECK=1 to start anyway."
     exit 1

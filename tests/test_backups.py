@@ -18,8 +18,9 @@ import time
 from pathlib import Path
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+os.environ["PYTHONPATH"] = REPO  # the module command lines below run `python3 -m supply_crate.…`
 sys.path.insert(0, REPO)
-import backups as B
+from supply_crate import backups as B
 
 WORLD_SIZE = 3_000_000
 
@@ -289,10 +290,10 @@ check(
 )
 
 # 7. CLI
-r = subprocess.run([sys.executable, os.path.join(REPO, "backups.py"), "list", srv], capture_output=True, text=True)
+r = subprocess.run([sys.executable, "-m", "supply_crate.backups", "list", srv], capture_output=True, text=True)
 check("CLI list works", r.returncode == 0 and "Current world" in r.stdout, r.stderr)
 r = subprocess.run(
-    [sys.executable, os.path.join(REPO, "backups.py"), "restore", srv, "save:nope.ark"], capture_output=True, text=True
+    [sys.executable, "-m", "supply_crate.backups", "restore", srv, "save:nope.ark"], capture_output=True, text=True
 )
 check("CLI error exits 1 with message", r.returncode == 1 and "ERROR" in r.stdout)
 # 8. save format: does the backup's world fit the launch options? (-newsaveformat worlds only load with it)
@@ -369,7 +370,8 @@ check("restore without match leaves server.env alone", Path(os.path.join(fs, "se
 r = subprocess.run(
     [
         sys.executable,
-        os.path.join(REPO, "backups.py"),
+        "-m",
+        "supply_crate.backups",
         "format",
         fs,
         "backup:2026-12-01/main.2026-12-01_12.00.00.tar.bz2",
@@ -436,7 +438,8 @@ os.unlink(os.path.join(ds, B.ASIDE_DIR, "2026-11-30_10.00.00"))
 r = subprocess.run(
     [
         sys.executable,
-        os.path.join(REPO, "backups.py"),
+        "-m",
+        "supply_crate.backups",
         "delete",
         ds,
         "aside:2026-12-02_10.00.00",

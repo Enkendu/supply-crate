@@ -41,9 +41,16 @@ maintainer asks for one.
    `# type: ignore[code]` with the reason (25 of them). Checked by comparing the code with hints and docstrings
    removed: identical apart from two unused `=None` defaults dropped and two values given a local name. The test
    scripts are not type-checked yet (step 6)._
-5. **Package layout.** Move the modules into a `supply_crate/` package with `pyproject.toml`, runnable as
+5. ✅ **Package layout.** Move the modules into a `supply_crate/` package with `pyproject.toml`, runnable as
    `python3 -m supply_crate`. Keep `ark-manager.py` as a thin launcher so existing installs, the systemd service and
    server `start.sh` scripts keep working.
+   _Done: the nine modules are in `supply_crate/`, the web server is `supply_crate/manager.py`; they import each
+   other with relative imports (no more `sys.path.insert` / `# noqa: E402`). `ark-manager.py` only runs the package.
+   The command-line tools are `python3 -m supply_crate.<tool>`; the manager's jobs, `scripts/` and the new-server
+   README use that form (PYTHONPATH points at the repo). `pyproject.toml` has `[project]` metadata (no
+   dependencies, no install step). Checked by sending the same requests and jobs (backup, restore, save, import,
+   remove) to the old and new versions: same answers apart from times and generated passwords. Server folders
+   made earlier still have the old `rcon.py` path in their README._
 6. **Standard test runner.** Turn the PASS/FAIL scripts in `tests/` into pytest (or unittest) tests, keeping the
    fakes for Docker, RCON, Discord and Steam, and run them with one command locally and on GitHub. Add `tests/` to
    mypy's `files` in `pyproject.toml` (checked, but test helpers need no annotations).

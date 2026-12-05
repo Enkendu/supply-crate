@@ -1,4 +1,16 @@
-# Development settings only. Running Supply Crate needs nothing but Python's standard library, Bash and Docker.
+# Running Supply Crate needs nothing but Python's standard library, Bash and Docker: no install step, no dependencies.
+# Run it from the repo folder with `python3 -m supply_crate` (or `python3 ark-manager.py` from anywhere).
+# The rest of this file is settings for development tools.
+
+[project]
+name = "supply-crate"
+version = "0.1.0"
+description = "ARK: Survival Evolved server manager for Linux: web UI, RCON, backups, schedules, Discord bot"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "GPL-3.0-or-later"
+dependencies = []
+
 # ruff (https://docs.astral.sh/ruff/) formats and lints the code:
 #   ruff format .        rewrite files in the house style
 #   ruff check .         report problems (add --fix for the safe automatic fixes)
@@ -22,7 +34,7 @@ select = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-# Tests put the repo folder on sys.path before importing its modules (until the package-layout step),
+# Tests put the repo folder on sys.path before importing the package (until the test-runner step),
 # and hold long fixture lines (shell scripts, INI and log samples) that must stay exactly as they are.
 "tests/*" = ["E402", "E501"]
 
@@ -31,7 +43,7 @@ select = [
 [tool.mypy]
 python_version = "3.10"
 # The test scripts join in with code-quality step 6 (pytest), when they are rewritten anyway.
-files = ["*.py", "editor/build.py"]
+files = ["ark-manager.py", "supply_crate", "editor/build.py"]
 disallow_untyped_defs = true
 disallow_incomplete_defs = true
 disallow_any_generics = true

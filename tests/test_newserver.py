@@ -19,10 +19,11 @@ import urllib.request
 from pathlib import Path
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+os.environ["PYTHONPATH"] = REPO  # the module command lines below run `python3 -m supply_crate.…`
 sys.path.insert(0, REPO)
-import launchline as L
-import newserver as N
-import rcon as R
+from supply_crate import launchline as L
+from supply_crate import newserver as N
+from supply_crate import rcon as R
 
 fails = 0
 
@@ -344,7 +345,7 @@ check(
     r.returncode == 0 and "not running" in r.stdout,
     r.stdout + r.stderr,
 )
-r = subprocess.run([sys.executable, os.path.join(REPO, "launchline.py"), "check", d], capture_output=True, text=True)
+r = subprocess.run([sys.executable, "-m", "supply_crate.launchline", "check", d], capture_output=True, text=True)
 check("launchline check passes on a new server (no world yet)", r.returncode == 0, r.stdout)
 
 # ---------------------------------------------------------------- create: copy settings from a server
@@ -432,12 +433,13 @@ check("preflight refuses with 4 GB RAM free", not pf["ok"] and any("12 GB" in c[
 Path(meminfo).write_text("MemAvailable:   20000000 kB\n")
 
 # CLI
-r = subprocess.run([sys.executable, os.path.join(REPO, "newserver.py"), "ports", root], capture_output=True, text=True)
+r = subprocess.run([sys.executable, "-m", "supply_crate.newserver", "ports", root], capture_output=True, text=True)
 check("CLI ports", r.returncode == 0 and "Suggested: game" in r.stdout, r.stdout + r.stderr)
 r = subprocess.run(
     [
         sys.executable,
-        os.path.join(REPO, "newserver.py"),
+        "-m",
+        "supply_crate.newserver",
         "create",
         root,
         "--name",

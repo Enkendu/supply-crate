@@ -22,6 +22,7 @@ import urllib.request
 from pathlib import Path
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+os.environ["PYTHONPATH"] = REPO  # the module command lines below run `python3 -m supply_crate.…`
 TMP = tempfile.mkdtemp()
 os.environ["ARK_MANAGER_CONFIG"] = os.path.join(TMP, "cfg")
 os.environ["ARK_COUNTDOWN_MINUTE"] = "0.3"
@@ -29,9 +30,7 @@ sys.path.insert(0, REPO)
 sys.path.insert(0, os.path.join(REPO, "tests"))
 import fake_rcon
 
-import discordbot
-import schedules
-import workshop
+from supply_crate import discordbot, schedules, workshop
 
 fails = 0
 
@@ -202,8 +201,8 @@ sc.tick(at(5, 0, 0) + 10)
 check("daily: restart job launched at the time", len(h.launched) == 1 and h.launched[0][1] == "restart", h.launched)
 cmd = h.launched[0][2] if h.launched else []
 check(
-    "daily: job runs schedules.py restart with the countdown",
-    "schedules.py" in " ".join(cmd) and cmd[cmd.index("--warn") + 1] == "10",
+    "daily: job runs supply_crate.schedules restart with the countdown",
+    "-m supply_crate.schedules restart" in " ".join(cmd) and cmd[cmd.index("--warn") + 1] == "10",
     cmd,
 )
 check(
@@ -584,7 +583,8 @@ def run_job(warn, **env):
     p = subprocess.Popen(
         [
             sys.executable,
-            os.path.join(REPO, "schedules.py"),
+            "-m",
+            "supply_crate.schedules",
             "restart",
             ".",
             "--warn",

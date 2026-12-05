@@ -19,7 +19,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TMP = tempfile.mkdtemp()
 os.environ["ARK_MANAGER_CONFIG"] = os.path.join(TMP, "cfg")
 sys.path.insert(0, REPO)
-import gamedata as G
+from supply_crate import gamedata as G
 
 fails = 0
 

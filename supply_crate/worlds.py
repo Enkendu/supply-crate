@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Find ARK worlds and import one into a server. Python 3 standard library only.
 
 Where a world can come from (each has an id):
@@ -15,8 +14,8 @@ After the copy, the launch options are made to match the world's save format: a 
 (save version 11) only loads with -newsaveformat, so it is added to ARK_EXTRA_OPTS in server.env; a classic world
 gets it removed. server.env is backed up to config-backups/ before any change.
 
-    python3 worlds.py list   [<servers-root>]
-    python3 worlds.py import <server-folder> <source-id> [--root <servers-root>] [--mods]
+    python3 -m supply_crate.worlds list   [<servers-root>]
+    python3 -m supply_crate.worlds import <server-folder> <source-id> [--root <servers-root>] [--mods]
                              --mods: also use the mod list the world was played with
 """
 
@@ -28,10 +27,9 @@ import sys
 from pathlib import Path
 from typing import Any, cast
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
-import backups as B  # noqa: E402
-import launchline as L  # noqa: E402
+from . import REPO_DIR
+from . import backups as B
+from . import launchline as L
 
 PRUNE = {
     "content",
@@ -540,7 +538,7 @@ def main(argv: list[str]) -> int:
         root = (
             argv[2]
             if len(argv) > 2
-            else os.environ.get("ARK_SERVERS_ROOT") or os.path.join(os.path.dirname(HERE), "Servers")
+            else os.environ.get("ARK_SERVERS_ROOT") or os.path.join(os.path.dirname(REPO_DIR), "Servers")
         )
         for s in sources(root):
             t = datetime.datetime.fromtimestamp(s["time"]).strftime("%Y-%m-%d %H:%M")
