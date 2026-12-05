@@ -57,6 +57,7 @@ function loadGameData(rescan) {
         gameData.byCls = Object.fromEntries((j.items || []).map((i) => [i.cls, i]));
         gameData.stackBy = Object.fromEntries((j.stacks || []).map((i) => [i.cls, i]));
         gameData.engramBy = Object.fromEntries((j.engrams || []).map((i) => [i.cls, i]));
+        gameData.crateBy = Object.fromEntries((j.crates || []).map((i) => [i.cls, i]));
       }
       rerenderGameDataPage();
     })
@@ -72,6 +73,7 @@ function rerenderGameDataPage() {
   if (state.cat === CRAFTING_PAGE) rerenderCraftingPage();
   else if (state.cat === STACK_SIZES_PAGE) rerenderStackSizesPage();
   else if (state.cat === ENGRAMS_PAGE) rerenderEngramsPage();
+  else if (state.cat === LOOT_PAGE) rerenderLootPage();
 }
 function isGameDataReady() {
   return gameData.sid === state.server && gameData.data && !gameData.data.scanning && gameData.data.items?.length;

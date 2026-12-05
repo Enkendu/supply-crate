@@ -40,12 +40,15 @@ def fstr(s, wide=False):
     return struct.pack("<i", len(b)) + b
 
 
-def build(cls, parent, name=None, recipe=None, wide=False, extra_props=True, stack=None, engram=None):
+def build(cls, parent, name=None, recipe=None, wide=False, extra_props=True, stack=None, engram=None, props=None):
     """A minimal item package: imports (parent class + resource classes), exports (class, CDO).
 
     ENGRAM = (level, points, unlocked item class, can be unlocked with points) makes an engram file instead;
     None in it leaves that value out of the file.
+    PROPS = [(name, kind, value)] adds any other properties; kind is int, float, bool, str, obj (a class name),
+    objs, floats, strs, structs (a list of PROPS lists) or "struct:<StructType>" (one PROPS list).
     """
+    props_in = props
     names = []
 
     def n(x):
@@ -65,9 +68,51 @@ def build(cls, parent, name=None, recipe=None, wide=False, extra_props=True, sta
     if engram and engram[2]:
         imports.append(("/Script/Engine", "BlueprintGeneratedClass", 0, engram[2]))
         item_idx = -len(imports)
+    obj_idx = {}
+
+    def find_objects(pl):
+        for _, kind, v in pl:
+            refs = [v] if kind == "obj" else v if kind == "objs" else []
+            for r in refs:
+                if r not in obj_idx:
+                    imports.append(("/Script/Engine", "BlueprintGeneratedClass", 0, r))
+                    obj_idx[r] = -len(imports)
+            if kind == "structs":
+                for el in v:
+                    find_objects(el)
+            elif kind.startswith("struct:"):
+                find_objects(v)
+
+    find_objects(props or [])
 
     def tag(nm, typ, payload, extra=b""):
         return fn(nm) + fn(typ) + struct.pack("<ii", len(payload), 0) + extra + payload
+
+    def encode(pl):
+        """PROPS list -> tagged properties ending in None."""
+        out = b""
+        for nm, kind, v in pl:
+            if kind == "bool":
+                out += fn(nm) + fn("BoolProperty") + struct.pack("<ii", 0, 0) + bytes([v])
+            elif kind == "int":
+                out += tag(nm, "IntProperty", struct.pack("<i", v))
+            elif kind == "float":
+                out += tag(nm, "FloatProperty", struct.pack("<f", v))
+            elif kind == "str":
+                out += tag(nm, "StrProperty", fstr(v))
+            elif kind == "obj":
+                out += tag(nm, "ObjectProperty", struct.pack("<i", obj_idx[v]))
+            elif kind.startswith("struct:"):
+                out += tag(nm, "StructProperty", encode(v), fn(kind[7:]))
+            else:
+                inner, body = {
+                    "objs": ("ObjectProperty", lambda x: struct.pack("<i", obj_idx[x])),
+                    "floats": ("FloatProperty", lambda x: struct.pack("<f", x)),
+                    "strs": ("StrProperty", fstr),
+                    "structs": ("StructProperty", encode),
+                }[kind]
+                out += tag(nm, "ArrayProperty", struct.pack("<i", len(v)) + b"".join(body(x) for x in v), fn(inner))
+        return out + fn("None")
 
     props = b""
     if extra_props:
@@ -100,7 +145,7 @@ def build(cls, parent, name=None, recipe=None, wide=False, extra_props=True, sta
             )
             body += el + fn("None")
         props += tag("BaseCraftingResourceRequirements", "ArrayProperty", body, fn("StructProperty"))
-    props += fn("None")
+    props += encode(props_in) if props_in else fn("None")
     class_data = fn("None")
     for x in (
         "None",
@@ -283,6 +328,142 @@ class ScanTest(CheckCase):
             "ScorchedEarth/Engrams/EngramEntry_Wind.uasset",
             build("EngramEntry_Wind_C", "PrimalEngramEntry", engram=(60, 30, "PrimalItemStructure_Wind_C", True)),
         )
+
+        def entry(items, mn=1.0, mx=1.0, weights=(), bp=False, strings=()):
+            return [
+                ("ItemEntryName", "str", "e"),
+                ("EntryWeight", "float", 1.0),
+                ("Items", "objs", list(items)),
+                ("ItemClassStrings", "strs", list(strings)),
+                ("ItemsWeights", "floats", list(weights)),
+                ("MinQuantity", "float", mn),
+                ("MaxQuantity", "float", mx),
+                ("bForceBlueprint", "bool", bp),
+                ("ChanceToBeBlueprintOverride", "float", 0.5 if bp else 0.0),
+            ]
+
+        def item_set(name, entries, ref=None, mn=1.0, mx=1.0):
+            return [("SetName", "str", name), ("ItemEntries", "structs", entries), ("MinNumItems", "float", mn)] + (
+                [("MaxNumItems", "float", mx)] + ([("ItemSetOverride", "obj", ref)] if ref else [])
+            )
+
+        crates = "PrimalEarth/Structures/"
+        put(
+            crates + "BuildingBases/SupplyCrateBaseBP.uasset",
+            build("SupplyCrateBaseBP_C", "PrimalStructureItemContainer_SupplyCrate", props=[]),
+        )
+        put(
+            crates + "SupplyCrate_Level03.uasset",
+            build(
+                "SupplyCrate_Level03_C",
+                "SupplyCrateBaseBP_C",
+                props=[
+                    ("RequiredLevelToAccess", "int", 3),
+                    ("bSetsRandomWithoutReplacement", "bool", True),
+                    ("ItemSetsOverride", "obj", "LootItemSets_Drop03_C"),
+                ],
+            ),
+        )
+        put(
+            "PrimalEarth/CoreBlueprints/ItemLootSets/LootItemSets_Drop03.uasset",
+            build(
+                "LootItemSets_Drop03_C",
+                "PrimalSupplyCrateItemSets",
+                props=[
+                    (
+                        "ItemSets",
+                        "structs",
+                        [item_set("Campsite", [entry(["PrimalItemResource_Thatch_C"], 5.0, 10.0)], mn=2.0, mx=2.0)],
+                    )
+                ],
+            ),
+        )
+        put(
+            crates + "SupplyCrate_Level03_Double.uasset",
+            build(
+                "SupplyCrate_Level03_Double_C",
+                "SupplyCrate_Level03_C",
+                props=[
+                    ("MinItemSets", "float", 2.0),
+                    ("MaxItemSets", "float", 2.0),
+                    ("MinQualityMultiplier", "float", 2.0),
+                ],
+            ),
+        )
+        put(
+            crates + "SupplyCrate_Level25.uasset",
+            build(
+                "SupplyCrate_Level25_C",
+                "SupplyCrateBaseBP_C",
+                props=[
+                    ("RequiredLevelToAccess", "int", 25),
+                    (
+                        "ItemSets",
+                        "structs",
+                        [
+                            item_set("", [], ref="LootItemSet_Drop25_C"),
+                            item_set("Own", [entry([], strings=["PrimalItem_ModThing_C"], weights=[3.0])]),
+                            item_set("Gone", [], ref="LootItemSet_Gone_C"),
+                        ],
+                    ),
+                ],
+            ),
+        )
+        put(
+            "PrimalEarth/CoreBlueprints/ItemLootSets/LootItemSet_Drop25.uasset",
+            build(
+                "LootItemSet_Drop25_C",
+                "PrimalSupplyCrateItemSet",
+                props=[
+                    (
+                        "ItemSet",
+                        "struct:SupplyCrateItemSet",
+                        item_set(
+                            "Lvl 25",
+                            [
+                                entry(
+                                    ["PrimalItemAmmo_ArrowBase_C", "PrimalItemResource_Thatch_C"],
+                                    weights=[1.0, 2.0],
+                                    bp=True,
+                                )
+                            ],
+                        ),
+                    )
+                ],
+            ),
+        )
+        put(
+            "Mods/Ragnarok/Structures/SupplyCrate_Rag.uasset",
+            build(
+                "SupplyCrate_Rag_C",
+                "SupplyCrateBaseBP_C",
+                props=[
+                    (
+                        "ItemSets",
+                        "structs",
+                        [
+                            item_set("Rag", [entry(["PrimalItemResource_Thatch_C"])]),
+                            item_set("", [], ref="Rag_LootItemSet_Ocean_C"),
+                        ],
+                    )
+                ],
+            ),
+        )
+        put(
+            "Mods/Ragnarok/Loot/Rag_LootItemSet_Ocean.uasset",
+            build(
+                "Rag_LootItemSet_Ocean_C",
+                "PrimalSupplyCrateItemSet",
+                props=[
+                    (
+                        "ItemSet",
+                        "struct:SupplyCrateItemSet",
+                        item_set("Ocean", [entry(["PrimalItemResource_Thatch_C"])]),
+                    )
+                ],
+            ),
+        )
+        put(crates + "SupplyCrateEmitter.uasset", build("SupplyCrateEmitter_C", "PrimalEmitterSpawnable", props=[]))
         put("PrimalEarth/CoreBlueprints/Items/PrimalItem_Broken.uasset", b"\xc1\x83\x2a\x9e" + b"\xff" * 40)
         put("PrimalEarth/CoreBlueprints/Items/NotAnItem.uasset", build("Something_C", "Base_C", "x", []))
 
@@ -313,7 +494,7 @@ class ScanTest(CheckCase):
             res["names"].get("PrimalItemResource_Thatch_C") == "Thatch" and "PrimalItemResource_Thatch_C" not in by,
         )
         self.check("scan: broken file counted, not fatal", res["errors"] == 1, res["errors"])
-        self.check("scan: only PrimalItem* and EngramEntry* files read", res["files"] == 12, res["files"])
+        self.check("scan: only item, engram, crate and loot-set files read", res["files"] == 21, res["files"])
         st = {x["cls"]: x for x in res["stacks"]}
         self.check(
             "stacks: own value",
@@ -357,6 +538,59 @@ class ScanTest(CheckCase):
             en["EngramEntry_Child_C"]["level"] == 10 and en["EngramEntry_Child_C"]["points"] == 7,
             en["EngramEntry_Child_C"],
         )
+        cr = {x["cls"]: x for x in res["crates"]}
+        self.check(
+            "crates: real crates only (no base class, no emitter)",
+            sorted(cr)
+            == ["SupplyCrate_Level03_C", "SupplyCrate_Level03_Double_C", "SupplyCrate_Level25_C", "SupplyCrate_Rag_C"],
+            sorted(cr),
+        )
+        c3 = cr["SupplyCrate_Level03_C"]
+        self.check(
+            "crates: sets from the crate's loot-set file, with entries, items and quantities",
+            c3["level"] == 3
+            and c3["noRepeat"] is True
+            and [x["name"] for x in c3["sets"]] == ["Campsite"]
+            and c3["sets"][0]["min"] == 2.0
+            and c3["sets"][0]["entries"][0]["items"] == ["PrimalItemResource_Thatch_C"]
+            and (c3["sets"][0]["entries"][0]["minQty"], c3["sets"][0]["entries"][0]["maxQty"]) == (5.0, 10.0),
+            c3,
+        )
+        d = cr["SupplyCrate_Level03_Double_C"]
+        self.check(
+            "crates: a Double crate inherits level and sets, keeps its own set count and quality",
+            d["level"] == 3
+            and d["sets"] == c3["sets"]
+            and d["minSets"] == 2.0
+            and d["minQ"] == 2.0
+            and d["maxQ"] == 1.0,
+            d,
+        )
+        c25 = cr["SupplyCrate_Level25_C"]["sets"]
+        self.check(
+            "crates: a set replaced by its own loot-set file",
+            c25[0]["name"] == "Lvl 25"
+            and c25[0]["file"] == "LootItemSet_Drop25_C"
+            and c25[0]["entries"][0]["items"] == ["PrimalItemAmmo_ArrowBase_C", "PrimalItemResource_Thatch_C"]
+            and c25[0]["entries"][0]["weights"] == [1.0, 2.0]
+            and c25[0]["entries"][0]["bp"] is True
+            and c25[0]["entries"][0]["bpChance"] == 0.5,
+            c25[0],
+        )
+        self.check(
+            "crates: items by class name (ItemClassStrings) and their weights",
+            c25[1]["entries"][0]["items"] == ["PrimalItem_ModThing_C"] and c25[1]["entries"][0]["weights"] == [3.0],
+            c25[1],
+        )
+        self.check(
+            "crates: official maps in Mods are read and labelled with the map",
+            cr["SupplyCrate_Rag_C"]["dlc"] == "Ragnarok" and cr["SupplyCrate_Rag_C"]["sets"][1].get("name") == "Ocean",
+            cr["SupplyCrate_Rag_C"],
+        )
+        self.check(
+            "crates: a loot-set file that wasn't found is reported", c25[2].get("missing") == "LootItemSet_Gone_C"
+        )
+        self.check("crates: aren't items or engrams", not any(x.startswith("Supply") for x in st) and len(en) == 4)
         self.check("engrams: a base class without an item isn't listed", "EngramEntry_Base_C" not in en)
         self.check("engrams: expansion label", en["EngramEntry_Wind_C"]["dlc"] == "Scorched Earth")
         self.check(

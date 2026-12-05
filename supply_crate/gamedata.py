@@ -34,7 +34,7 @@ from typing import Any, TypedDict
 from . import discordbot
 
 TAG = 0x9E2A83C1
-CACHE_VERSION = 3  # 2: stack sizes, 3: engrams
+CACHE_VERSION = 5  # 2: stack sizes, 3: engrams, 4: supply crates, 5: official maps in Mods
 SKIP_TOP = {"Mods", "OldAssets", "TestAssets", "Repros", "ExampleContent", "Movies", "Ogg", "Localization", "Splash"}
 EXPANSIONS = {
     "PrimalEarth": "",
@@ -50,8 +50,29 @@ EXPANSIONS = {
     "Abyss": "Abyss",
     "Ragnarok": "Ragnarok",
     "CrystalIsles": "Crystal Isles",
+    "FjordurOfficial": "Fjordur",
+    "TheCenter": "The Center",
 }
 WANT = ("DescriptiveNameBase", "BaseCraftingResourceRequirements", "ItemQuantity", "MaxItemQuantity")
+TAGGED_STRUCTS = {"SupplyCrateItemSet", "SupplyCrateItemEntry"}  # stored as tagged lists, like arrays of structs
+ARRAY_READERS = {"ObjectProperty", "FloatProperty", "IntProperty", "StrProperty"}
+CRATE_WANT = (
+    "RequiredLevelToAccess",
+    "MinItemSets",
+    "MaxItemSets",
+    "NumItemSetsPower",
+    "bSetsRandomWithoutReplacement",
+    "MinQualityMultiplier",
+    "MaxQualityMultiplier",
+    "ItemSets",
+    "ItemSetsOverride",
+    "AdditionalItemSets",
+    "bIsUnderWaterCrate",
+    "ItemSet",  # in case a loot-set file's name starts like a crate's
+)
+CRATE_PREFIXES = ("SupplyCrate", "SupplyCreate")  # one of the game's own files is spelled "SupplyCreate"
+LOOT_SET_PREFIXES = ("LootItemSet",)
+WALK_PREFIXES = ("PrimalItem", "EngramEntry", *CRATE_PREFIXES, *LOOT_SET_PREFIXES)
 ENGRAM_WANT = ("RequiredCharacterLevel", "RequiredEngramPoints", "BluePrintEntry", "bCanBeManuallyUnlocked")
 
 
@@ -222,7 +243,11 @@ def _ref(pkg: Package, i: int) -> str | None:
 
 
 def read_props(pkg: Package, exp: Export, want: Iterable[str] | None = None) -> dict[str, Any]:
-    """Tagged properties of one export as {name: value}. Only simple types and arrays of structs are decoded."""
+    """Tagged properties of one export as {name: value}.
+
+    Decoded: simple values, arrays of simple values, arrays of structs, and the structs in TAGGED_STRUCTS (all as
+    tagged lists). Anything else is skipped.
+    """
     r = _R(pkg["data"], exp["off"])
     fname, ver = pkg["fname"], pkg["ver"]
 
@@ -258,11 +283,22 @@ def read_props(pkg: Package, exp: Export, want: Iterable[str] | None = None) -> 
                     val = _ref(pkg, r.i32())
                 elif typ in ("StrProperty", "NameProperty"):
                     val = r.fstr() if typ == "StrProperty" else fname(r)
-                elif typ == "ArrayProperty" and extra == "StructProperty":
+                elif typ == "StructProperty" and extra in TAGGED_STRUCTS:
+                    val = read_list(start + size, None)
+                elif typ == "ArrayProperty" and extra in ARRAY_READERS | {"StructProperty"}:
                     n = r.i32()
                     if not 0 <= n < 10000:
                         raise AssetError("bad array length")
-                    val = [read_list(start + size, None) for _ in range(n)]
+                    if extra == "StructProperty":
+                        val = [read_list(start + size, None) for _ in range(n)]
+                    elif extra == "ObjectProperty":
+                        val = [_ref(pkg, r.i32()) for _ in range(n)]
+                    elif extra == "FloatProperty":
+                        val = [r.f32() for _ in range(n)]
+                    elif extra == "IntProperty":
+                        val = [r.i32() for _ in range(n)]
+                    else:
+                        val = [r.fstr() for _ in range(n)]
                 if val is not None and idx == 0:
                     out[name] = val
             r.o = start + size
@@ -303,9 +339,108 @@ def read_engram(data: bytes) -> dict[str, Any] | None:
     }
 
 
+def _num(d: dict[str, Any], k: str, default: float) -> float:
+    v = d.get(k)
+    return round(float(v), 4) if isinstance(v, (int, float)) and not isinstance(v, bool) else default
+
+
+def _flag(d: dict[str, Any], k: str, default: bool) -> bool:
+    v = d.get(k)
+    return v if isinstance(v, bool) else default
+
+
+def _loot_entry(e: dict[str, Any]) -> dict[str, Any]:
+    """One entry of a loot set: which items (one is picked by weight), how many, what quality, blueprint chance."""
+    items = [x for x in e.get("Items") or [] if x] + [x for x in e.get("ItemClassStrings") or [] if x]
+    return {
+        "name": e.get("ItemEntryName") or "",
+        "weight": _num(e, "EntryWeight", 1.0),
+        "items": items,
+        "weights": [round(float(w), 4) for w in e.get("ItemsWeights") or []],
+        "minQty": _num(e, "MinQuantity", 1.0),
+        "maxQty": _num(e, "MaxQuantity", 1.0),
+        "minQ": _num(e, "MinQuality", 0.0),
+        "maxQ": _num(e, "MaxQuality", 0.0),
+        "bp": _flag(e, "bForceBlueprint", False),
+        "bpChance": _num(e, "ChanceToBeBlueprintOverride", 0.0),
+    }
+
+
+def _loot_set(st: dict[str, Any]) -> dict[str, Any]:
+    """One item set of a crate: how many entries it gives and its entries. REF: a loot-set file that replaces it."""
+    return {
+        "name": st.get("SetName") or "",
+        "min": _num(st, "MinNumItems", 1.0),
+        "max": _num(st, "MaxNumItems", 1.0),
+        "power": _num(st, "NumItemsPower", 1.0),
+        "weight": _num(st, "SetWeight", 1.0),
+        "noRepeat": _flag(st, "bItemsRandomWithoutReplacement", True),
+        "ref": st.get("ItemSetOverride"),
+        "entries": [_loot_entry(e) for e in st.get("ItemEntries") or []],
+    }
+
+
+def read_crate(data: bytes) -> dict[str, Any] | None:
+    """A supply crate (beacon, cave or ocean loot crate): its own values; None means inherited from the parent."""
+    got = _class_defaults(data, CRATE_WANT)
+    if not got:
+        return None
+    cls, parent, p = got
+
+    def opt(k: str) -> Any:
+        v = p.get(k)
+        return round(v, 4) if isinstance(v, float) else v
+
+    return {
+        "kind": "crate",
+        "cls": cls,
+        "parent": parent,
+        "level": opt("RequiredLevelToAccess"),
+        "minSets": opt("MinItemSets"),
+        "maxSets": opt("MaxItemSets"),
+        "setsPower": opt("NumItemSetsPower"),
+        "noRepeat": opt("bSetsRandomWithoutReplacement"),
+        "minQ": opt("MinQualityMultiplier"),
+        "maxQ": opt("MaxQualityMultiplier"),
+        "water": opt("bIsUnderWaterCrate"),
+        "sets": [_loot_set(x) for x in p["ItemSets"]] if "ItemSets" in p else None,
+        "setsRef": p.get("ItemSetsOverride"),
+        "extra": [_loot_set(x) for x in p["AdditionalItemSets"]] if "AdditionalItemSets" in p else None,
+        "set": _loot_set(p["ItemSet"]) if isinstance(p.get("ItemSet"), dict) else None,
+    }
+
+
+def read_loot_set(data: bytes) -> dict[str, Any] | None:
+    """A loot-set file: a list of item sets (ItemSets) or a single one (ItemSet) that crates point to."""
+    got = _class_defaults(data, ("ItemSets", "ItemSet"))
+    if not got:
+        return None
+    cls, parent, p = got
+    one = p.get("ItemSet")
+    return {
+        "kind": "lootset",
+        "cls": cls,
+        "parent": parent,
+        "sets": [_loot_set(x) for x in p["ItemSets"]] if "ItemSets" in p else None,
+        "set": _loot_set(one) if isinstance(one, dict) else None,
+    }
+
+
+def _is_loot_set(base: str) -> bool:
+    """A loot-set file, also with a map's prefix (Fjo_LootItemSet_...)."""
+    return base.startswith(LOOT_SET_PREFIXES) or "_LootItemSet" in base
+
+
 def read_asset(path: str, data: bytes) -> dict[str, Any] | None:
-    """read_engram for EngramEntry files, read_item for the rest."""
-    return read_engram(data) if os.path.basename(path).startswith("EngramEntry") else read_item(data)
+    """The right reader for the file's name: engram, supply crate, loot set or item."""
+    base = os.path.basename(path)
+    if base.startswith("EngramEntry"):
+        return read_engram(data)
+    if base.startswith(CRATE_PREFIXES):
+        return read_crate(data)
+    if _is_loot_set(base):
+        return read_loot_set(data)
+    return read_item(data)
 
 
 def read_item(data: bytes) -> dict[str, Any] | None:
@@ -348,15 +483,41 @@ def cache_path(server_id: str) -> str:
     return os.path.join(discordbot.config_dir(), "gamedata", f"{server_id}.json")
 
 
-def _walk(content: str) -> Iterator[str]:
-    """Yield the paths of all PrimalItem*.uasset and EngramEntry*.uasset files, skipping mods, tests and art."""
+def _roots(content: str) -> list[str]:
+    """The folders to scan: the game's own top folders, and the official maps in Mods (Ragnarok, Valguero...).
+
+    Workshop mods (numbered folders in Mods) are left out.
+    """
+    out = []
     for top in sorted(os.listdir(content)):
-        if top in SKIP_TOP or not os.path.isdir(os.path.join(content, top)):
+        path = os.path.join(content, top)
+        if not os.path.isdir(path):
             continue
-        for dp, dns, fns in os.walk(os.path.join(content, top)):
+        if top == "Mods":
+            out += [
+                os.path.join(path, m)
+                for m in sorted(os.listdir(path))
+                if not m.isdigit() and os.path.isdir(os.path.join(path, m))
+            ]
+        elif top not in SKIP_TOP:
+            out.append(path)
+    return out
+
+
+def _dlc(rel: str) -> str:
+    """The expansion or map label for a file's path inside Content ("" for the base game)."""
+    parts = rel.split("/")
+    top = parts[1] if parts[0] == "Mods" and len(parts) > 2 else parts[0]
+    return EXPANSIONS.get(top, top)
+
+
+def _walk(content: str) -> Iterator[str]:
+    """Yield the paths of the item, engram, crate and loot-set files, skipping Workshop mods, tests and art."""
+    for root in _roots(content):
+        for dp, dns, fns in os.walk(root):
             dns[:] = sorted(d for d in dns if d not in ("Icons", "Icon", "Textures", "Meshes", "Sounds", "Animations"))
             for fn in fns:
-                if fn.startswith(("PrimalItem", "EngramEntry")) and fn.endswith(".uasset"):
+                if (fn.startswith(WALK_PREFIXES) or _is_loot_set(fn)) and fn.endswith(".uasset"):
                     yield os.path.join(dp, fn)
 
 
@@ -412,8 +573,7 @@ def summarize(cache: dict[str, Any]) -> dict[str, Any]:
     by_cls: dict[str, dict[str, Any]] = {}
     for rel, (_, _, item) in cache.get("files", {}).items():
         if item and item.get("cls"):
-            top = rel.split("/", 1)[0]
-            by_cls.setdefault(item["cls"], dict(item, path=rel, dlc=EXPANSIONS.get(top, top)))
+            by_cls.setdefault(item["cls"], dict(item, path=rel, dlc=_dlc(rel)))
 
     def effective(cls: str, key: str, seen: tuple[str, ...] = ()) -> Any:
         """Value of KEY for CLS, following parent classes until one sets it."""
@@ -426,10 +586,15 @@ def summarize(cache: dict[str, Any]) -> dict[str, Any]:
         return v
 
     items, names, stacks = [], {}, []
-    engram_list = []
+    engram_list, crate_list = [], []
     for cls, it in by_cls.items():
         if it.get("kind") == "engram":
             engram_list.append((cls, it))
+            continue
+        if it.get("kind") == "crate":
+            crate_list.append((cls, it))
+            continue
+        if it.get("kind"):
             continue
         name = effective(cls, "name")
         if name:
@@ -468,16 +633,88 @@ def summarize(cache: dict[str, Any]) -> dict[str, Any]:
             }
         )
     engrams.sort(key=lambda x: (x["name"].lower(), x["cls"]))
+    crates = []
+    for cls, it in crate_list:
+        c = _resolve_crate(cls, it, by_cls, effective)
+        if c:
+            crates.append(c)
+    crates.sort(key=lambda x: (x["dlc"], x["cls"].lower()))
     stacks.sort(key=lambda x: (x["name"].lower(), x["cls"]))
     return {
         "items": items,
         "names": names,
         "stacks": stacks,
         "engrams": engrams,
+        "crates": crates,
         "scanned": cache.get("scanned"),
         "errors": cache.get("errors", 0),
         "files": len(cache.get("files", {})),
     }
+
+
+CRATE_ROOTS = ("SupplyCrateBaseBP_C", "PrimalStructureItemContainer_SupplyCrate")
+
+
+def _resolve_crate(
+    cls: str, it: dict[str, Any], by_cls: dict[str, dict[str, Any]], effective: Callable[..., Any]
+) -> dict[str, Any] | None:
+    """A crate's normal loot with inherited values and loot-set files filled in; None for a base class or not a crate.
+
+    A set whose loot-set file wasn't found keeps its own entries and gets "missing": <class>.
+    """
+    seen, c = set(), cls
+    while c in by_cls and c not in seen:
+        seen.add(c)
+        c = by_cls[c].get("parent") or ""
+    if c not in CRATE_ROOTS and not c.startswith(CRATE_PREFIXES):  # c: the first parent that wasn't scanned
+        return None
+
+    def from_file(ref: str, key: str) -> Any:
+        """KEY ("sets" or "set") of the loot-set file REF, following its parents; None if it wasn't read."""
+        return effective(ref, key) if ref in by_cls else None
+
+    def resolve(st: dict[str, Any]) -> dict[str, Any]:
+        ref = st.pop("ref", None)
+        if not ref:
+            return st
+        one = from_file(ref, "set")
+        if one:
+            return {**{k: v for k, v in one.items() if k != "ref"}, "file": ref}
+        return dict(st, missing=ref)
+
+    sets_ref = effective(cls, "setsRef")
+    missing = None
+    if sets_ref:
+        sets = from_file(sets_ref, "sets")
+        if sets is None:
+            missing, sets = sets_ref, []
+    else:
+        sets = effective(cls, "sets") or []
+    sets = [resolve(dict(x)) for x in sets] + [resolve(dict(x)) for x in effective(cls, "extra") or []]
+    if not sets and not missing:
+        return None
+
+    def val(k: str, default: Any) -> Any:
+        v = effective(cls, k)
+        return default if v is None else v
+
+    out = {
+        "cls": cls,
+        "dlc": it["dlc"],
+        "folder": os.path.dirname(it["path"]),
+        "level": val("level", 0),
+        "minSets": val("minSets", 1.0),
+        "maxSets": val("maxSets", 1.0),
+        "setsPower": val("setsPower", 1.0),
+        "noRepeat": val("noRepeat", False),
+        "minQ": val("minQ", 1.0),
+        "maxQ": val("maxQ", 1.0),
+        "water": val("water", False),
+        "sets": sets,
+    }
+    if missing:
+        out["missing"] = missing
+    return out
 
 
 def _engram_name(cls: str) -> str:

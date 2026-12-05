@@ -34,10 +34,12 @@ const MANAGER_PAGES = [NEW_PAGE, DISCORD_PAGE]; // manager-wide pages, not one s
 const CRAFTING_PAGE = 'Crafting costs';
 const STACK_SIZES_PAGE = 'Stack sizes';
 const ENGRAMS_PAGE = 'Engrams';
+const LOOT_PAGE = 'Loot crates';
 const ADVANCED_PAGES = [
   CRAFTING_PAGE,
   STACK_SIZES_PAGE,
   ENGRAMS_PAGE,
+  LOOT_PAGE,
   'Stats multipliers',
   'Lists & overrides',
   'Other settings in your files',

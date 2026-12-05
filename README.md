@@ -15,8 +15,8 @@ configure and back up all of them, from any PC on your network.
   left. A **crash guard** stops a server that keeps crashing.
 - **Backups**: back up now, restore any backup. The world it replaces is kept as an undo point.
 - **New server wizard** and **world import**, including from a Windows Ark Server Manager install.
-- **Mods** with details and search from the Steam Workshop; **crafting costs**, **stack sizes** and **engrams**
-  editors that know the game's items.
+- **Mods** with details and search from the Steam Workshop; **crafting costs**, **stack sizes**, **engrams** and
+  **loot crates** editors that know the game's items.
 - **Players & RCON console**, live server log, the server's full launch line.
 - **Discord bot** (optional): `/status`, `/start` and `/stop` from Discord.
 
@@ -106,6 +106,6 @@ provided as is, without any warranty: see sections 15 and 16 of the [license](LI
 Copyright (C) 2026 Dreamer ([Enkendu](https://github.com/Enkendu)). Free software under the
 [GNU General Public License v3 or later](LICENSE).
 
-Nothing from the game or from third-party wikis is included: item names, recipes, stack sizes and engrams are read
-from the game files on your own server. ARK: Survival Evolved is a trademark of Studio Wildcard. This project is not
+Nothing from the game or from third-party wikis is included: item names, recipes, stack sizes, engrams and crate loot
+are read from the game files on your own server. ARK: Survival Evolved is a trademark of Studio Wildcard. This project is not
 affiliated with or endorsed by Studio Wildcard, Snail Games, or the Windows "Ark Server Manager" project.
