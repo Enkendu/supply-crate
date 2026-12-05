@@ -1,0 +1,73 @@
+# Contributing to Supply Crate
+
+Supply Crate needs only Python's standard library, Bash and Docker. The tools below (ruff, mypy, Prettier, pytest)
+are for development only. Please read [AGENTS.md](AGENTS.md) too: its rules apply to people as well.
+
+## Code layout
+
+```
+ark-server-manager/
+    ark-manager.py                  starts the manager (same as python3 -m supply_crate)
+    supply_crate/                   the Python code
+        manager.py                  web server and API (start/stop/save/logs/files)
+        rcon.py                     talks to a server over RCON
+        backups.py                  list / create / restore world and settings backups
+        launchline.py               launch line view and the save-format check
+        newserver.py, worlds.py     new servers, removing servers, importing worlds
+        schedules.py                schedules, update restarts, crash guard, alerts
+        gamedata.py                 item names, normal recipes and stack sizes from the game files
+        workshop.py, discordbot.py  Steam Workshop details and search; the Discord bot
+    ark-settings-editor.html        the web page (built from editor/)
+    editor/                         the page's source: index.html, style.css, js/, catalog.txt, build.py
+    scripts/start.sh, stop.sh       safe start/stop for any server folder
+    templates/server/               starting point for a new server folder
+    tests/                          the tests, with fakes for Docker, RCON, Discord and Steam
+```
+
+The manager finds servers in `ArkServers/Servers/` (or `ArkServers/` if there is no `Servers` folder); `--root` or
+`ARK_SERVERS_ROOT` overrides that. Each server runs the [hermsi/ark-server](https://hub.docker.com/r/hermsi/ark-server)
+image (arkmanager inside).
+
+## The web page
+
+The settings list is `editor/catalog.txt`, one setting per line:
+
+```
+key|file|category|label|type|default|min|max|step|help
+TamingSpeedMultiplier|G|Taming & Breeding|Taming speed|n|1|0|50|0.5
+```
+
+`file`: `G` GameUserSettings.ini `[ServerSettings]`, `M` Game.ini, `GM` both, `G:Section` another GameUserSettings
+section. `type`: `b` on/off, `n` decimal, `i` whole number, `s` text, `p` password.
+
+The JavaScript in `editor/js/` is one file per area; `index.html` lists them in load order and the build joins them
+into one `<script>`, so a function in one file can call one in another. After editing anything in `editor/`:
+
+```bash
+npx prettier --write editor/     # format the JavaScript and CSS
+python3 editor/build.py          # rebuild ark-settings-editor.html (commit both)
+```
+
+## Tests
+
+Python's built-in unittest, nothing to install. Fakes stand in for Docker, RCON, Discord and Steam, and the tests
+never touch your real settings folder.
+
+```bash
+python3 -m unittest                          # everything (about 45 seconds)
+python3 -m unittest -v tests.test_backups    # one file
+```
+
+A failure names the check that failed and the test carries on, so one run shows every failed check.
+`python3 -m pytest` runs the same tests.
+
+## Before committing
+
+```bash
+ruff format . && ruff check .       # pipx install ruff
+mypy                                # pipx install mypy
+python3 -m unittest
+python3 editor/build.py --check
+```
+
+GitHub runs all of these on every push.

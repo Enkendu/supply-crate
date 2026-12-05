@@ -24,15 +24,17 @@ maintainer asks for one.
    `parseStackOverride`), no dense one-line functions. `build.py` still produces the single built page.
    _Done: 18 files in `editor/js/` in the original load order, joined into one `<script>` by `build.py`;
    JavaScript and CSS formatted with Prettier (`.prettierrc.json`); 226 top-level names renamed with a
-   scope-aware tool and checked to leave the program otherwise unchanged. Left for later: long HTML strings in
-   the JavaScript (Prettier can't wrap them)._
+   scope-aware tool and checked to leave the program otherwise unchanged. Later (2026-12): the long HTML strings in
+   the JavaScript are split into short `...` + `...` pieces at tag boundaries (checked to build exactly the same
+   strings), and nested choices moved into named constants (checked by rendering every page with the old and new
+   build and comparing the HTML)._
 3. ✅ **Split the web server's routing.** Replace the long `do_GET` / `do_POST` if/else chains in `ark-manager.py`
    (about 1,200 lines) with a route table and small handler functions grouped by area.
    _Done: `ROUTES` (one line per request: method, path, handler) at the end of `ark-manager.py`; `dispatch()`
    looks up the server folder for per-server routes and answers 400 for a bad request body; handlers are grouped
    by area, longer ones split (backups, new server, Discord, saving files). Checked by sending 159 requests to the
-   old and new versions and comparing every answer. Left for later: the live log stream (`stream_logs`) is still
-   one long function._
+   old and new versions and comparing every answer. Later (2026-12): the live log stream is a small `LogStream`
+   class (one method per job) with its own test, and the handler only writes the events._
 4. ✅ **Type hints and docstrings** on every public function and class, and a type checker in the tests workflow.
    _Done: every function in the modules, `ark-manager.py` and `editor/build.py` has type hints, and every public
    one a docstring; [mypy](https://mypy-lang.org/) checks them (settings in `pyproject.toml`, run by the tests
