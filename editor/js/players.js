@@ -1,0 +1,239 @@
+/* ---------- players & admin console ---------- */
+const playersState = { srv: null, data: null, out: [], hist: [], hi: -1, timer: null, busy: false };
+const RISKY_COMMAND = /^\s*(destroy|kill|ban|kick|clear|wipe|forcetame|settimeofday|slomo|giveexp)/i;
+function setPlayersAutoRefresh(on) {
+  if (on && !playersState.timer) {
+    playersState.timer = setInterval(() => {
+      if (!document.hidden) refreshPlayers();
+    }, 15000);
+  }
+  if (!on && playersState.timer) {
+    clearInterval(playersState.timer);
+    playersState.timer = null;
+  }
+}
+function formatSecondsAgo(t) {
+  const s = Math.max(0, Math.round(Date.now() / 1000 - t));
+  return s < 5 ? 'just now' : s < 60 ? `${s} s ago` : `${Math.round(s / 60)} min ago`;
+}
+function playersTableHtml() {
+  const d = playersState.data;
+  if (!d) return '<div class="empty">Checking who’s online…</div>';
+  if (!d.online) return `<div class="note warn">${escapeHtml(d.message || 'The server isn’t answering RCON.')}</div>`;
+  if (!d.players.length) return '<div class="empty">Nobody is online right now.</div>';
+  return (
+    `<table class="pl"><thead><tr><th>#</th><th>Name</th><th>Player ID</th><th></th></tr></thead><tbody>` +
+    d.players
+      .map(
+        (
+          p,
+          i,
+        ) => `<tr><td>${p.n}</td><td>${escapeHtml(p.name)}</td><td><span class="key">${escapeHtml(p.id)}</span> <button class="btn small" data-copy="${i}" title="Copy ID">Copy</button></td>
+      <td class="a"><button class="btn small" data-kick="${i}">Kick</button> <button class="btn small danger" data-ban="${i}">Ban</button></td></tr>`,
+      )
+      .join('') +
+    '</tbody></table>'
+  );
+}
+function playersCountText() {
+  const d = playersState.data;
+  return !d ? '' : !d.online ? '(offline)' : `(${d.players.length})`;
+}
+function paintPlayers() {
+  if (state.cat !== PLAYERS_PAGE) return;
+  const l = $('#plist');
+  if (!l) return;
+  l.innerHTML = playersTableHtml();
+  $('#plCount').textContent = playersCountText();
+  $('#plChecked').textContent = playersState.data?.checked
+    ? `Updated ${formatSecondsAgo(playersState.data.checked)} · refreshes every 15 s`
+    : '';
+  l.querySelectorAll('[data-copy]').forEach(
+    (b) =>
+      (b.onclick = async () => {
+        const id = playersState.data.players[b.dataset.copy].id;
+        try {
+          await navigator.clipboard.writeText(id);
+          toast('Copied ' + id);
+        } catch {
+          prompt('Player ID:', id);
+        }
+      }),
+  );
+  l.querySelectorAll('[data-kick]').forEach(
+    (b) => (b.onclick = () => kickOrBanPlayer('kick', playersState.data.players[b.dataset.kick])),
+  );
+  l.querySelectorAll('[data-ban]').forEach(
+    (b) => (b.onclick = () => kickOrBanPlayer('ban', playersState.data.players[b.dataset.ban])),
+  );
+  const a = $('#nav a[data-cat="' + PLAYERS_PAGE + '"] .n');
+  if (a) a.textContent = playersState.data?.online ? playersState.data.players.length + ' online' : '';
+}
+async function refreshPlayers() {
+  if (state.mode !== 'api' || !state.server || playersState.busy) return;
+  playersState.busy = true;
+  const srv = state.server;
+  try {
+    const j = await apiRequest(`api/servers/${encodeURIComponent(srv)}/players`);
+    if (srv === state.server) {
+      playersState.data = j;
+      paintPlayers();
+    }
+  } catch (err) {
+    if (srv === state.server) {
+      playersState.data = { online: false, players: [], message: err.message, checked: Date.now() / 1000 };
+      paintPlayers();
+    }
+  } finally {
+    playersState.busy = false;
+  }
+}
+async function kickOrBanPlayer(kind, p) {
+  const msg =
+    kind === 'ban'
+      ? `Ban ${p.name}?\n\nID: ${p.id}\n\nThey are kicked now and can’t rejoin until unbanned (console: UnbanPlayer ${p.id}).`
+      : `Kick ${p.name}?\n\nID: ${p.id}\n\nThey are removed from the server but can rejoin.`;
+  if (!confirm(msg)) return;
+  try {
+    const j = await apiRequest(`api/servers/${encodeURIComponent(state.server)}/${kind}`, {
+      method: 'POST',
+      body: JSON.stringify({ id: p.id, name: p.name }),
+    });
+    appendConsoleOutput('c', '> ' + j.command);
+    appendConsoleOutput('', j.reply || '(no reply)');
+    toast(`${kind === 'ban' ? 'Banned' : 'Kicked'} ${p.name}.`);
+    setTimeout(refreshPlayers, 1500);
+  } catch (err) {
+    toast(err.message, true);
+    appendConsoleOutput('e', err.message);
+  }
+}
+function appendConsoleOutput(cls, text) {
+  playersState.out.push({ cls, text, t: new Date() });
+  if (playersState.out.length > 500) playersState.out.shift();
+  const c = $('#conOut');
+  if (!c) return;
+  const d = document.createElement('div');
+  d.className = cls;
+  d.textContent = text;
+  c.appendChild(d);
+  c.scrollTop = c.scrollHeight;
+}
+async function runConsoleCommand(cmd) {
+  cmd = (cmd || '').trim();
+  if (!cmd) return;
+  if (
+    RISKY_COMMAND.test(cmd) &&
+    !confirm(
+      `Run this command on ${state.servers.find((s) => s.id === state.server)?.name || state.server}?\n\n${cmd}\n\nThis can change or remove things in the game.`,
+    )
+  )
+    return;
+  if (playersState.hist.at(-1) !== cmd) playersState.hist.push(cmd);
+  playersState.hi = -1;
+  appendConsoleOutput('c', '> ' + cmd);
+  const btn = $('#conRun');
+  if (btn) btn.disabled = true;
+  try {
+    const j = await apiRequest(`api/servers/${encodeURIComponent(state.server)}/rcon`, {
+      method: 'POST',
+      body: JSON.stringify({ command: cmd }),
+    });
+    appendConsoleOutput('', j.reply || '(no reply)');
+    if (/^\s*(kick|ban)/i.test(cmd)) setTimeout(refreshPlayers, 1500);
+  } catch (err) {
+    appendConsoleOutput('e', err.message);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+function playersPageHtml() {
+  const name = escapeHtml(state.servers.find((s) => s.id === state.server)?.name || state.server);
+  return `<h2 style="margin-top:4px">Players online <span id="plCount">${playersCountText()}</span></h2>
+  <div class="toolbar"><span class="help" id="plChecked"></span><span style="flex:1"></span><button class="btn small" id="plRefresh">Refresh now</button></div>
+  <div id="plist">${playersTableHtml()}</div>
+  <h2>Message everyone</h2>
+  <div class="toolbar"><input class="tin" id="bcMsg" maxlength="400" placeholder="Shows in game chat for everyone on ${name}"><button class="btn primary" id="bcSend">Send</button></div>
+  <h2>Admin console</h2>
+  <div class="note">Runs any ARK admin command over RCON and shows the reply, for example <code>GetChat</code>, <code>SetMessageOfTheDay Welcome!</code> or <code>UnbanPlayer &lt;ID&gt;</code>. Commands that change or remove things ask first. Shutdown commands are blocked: use Stop or Restart so the world is saved safely. Actions are recorded in <code>manager-admin.log</code> in the server folder.</div>
+  <div class="con" id="conOut"></div>
+  <div class="toolbar"><input class="tin" id="conCmd" placeholder="Type a command, then Enter (↑/↓ for history)" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn primary" id="conRun">Run</button></div>
+  <div class="toolbar"><span class="help">Quick:</span>${['ListPlayers', 'GetChat', 'GetGameLog'].map((c) => `<button class="btn small" data-quick="${c}">${c}</button>`).join('')}<button class="btn small" id="conClear">Clear output</button></div>`;
+}
+function wirePlayersPage() {
+  const c = $('#conOut');
+  for (const o of playersState.out) {
+    const d = document.createElement('div');
+    d.className = o.cls;
+    d.textContent = o.text;
+    c.appendChild(d);
+  }
+  c.scrollTop = c.scrollHeight;
+  paintPlayers();
+  refreshPlayers();
+  $('#plRefresh').onclick = () => {
+    refreshPlayers();
+  };
+  const send = async () => {
+    const i = $('#bcMsg'),
+      m = i.value.trim();
+    if (!m) return;
+    if (!confirm(`Send this to everyone on the server?\n\n${m}`)) return;
+    $('#bcSend').disabled = true;
+    try {
+      await apiRequest(`api/servers/${encodeURIComponent(state.server)}/broadcast`, {
+        method: 'POST',
+        body: JSON.stringify({ message: m }),
+      });
+      toast('Message sent.');
+      appendConsoleOutput('c', '> ServerChat ' + m);
+      i.value = '';
+    } catch (err) {
+      toast(err.message, true);
+    } finally {
+      $('#bcSend').disabled = false;
+    }
+  };
+  $('#bcSend').onclick = send;
+  $('#bcMsg').onkeydown = (e) => {
+    if (e.key === 'Enter') send();
+  };
+  const ci = $('#conCmd');
+  $('#conRun').onclick = () => {
+    const v = ci.value;
+    ci.value = '';
+    runConsoleCommand(v);
+    ci.focus();
+  };
+  ci.onkeydown = (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      $('#conRun').click();
+    } else if (e.key === 'ArrowUp' && playersState.hist.length) {
+      e.preventDefault();
+      playersState.hi = playersState.hi < 0 ? playersState.hist.length - 1 : Math.max(0, playersState.hi - 1);
+      ci.value = playersState.hist[playersState.hi];
+    } else if (e.key === 'ArrowDown' && playersState.hi >= 0) {
+      e.preventDefault();
+      playersState.hi++;
+      if (playersState.hi >= playersState.hist.length) {
+        playersState.hi = -1;
+        ci.value = '';
+      } else ci.value = playersState.hist[playersState.hi];
+    }
+  };
+  document.querySelectorAll('[data-quick]').forEach((b) => (b.onclick = () => runConsoleCommand(b.dataset.quick)));
+  $('#conClear').onclick = () => {
+    playersState.out = [];
+    $('#conOut').innerHTML = '';
+  };
+}
+function togglePage(page) {
+  if (state.cat === page) state.cat = state.prevCat || 'Administration';
+  else {
+    if (!SERVER_PAGES.includes(state.cat)) state.prevCat = state.cat;
+    state.cat = page;
+  }
+  render();
+  $('#main').scrollTop = 0;
+}

@@ -13,7 +13,8 @@ Read this before changing anything in Supply Crate. It applies in every new chat
 ## Every change
 - All tests pass: `for t in tests/test_*.py; do python3 "$t" || exit 1; done` (until step 6 changes the runner).
 - `ruff format .` and `ruff check .` are clean (settings in `pyproject.toml`; GitHub checks both).
-- If you touched `editor/`, rebuild with `python3 editor/build.py`; GitHub checks it with `--check`.
+- If you touched `editor/`, rebuild with `python3 editor/build.py`; GitHub checks it with `--check`. Format the
+  JavaScript and CSS with `npx prettier --write editor/` (settings in `.prettierrc.json`).
 - New or changed code: type hints and a docstring on public functions, descriptive names, short functions,
   ruff-clean, and a test.
 - Running Supply Crate needs only Python's standard library, Bash and Docker. Development tools (ruff, pytest, a

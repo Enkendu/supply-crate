@@ -1,0 +1,486 @@
+/* ---------- Mods page (Steam Workshop details) ---------- */
+const modsState = { data: null, err: null, loading: false, forIds: null, sid: null, add: '', adding: false, seq: 0 };
+const getModIds = () =>
+  (state.env?.get('GAME_MOD_IDS') || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+const setModIds = (a) => {
+  state.env.set('GAME_MOD_IDS', a.filter(Boolean).join(','));
+  updateSaveButton();
+};
+function formatModSize(b) {
+  return b == null
+    ? ''
+    : b >= 1073741824
+      ? (b / 1073741824).toFixed(1) + ' GB'
+      : b >= 1048576
+        ? Math.round(b / 1048576) + ' MB'
+        : Math.max(1, Math.round(b / 1024)) + ' KB';
+}
+function formatModDate(t) {
+  return t ? new Date(t * 1000).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '';
+}
+async function loadMods(refresh) {
+  if (!state.server || !state.env) return;
+  const ids = getModIds(),
+    seq = ++modsState.seq;
+  modsState.loading = true;
+  modsState.err = null;
+  if (state.cat === MODS_PAGE && !modsState.data) rerenderModsPage();
+  try {
+    const j = await apiRequest(
+      `api/servers/${encodeURIComponent(state.server)}/mods?ids=${encodeURIComponent(ids.join(','))}${refresh ? '&refresh=1' : ''}`,
+    );
+    if (seq !== modsState.seq) return;
+    modsState.data = j;
+    modsState.forIds = ids.join(',');
+    modsState.sid = state.server;
+  } catch (err) {
+    if (seq !== modsState.seq) return;
+    modsState.err = err.message;
+  }
+  modsState.loading = false;
+  if (state.cat === MODS_PAGE) rerenderModsPage();
+  if (state.cat === 'Administration' && !state.q) {
+    const b = $('#modSummary');
+    if (b) b.innerHTML = modsSummaryHtml();
+  }
+}
+function rerenderModsPage() {
+  const y = $('#main').scrollTop;
+  $('#main').innerHTML = modsPageHtml();
+  wireModsPage();
+  $('#main').scrollTop = y;
+  renderNav();
+}
+function modStatusChip(m) {
+  const cls =
+    { ok: 'run', update: 'busy', 'not-installed': 'new', missing: 'bad', 'wrong-game': 'bad', unknown: 'off' }[
+      m.status
+    ] || 'off';
+  const word =
+    {
+      ok: 'Up to date',
+      update: 'Update available',
+      'not-installed': 'Not downloaded yet',
+      missing: 'Not on Workshop',
+      'wrong-game': 'Wrong game',
+      unknown: 'Unknown',
+    }[m.status] || m.status;
+  return `<span class="chip ${cls}" title="${escapeHtml(m.statusText)}">${word}</span>`;
+}
+function modRowHtml(m, i, n, inList) {
+  const pic = m.preview
+    ? `<img class="mdpic" src="${escapeHtml(m.preview)}" alt="" loading="lazy" referrerpolicy="no-referrer">`
+    : `<div class="mdpic mdnopic">?</div>`;
+  const facts = [`ID ${escapeHtml(m.id)}`];
+  if (m.size) facts.push(formatModSize(m.size));
+  if (m.updated) facts.push('updated ' + formatModDate(m.updated));
+  return `<div class="mdrow">${inList ? `<div class="mdpos">${i + 1}</div>` : ''}${pic}
+    <div class="mdinfo"><div class="mdtitle"><a href="${escapeHtml(m.url)}" target="_blank" rel="noopener">${escapeHtml(m.title || 'Mod ' + m.id)}</a> ${modStatusChip(m)}</div>
+      <div class="help">${facts.join(' · ')}</div>${['ok', 'unknown'].includes(m.status) ? '' : `<div class="help mdwhy">${escapeHtml(m.statusText)}</div>`}</div>
+    <div class="mdbtns">${
+      inList
+        ? `<button class="btn small" data-mdup="${i}" ${i === 0 ? 'disabled' : ''} title="Load earlier">↑</button><button class="btn small" data-mddown="${i}" ${i === n - 1 ? 'disabled' : ''} title="Load later">↓</button><button class="btn small" data-mddel="${i}" title="Remove from the list">✕</button>`
+        : `<button class="btn small" data-mdaddx="${escapeHtml(m.id)}">Add to list</button>`
+    }</div></div>`;
+}
+function modsPageHtml() {
+  if (!state.env)
+    return '<div class="empty">This server has no server.env, so its mod list can’t be edited here.</div>';
+  const ids = getModIds(),
+    name = state.servers.find((s) => s.id === state.server)?.name || state.server;
+  const stale = modsState.sid !== state.server || modsState.forIds !== ids.join(',');
+  let h = `<h2 style="margin-top:4px">Mods for ${escapeHtml(name)}</h2>
+  <div class="note">The server loads these Steam Workshop mods in this order (first in the list loads first). Changes take effect after <b>Save</b> and a restart; the server downloads new mods and updates when it starts.
+  Removing a mod from a world that uses it deletes everything from that mod (items, dinos, structures).</div>
+  <div class="toolbar"><input type="text" id="mdAdd" value="${escapeHtml(modsState.add)}" placeholder="Paste a Workshop link or mod ID (several are fine)" spellcheck="false" autocomplete="off" style="flex:1;min-width:200px">
+    <button class="btn primary" id="mdAddBtn" ${modsState.adding ? 'disabled' : ''}>${modsState.adding ? 'Checking…' : 'Add'}</button>
+    <button class="btn" id="msOpen">${modSearchState.open ? 'Close search' : 'Search the Workshop…'}</button>
+    <button class="btn small" id="mdRefresh" ${modsState.loading ? 'disabled' : ''}>Check the Workshop again</button></div>`;
+  h += modSearchHtml();
+  if (modsState.err) h += `<div class="note warn">${escapeHtml(modsState.err)}</div>`;
+  if (modsState.data?.error) h += `<div class="note warn">${escapeHtml(modsState.data.error)}</div>`;
+  if (!modsState.data || modsState.sid !== state.server) {
+    return h + (modsState.loading ? '<div class="empty">Asking the Steam Workshop…</div>' : '');
+  }
+  const byId = Object.fromEntries([...modsState.data.mods, ...modsState.data.extra].map((m) => [m.id, m]));
+  const list = ids.map(
+    (id) =>
+      byId[id] || {
+        id,
+        url: `https://steamcommunity.com/sharedfiles/filedetails/?id=${id}`,
+        status: 'unknown',
+        statusText: 'Loading…',
+      },
+  );
+  const ups = list.filter((m) => m.status === 'update').length,
+    probs = list.filter((m) => ['missing', 'wrong-game'].includes(m.status)).length;
+  const srv = state.servers.find((s) => s.id === state.server);
+  if (ups)
+    h += `<div class="note">${ups} mod${ups > 1 ? 's have' : ' has'} an update on the Workshop. ${srv?.state === 'running' ? 'Restart the server (Restart button at the top) to install it.' : 'It installs the next time the server starts.'}</div>`;
+  if (probs)
+    h += `<div class="note warn">${probs} mod${probs > 1 ? 's' : ''} can’t be downloaded (see below). The server may fail to start or skip ${probs > 1 ? 'them' : 'it'}.</div>`;
+  if (changedFiles().includes('env') && stale)
+    h += `<div class="note">You changed the mod list. Click <b>Save</b> at the top to keep it.</div>`;
+  h += `<h2>In the list (${list.length})</h2>`;
+  h += list.length
+    ? `<div class="mdlist">${list.map((m, i) => modRowHtml(m, i, list.length, true)).join('')}</div>`
+    : '<div class="empty" style="padding:14px 0">No mods: the server runs the plain game.</div>';
+  const extra = modsState.data.extra.filter((m) => !ids.includes(m.id));
+  if (extra.length)
+    h += `<h2>Installed but not in the list (${extra.length}) <span class="help">Downloaded earlier; not loaded. They only use disk space.</span></h2><div class="mdlist">${extra.map((m) => modRowHtml(m, 0, 0, false)).join('')}</div>`;
+  if (modsState.loading) h += '<div class="help" style="margin-top:8px">Updating…</div>';
+  return h;
+}
+function wireModsPage() {
+  const a = $('#mdAdd');
+  if (a) {
+    a.oninput = () => {
+      modsState.add = a.value;
+    };
+    a.onkeydown = (e) => {
+      if (e.key === 'Enter') addMod();
+    };
+  }
+  const ab = $('#mdAddBtn');
+  if (ab) ab.onclick = addMod;
+  const r = $('#mdRefresh');
+  if (r) r.onclick = () => loadMods(true);
+  wireModSearch();
+  const move = (i, j) => {
+    const l = getModIds();
+    if (j < 0 || j >= l.length) return;
+    [l[i], l[j]] = [l[j], l[i]];
+    setModIds(l);
+    modsState.forIds = l.join(',');
+    rerenderModsPage();
+  };
+  document
+    .querySelectorAll('[data-mdup]')
+    .forEach((b) => (b.onclick = () => move(+b.dataset.mdup, +b.dataset.mdup - 1)));
+  document
+    .querySelectorAll('[data-mddown]')
+    .forEach((b) => (b.onclick = () => move(+b.dataset.mddown, +b.dataset.mddown + 1)));
+  document.querySelectorAll('[data-mddel]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        const l = getModIds(),
+          i = +b.dataset.mddel,
+          m = modsState.data?.mods.find((x) => x.id === l[i]);
+        if (
+          !confirm(
+            `Remove “${m?.title || l[i]}” from the list?\n\nIf the world uses it, everything from this mod (items, dinos, structures) disappears the next time the server starts. You can still undo this before you click Save.`,
+          )
+        )
+          return;
+        l.splice(i, 1);
+        setModIds(l);
+        loadMods();
+      }),
+  );
+  document.querySelectorAll('[data-mdaddx]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        const l = getModIds();
+        if (!l.includes(b.dataset.mdaddx)) {
+          l.push(b.dataset.mdaddx);
+          setModIds(l);
+        }
+        loadMods();
+      }),
+  );
+}
+async function addMod() {
+  const text = (modsState.add || '').trim();
+  if (!text || modsState.adding) return;
+  const ids = [];
+  for (const part of text.split(/[\s,;]+/).filter(Boolean)) {
+    const m = part.match(/[?&]id=(\d+)/);
+    const v = m ? m[1] : part;
+    if (!/^\d{4,12}$/.test(v)) {
+      toast(`“${part}” isn’t a Workshop link or mod ID.`, true);
+      return;
+    }
+    if (!ids.includes(v)) ids.push(v);
+  }
+  modsState.adding = true;
+  rerenderModsPage();
+  let items = {},
+    err = null;
+  try {
+    const j = await apiRequest('api/workshop?ids=' + encodeURIComponent(ids.join(',')));
+    items = j.items;
+    err = j.error;
+  } catch (e) {
+    err = e.message;
+  }
+  modsState.adding = false;
+  const have = getModIds(),
+    added = [],
+    skipped = [];
+  for (const id of ids) {
+    const d = items[id];
+    if (have.includes(id)) {
+      skipped.push(`${d?.title || id} is already in the list`);
+      continue;
+    }
+    if (d && !d.found) {
+      skipped.push(`${id} isn’t on the Workshop`);
+      continue;
+    }
+    if (d && d.app && d.app !== 346110 && !confirm(`“${d.title}” isn’t an ARK: Survival Evolved mod. Add it anyway?`)) {
+      skipped.push(d.title);
+      continue;
+    }
+    have.push(id);
+    added.push(d?.title || id);
+  }
+  if (added.length) {
+    setModIds(have);
+    modsState.add = '';
+  }
+  toast(
+    (added.length ? `Added ${added.join(', ')}. Click Save to keep it.` : 'Nothing added.') +
+      (skipped.length ? ' ' + skipped.join('; ') + '.' : '') +
+      (err && !added.length ? ' ' + err : ''),
+    !added.length,
+  );
+  loadMods();
+}
+function modsSummaryHtml() {
+  const ids = getModIds();
+  if (!ids.length) return '<span class="help">No mods.</span>';
+  const byId =
+    modsState.sid === state.server && modsState.data
+      ? Object.fromEntries([...modsState.data.mods, ...modsState.data.extra].map((m) => [m.id, m]))
+      : {};
+  const ups = ids.filter((i) => byId[i]?.status === 'update').length,
+    probs = ids.filter((i) => ['missing', 'wrong-game'].includes(byId[i]?.status)).length;
+  return `<div>${ids.map((i) => escapeHtml(byId[i]?.title || i)).join(' · ')}</div>${ups ? `<div class="help" style="color:var(--warn)">${ups} update${ups > 1 ? 's' : ''} available</div>` : ''}${probs ? `<div class="help" style="color:var(--bad)">${probs} can’t be downloaded</div>` : ''}`;
+}
+/* ---------- Workshop search (Mods page) ---------- */
+const modSearchState = {
+  open: false,
+  key: null,
+  keyInput: '',
+  keySaving: false,
+  changeKey: false,
+  q: '',
+  sort: 'relevance',
+  items: [],
+  next: null,
+  total: 0,
+  loading: false,
+  err: null,
+  searched: false,
+  seq: 0,
+};
+function formatShortCount(n) {
+  return n >= 1e6
+    ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M'
+    : n >= 1e3
+      ? Math.round(n / 1e3) + 'k'
+      : String(n || 0);
+}
+async function openModSearch() {
+  modSearchState.open = !modSearchState.open;
+  rerenderModsPage();
+  if (modSearchState.open) {
+    if (!modSearchState.key) await loadSteamKeyStatus();
+    const i = $('#msQ');
+    if (i) i.focus();
+  }
+}
+async function loadSteamKeyStatus() {
+  try {
+    modSearchState.key = await apiRequest('api/steamkey');
+  } catch (e) {
+    modSearchState.key = { hasKey: false };
+  }
+  rerenderModsPage();
+}
+function modSearchHtml() {
+  if (!modSearchState.open) return '';
+  let h = `<div class="mssec"><h2 style="margin-top:0">Search the Steam Workshop <span class="help">ARK: Survival Evolved mods</span></h2>`;
+  if (!modSearchState.key) return h + '<div class="help">Loading…</div></div>';
+  if (!modSearchState.key.hasKey || modSearchState.changeKey) {
+    h += `<div class="note">Searching needs your own <b>Steam Web API key</b>. It’s free and takes about two minutes, once. It is kept on this PC only (readable only by you), and the manager only uses it to search the Workshop.</div>
+    <ol class="msteps">
+      <li>Open <a href="https://steamcommunity.com/dev/apikey" target="_blank" rel="noopener">steamcommunity.com/dev/apikey</a> and sign in with your Steam account. Steam may ask you to confirm in the Steam mobile app.</li>
+      <li>Under <b>Domain Name</b> type anything, for example <code>localhost</code>. It’s only a label. Tick the box to agree to the terms and click <b>Register</b>.</li>
+      <li>Copy the <b>Key</b> it shows (32 letters and numbers) and paste it below.</li>
+    </ol>
+    <div class="help" style="margin:-4px 0 10px">If Steam says your account can’t get a key: Steam only gives keys to accounts that have spent at least $5 in the Steam store. You can still add mods by pasting their Workshop links above.</div>
+    <div class="toolbar"><input type="password" id="msKey" value="${escapeHtml(modSearchState.keyInput)}" placeholder="Paste your Steam Web API key" autocomplete="off" spellcheck="false" style="flex:1;min-width:220px">
+      <button class="btn primary" id="msKeySave" ${modSearchState.keySaving ? 'disabled' : ''}>${modSearchState.keySaving ? 'Checking…' : 'Save key'}</button>${modSearchState.changeKey ? '<button class="btn" id="msKeyCancel">Cancel</button>' : ''}</div></div>`;
+    return h;
+  }
+  h += `<div class="toolbar"><input type="search" id="msQ" value="${escapeHtml(modSearchState.q)}" placeholder="Search mods, e.g. structures plus, dino storage" autocomplete="off">
+    <select class="btn" id="msSort">${Object.entries({
+      relevance: 'Best match',
+      popular: 'Most subscribed',
+      trending: 'Trending this week',
+      updated: 'Recently updated',
+      newest: 'Newest',
+    })
+      .map(([k, v]) => `<option value="${k}" ${modSearchState.sort === k ? 'selected' : ''}>${v}</option>`)
+      .join('')}</select>
+    <button class="btn primary" id="msGo" ${modSearchState.loading ? 'disabled' : ''}>${modSearchState.loading && !modSearchState.items.length ? 'Searching…' : 'Search'}</button></div>`;
+  if (modSearchState.err) h += `<div class="note warn">${escapeHtml(modSearchState.err)}</div>`;
+  if (modSearchState.searched && !modSearchState.loading && !modSearchState.items.length && !modSearchState.err)
+    h += '<div class="empty" style="padding:14px 0">No mods found. Try other words.</div>';
+  if (modSearchState.items.length) {
+    const have = new Set(getModIds());
+    h += `<div class="help" style="margin-bottom:6px">${modSearchState.total.toLocaleString()} found. Showing ${modSearchState.items.length}.</div><div class="mdlist">`;
+    for (const m of modSearchState.items) {
+      const pic = m.preview
+        ? `<img class="mdpic" src="${escapeHtml(m.preview)}" alt="" loading="lazy" referrerpolicy="no-referrer">`
+        : `<div class="mdpic mdnopic">?</div>`;
+      const facts = [`${formatShortCount(m.subscriptions)} subscribers`];
+      if (m.score != null && m.votes) facts.push(`${m.score}% positive`);
+      if (m.size) facts.push(formatModSize(m.size));
+      if (m.updated) facts.push('updated ' + formatModDate(m.updated));
+      h += `<div class="mdrow">${pic}<div class="mdinfo"><div class="mdtitle"><a href="${escapeHtml(m.url)}" target="_blank" rel="noopener">${escapeHtml(m.title)}</a>${m.tags?.length ? m.tags.map((t) => `<span class="chip">${escapeHtml(t)}</span>`).join('') : ''}</div>
+        <div class="help">${facts.join(' · ')} · ID ${escapeHtml(m.id)}</div>${m.description ? `<div class="help msdesc">${escapeHtml(m.description)}</div>` : ''}</div>
+        <div class="mdbtns">${have.has(m.id) ? '<span class="chip run">In the list</span>' : `<button class="btn small primary" data-msadd="${escapeHtml(m.id)}">Add</button>`}</div></div>`;
+    }
+    h += '</div>';
+    if (modSearchState.next)
+      h += `<div class="toolbar" style="margin-top:8px"><button class="btn" id="msMore" ${modSearchState.loading ? 'disabled' : ''}>${modSearchState.loading ? 'Loading…' : 'Show more'}</button></div>`;
+  }
+  h += `<div class="help" style="margin-top:8px">Using your Steam Web API key ending in <code>${escapeHtml(modSearchState.key.keyEnd)}</code>. <a href="#" id="msKeyChange">Change key</a> · <a href="#" id="msKeyRemove">Remove key</a></div></div>`;
+  return h;
+}
+async function searchWorkshop(more) {
+  if (modSearchState.loading) return;
+  const seq = ++modSearchState.seq;
+  modSearchState.loading = true;
+  modSearchState.err = null;
+  if (!more) {
+    modSearchState.items = [];
+    modSearchState.next = null;
+    modSearchState.total = 0;
+  }
+  rerenderModsPage();
+  try {
+    const j = await apiRequest(
+      `api/workshop/search?q=${encodeURIComponent(modSearchState.q)}&sort=${modSearchState.sort}&cursor=${encodeURIComponent(more ? modSearchState.next : '*')}`,
+    );
+    if (seq !== modSearchState.seq) return;
+    const seen = new Set(modSearchState.items.map((m) => m.id));
+    modSearchState.items = modSearchState.items.concat(j.items.filter((m) => !seen.has(m.id)));
+    modSearchState.next = j.next;
+    modSearchState.total = j.total;
+    modSearchState.sort = j.sort;
+  } catch (e) {
+    if (seq !== modSearchState.seq) return;
+    modSearchState.err = e.message;
+    if (e.code === 'badkey' || e.code === 'nokey') {
+      modSearchState.changeKey = true;
+      modSearchState.key = { ...modSearchState.key, hasKey: false };
+    }
+  }
+  modSearchState.loading = false;
+  modSearchState.searched = true;
+  rerenderModsPage();
+}
+function wireModSearch() {
+  const o = $('#msOpen');
+  if (o) o.onclick = openModSearch;
+  const k = $('#msKey');
+  if (k) {
+    k.oninput = () => {
+      modSearchState.keyInput = k.value;
+    };
+    k.onkeydown = (e) => {
+      if (e.key === 'Enter') saveSteamKey();
+    };
+  }
+  const ks = $('#msKeySave');
+  if (ks) ks.onclick = saveSteamKey;
+  const kc = $('#msKeyCancel');
+  if (kc)
+    kc.onclick = () => {
+      modSearchState.changeKey = false;
+      modSearchState.keyInput = '';
+      rerenderModsPage();
+    };
+  const q = $('#msQ');
+  if (q) {
+    q.oninput = () => {
+      modSearchState.q = q.value;
+    };
+    q.onkeydown = (e) => {
+      if (e.key === 'Enter') searchWorkshop(false);
+    };
+  }
+  const so = $('#msSort');
+  if (so)
+    so.onchange = () => {
+      modSearchState.sort = so.value;
+      searchWorkshop(false);
+    };
+  const g = $('#msGo');
+  if (g) g.onclick = () => searchWorkshop(false);
+  const mo = $('#msMore');
+  if (mo) mo.onclick = () => searchWorkshop(true);
+  const ch = $('#msKeyChange');
+  if (ch)
+    ch.onclick = (e) => {
+      e.preventDefault();
+      modSearchState.changeKey = true;
+      modSearchState.keyInput = '';
+      rerenderModsPage();
+    };
+  const rm = $('#msKeyRemove');
+  if (rm)
+    rm.onclick = async (e) => {
+      e.preventDefault();
+      if (!confirm('Remove your Steam Web API key from this PC? Searching stops working until you add a key again.'))
+        return;
+      try {
+        modSearchState.key = await apiRequest('api/steamkey', { method: 'PUT', body: JSON.stringify({ clear: true }) });
+        modSearchState.items = [];
+        modSearchState.searched = false;
+        rerenderModsPage();
+        toast('Key removed.');
+      } catch (err) {
+        toast(err.message, true);
+      }
+    };
+  document.querySelectorAll('[data-msadd]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        const l = getModIds(),
+          id = b.dataset.msadd,
+          m = modSearchState.items.find((x) => x.id === id);
+        if (!l.includes(id)) {
+          l.push(id);
+          setModIds(l);
+        }
+        toast(`Added ${m?.title || id} at the end of the list. Click Save to keep it.`);
+        loadMods();
+      }),
+  );
+}
+async function saveSteamKey() {
+  const key = (modSearchState.keyInput || '').trim();
+  if (!key || modSearchState.keySaving) return;
+  modSearchState.keySaving = true;
+  rerenderModsPage();
+  try {
+    modSearchState.key = await apiRequest('api/steamkey', { method: 'PUT', body: JSON.stringify({ key }) });
+    modSearchState.keyInput = '';
+    modSearchState.changeKey = false;
+    modSearchState.err = null;
+    toast('Key saved. Steam accepted it.');
+  } catch (err) {
+    toast(err.message, true);
+  }
+  modSearchState.keySaving = false;
+  rerenderModsPage();
+  const i = $('#msQ');
+  if (i) i.focus();
+}

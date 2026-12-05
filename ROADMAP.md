@@ -18,10 +18,14 @@ maintainer asks for one.
    workflow. ruff is a development tool only: running Supply Crate still needs nothing but Python's standard library.
    _Done: rules E, W, F, I, UP, B, SIM, C4, RUF; files opened with `with` or `pathlib`; long strings split;
    tests may import after setting `sys.path` and keep long fixture lines._
-2. **Split the web page.** `editor/template.html` (about 2,300 lines of HTML, CSS and JavaScript in one file) becomes
+2. ✅ **Split the web page.** `editor/template.html` (about 2,300 lines of HTML, CSS and JavaScript in one file) becomes
    `editor/index.html`, `editor/style.css` and JavaScript files split by area (settings, crafting costs, stack sizes,
    schedules, backups, mods, Discord, shared helpers). Clear names instead of short ones (`stParse` →
    `parseStackOverride`), no dense one-line functions. `build.py` still produces the single built page.
+   _Done: 18 files in `editor/js/` in the original load order, joined into one `<script>` by `build.py`;
+   JavaScript and CSS formatted with Prettier (`.prettierrc.json`); 226 top-level names renamed with a
+   scope-aware tool and checked to leave the program otherwise unchanged. Left for later: long HTML strings in
+   the JavaScript (Prettier can't wrap them)._
 3. **Split the web server's routing.** Replace the long `do_GET` / `do_POST` if/else chains in `ark-manager.py`
    (about 1,200 lines) with a route table and small handler functions grouped by area.
 4. **Type hints and docstrings** on every public function and class, and a type checker in the tests workflow.
@@ -60,8 +64,8 @@ names, functions short enough to read on one screen, ruff-clean, and tests for e
   (override with `ARK_MANAGER_DIR`) and call `scripts/start.sh|stop.sh <server-folder>`.
 - Never in Git: `server.env`, `config/` INIs (they contain passwords), `data/`, `config-backups/`, logs.
   `.gitignore` guards these.
-- Settings editor source: `editor/template.html` + `editor/catalog.txt` → `python3 editor/build.py` →
-  `ark-settings-editor.html` (commit both).
+- Settings editor source: `editor/index.html` + `editor/style.css` + `editor/js/*.js` + `editor/catalog.txt` →
+  `python3 editor/build.py` → `ark-settings-editor.html` (commit both).
 
 ## Feature map
 | Windows Ark Server Manager | This project | Status |

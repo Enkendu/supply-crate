@@ -1,0 +1,121 @@
+/* ---------- remove a server ---------- */
+const removeState = { busy: false, log: '', done: null, sid: null };
+function removePageHtml() {
+  const s = state.servers.find((x) => x.id === state.server);
+  if (removeState.sid && removeState.sid !== state.server && !removeState.busy) {
+    removeState.log = '';
+    removeState.done = null;
+    removeState.sid = null;
+  }
+  if (!s && !removeState.sid) return '<div class="empty">No server selected.</div>';
+  const name = s?.name || removeState.sid,
+    running = s?.state === 'running' || s?.state === 'restarting',
+    busy = !!s?.job?.running && s.job.action !== 'remove';
+  let h = `<h2 style="margin-top:4px">Remove ${escapeHtml(name)}</h2>
+  <div class="note">Takes this server out of the manager <b>without deleting anything</b>: ${running ? 'it warns players, saves and stops, then ' : ''}its stopped Docker container is removed and the whole folder (world, backups, settings and the ~20 GB of game files) is moved to <code>Archive/${escapeHtml(state.server || removeState.sid)}-removed-&lt;date&gt;/</code>.
+  To bring it back, move that folder back into the servers folder and run <code>./start.sh</code>. To free the disk space, delete the folder in Archive/ yourself.</div>`;
+  if (s?.state === 'restarting' || (s?.state === 'running' && s?.crash?.loop))
+    h += `<div class="note warn">This server looks stuck in a crash loop. A normal stop may fail; use <b>Force stop</b> first, then remove it.</div>`;
+  if (removeState.sid === state.server && (removeState.busy || removeState.done)) {
+    h += `<h2>${removeState.busy ? 'Removing…' : removeState.done.ok ? 'Removed' : 'Not removed'}</h2><pre class="rmlog">${escapeHtml(removeState.log || '…')}</pre>`;
+    if (removeState.done && !removeState.done.ok)
+      h += `<div class="toolbar"><button class="btn" id="rmAgain">Back</button></div>`;
+    return h;
+  }
+  h += `<div class="row"><div><div class="lab">Warn players</div><div class="help">Minutes of in-game warning before the server stops. ${running ? '' : '(It’s stopped, so this isn’t used.)'}</div></div><div class="ctl"><input type="number" id="rmWarn" min="0" max="60" value="5" style="width:90px" ${running ? '' : 'disabled'}></div><div></div></div>
+  <div class="row"><div><div class="lab">Confirm</div><div class="help">Type the server’s name: <b>${escapeHtml(name)}</b></div></div><div class="ctl"><input type="text" id="rmName" autocomplete="off" spellcheck="false" placeholder="${escapeHtml(name)}"></div><div></div></div>
+  <div class="toolbar"><button class="btn danger" id="rmGo" disabled>Remove server</button>${busy ? `<span class="help">Busy (${escapeHtml(s.job.action)}); wait for it to finish.</span>` : ''}</div>`;
+  return h;
+}
+function wireRemovePage() {
+  const s = state.servers.find((x) => x.id === state.server);
+  const a = $('#rmAgain');
+  if (a)
+    a.onclick = () => {
+      removeState.done = null;
+      removeState.log = '';
+      removeState.sid = null;
+      render();
+    };
+  const n = $('#rmName'),
+    g = $('#rmGo');
+  if (!n || !g) return;
+  const name = s?.name || state.server,
+    busy = !!s?.job?.running;
+  n.oninput = () => {
+    g.disabled = busy || (n.value.trim() !== name && n.value.trim() !== state.server);
+  };
+  g.onclick = removeServer;
+}
+async function removeServer() {
+  const sid = state.server,
+    s = state.servers.find((x) => x.id === sid);
+  if (
+    changedFiles().length &&
+    !confirm('You have unsaved settings changes for this server. They will be lost. Continue?')
+  )
+    return;
+  if (!confirm(`Remove ${s?.name || sid} from the manager?\n\nNothing is deleted: the folder is moved to Archive/.`))
+    return;
+  const body = { confirm: $('#rmName').value.trim(), warnMinutes: Math.max(0, parseInt($('#rmWarn').value, 10) || 0) };
+  try {
+    await apiRequest(`api/servers/${encodeURIComponent(sid)}/remove`, { method: 'POST', body: JSON.stringify(body) });
+  } catch (err) {
+    toast(err.message, true);
+    return;
+  }
+  removeState.busy = true;
+  removeState.sid = sid;
+  removeState.log = '';
+  removeState.done = null;
+  render();
+  refreshServerStatus();
+  const poll = async () => {
+    let j = null;
+    try {
+      j = (await apiRequest(`api/jobs/${encodeURIComponent(sid)}`)).job;
+    } catch {}
+    if (j) {
+      removeState.log = j.log.trim();
+    }
+    if (j && !j.running) {
+      removeState.busy = false;
+      removeState.done = { ok: j.exitCode === 0 };
+      if (j.exitCode === 0) {
+        const where =
+          (removeState.log.match(/Moved the server folder to (.+?)\. Nothing was deleted/) || [])[1] || 'Archive/';
+        try {
+          state.servers = (await apiRequest('api/servers')).servers;
+        } catch {}
+        removeState.sid = null;
+        removeState.log = '';
+        removeState.done = null;
+        state.server = null;
+        if (state.servers.length) {
+          state.cat = 'Administration';
+          fillServerDropdown(state.servers[0].id);
+          await loadServer(state.servers[0].id);
+        } else {
+          state.cat = NEW_PAGE;
+          fillServerDropdown();
+          render();
+        }
+        toast(`Removed ${s?.name || sid}. The folder was moved to ${where}. Nothing was deleted.`);
+        return;
+      }
+      toast('Remove stopped: ' + removeState.log.split('\n').slice(-2).join('\n'), true);
+      if (state.cat === REMOVE_PAGE && state.server === sid) render();
+      refreshServerStatus();
+      return;
+    }
+    if (state.cat === REMOVE_PAGE && state.server === sid) {
+      const p = document.querySelector('.rmlog');
+      if (p) {
+        p.textContent = removeState.log || '…';
+        p.scrollTop = p.scrollHeight;
+      }
+    }
+    setTimeout(poll, 1500);
+  };
+  setTimeout(poll, 1000);
+}

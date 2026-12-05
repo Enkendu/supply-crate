@@ -97,7 +97,8 @@ The examples below use `/srv/ArkServers`; use your own folder instead.
         schedules.py                    schedules, update restarts, crash guard, alerts (runs in the manager)
         gamedata.py                     item names, normal recipes + stack sizes read from the game files (also a CLI)
         scripts/start.sh, stop.sh       safe start/stop for any server folder
-        editor/template.html, catalog.txt   editor source; build with: python3 editor/build.py
+        editor/                         editor source: index.html, style.css, js/, catalog.txt;
+                                        build with: python3 editor/build.py
         templates/server/               starting point for a new server folder
         ark-manager.service             systemd user service
     Servers/                            <- your servers (never committed)
@@ -173,10 +174,16 @@ TamingSpeedMultiplier|G|Taming & Breeding|Taming speed|n|1|0|50|0.5
 `file`: `G` GameUserSettings.ini `[ServerSettings]`, `M` Game.ini, `GM` both, `G:Section` another GameUserSettings section.
 `type`: `b` on/off, `n` decimal, `i` whole number, `s` text, `p` password.
 
-After editing `catalog.txt` or `template.html`:
+The page itself is `editor/index.html` (the layout), `editor/style.css` and the JavaScript in `editor/js/`, one file per
+area (`settings-pages.js`, `crafting-costs.js`, `stack-sizes.js`, `schedules.js`, `backups.js`, `mods.js`, …).
+`index.html` lists the JavaScript files in load order. The build joins them into one `<script>`, so they share one
+scope: a function in one file can call a function in another.
+
+After editing anything in `editor/`:
 ```bash
 python3 editor/build.py          # rebuilds ark-settings-editor.html
 python3 editor/build.py --check  # fails if the built file is out of date
+npx prettier --write editor/     # optional: formats the JavaScript and CSS (settings in .prettierrc.json)
 ```
 Commit both the source and the rebuilt `ark-settings-editor.html`.
 
