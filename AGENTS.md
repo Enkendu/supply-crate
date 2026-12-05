@@ -3,12 +3,12 @@
 Read this before changing anything in Supply Crate. It applies in every new chat or session.
 
 ## Stay on track
-1. Read `ROADMAP.md`, section **"Current focus: code quality"**. Those six steps are the plan, **in that order**.
-   Find the first step that is not marked ✅ and work on that one.
-2. Do not start new features, redesigns or unrelated clean-ups while that list is unfinished, unless the maintainer
-   asks for them in so many words. If you notice something else worth doing, mention it in one line and carry on.
-3. One step at a time, in small commits. Behaviour must not change during the code-quality steps.
-4. When a step is done, mark it ✅ in `ROADMAP.md` in the same commit, so the next session knows where things stand.
+1. The code-quality plan in `ROADMAP.md` ("Current focus: code quality") is finished: all six steps are ✅.
+   Its standards still apply to everything new (see "Every change" below).
+2. Work on what the maintainer asks for. Do not start new features, redesigns or unrelated clean-ups on your own;
+   if you notice something worth doing, mention it in one line and carry on.
+3. One change at a time, in small commits. A tidy-up must not change behaviour; a fix or feature says what changes.
+4. When a `ROADMAP.md` item is done, mark it ✅ there in the same commit, so the next session knows where things stand.
 
 ## Every change
 - All tests pass: `python3 -m unittest` in the repo folder (Python's built-in runner; `python3 -m pytest` works too).
