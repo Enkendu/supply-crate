@@ -38,6 +38,8 @@ import tarfile
 import tempfile
 import threading
 import time
+from collections.abc import Callable
+from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -54,7 +56,8 @@ LAST_SAVE = {}  # server id -> time the last manual save started
 SAVE_COOLDOWN = 60  # seconds between manual saves
 NEW_SERVER_LOCK = threading.Lock()  # one server created at a time (ports and names are checked, then written)
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+HERE = os.path.dirname(os.path.abspath(__file__))  # the repo folder: the page, rcon.py, backups.py, ...
+sys.path.insert(0, HERE)
 import backups as backuplib  # noqa: E402
 import discordbot  # noqa: E402
 import gamedata  # noqa: E402
@@ -394,7 +397,103 @@ class Host:
         admin_log(self.folder(sid), "schedules", text)
 
 
+def warn_minutes(data: dict) -> str:
+    """The players' warning time before a stop, from a request body: 0 to 60 minutes, 5 if not given."""
+    return str(max(0, min(60, int(data.get("warnMinutes", 5) or 0))))
+
+
+def server_summary(root: str, sid: str, states: dict | None) -> dict:
+    """One server's line in /api/servers: name, container state, running job, save cooldown, crash signs."""
+    d = os.path.join(root, sid)
+    env = read_env(os.path.join(d, "server.env"))
+    ctr = container_name(d)
+    st = (states or {}).get(ctr) if ctr else None
+    return {
+        "id": sid,
+        "name": env.get("SESSION_NAME") or sid,
+        "container": ctr,
+        "state": st["state"] if st else ("unknown" if states is None else "not created"),
+        "status": st["status"] if st else "",
+        "job": job_info(sid),
+        "canStart": os.path.isfile(os.path.join(d, "start.sh")),
+        "canStop": os.path.isfile(os.path.join(d, "stop.sh")),
+        "saveCooldown": max(0, int(SAVE_COOLDOWN - (time.time() - LAST_SAVE.get(sid, 0)) + 0.999)),
+        "crash": crash_info(d, st["state"] if st else None, sid),
+    }
+
+
+# server.env settings that compose.yaml must not set itself (it would override server.env).
+ENV_SETTINGS = (
+    "ARK_EXTRA_OPTS",
+    "DISABLE_BATTLEYE",
+    "SESSION_NAME",
+    "SERVER_PASSWORD",
+    "ADMIN_PASSWORD",
+    "MAX_PLAYERS",
+    "GAME_MOD_IDS",
+)
+
+
+def compose_override_warnings(d: str) -> list[str]:
+    """Warnings for each server.env setting that the server's compose.yaml overrides."""
+    warnings = []
+    try:
+        comp = Path(os.path.join(d, "compose.yaml")).read_text(encoding="utf-8")
+    except OSError:
+        return warnings
+    for var in ENV_SETTINGS:
+        if re.search(r"^\s+" + var + r"\s*[:=]", comp, re.M):
+            warnings.append(
+                f"compose.yaml sets {var} itself, which overrides server.env. Remove that line from "
+                "compose.yaml so changes here take effect."
+            )
+    return warnings
+
+
+def discord_ids(value: list | str | None, what: str) -> list[str]:
+    """Discord IDs from a list or a comma/space separated text; pasted mentions like <@123> or <@&456> are fine.
+
+    Raises ValueError naming the first entry that isn't a Discord ID.
+    """
+    items = value if isinstance(value, list) else re.split(r"[\s,]+", str(value or ""))
+    out = []
+    for x in items:
+        x = re.sub(r"[<@&#!>]", "", str(x)).strip()
+        if not x:
+            continue
+        if not discordbot.SNOWFLAKE.fullmatch(x):
+            raise ValueError(f"“{x}” isn't a Discord ID ({what} IDs are long numbers, 17 to 20 digits).")
+        if x not in out:
+            out.append(x)
+    return out
+
+
+# What the new-server wizard shows back about the server it planned or created.
+NEW_SERVER_SUMMARY = (
+    "name",
+    "folder",
+    "map",
+    "mapModId",
+    "mods",
+    "copyFrom",
+    "game",
+    "raw",
+    "query",
+    "rcon",
+    "container",
+    "world",
+    "worldLabel",
+)
+
+
+class BadRequest(Exception):
+    """The request body is too large or isn't JSON. The router answers 400 with this message."""
+
+
 class Handler(BaseHTTPRequestHandler):
+    """Answers the settings editor: the page itself and the JSON API. Which method answers which request is
+    listed in ROUTES below the class."""
+
     server_version = "ArkManager/1"
     root = "."
     password = None
@@ -449,211 +548,191 @@ class Handler(BaseHTTPRequestHandler):
             raise ValueError("Request too large")
         return json.loads(self.rfile.read(n) or b"{}")
 
-    # ---------- routes ----------
+    def request_json(self):
+        """The request body as JSON. Raises BadRequest (answered with 400) if it is too large or not JSON."""
+        try:
+            return self.body_json()
+        except (ValueError, json.JSONDecodeError) as e:
+            raise BadRequest(str(e)) from e
+
+    def query(self, keep_blank_values: bool = False) -> dict[str, list[str]]:
+        """The URL's query string, parsed: {name: [values]}."""
+        return parse_qs(urlparse(self.path).query, keep_blank_values=keep_blank_values)
+
+    def query_value(self, name: str, default: str | None = "") -> str | None:
+        """The first value of one query string parameter, or default if it's missing or empty."""
+        return (self.query().get(name) or [default])[0]
+
+    def start_job(self, sid, d, action, cmd, note="", log=None):
+        try:
+            return self.send_json(202, {"job": launch_job(sid, d, action, cmd, note=note, log=log)})
+        except JobBusy as e:
+            return self.send_json(409, {"error": str(e)})
+
+    # ---------- routing ----------
     def do_GET(self):
         if not self.authed():
             return
-        path = urlparse(self.path).path
-        if path in ("/", "/index.html"):
-            f = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ark-settings-editor.html")
-            try:
-                body = Path(f).read_bytes()
-            except OSError:
-                return self.send_json(500, {"error": "ark-settings-editor.html not found next to ark-manager.py"})
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Cache-Control", "no-store")
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
+        self.dispatch("GET")
+
+    def do_PUT(self):
+        if not self.authed():
             return
-        if path == "/api/servers":
-            states = docker_states()
-            out = []
-            for sid in servers(self.root):
-                d = os.path.join(self.root, sid)
-                env = read_env(os.path.join(d, "server.env"))
-                ctr = container_name(d)
-                st = (states or {}).get(ctr) if ctr else None
-                out.append(
-                    {
-                        "id": sid,
-                        "name": env.get("SESSION_NAME") or sid,
-                        "container": ctr,
-                        "state": st["state"] if st else ("unknown" if states is None else "not created"),
-                        "status": st["status"] if st else "",
-                        "job": job_info(sid),
-                        "canStart": os.path.isfile(os.path.join(d, "start.sh")),
-                        "canStop": os.path.isfile(os.path.join(d, "stop.sh")),
-                        "saveCooldown": max(0, int(SAVE_COOLDOWN - (time.time() - LAST_SAVE.get(sid, 0)) + 0.999)),
-                        "crash": crash_info(d, st["state"] if st else None, sid),
-                    }
-                )
-            return self.send_json(200, {"servers": out, "docker": states is not None})
-        if path == "/api/discord":
-            return self.send_json(200, discord_info())
-        if path == "/api/schedules":
-            if not SCHED:
-                return self.send_json(503, {"error": "Schedules aren't running."})
-            return self.send_json(200, SCHED.overview())
-        if path == "/api/steamkey":
-            k = workshop.load_key()
-            return self.send_json(200, {"hasKey": bool(k), "keyEnd": k[-4:] if k else "", "file": workshop.key_path()})
-        if path == "/api/workshop/search":
-            q = parse_qs(urlparse(self.path).query)
+        if not self.same_origin():
+            return self.send_json(403, {"error": "Cross-origin request blocked"})
+        self.dispatch("PUT")
+
+    def do_POST(self):
+        if not self.authed():
+            return
+        if not self.same_origin():
+            return self.send_json(403, {"error": "Cross-origin request blocked"})
+        self.dispatch("POST")
+
+    def dispatch(self, method: str) -> None:
+        """Find the request's route in ROUTES and call its handler; 404 if there is none.
+
+        A route for one server gets the server id and its folder (unknown servers get a 404 here), then the
+        rest of the path's groups. A BadRequest from reading the body is answered with 400.
+        """
+        path = urlparse(self.path).path
+        for route in ROUTES:
+            m = re.fullmatch(route.path, path) if route.method == method else None
+            if not m:
+                continue
+            args = m.groups()
             try:
-                return self.send_json(
-                    200,
-                    workshop.search(
-                        (q.get("q") or [""])[0], (q.get("sort") or ["relevance"])[0], (q.get("cursor") or ["*"])[0]
-                    ),
-                )
-            except workshop.SearchError as e:
-                return self.send_json(400 if e.code in ("nokey", "badkey") else 502, {"error": str(e), "code": e.code})
-        if path == "/api/workshop":
-            q = parse_qs(urlparse(self.path).query)
-            try:
-                ids = workshop.parse_ids((q.get("ids") or [""])[0])
-            except ValueError as e:
-                return self.send_json(400, {"error": str(e)})
-            det, err = workshop.details(ids[:200], refresh=bool(q.get("refresh")))
-            return self.send_json(200, {"items": det, "error": err})
-        m = re.fullmatch(r"/api/servers/([^/]+)/mods", path)
-        if m:
-            d = self.server_dir(m.group(1))
-            if not d:
-                return
-            q = parse_qs(urlparse(self.path).query, keep_blank_values=True)
-            try:
-                ids = workshop.parse_ids(q["ids"][0]) if "ids" in q else None
-            except ValueError as e:
-                return self.send_json(400, {"error": str(e)})
-            return self.send_json(200, workshop.server_mods(d, ids, refresh=bool(q.get("refresh"))))
-        if path == "/api/worlds":
-            ex = (parse_qs(urlparse(self.path).query).get("exclude") or [None])[0]
-            try:
-                return self.send_json(200, {"sources": worlds.sources(self.root, exclude=ex)})
-            except OSError as e:
-                return self.send_json(500, {"error": f"Can't look for worlds: {e}"})
-        m = re.fullmatch(r"/api/jobs/([^/]+)", path)
-        if m:  # also works after a server was removed (its folder is gone)
-            return self.send_json(200, {"job": job_info(m.group(1))})
-        if path == "/api/new-server":
-            try:
-                return self.send_json(200, newsrv.defaults(self.root))
-            except (OSError, newsrv.NewServerError) as e:
-                return self.send_json(500, {"error": f"Can't prepare a new server: {e}"})
-        m = re.fullmatch(r"/api/servers/([^/]+)/files", path)
-        if m:
-            d = self.server_dir(m.group(1))
-            if not d:
-                return
-            files = {}
-            for fid, rel in FILES.items():
-                p = os.path.join(d, rel)
-                files[fid] = Path(p).read_text(encoding="utf-8-sig", errors="replace") if os.path.isfile(p) else None
-            warnings = []
-            try:
-                comp = Path(os.path.join(d, "compose.yaml")).read_text(encoding="utf-8")
-                for var in (
-                    "ARK_EXTRA_OPTS",
-                    "DISABLE_BATTLEYE",
-                    "SESSION_NAME",
-                    "SERVER_PASSWORD",
-                    "ADMIN_PASSWORD",
-                    "MAX_PLAYERS",
-                    "GAME_MOD_IDS",
-                ):
-                    if re.search(r"^\s+" + var + r"\s*[:=]", comp, re.M):
-                        warnings.append(
-                            f"compose.yaml sets {var} itself, which overrides server.env. Remove that line from "
-                            "compose.yaml so changes here take effect."
-                        )
-            except OSError:
-                pass
-            return self.send_json(
-                200, {"files": files, "warnings": warnings, "names": {k: os.path.basename(v) for k, v in FILES.items()}}
-            )
-        m = re.fullmatch(r"/api/servers/([^/]+)/logs", path)
-        if m:
-            d = self.server_dir(m.group(1))
-            if not d:
-                return
-            return self.stream_logs(d)
-        m = re.fullmatch(r"/api/servers/([^/]+)/players", path)
-        if m:
-            d = self.server_dir(m.group(1))
-            if not d:
-                return
-            return self.send_json(200, self.players(m.group(1), d))
-        m = re.fullmatch(r"/api/servers/([^/]+)/backups", path)
-        if m:
-            d = self.server_dir(m.group(1))
-            if not d:
-                return
-            ctr = container_name(d)
-            try:
-                items = backuplib.list_items(d)
-            except OSError as e:
-                return self.send_json(500, {"error": f"Can't read backups: {e}"})
-            return self.send_json(
-                200,
-                {
-                    "current": backuplib.current_world(d),
-                    "items": items,
-                    "state": container_state(ctr) if ctr else None,
-                    "job": job_info(m.group(1)),
-                },
-            )
-        m = re.fullmatch(r"/api/servers/([^/]+)/launch", path)
-        if m:
-            d = self.server_dir(m.group(1))
-            if not d:
-                return
-            ctr = container_name(d)
-            try:
-                rep = launchline.report(d, container_state(ctr) if ctr else None)
-            except Exception as e:  # never break the page over a diagnostic view
-                return self.send_json(500, {"error": f"Can't build the launch line: {e}"})
-            return self.send_json(200, rep)
-        m = re.fullmatch(r"/api/servers/([^/]+)/gamedata", path)
-        if m:
-            d = self.server_dir(m.group(1))
-            if not d:
-                return
-            q = parse_qs(urlparse(self.path).query)
-            res = GAMEDATA.get(m.group(1), d, rescan=(q.get("rescan") or [""])[0] == "1")
-            err = GAMEDATA.error(m.group(1))
-            if err and not res.get("scanning"):
-                res = dict(res or {}, error=err)
-            return self.send_json(200, res)
-        m = re.fullmatch(r"/api/servers/([^/]+)/backups/format", path)
-        if m:
-            d = self.server_dir(m.group(1))
-            if not d:
-                return
-            try:
-                return self.send_json(
-                    200, backuplib.format_check(d, (parse_qs(urlparse(self.path).query).get("id") or [""])[0])
-                )
-            except backuplib.BackupError as e:
-                return self.send_json(404, {"error": str(e)})
-            except Exception as e:  # never block a restore over a diagnostic
-                return self.send_json(
-                    200, {"match": True, "format": "unknown", "text": f"Couldn't check the save format: {e}"}
-                )
-        m = re.fullmatch(r"/api/servers/([^/]+)/backups/download", path)
-        if m:
-            d = self.server_dir(m.group(1))
-            return self.download_backup(m.group(1), d) if d else None
-        m = re.fullmatch(r"/api/servers/([^/]+)/job", path)
-        if m:
-            if not self.server_dir(m.group(1)):
-                return
-            return self.send_json(200, {"job": job_info(m.group(1))})
+                if route.server:
+                    d = self.server_dir(args[0])
+                    if d:
+                        route.handler(self, args[0], d, *args[1:])
+                else:
+                    route.handler(self, *args)
+            except BadRequest as e:
+                self.send_json(400, {"error": str(e)})
+            return
         self.send_json(404, {"error": "Not found"})
 
-    def stream_logs(self, d):
+    # ---------- the page ----------
+    def send_page(self):
+        try:
+            body = Path(os.path.join(HERE, "ark-settings-editor.html")).read_bytes()
+        except OSError:
+            return self.send_json(500, {"error": "ark-settings-editor.html not found next to ark-manager.py"})
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    # ---------- servers and their jobs (start, stop, restart, save, force stop) ----------
+    def list_servers(self):
+        states = docker_states()
+        out = [server_summary(self.root, sid, states) for sid in servers(self.root)]
+        return self.send_json(200, {"servers": out, "docker": states is not None})
+
+    def job_status(self, sid):
+        """Also works after a server was removed (its folder is gone)."""
+        return self.send_json(200, {"job": job_info(sid)})
+
+    def server_job(self, sid, d):
+        return self.send_json(200, {"job": job_info(sid)})
+
+    def server_action(self, sid, d, action):
+        try:
+            data = self.body_json()
+        except (ValueError, json.JSONDecodeError):
+            data = {}
+        warn = str(max(0, min(60, int(data.get("warnMinutes", 5)))))
+        with JOBS_LOCK:
+            j = JOBS.get(sid)
+            if j and j["proc"].poll() is None:
+                return self.send_json(409, {"error": f"A {j['action']} is already running for this server."})
+            cmd = self.server_action_command(sid, d, action, warn)
+            if not cmd:
+                return None
+            log = os.path.join(d, "manager-last-action.log")
+            with open(log, "w", encoding="utf-8") as lf:
+                lf.write(f"[{datetime.datetime.now():%Y-%m-%d %H:%M:%S}] {action} requested\n")
+                lf.flush()
+                proc = subprocess.Popen(
+                    cmd, cwd=d, stdout=lf, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True
+                )
+            JOBS[sid] = {"action": action, "started": time.time(), "proc": proc, "log": log}
+        return self.send_json(202, {"job": job_info(sid)})
+
+    def server_action_command(self, sid, d, action, warn):
+        """The command for start/stop/forcestop/save/restart, or None after answering why it can't run."""
+        rcon = os.path.join(HERE, "rcon.py")
+        if action == "start":
+            cmd = ["bash", "./start.sh"]
+        elif action == "stop":
+            cmd = ["bash", "./stop.sh", warn]
+        elif action == "forcestop":
+            cmd = ["bash", "./stop.sh", "--force"]
+        elif action == "save":
+            wait = SAVE_COOLDOWN - (time.time() - LAST_SAVE.get(sid, 0))
+            if wait > 0:
+                self.send_json(429, {"error": f"A save was just made. You can save again in {int(wait) + 1} seconds."})
+                return None
+            if not os.path.isfile(rcon):
+                self.send_json(400, {"error": "rcon.py not found next to ark-manager.py"})
+                return None
+            cmd = [sys.executable, rcon, d, "--save-and-wait"]
+            LAST_SAVE[sid] = time.time()
+        else:
+            cmd = ["bash", "-c", f"bash ./stop.sh {warn} && bash ./start.sh"]
+        for s in ("start.sh", "stop.sh"):
+            if s in " ".join(cmd) and not os.path.isfile(os.path.join(d, s)):
+                self.send_json(400, {"error": f"{s} not found in {sid}"})
+                return None
+        return cmd
+
+    # ---------- settings files (GameUserSettings.ini, Game.ini, server.env) ----------
+    def read_files(self, sid, d):
+        files = {}
+        for fid, rel in FILES.items():
+            p = os.path.join(d, rel)
+            files[fid] = Path(p).read_text(encoding="utf-8-sig", errors="replace") if os.path.isfile(p) else None
+        return self.send_json(
+            200,
+            {
+                "files": files,
+                "warnings": compose_override_warnings(d),
+                "names": {k: os.path.basename(v) for k, v in FILES.items()},
+            },
+        )
+
+    def save_files(self, sid, d):
+        data = self.request_json()
+        changes = {k: v for k, v in (data.get("files") or {}).items() if k in FILES and isinstance(v, str)}
+        base = data.get("base") or {}
+        if not changes:
+            return self.send_json(400, {"error": "Nothing to save"})
+        changed = changed_on_disk(d, changes, base)
+        if changed:
+            return self.send_json(
+                409,
+                {
+                    "error": (
+                        f"{changed} was changed on disk since you opened it. Reload the server "
+                        "to get the latest version."
+                    )
+                },
+            )
+        # Never let a save make the world unloadable (a -newsaveformat world without -newsaveformat crash-loops).
+        if "env" in changes and not data.get("allowSaveFormat"):
+            problem = launchline.env_text_blocks_world(d, changes["env"])
+            if problem:
+                return self.send_json(409, {"error": problem, "code": "newsaveformat"})
+        stamp = back_up_and_write(d, changes)
+        return self.send_json(
+            200, {"saved": [os.path.basename(FILES[f]) for f in changes], "backup": f"config-backups/{stamp}"}
+        )
+
+    # ---------- server log and terminal ----------
+    def stream_logs(self, sid, d):
         """Server-Sent Events: live `docker logs -f` plus the manager's action log.
         Survives container stop/start/recreate; ends when the browser disconnects."""
         ctr = container_name(d)
@@ -766,123 +845,53 @@ class Handler(BaseHTTPRequestHandler):
                 if p.poll() is None:
                     p.kill()
 
-    def download_backup(self, sid, d):
-        qs = parse_qs(urlparse(self.path).query)
-        try:
-            it = backuplib.find(d, (qs.get("id") or [""])[0])
-        except backuplib.BackupError as e:
-            return self.send_json(404, {"error": str(e)})
-        path = backuplib.item_path(d, it)
-        safe = re.sub(r"[^A-Za-z0-9._-]+", "_", f"{sid}_{it['name']}")
-        if os.path.isfile(path):
-            self.send_response(200)
-            self.send_header("Content-Type", "application/octet-stream")
-            self.send_header("Content-Length", str(os.path.getsize(path)))
-            self.send_header("Content-Disposition", f'attachment; filename="{safe}"')
-            self.end_headers()
-            with open(path, "rb") as f:
-                shutil.copyfileobj(f, self.wfile, 1024 * 1024)
-            return
-        # A folder (set-aside world, settings backup): stream it as .tar.gz
-        self.send_response(200)
-        self.send_header("Content-Type", "application/gzip")
-        self.send_header("Content-Disposition", f'attachment; filename="{safe}.tar.gz"')
-        self.send_header("Connection", "close")
-        self.end_headers()
-        try:
-            with tarfile.open(fileobj=self.wfile, mode="w|gz") as tar:
-                tar.add(path, arcname=it["name"])
-        except (BrokenPipeError, ConnectionResetError):
-            pass
-        self.close_connection = True
-
-    def backup_action(self, sid, d, action):
-        try:
-            data = self.body_json()
-        except (ValueError, json.JSONDecodeError) as e:
-            return self.send_json(400, {"error": str(e)})
-        here = os.path.dirname(os.path.abspath(__file__))
-        bpy, rcon = os.path.join(here, "backups.py"), os.path.join(here, "rcon.py")
+    def open_terminal(self, sid, d):
+        if self.client_address[0] not in ("127.0.0.1", "::1"):
+            return self.send_json(400, {"error": "“Open in terminal” only works in a browser on the server PC itself."})
         ctr = container_name(d)
-        state = container_state(ctr) if ctr else None
-        if action == "delete":  # undo points only; never while a restore/import may be writing one
-            job = job_info(sid)
-            if job and job["running"]:
-                return self.send_json(409, {"error": f"Wait until the {job['action']} has finished."})
-            ids = data.get("ids") or []
-            if not isinstance(ids, list) or not ids:
-                return self.send_json(400, {"error": "Nothing to delete."})
-            lines = []
-            try:
-                res = backuplib.delete_undo_points(d, [str(i) for i in ids], log=lines.append)
-            except backuplib.BackupError as e:
-                return self.send_json(400, {"error": str(e)})
-            except OSError as e:
-                return self.send_json(500, {"error": f"Couldn't delete everything: {e}"})
-            for line in lines:
-                admin_log(d, "backups", line)
-            return self.send_json(200, res)
-        if action == "restore":
-            try:
-                it = backuplib.find(d, str(data.get("id") or ""))
-            except backuplib.BackupError as e:
-                return self.send_json(404, {"error": str(e)})
-            if not it["restorable"]:
-                return self.send_json(400, {"error": f"{it['name']} can't be restored: {it['note']}"})
-            if it["scope"] == "settings":  # quick file copy, no server stop needed
+        if not ctr:
+            return self.send_json(400, {"error": "No container_name in compose.yaml"})
+        cmd = f"docker logs -f --tail 200 {ctr}; echo; read -rp 'Log ended. Press Enter to close.'"
+        env = dict(os.environ)
+        env.setdefault("DISPLAY", ":0")
+        for term, args in (
+            ("x-terminal-emulator", ["-e", "bash", "-c", cmd]),
+            ("gnome-terminal", ["--", "bash", "-c", cmd]),
+            ("konsole", ["-e", "bash", "-c", cmd]),
+            ("xfce4-terminal", ["-x", "bash", "-c", cmd]),
+            ("mate-terminal", ["-x", "bash", "-c", cmd]),
+            ("xterm", ["-e", "bash", "-c", cmd]),
+        ):
+            exe = shutil.which(term)
+            if exe:
                 try:
-                    res = backuplib.restore(d, it["id"], log=lambda *_: None)
-                except (backuplib.BackupError, OSError) as e:
-                    return self.send_json(400, {"error": str(e)})
-                return self.send_json(200, {"settings": res})
-            if not os.path.isfile(os.path.join(d, "stop.sh")) or not os.path.isfile(os.path.join(d, "start.sh")):
-                return self.send_json(400, {"error": f"stop.sh / start.sh not found in {sid}"})
-            warn = str(max(0, min(60, int(data.get("warnMinutes", 5) or 0))))
-            start_after = "1" if data.get("startAfter") else "0"
-            match = "--match-format" if data.get("matchFormat") else ""
-            # stop.sh does nothing if the server is already stopped; it refuses to stop if the save fails.
-            script = (
-                'set -e; bash ./stop.sh "$1"; "$2" "$3" restore . "$4" $6; '
-                'if [ "$5" = 1 ]; then bash ./start.sh; else echo "Restore finished. The server stays stopped."; fi'
-            )
-            cmd = ["bash", "-c", script, "restore", warn, sys.executable, bpy, it["id"], start_after, match]
-            return self.start_job(
-                sid,
-                d,
-                "restore",
-                cmd,
-                note=f"{it['name']}" + (" (launch options matched to its save format)" if match else ""),
-            )
-        # backup now: save first if the server is running, then write the archive
-        if state == "running":
-            cmd = [
-                "bash",
-                "-c",
-                'set -e; "$1" "$2" . --save-and-wait; "$1" "$3" create .',
-                "backup",
-                sys.executable,
-                rcon,
-                bpy,
-            ]
-            LAST_SAVE[sid] = time.time()
-        else:
-            cmd = [sys.executable, bpy, "create", "."]
-        return self.start_job(sid, d, "backup", cmd)
+                    subprocess.Popen(
+                        [exe, *args],
+                        env=env,
+                        stdin=subprocess.DEVNULL,
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
+                        start_new_session=True,
+                    )
+                    return self.send_json(200, {"terminal": term})
+                except OSError:
+                    continue
+        return self.send_json(
+            500,
+            {
+                "error": (
+                    "No terminal program found (tried x-terminal-emulator, gnome-terminal, konsole, "
+                    "xfce4-terminal, mate-terminal, xterm)."
+                )
+            },
+        )
 
-    def start_job(self, sid, d, action, cmd, note="", log=None):
-        try:
-            return self.send_json(202, {"job": launch_job(sid, d, action, cmd, note=note, log=log)})
-        except JobBusy as e:
-            return self.send_json(409, {"error": str(e)})
-
-    def players(self, sid, d):
-        return get_players(sid, d)
+    # ---------- players and admin commands over RCON ----------
+    def player_list(self, sid, d):
+        return self.send_json(200, get_players(sid, d))
 
     def admin_action(self, sid, d, kind):
-        try:
-            data = self.body_json()
-        except (ValueError, json.JSONDecodeError) as e:
-            return self.send_json(400, {"error": str(e)})
+        data = self.request_json()
         who = self.client_address[0]
         if kind == "rcon":
             command = " ".join(str(data.get("command") or "").split("\n")).strip()
@@ -924,12 +933,141 @@ class Handler(BaseHTTPRequestHandler):
             PLAYERS_CACHE.pop(sid, None)
         return self.send_json(200, {"reply": reply, "command": command})
 
+    # ---------- backups and undo points ----------
+    def list_backups(self, sid, d):
+        ctr = container_name(d)
+        try:
+            items = backuplib.list_items(d)
+        except OSError as e:
+            return self.send_json(500, {"error": f"Can't read backups: {e}"})
+        return self.send_json(
+            200,
+            {
+                "current": backuplib.current_world(d),
+                "items": items,
+                "state": container_state(ctr) if ctr else None,
+                "job": job_info(sid),
+            },
+        )
+
+    def backup_format(self, sid, d):
+        try:
+            return self.send_json(200, backuplib.format_check(d, self.query_value("id")))
+        except backuplib.BackupError as e:
+            return self.send_json(404, {"error": str(e)})
+        except Exception as e:  # never block a restore over a diagnostic
+            return self.send_json(
+                200, {"match": True, "format": "unknown", "text": f"Couldn't check the save format: {e}"}
+            )
+
+    def download_backup(self, sid, d):
+        try:
+            it = backuplib.find(d, self.query_value("id"))
+        except backuplib.BackupError as e:
+            return self.send_json(404, {"error": str(e)})
+        path = backuplib.item_path(d, it)
+        safe = re.sub(r"[^A-Za-z0-9._-]+", "_", f"{sid}_{it['name']}")
+        if os.path.isfile(path):
+            self.send_response(200)
+            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Content-Length", str(os.path.getsize(path)))
+            self.send_header("Content-Disposition", f'attachment; filename="{safe}"')
+            self.end_headers()
+            with open(path, "rb") as f:
+                shutil.copyfileobj(f, self.wfile, 1024 * 1024)
+            return
+        # A folder (set-aside world, settings backup): stream it as .tar.gz
+        self.send_response(200)
+        self.send_header("Content-Type", "application/gzip")
+        self.send_header("Content-Disposition", f'attachment; filename="{safe}.tar.gz"')
+        self.send_header("Connection", "close")
+        self.end_headers()
+        try:
+            with tarfile.open(fileobj=self.wfile, mode="w|gz") as tar:
+                tar.add(path, arcname=it["name"])
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+        self.close_connection = True
+
+    def backup_action(self, sid, d, action):
+        data = self.request_json()
+        if action == "delete":
+            return self.delete_undo_points(sid, d, data)
+        if action == "restore":
+            return self.restore_backup(sid, d, data)
+        return self.create_backup(sid, d)
+
+    def delete_undo_points(self, sid, d, data):
+        """Undo points only; never while a restore/import may be writing one."""
+        job = job_info(sid)
+        if job and job["running"]:
+            return self.send_json(409, {"error": f"Wait until the {job['action']} has finished."})
+        ids = data.get("ids") or []
+        if not isinstance(ids, list) or not ids:
+            return self.send_json(400, {"error": "Nothing to delete."})
+        lines = []
+        try:
+            res = backuplib.delete_undo_points(d, [str(i) for i in ids], log=lines.append)
+        except backuplib.BackupError as e:
+            return self.send_json(400, {"error": str(e)})
+        except OSError as e:
+            return self.send_json(500, {"error": f"Couldn't delete everything: {e}"})
+        for line in lines:
+            admin_log(d, "backups", line)
+        return self.send_json(200, res)
+
+    def restore_backup(self, sid, d, data):
+        """Settings: a quick file copy. World: stop (with warning) -> restore -> optional start, as a job."""
+        try:
+            it = backuplib.find(d, str(data.get("id") or ""))
+        except backuplib.BackupError as e:
+            return self.send_json(404, {"error": str(e)})
+        if not it["restorable"]:
+            return self.send_json(400, {"error": f"{it['name']} can't be restored: {it['note']}"})
+        if it["scope"] == "settings":  # quick file copy, no server stop needed
+            try:
+                res = backuplib.restore(d, it["id"], log=lambda *_: None)
+            except (backuplib.BackupError, OSError) as e:
+                return self.send_json(400, {"error": str(e)})
+            return self.send_json(200, {"settings": res})
+        if not os.path.isfile(os.path.join(d, "stop.sh")) or not os.path.isfile(os.path.join(d, "start.sh")):
+            return self.send_json(400, {"error": f"stop.sh / start.sh not found in {sid}"})
+        start_after = "1" if data.get("startAfter") else "0"
+        match = "--match-format" if data.get("matchFormat") else ""
+        # stop.sh does nothing if the server is already stopped; it refuses to stop if the save fails.
+        script = (
+            'set -e; bash ./stop.sh "$1"; "$2" "$3" restore . "$4" $6; '
+            'if [ "$5" = 1 ]; then bash ./start.sh; else echo "Restore finished. The server stays stopped."; fi'
+        )
+        bpy = os.path.join(HERE, "backups.py")
+        cmd = ["bash", "-c", script, "restore", warn_minutes(data), sys.executable, bpy, it["id"], start_after, match]
+        note = f"{it['name']}" + (" (launch options matched to its save format)" if match else "")
+        return self.start_job(sid, d, "restore", cmd, note=note)
+
+    def create_backup(self, sid, d):
+        """Save first if the server is running, then write the archive."""
+        bpy, rcon = os.path.join(HERE, "backups.py"), os.path.join(HERE, "rcon.py")
+        ctr = container_name(d)
+        if (container_state(ctr) if ctr else None) == "running":
+            script = 'set -e; "$1" "$2" . --save-and-wait; "$1" "$3" create .'
+            cmd = ["bash", "-c", script, "backup", sys.executable, rcon, bpy]
+            LAST_SAVE[sid] = time.time()
+        else:
+            cmd = [sys.executable, bpy, "create", "."]
+        return self.start_job(sid, d, "backup", cmd)
+
+    # ---------- worlds, new servers, removing servers ----------
+    def list_worlds(self):
+        try:
+            return self.send_json(
+                200, {"sources": worlds.sources(self.root, exclude=self.query_value("exclude", None))}
+            )
+        except OSError as e:
+            return self.send_json(500, {"error": f"Can't look for worlds: {e}"})
+
     def import_world(self, sid, d):
         """Stop (with warning) -> import a world (current one moved aside as an undo point) -> optional start."""
-        try:
-            data = self.body_json()
-        except (ValueError, json.JSONDecodeError) as e:
-            return self.send_json(400, {"error": str(e)})
+        data = self.request_json()
         src = str(data.get("source") or "")
         probs, _ = worlds.check(self.root, d, src)
         if probs:
@@ -937,8 +1075,6 @@ class Handler(BaseHTTPRequestHandler):
         for s in ("stop.sh", "start.sh"):
             if not os.path.isfile(os.path.join(d, s)):
                 return self.send_json(400, {"error": f"{s} not found in {sid}"})
-        warn = str(max(0, min(60, int(data.get("warnMinutes", 5) or 0))))
-        here = os.path.dirname(os.path.abspath(__file__))
         script = (
             'set -e; bash ./stop.sh "$1"; "$2" "$3" import . "$4" --root "$5" $6; '
             'if [ "$7" = 1 ]; then bash ./start.sh; else echo "Import finished. The server stays stopped."; fi'
@@ -948,9 +1084,9 @@ class Handler(BaseHTTPRequestHandler):
             "-c",
             script,
             "import",
-            warn,
+            warn_minutes(data),
             sys.executable,
-            os.path.join(here, "worlds.py"),
+            os.path.join(HERE, "worlds.py"),
             src,
             self.root,
             "--mods" if data.get("copyMods") else "",
@@ -959,52 +1095,204 @@ class Handler(BaseHTTPRequestHandler):
         admin_log(d, self.client_address[0], f"imported a world: {src}")
         return self.start_job(sid, d, "import", cmd, note=src)
 
+    def new_server_defaults(self):
+        try:
+            return self.send_json(200, newsrv.defaults(self.root))
+        except (OSError, newsrv.NewServerError) as e:
+            return self.send_json(500, {"error": f"Can't prepare a new server: {e}"})
+
+    def new_server(self):
+        """Wizard: {..., dryRun} -> problems only; otherwise create the folder (and optionally start it)."""
+        data = self.request_json()
+        if not isinstance(data, dict):
+            return self.send_json(400, {"error": "Bad request"})
+        with NEW_SERVER_LOCK:
+            try:
+                p, problems = newsrv.plan(self.root, data)
+            except OSError as e:
+                return self.send_json(500, {"error": str(e)})
+            summary = {k: p[k] for k in NEW_SERVER_SUMMARY}
+            if data.get("dryRun"):
+                return self.send_json(200, {"plan": summary, "problems": problems})
+            if problems:
+                return self.send_json(400, {"error": "\n".join(problems), "problems": problems})
+            start = bool(data.get("start"))
+            if start and not data.get("startAnyway"):
+                pre = newsrv.preflight(self.root)
+                if not pre["ok"]:
+                    return self.send_json(
+                        409,
+                        {
+                            "error": "Not enough room to start a new server right now.",
+                            "code": "preflight",
+                            "checks": pre["checks"],
+                        },
+                    )
+            try:
+                p = newsrv.create(self.root, data, log=lambda *_: None)
+            except newsrv.NewServerError as e:
+                return self.send_json(400, {"error": str(e), "problems": str(e).split("\n")})
+            except OSError as e:
+                return self.send_json(500, {"error": f"Couldn't write the server folder: {e}"})
+        admin_log(
+            p["path"],
+            self.client_address[0],
+            "created this server" + (f" (settings copied from {p['copyFrom']})" if p["copyFrom"] else ""),
+        )
+        out = {"server": p["folder"], "path": p["path"], "plan": summary, "notes": p.get("notes", []), "job": None}
+        out["job"] = self.first_job(p, start)
+        return self.send_json(201, out)
+
+    def first_job(self, p, start):
+        """After creating a server: copy its world in (then start if asked), or just start it. Returns the job."""
+        sid = p["folder"]
+        if p.get("world"):  # copy the world in (can take a while: a job), then start if asked
+            script = (
+                'set -e; "$1" "$2" import . "$3" --root "$4"; '
+                'if [ "$5" = 1 ]; then bash ./start.sh; else echo "World imported. Start the server when you are '
+                'ready."; fi'
+            )
+            cmd = [
+                "bash",
+                "-c",
+                script,
+                "import",
+                sys.executable,
+                os.path.join(HERE, "worlds.py"),
+                p["world"],
+                self.root,
+                "1" if start else "0",
+            ]
+            first_line = f"import requested: {p['world']}" + (" (then first start)" if start else "")
+            action = "import"
+        elif start:
+            cmd = ["bash", "./start.sh"]
+            first_line = "start requested (first start: downloads the game and mods)"
+            action = "start"
+        else:
+            return None
+        with JOBS_LOCK:
+            log = os.path.join(p["path"], "manager-last-action.log")
+            with open(log, "w", encoding="utf-8") as lf:
+                lf.write(f"[{datetime.datetime.now():%Y-%m-%d %H:%M:%S}] {first_line}\n")
+                lf.flush()
+                proc = subprocess.Popen(
+                    cmd,
+                    cwd=p["path"],
+                    stdout=lf,
+                    stderr=subprocess.STDOUT,
+                    stdin=subprocess.DEVNULL,
+                    start_new_session=True,
+                )
+            JOBS[sid] = {"action": action, "started": time.time(), "proc": proc, "log": log}
+        return job_info(sid)
+
     def remove_server(self, sid, d):
         """Stop (with warning) -> remove the stopped container -> move the folder to Archive/. Nothing deleted."""
-        try:
-            data = self.body_json()
-        except (ValueError, json.JSONDecodeError) as e:
-            return self.send_json(400, {"error": str(e)})
+        data = self.request_json()
         name = read_env(os.path.join(d, "server.env")).get("SESSION_NAME") or sid
         if str(data.get("confirm") or "").strip() not in (name, sid):
             return self.send_json(400, {"error": f"Type the server's name ({name}) to confirm."})
         if not os.path.isfile(os.path.join(d, "stop.sh")):
             return self.send_json(400, {"error": f"stop.sh not found in {sid}"})
-        warn = str(max(0, min(60, int(data.get("warnMinutes", 5) or 0))))
-        here = os.path.dirname(os.path.abspath(__file__))
+        warn = warn_minutes(data)
         log = os.path.join(tempfile.gettempdir(), f"ark-manager-remove-{re.sub(r'[^A-Za-z0-9._-]', '_', sid)}.log")
         script = 'set -e; bash ./stop.sh "$1"; "$2" "$3" remove "$4" --server "$5"'
-        cmd = ["bash", "-c", script, "remove", warn, sys.executable, os.path.join(here, "newserver.py"), self.root, sid]
+        cmd = ["bash", "-c", script, "remove", warn, sys.executable, os.path.join(HERE, "newserver.py"), self.root, sid]
         admin_log(d, self.client_address[0], "removed this server (moved to Archive)")
         return self.start_job(sid, d, "remove", cmd, log=log)
 
-    def discord_save(self):
+    # ---------- launch line and game data ----------
+    def launch_line(self, sid, d):
+        ctr = container_name(d)
         try:
-            data = self.body_json()
-        except (ValueError, json.JSONDecodeError) as e:
+            rep = launchline.report(d, container_state(ctr) if ctr else None)
+        except Exception as e:  # never break the page over a diagnostic view
+            return self.send_json(500, {"error": f"Can't build the launch line: {e}"})
+        return self.send_json(200, rep)
+
+    def game_data(self, sid, d):
+        res = GAMEDATA.get(sid, d, rescan=self.query_value("rescan") == "1")
+        err = GAMEDATA.error(sid)
+        if err and not res.get("scanning"):
+            res = dict(res or {}, error=err)
+        return self.send_json(200, res)
+
+    # ---------- mods and the Steam Workshop ----------
+    def steam_key(self):
+        k = workshop.load_key()
+        return self.send_json(200, {"hasKey": bool(k), "keyEnd": k[-4:] if k else "", "file": workshop.key_path()})
+
+    def save_steam_key(self):
+        data = self.request_json()
+        if data.get("clear"):
+            with contextlib.suppress(FileNotFoundError):
+                os.remove(workshop.key_path())
+            return self.send_json(200, {"hasKey": False, "keyEnd": ""})
+        key = str(data.get("key") or "").strip()
+        if not workshop.KEY_RE.fullmatch(key):
+            return self.send_json(
+                400,
+                {
+                    "error": (
+                        "That doesn't look like a Steam Web API key: it is 32 letters and numbers (0-9, A-F), "
+                        "shown on steamcommunity.com/dev/apikey."
+                    )
+                },
+            )
+        try:
+            workshop.check_key(key)
+        except workshop.SearchError as e:
+            if e.code == "badkey":
+                return self.send_json(400, {"error": str(e), "code": e.code})
+            return self.send_json(
+                502, {"error": f"{e} The key was not saved; try again when Steam can be reached.", "code": e.code}
+            )
+        try:
+            workshop.save_key(key)
+        except OSError as e:
+            return self.send_json(500, {"error": f"Couldn't save the key: {e}"})
+        return self.send_json(200, {"hasKey": True, "keyEnd": key[-4:]})
+
+    def workshop_search(self):
+        try:
+            found = workshop.search(
+                self.query_value("q"), self.query_value("sort", "relevance"), self.query_value("cursor", "*")
+            )
+        except workshop.SearchError as e:
+            return self.send_json(400 if e.code in ("nokey", "badkey") else 502, {"error": str(e), "code": e.code})
+        return self.send_json(200, found)
+
+    def workshop_details(self):
+        try:
+            ids = workshop.parse_ids(self.query_value("ids"))
+        except ValueError as e:
             return self.send_json(400, {"error": str(e)})
+        det, err = workshop.details(ids[:200], refresh=bool(self.query().get("refresh")))
+        return self.send_json(200, {"items": det, "error": err})
+
+    def server_mods(self, sid, d):
+        q = self.query(keep_blank_values=True)
+        try:
+            ids = workshop.parse_ids(q["ids"][0]) if "ids" in q else None
+        except ValueError as e:
+            return self.send_json(400, {"error": str(e)})
+        return self.send_json(200, workshop.server_mods(d, ids, refresh=bool(q.get("refresh"))))
+
+    # ---------- Discord bot ----------
+    def discord_settings(self):
+        return self.send_json(200, discord_info())
+
+    def discord_save(self):
+        data = self.request_json()
         cfg = discordbot.load_config()
-
-        def ids(v, what):
-            items = v if isinstance(v, list) else re.split(r"[\s,]+", str(v or ""))
-            out = []
-            for x in items:
-                x = re.sub(r"[<@&#!>]", "", str(x)).strip()  # accept pasted mentions like <@123> or <@&456>
-                if not x:
-                    continue
-                if not discordbot.SNOWFLAKE.fullmatch(x):
-                    raise ValueError(f"“{x}” isn't a Discord ID ({what} IDs are long numbers, 17 to 20 digits).")
-                if x not in out:
-                    out.append(x)
-            return out
-
         try:
             if "allowedUsers" in data:
-                cfg["allowedUsers"] = ids(data["allowedUsers"], "user")
+                cfg["allowedUsers"] = discord_ids(data["allowedUsers"], "user")
             if "allowedRoles" in data:
-                cfg["allowedRoles"] = ids(data["allowedRoles"], "role")
+                cfg["allowedRoles"] = discord_ids(data["allowedRoles"], "role")
             if "channelId" in data:
-                ch = ids(data["channelId"], "channel")
+                ch = discord_ids(data["channelId"], "channel")
                 if len(ch) > 1:
                     raise ValueError("Give one channel ID (or leave it empty for any channel).")
                 cfg["channelId"] = ch[0] if ch else ""
@@ -1019,24 +1307,9 @@ class Handler(BaseHTTPRequestHandler):
         if token.lower().startswith("bot "):
             token = token[4:].strip()
         if token:
-            if not re.fullmatch(r"[A-Za-z0-9_\-]{20,}\.[A-Za-z0-9_\-]{4,}\.[A-Za-z0-9_\-]{20,}", token):
-                return self.send_json(
-                    400,
-                    {
-                        "error": (
-                            "That doesn't look like a bot token. In the Developer Portal open your app → Bot → "
-                            "Reset Token, and copy the whole token."
-                        )
-                    },
-                )
-            try:
-                discordbot.check_token(token)
-            except discordbot.DiscordError as e:
-                if e.status in (401, 403):
-                    return self.send_json(
-                        400, {"error": "Discord says this token is wrong. Copy it again (Bot → Reset Token)."}
-                    )
-                warning = f"Couldn't check the token with Discord right now ({e}). Saved it anyway."
+            problem, warning = discord_token_problem(token)
+            if problem:
+                return self.send_json(400, {"error": problem})
             cfg["token"] = token
         if data.get("clearToken"):
             cfg["token"], cfg["enabled"] = "", False
@@ -1052,13 +1325,25 @@ class Handler(BaseHTTPRequestHandler):
         out["warning"] = warning
         return self.send_json(200, out)
 
+    def discord_test(self):
+        cfg = discordbot.load_config()
+        if not cfg["token"]:
+            return self.send_json(400, {"error": "Paste the bot token first."})
+        try:
+            return self.send_json(200, discordbot.check_token(cfg["token"]))
+        except discordbot.DiscordError as e:
+            return self.send_json(400, {"error": str(e)})
+
+    # ---------- schedules and crash alerts ----------
+    def schedules_overview(self):
+        if not SCHED:
+            return self.send_json(503, {"error": "Schedules aren't running."})
+        return self.send_json(200, SCHED.overview())
+
     def schedules_save(self, what):
         if not SCHED:
             return self.send_json(503, {"error": "Schedules aren't running."})
-        try:
-            data = self.body_json()
-        except (ValueError, json.JSONDecodeError) as e:
-            return self.send_json(400, {"error": str(e)})
+        data = self.request_json()
         try:
             if what == "alerts":
                 SCHED.set_alerts(data)
@@ -1098,343 +1383,115 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(200, {"result": r})
         return self.send_json(404, {"error": "Not found"})
 
-    def new_server(self):
-        """Wizard: {..., dryRun} -> problems only; otherwise create the folder (and optionally start it)."""
-        try:
-            data = self.body_json()
-        except (ValueError, json.JSONDecodeError) as e:
-            return self.send_json(400, {"error": str(e)})
-        if not isinstance(data, dict):
-            return self.send_json(400, {"error": "Bad request"})
-        with NEW_SERVER_LOCK:
-            try:
-                p, problems = newsrv.plan(self.root, data)
-            except OSError as e:
-                return self.send_json(500, {"error": str(e)})
-            summary = {
-                k: p[k]
-                for k in (
-                    "name",
-                    "folder",
-                    "map",
-                    "mapModId",
-                    "mods",
-                    "copyFrom",
-                    "game",
-                    "raw",
-                    "query",
-                    "rcon",
-                    "container",
-                    "world",
-                    "worldLabel",
-                )
-            }
-            if data.get("dryRun"):
-                return self.send_json(200, {"plan": summary, "problems": problems})
-            if problems:
-                return self.send_json(400, {"error": "\n".join(problems), "problems": problems})
-            start = bool(data.get("start"))
-            if start and not data.get("startAnyway"):
-                pre = newsrv.preflight(self.root)
-                if not pre["ok"]:
-                    return self.send_json(
-                        409,
-                        {
-                            "error": "Not enough room to start a new server right now.",
-                            "code": "preflight",
-                            "checks": pre["checks"],
-                        },
-                    )
-            try:
-                p = newsrv.create(self.root, data, log=lambda *_: None)
-            except newsrv.NewServerError as e:
-                return self.send_json(400, {"error": str(e), "problems": str(e).split("\n")})
-            except OSError as e:
-                return self.send_json(500, {"error": f"Couldn't write the server folder: {e}"})
-        sid = p["folder"]
-        admin_log(
-            p["path"],
-            self.client_address[0],
-            "created this server" + (f" (settings copied from {p['copyFrom']})" if p["copyFrom"] else ""),
-        )
-        out = {"server": sid, "path": p["path"], "plan": summary, "notes": p.get("notes", []), "job": None}
-        if p.get("world"):  # copy the world in (can take a while: a job), then start if asked
-            here = os.path.dirname(os.path.abspath(__file__))
-            script = (
-                'set -e; "$1" "$2" import . "$3" --root "$4"; '
-                'if [ "$5" = 1 ]; then bash ./start.sh; else echo "World imported. Start the server when you are '
-                'ready."; fi'
-            )
-            cmd = [
-                "bash",
-                "-c",
-                script,
-                "import",
-                sys.executable,
-                os.path.join(here, "worlds.py"),
-                p["world"],
-                self.root,
-                "1" if start else "0",
-            ]
-            with JOBS_LOCK:
-                log = os.path.join(p["path"], "manager-last-action.log")
-                with open(log, "w", encoding="utf-8") as lf:
-                    lf.write(
-                        f"[{datetime.datetime.now():%Y-%m-%d %H:%M:%S}] import requested: {p['world']}"
-                        + (" (then first start)" if start else "")
-                        + "\n"
-                    )
-                    lf.flush()
-                    proc = subprocess.Popen(
-                        cmd,
-                        cwd=p["path"],
-                        stdout=lf,
-                        stderr=subprocess.STDOUT,
-                        stdin=subprocess.DEVNULL,
-                        start_new_session=True,
-                    )
-                JOBS[sid] = {"action": "import", "started": time.time(), "proc": proc, "log": log}
-            out["job"] = job_info(sid)
-        elif start:
-            with JOBS_LOCK:
-                log = os.path.join(p["path"], "manager-last-action.log")
-                with open(log, "w", encoding="utf-8") as lf:
-                    lf.write(
-                        f"[{datetime.datetime.now():%Y-%m-%d %H:%M:%S}] start requested (first start: downloads the "
-                        "game and mods)\n"
-                    )
-                    lf.flush()
-                    proc = subprocess.Popen(
-                        ["bash", "./start.sh"],
-                        cwd=p["path"],
-                        stdout=lf,
-                        stderr=subprocess.STDOUT,
-                        stdin=subprocess.DEVNULL,
-                        start_new_session=True,
-                    )
-                JOBS[sid] = {"action": "start", "started": time.time(), "proc": proc, "log": log}
-            out["job"] = job_info(sid)
-        return self.send_json(201, out)
 
-    def open_terminal(self, d):
-        if self.client_address[0] not in ("127.0.0.1", "::1"):
-            return self.send_json(400, {"error": "“Open in terminal” only works in a browser on the server PC itself."})
-        ctr = container_name(d)
-        if not ctr:
-            return self.send_json(400, {"error": "No container_name in compose.yaml"})
-        cmd = f"docker logs -f --tail 200 {ctr}; echo; read -rp 'Log ended. Press Enter to close.'"
-        env = dict(os.environ)
-        env.setdefault("DISPLAY", ":0")
-        for term, args in (
-            ("x-terminal-emulator", ["-e", "bash", "-c", cmd]),
-            ("gnome-terminal", ["--", "bash", "-c", cmd]),
-            ("konsole", ["-e", "bash", "-c", cmd]),
-            ("xfce4-terminal", ["-x", "bash", "-c", cmd]),
-            ("mate-terminal", ["-x", "bash", "-c", cmd]),
-            ("xterm", ["-e", "bash", "-c", cmd]),
+def changed_on_disk(d: str, changes: dict, base: dict) -> str | None:
+    """The name of the first file in changes that differs on disk from what the editor loaded (base), if any."""
+    for fid in changes:
+        p = os.path.join(d, FILES[fid])
+        cur = Path(p).read_text(encoding="utf-8-sig", errors="replace") if os.path.isfile(p) else None
+        if (
+            fid in base
+            and base[fid] is not None
+            and cur is not None
+            and cur.replace("\r\n", "\n") != base[fid].replace("\r\n", "\n")
         ):
-            exe = shutil.which(term)
-            if exe:
-                try:
-                    subprocess.Popen(
-                        [exe, *args],
-                        env=env,
-                        stdin=subprocess.DEVNULL,
-                        stdout=subprocess.DEVNULL,
-                        stderr=subprocess.DEVNULL,
-                        start_new_session=True,
-                    )
-                    return self.send_json(200, {"terminal": term})
-                except OSError:
-                    continue
-        return self.send_json(
-            500,
-            {
-                "error": (
-                    "No terminal program found (tried x-terminal-emulator, gnome-terminal, konsole, "
-                    "xfce4-terminal, mate-terminal, xterm)."
-                )
-            },
-        )
+            return os.path.basename(p)
+    return None
 
-    def do_PUT(self):
-        if not self.authed():
-            return
-        if not self.same_origin():
-            return self.send_json(403, {"error": "Cross-origin request blocked"})
-        if urlparse(self.path).path == "/api/discord":
-            return self.discord_save()
-        ms = re.fullmatch(r"/api/schedules/([^/]+)", urlparse(self.path).path)
-        if ms:
-            return self.schedules_save(ms.group(1))
-        if urlparse(self.path).path == "/api/steamkey":
-            try:
-                data = self.body_json()
-            except (ValueError, json.JSONDecodeError) as e:
-                return self.send_json(400, {"error": str(e)})
-            if data.get("clear"):
-                with contextlib.suppress(FileNotFoundError):
-                    os.remove(workshop.key_path())
-                return self.send_json(200, {"hasKey": False, "keyEnd": ""})
-            key = str(data.get("key") or "").strip()
-            if not workshop.KEY_RE.fullmatch(key):
-                return self.send_json(
-                    400,
-                    {
-                        "error": (
-                            "That doesn't look like a Steam Web API key: it is 32 letters and numbers (0-9, A-F), "
-                            "shown on steamcommunity.com/dev/apikey."
-                        )
-                    },
-                )
-            try:
-                workshop.check_key(key)
-            except workshop.SearchError as e:
-                if e.code == "badkey":
-                    return self.send_json(400, {"error": str(e), "code": e.code})
-                return self.send_json(
-                    502, {"error": f"{e} The key was not saved; try again when Steam can be reached.", "code": e.code}
-                )
-            try:
-                workshop.save_key(key)
-            except OSError as e:
-                return self.send_json(500, {"error": f"Couldn't save the key: {e}"})
-            return self.send_json(200, {"hasKey": True, "keyEnd": key[-4:]})
-        m = re.fullmatch(r"/api/servers/([^/]+)/files", urlparse(self.path).path)
-        if not m:
-            return self.send_json(404, {"error": "Not found"})
-        d = self.server_dir(m.group(1))
-        if not d:
-            return
-        try:
-            data = self.body_json()
-        except (ValueError, json.JSONDecodeError) as e:
-            return self.send_json(400, {"error": str(e)})
-        changes = {k: v for k, v in (data.get("files") or {}).items() if k in FILES and isinstance(v, str)}
-        base = data.get("base") or {}
-        if not changes:
-            return self.send_json(400, {"error": "Nothing to save"})
-        # Refuse if someone changed the file on disk since the editor loaded it.
-        for fid in changes:
-            p = os.path.join(d, FILES[fid])
-            cur = Path(p).read_text(encoding="utf-8-sig", errors="replace") if os.path.isfile(p) else None
-            if (
-                fid in base
-                and base[fid] is not None
-                and cur is not None
-                and cur.replace("\r\n", "\n") != base[fid].replace("\r\n", "\n")
-            ):
-                return self.send_json(
-                    409,
-                    {
-                        "error": (
-                            f"{os.path.basename(p)} was changed on disk since you opened it. Reload the server "
-                            "to get the latest version."
-                        )
-                    },
-                )
-        # Never let a save make the world unloadable (a -newsaveformat world without -newsaveformat crash-loops).
-        if "env" in changes and not data.get("allowSaveFormat"):
-            problem = launchline.env_text_blocks_world(d, changes["env"])
-            if problem:
-                return self.send_json(409, {"error": problem, "code": "newsaveformat"})
-        stamp = datetime.datetime.now().strftime("%Y-%m-%d-%H-%M-%S")
-        bdir = os.path.join(d, "config-backups", stamp)
-        os.makedirs(bdir, exist_ok=True)
-        for fid in changes:
-            p = os.path.join(d, FILES[fid])
-            if os.path.isfile(p):
-                with open(p, "rb") as src, open(os.path.join(bdir, os.path.basename(p)), "wb") as dst:
-                    dst.write(src.read())
-        for fid, text in changes.items():
-            atomic_write(os.path.join(d, FILES[fid]), text)
-        self.send_json(
-            200, {"saved": [os.path.basename(FILES[f]) for f in changes], "backup": f"config-backups/{stamp}"}
-        )
 
-    def do_POST(self):
-        if not self.authed():
-            return
-        if not self.same_origin():
-            return self.send_json(403, {"error": "Cross-origin request blocked"})
-        if urlparse(self.path).path == "/api/new-server":
-            return self.new_server()
-        mp = re.fullmatch(r"/api/schedules/([^/]+)/(check|cancel|test)", urlparse(self.path).path)
-        if mp:
-            return self.schedules_post(mp.group(1), mp.group(2))
-        if urlparse(self.path).path == "/api/discord/test":
-            cfg = discordbot.load_config()
-            if not cfg["token"]:
-                return self.send_json(400, {"error": "Paste the bot token first."})
-            try:
-                return self.send_json(200, discordbot.check_token(cfg["token"]))
-            except discordbot.DiscordError as e:
-                return self.send_json(400, {"error": str(e)})
-        mt = re.fullmatch(r"/api/servers/([^/]+)/terminal", urlparse(self.path).path)
-        if mt:
-            d = self.server_dir(mt.group(1))
-            return self.open_terminal(d) if d else None
-        mi = re.fullmatch(r"/api/servers/([^/]+)/(import|remove)", urlparse(self.path).path)
-        if mi:
-            d = self.server_dir(mi.group(1))
-            if not d:
-                return None
-            return self.import_world(mi.group(1), d) if mi.group(2) == "import" else self.remove_server(mi.group(1), d)
-        mb = re.fullmatch(r"/api/servers/([^/]+)/backups/(create|restore|delete)", urlparse(self.path).path)
-        if mb:
-            d = self.server_dir(mb.group(1))
-            return self.backup_action(mb.group(1), d, mb.group(2)) if d else None
-        ma = re.fullmatch(r"/api/servers/([^/]+)/(rcon|broadcast|kick|ban|unban)", urlparse(self.path).path)
-        if ma:
-            d = self.server_dir(ma.group(1))
-            return self.admin_action(ma.group(1), d, ma.group(2)) if d else None
-        m = re.fullmatch(r"/api/servers/([^/]+)/(start|stop|restart|save|forcestop)", urlparse(self.path).path)
-        if not m:
-            return self.send_json(404, {"error": "Not found"})
-        sid, action = m.groups()
-        d = self.server_dir(sid)
-        if not d:
-            return
-        try:
-            data = self.body_json()
-        except (ValueError, json.JSONDecodeError):
-            data = {}
-        warn = str(max(0, min(60, int(data.get("warnMinutes", 5)))))
-        with JOBS_LOCK:
-            j = JOBS.get(sid)
-            if j and j["proc"].poll() is None:
-                return self.send_json(409, {"error": f"A {j['action']} is already running for this server."})
-            rcon = os.path.join(os.path.dirname(os.path.abspath(__file__)), "rcon.py")
-            if action == "start":
-                cmd = ["bash", "./start.sh"]
-            elif action == "stop":
-                cmd = ["bash", "./stop.sh", warn]
-            elif action == "forcestop":
-                cmd = ["bash", "./stop.sh", "--force"]
-            elif action == "save":
-                wait = SAVE_COOLDOWN - (time.time() - LAST_SAVE.get(sid, 0))
-                if wait > 0:
-                    return self.send_json(
-                        429, {"error": f"A save was just made. You can save again in {int(wait) + 1} seconds."}
-                    )
-                if not os.path.isfile(rcon):
-                    return self.send_json(400, {"error": "rcon.py not found next to ark-manager.py"})
-                cmd = [sys.executable, rcon, d, "--save-and-wait"]
-                LAST_SAVE[sid] = time.time()
-            else:
-                cmd = ["bash", "-c", f"bash ./stop.sh {warn} && bash ./start.sh"]
-            for s in ("start.sh", "stop.sh"):
-                if s in " ".join(cmd) and not os.path.isfile(os.path.join(d, s)):
-                    return self.send_json(400, {"error": f"{s} not found in {sid}"})
-            log = os.path.join(d, "manager-last-action.log")
-            with open(log, "w", encoding="utf-8") as lf:
-                lf.write(f"[{datetime.datetime.now():%Y-%m-%d %H:%M:%S}] {action} requested\n")
-                lf.flush()
-                proc = subprocess.Popen(
-                    cmd, cwd=d, stdout=lf, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True
-                )
-            JOBS[sid] = {"action": action, "started": time.time(), "proc": proc, "log": log}
-        self.send_json(202, {"job": job_info(sid)})
+def back_up_and_write(d: str, changes: dict) -> str:
+    """Copy the files about to change into config-backups/<stamp>/, then write the new text. Returns the stamp."""
+    stamp = datetime.datetime.now().strftime("%Y-%m-%d-%H-%M-%S")
+    bdir = os.path.join(d, "config-backups", stamp)
+    os.makedirs(bdir, exist_ok=True)
+    for fid in changes:
+        p = os.path.join(d, FILES[fid])
+        if os.path.isfile(p):
+            with open(p, "rb") as src, open(os.path.join(bdir, os.path.basename(p)), "wb") as dst:
+                dst.write(src.read())
+    for fid, text in changes.items():
+        atomic_write(os.path.join(d, FILES[fid]), text)
+    return stamp
+
+
+def discord_token_problem(token: str) -> tuple[str | None, str | None]:
+    """Check a pasted bot token: (error to show instead of saving, warning to show after saving)."""
+    if not re.fullmatch(r"[A-Za-z0-9_\-]{20,}\.[A-Za-z0-9_\-]{4,}\.[A-Za-z0-9_\-]{20,}", token):
+        return (
+            "That doesn't look like a bot token. In the Developer Portal open your app → Bot → "
+            "Reset Token, and copy the whole token."
+        ), None
+    try:
+        discordbot.check_token(token)
+    except discordbot.DiscordError as e:
+        if e.status in (401, 403):
+            return "Discord says this token is wrong. Copy it again (Bot → Reset Token).", None
+        return None, f"Couldn't check the token with Discord right now ({e}). Saved it anyway."
+    return None, None
+
+
+@dataclass(frozen=True)
+class Route:
+    """One kind of request: its method, its path (a regular expression that must match the whole path) and the
+    Handler method that answers it.
+
+    server=True: the path's first group is a server id. Unknown servers get a 404 before the handler is called;
+    the handler gets (server id, server folder, the path's other groups).
+    """
+
+    method: str
+    path: str
+    handler: Callable[..., None]
+    server: bool = False
+
+
+SERVER = r"/api/servers/([^/]+)"  # a path below one server; the group is the server id
+ROUTES = [
+    # the page
+    Route("GET", r"/(?:index\.html)?", Handler.send_page),
+    # servers and their jobs
+    Route("GET", r"/api/servers", Handler.list_servers),
+    Route("GET", r"/api/jobs/([^/]+)", Handler.job_status),
+    Route("GET", SERVER + r"/job", Handler.server_job, server=True),
+    Route("POST", SERVER + r"/(start|stop|restart|save|forcestop)", Handler.server_action, server=True),
+    # settings files
+    Route("GET", SERVER + r"/files", Handler.read_files, server=True),
+    Route("PUT", SERVER + r"/files", Handler.save_files, server=True),
+    # server log and terminal
+    Route("GET", SERVER + r"/logs", Handler.stream_logs, server=True),
+    Route("POST", SERVER + r"/terminal", Handler.open_terminal, server=True),
+    # players and admin commands
+    Route("GET", SERVER + r"/players", Handler.player_list, server=True),
+    Route("POST", SERVER + r"/(rcon|broadcast|kick|ban|unban)", Handler.admin_action, server=True),
+    # backups
+    Route("GET", SERVER + r"/backups", Handler.list_backups, server=True),
+    Route("GET", SERVER + r"/backups/format", Handler.backup_format, server=True),
+    Route("GET", SERVER + r"/backups/download", Handler.download_backup, server=True),
+    Route("POST", SERVER + r"/backups/(create|restore|delete)", Handler.backup_action, server=True),
+    # worlds, new servers, removing servers
+    Route("GET", r"/api/worlds", Handler.list_worlds),
+    Route("POST", SERVER + r"/import", Handler.import_world, server=True),
+    Route("GET", r"/api/new-server", Handler.new_server_defaults),
+    Route("POST", r"/api/new-server", Handler.new_server),
+    Route("POST", SERVER + r"/remove", Handler.remove_server, server=True),
+    # launch line and game data
+    Route("GET", SERVER + r"/launch", Handler.launch_line, server=True),
+    Route("GET", SERVER + r"/gamedata", Handler.game_data, server=True),
+    # mods and the Steam Workshop
+    Route("GET", r"/api/steamkey", Handler.steam_key),
+    Route("PUT", r"/api/steamkey", Handler.save_steam_key),
+    Route("GET", r"/api/workshop/search", Handler.workshop_search),
+    Route("GET", r"/api/workshop", Handler.workshop_details),
+    Route("GET", SERVER + r"/mods", Handler.server_mods, server=True),
+    # Discord bot
+    Route("GET", r"/api/discord", Handler.discord_settings),
+    Route("PUT", r"/api/discord", Handler.discord_save),
+    Route("POST", r"/api/discord/test", Handler.discord_test),
+    # schedules and crash alerts
+    Route("GET", r"/api/schedules", Handler.schedules_overview),
+    Route("PUT", r"/api/schedules/([^/]+)", Handler.schedules_save),
+    Route("POST", r"/api/schedules/([^/]+)/(check|cancel|test)", Handler.schedules_post),
+]
 
 
 def main():

@@ -26,8 +26,13 @@ maintainer asks for one.
    JavaScript and CSS formatted with Prettier (`.prettierrc.json`); 226 top-level names renamed with a
    scope-aware tool and checked to leave the program otherwise unchanged. Left for later: long HTML strings in
    the JavaScript (Prettier can't wrap them)._
-3. **Split the web server's routing.** Replace the long `do_GET` / `do_POST` if/else chains in `ark-manager.py`
+3. ✅ **Split the web server's routing.** Replace the long `do_GET` / `do_POST` if/else chains in `ark-manager.py`
    (about 1,200 lines) with a route table and small handler functions grouped by area.
+   _Done: `ROUTES` (one line per request: method, path, handler) at the end of `ark-manager.py`; `dispatch()`
+   looks up the server folder for per-server routes and answers 400 for a bad request body; handlers are grouped
+   by area, longer ones split (backups, new server, Discord, saving files). Checked by sending 159 requests to the
+   old and new versions and comparing every answer. Left for later: the live log stream (`stream_logs`) is still
+   one long function._
 4. **Type hints and docstrings** on every public function and class, and a type checker in the tests workflow.
 5. **Package layout.** Move the modules into a `supply_crate/` package with `pyproject.toml`, runnable as
    `python3 -m supply_crate`. Keep `ark-manager.py` as a thin launcher so existing installs, the systemd service and
