@@ -43,6 +43,20 @@ class WarnMinutesTest(CheckCase):
             self.check(f"{bad!r} refused", refused)
 
 
+class RequestedByTest(CheckCase):
+    def test_values(self):
+        cases: list[tuple[object, str]] = [
+            ({}, ""),
+            ({"by": "Sam"}, "Sam"),
+            ({"by": "  **Bold** @everyone <@1>  "}, "Bold everyone 1"),
+            ({"by": 5}, ""),
+            ([], ""),
+            ({"by": "x" * 100}, "x" * 64),
+        ]
+        for body, want in cases:
+            self.check(f"{body!r} -> {want!r}", M.requested_by(body) == want, M.requested_by(body))
+
+
 sandbox: Sandbox
 tmp: str
 srv: str

@@ -95,7 +95,27 @@ def defaults() -> dict[str, Any]:
     }
 
 
-ALERT_DEFAULTS = {"channelId": "", "crashes": True, "restarts": True, "updates": True}
+ALERT_DEFAULTS = {
+    "channelId": "",
+    "crashes": True,
+    "restarts": True,
+    "updates": True,
+    "starts": True,
+    "stops": True,
+    "manualRestarts": True,
+}
+# Manual start / stop / restart (manager page or Discord bot): alert kind, emoji, text when done, text when it failed.
+ACTION_ALERTS = {
+    "start": ("start", "▶️", "{name} was started{by}. Players can join in a few minutes.", "Couldn't start {name}{by}"),
+    "stop": ("stop", "⏹️", "{name} was stopped{by}.", "Couldn't stop {name}{by}"),
+    "forcestop": ("stop", "⏹️", "{name} was force-stopped{by}.", "Couldn't force-stop {name}{by}"),
+    "restart": (
+        "manual",
+        "🔄",
+        "{name} was restarted{by}. Players can join again in a few minutes.",
+        "Couldn't restart {name}{by}",
+    ),
+}
 
 
 def normalize(data: object, base: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -154,7 +174,7 @@ def normalize_alerts(data: object, base: dict[str, Any] | None = None) -> dict[s
                 "Right-click the channel → Copy Channel ID."
             )
         a["channelId"] = ch
-    for k in ("crashes", "restarts", "updates"):
+    for k in ("crashes", "restarts", "updates", "starts", "stops", "manualRestarts"):
         if k in data:
             a[k] = bool(data[k])
     return a
@@ -396,7 +416,7 @@ class Scheduler:
 
     def alert(self, sid: str, kind: str, emoji: str, text: str, discord_extra: str = "") -> None:
         """Record an event (shown on the page) and post it in Discord if alerts of this kind are on.
-        kind: crash, restart, update, info. text uses {name} for the server's name."""
+        kind: crash, restart, update, start, stop, manual (restart), info. text uses {name} for the server's name."""
         name = self.host.name(sid) if sid else ""
         plain = text.replace("{name}", name)
         with self.lock:
@@ -406,7 +426,14 @@ class Scheduler:
         if sid:
             with contextlib.suppress(Exception):
                 self.host.admin_log(sid, plain)
-        want = {"crash": "crashes", "restart": "restarts", "update": "updates"}.get(kind)
+        want = {
+            "crash": "crashes",
+            "restart": "restarts",
+            "update": "updates",
+            "start": "starts",
+            "stop": "stops",
+            "manual": "manualRestarts",
+        }.get(kind)
         if not want or not self.cfg["alerts"].get(want):
             return
         token, ch = self.alert_target()
@@ -414,6 +441,20 @@ class Scheduler:
             return
         msg = f"{emoji} " + text.replace("{name}", f"**{name}**") + discord_extra
         threading.Thread(target=self._post, args=(token, ch, msg), daemon=True).start()
+
+    def action_done(self, sid: str, action: str, exit_code: int, by: str = "") -> None:
+        """A manual start, stop, force stop or restart finished: alert with who asked (BY: a Discord name, or ""
+        for the manager page) and whether it worked."""
+        if action not in ACTION_ALERTS:
+            return
+        kind, emoji, ok, failed = ACTION_ALERTS[action]
+        who = f" by {by} in Discord" if by else " from the manager"
+        if exit_code == 0:
+            self.alert(sid, kind, emoji, ok.replace("{by}", who))
+        else:
+            self.alert(
+                sid, kind, "🔴", failed.replace("{by}", who) + f" (exit code {exit_code}). Check it in the manager."
+            )
 
     def _post(self, token: str, ch: str, msg: str) -> None:
         """Thread body: post one alert in Discord; a failure becomes an event on the page."""

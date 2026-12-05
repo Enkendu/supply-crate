@@ -610,6 +610,39 @@ class AlertsTest(CheckCase):
         time.sleep(0.2)
         self.check("alerts: info events stay on the page", posted == [] and events(sc)[-1] == "Server z note")
         posted.clear()
+        sc.set_alerts({"crashes": True})
+        sc.action_done("z", "start", 0, "Sam")
+        sc.action_done("z", "stop", 0)
+        sc.action_done("z", "forcestop", 0)
+        sc.action_done("z", "restart", 1)
+        sc.action_done("z", "save", 0)
+        time.sleep(0.3)
+        msgs = sorted(m for _, m in posted)
+        self.check(
+            "manual actions: started / stopped / force-stopped / failed restart, with who asked; saves aren't posted",
+            len(msgs) == 4
+            and "▶️ **Server z** was started by Sam in Discord. Players can join in a few minutes." in msgs
+            and "⏹️ **Server z** was stopped from the manager." in msgs
+            and "⏹️ **Server z** was force-stopped from the manager." in msgs
+            and any(m.startswith("🔴 Couldn't restart **Server z** from the manager (exit code 1)") for m in msgs),
+            msgs,
+        )
+        sc.set_alerts({"starts": False, "stops": False, "manualRestarts": False})
+        posted.clear()
+        for act in ("start", "stop", "restart"):
+            sc.action_done("z", act, 0)
+        time.sleep(0.3)
+        self.check(
+            "manual actions: each can be switched off, and they still show on the page",
+            posted == []
+            and events(sc)[-1] == "Server z was restarted from the manager. Players can join again in a few minutes.",
+            posted,
+        )
+        self.check(
+            "alert settings: the new switches are on by default",
+            all(schedules.normalize_alerts({})[k] is True for k in ("starts", "stops", "manualRestarts")),
+        )
+        posted.clear()
         sc.test_alert()
         self.check("alerts: test message", posted and "Test alert" in posted[0][1])
         ov = sc.overview()

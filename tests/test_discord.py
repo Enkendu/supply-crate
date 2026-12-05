@@ -511,7 +511,8 @@ class DiscordBotTest(CheckCase):
             and Path(os.path.join(STATE, SERVERS[ALPHA]["ctr"])).read_text().strip() == "exited",
             out,
         )
-        # --- /start force
+        # --- /start force (alerts on, in the test channel, so the start is announced)
+        call("PUT", "/api/schedules/alerts", {"channelId": CHANNEL})
         it = interaction(2, cmd("start", server=ALPHA, force=True))
         out = edits(it, want="Starting")
         self.check("/start force: starting message", out and "Starting **Alpha Island**" in out[-1], out)
@@ -520,6 +521,12 @@ class DiscordBotTest(CheckCase):
             "/start: 'is up' posted once the server answers RCON",
             up and "Alpha Island" in up[0][2]["content"] and "3 online" in up[0][2]["content"],
             up,
+        )
+        ann = channel_posts("was started", timeout=15)
+        self.check(
+            "/start: announced in the alert channel, with who asked",
+            ann and "**Alpha Island** was started by tester in Discord" in ann[0][2]["content"],
+            ann,
         )
         self.check(
             "/start went through the manager (job log)",
@@ -582,6 +589,23 @@ class DiscordBotTest(CheckCase):
             "/stop: 'stopped' posted when the safe stop finished",
             down and "Alpha Island" in down[0][2]["content"],
             down,
+        )
+        ann = channel_posts("was stopped", timeout=15)
+        self.check(
+            "/stop: announced in the alert channel, with who asked",
+            ann and "**Alpha Island** was stopped by tester in Discord" in ann[0][2]["content"],
+            ann,
+        )
+        call("PUT", "/api/schedules/alerts", {"stops": False})
+        call("POST", f"/api/servers/{ALPHA}/start", {})
+        time.sleep(1.5)
+        call("POST", f"/api/servers/{ALPHA}/stop", {"warnMinutes": 0})
+        ann = channel_posts("was started from the manager", timeout=15)
+        time.sleep(2)
+        self.check(
+            "manager page start: announced 'from the manager'; stop alerts off: no stop post",
+            ann and len(channel_posts("was stopped", timeout=1)) == 1,
+            ann,
         )
         self.check(
             "/stop used the manager's stop with the chosen warning",

@@ -780,10 +780,10 @@ class Bot:
                 f"ARK server needs about {NEED_RAM_GB} GB. Running out can crash a server mid-save. "
                 "Stop another server first, or use `/start` with `force: True` if you're sure.",
             )
-        st, j = self.mgr.call("POST", f"/api/servers/{urllib.parse.quote(s['id'])}/start", {})
+        _, uname, _ = self.who(it)
+        st, j = self.mgr.call("POST", f"/api/servers/{urllib.parse.quote(s['id'])}/start", {"by": uname})
         if st != 202:
             return self.edit_original(it, f"Couldn't start **{s['name']}**: {j.get('error') or st}")
-        _, uname, _ = self.who(it)
         self.edit_original(
             it,
             f"▶️ Starting **{s['name']}** (asked by {uname}). This usually takes 5 to 15 minutes; "
@@ -880,7 +880,9 @@ class Bot:
         if not m:
             return self.respond(it, 7, {"content": "That button has expired.", "components": []})
         sid, mins = m.group(1), int(m.group(2))
-        st, j = self.mgr.call("POST", f"/api/servers/{urllib.parse.quote(sid)}/stop", {"warnMinutes": mins})
+        st, j = self.mgr.call(
+            "POST", f"/api/servers/{urllib.parse.quote(sid)}/stop", {"warnMinutes": mins, "by": self.who(it)[1]}
+        )
         name = sid
         try:
             hit = self.find_server(self.mgr.servers(), sid)

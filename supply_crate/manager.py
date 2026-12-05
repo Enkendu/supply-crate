@@ -303,6 +303,25 @@ def job_info(sid: str) -> dict[str, Any] | None:
         }
 
 
+ANNOUNCED_ACTIONS = ("start", "stop", "forcestop", "restart")
+
+
+def requested_by(data: object) -> str:
+    """Who asked for a start/stop/restart: the Discord bot sends {"by": name}; "" means the manager page."""
+    by = data.get("by") if isinstance(data, dict) else None
+    if not isinstance(by, str):
+        return ""
+    return re.sub(r"[\x00-\x1f*_`~|<>@\\]", "", by).strip()[:64]
+
+
+def announce_when_done(sid: str, action: str, proc: subprocess.Popen[bytes], by: str) -> None:
+    """Thread body: wait for a manual start/stop/restart job, then let the scheduler post it (if alerts are on)."""
+    rc = proc.wait()
+    if SCHED:
+        with contextlib.suppress(Exception):
+            SCHED.action_done(sid, action, rc, by)
+
+
 class JobBusy(RuntimeError):
     """The server already has a job running (start, stop, backup ...)."""
 
@@ -843,6 +862,10 @@ class Handler(BaseHTTPRequestHandler):
                     cmd, cwd=d, stdout=lf, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True
                 )
             JOBS[sid] = {"action": action, "started": time.time(), "proc": proc, "log": log}
+        if action in ANNOUNCED_ACTIONS:
+            threading.Thread(
+                target=announce_when_done, args=(sid, action, proc, requested_by(data)), daemon=True
+            ).start()
         return self.send_json(202, {"job": job_info(sid)})
 
     def server_action_command(self, sid: str, d: str, action: str, warn: str) -> list[str] | None:

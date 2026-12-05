@@ -253,8 +253,9 @@ function scheduleAlertsHtml() {
   const a = d.alerts;
   const intro =
     `<div class="note">The bot can post an alert when a server crashes, when the crash guard stops ` +
-    `one, when a scheduled restart starts and finishes, and when an update is found. Schedules and ` +
-    `the crash guard are set per server on each server’s <b>Schedules</b> page.</div>`;
+    `one, when a scheduled restart starts and finishes, when an update is found, and whenever a server is ` +
+    `started, stopped or restarted by hand (here or with the bot). Schedules and the crash guard are set ` +
+    `per server on each server’s <b>Schedules</b> page.</div>`;
   if (!d.discord.hasToken)
     return intro + `<div class="note warn">Save the bot token above first: the bot posts the alerts.</div>`;
   const row = (lab, help, ctl) =>
@@ -281,6 +282,12 @@ function scheduleAlertsHtml() {
     'Every alert is also listed under Recent activity on the server’s Schedules page.',
     `${sw('crashes', a.crashes, 'Crashes and the crash guard')}` +
       `${sw('restarts', a.restarts, 'Scheduled restarts')}${sw('updates', a.updates, 'Updates found')}`,
+  );
+  h += row(
+    'Starts and stops',
+    'When someone starts, stops or restarts a server by hand: in the manager, or with the bot’s /start and /stop.',
+    `${sw('starts', a.starts, 'Starts')}${sw('stops', a.stops, 'Stops')}` +
+      `${sw('manualRestarts', a.manualRestarts, 'Restarts')}`,
   );
   if (!d.discord.alertChannel)
     h +=
@@ -328,7 +335,7 @@ function wireScheduleAlerts() {
 function scheduleEventsHtml() {
   const ev = (schedulesState.data?.events || []).filter((e) => e.sid === state.server);
   if (!ev.length)
-    return '<div class="help">Nothing yet. Restarts, updates found and crashes of this server show up here.</div>';
+    return '<div class="help">Nothing yet. Starts, stops, restarts, updates found and crashes of this server show up here.</div>';
   const line = (e) => {
     const t = escapeHtml(e.text),
       n = escapeHtml(e.name || '');

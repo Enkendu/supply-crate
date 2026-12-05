@@ -123,7 +123,7 @@ names, functions short enough to read on one screen, ruff-clean, and tests for e
 | Loot | Loot crates page: every crate's normal loot (game files); change it or add to it; edit sets, entries, items, chances, quantity, quality, blueprints; undo per crate | ✅ |
 | Clusters | Shared cluster folder + `CLUSTER_ID` | planned |
 | Discord | Bot with `/status`, `/start`, `/stop`; alerts (crashes, crash guard, restarts, updates) posted in a channel | ✅ |
-| Discord announcements | When Discord is set up: every start, stop and restart (manual ones too) announced in that server's channel | planned |
+| Discord announcements | Manual starts, stops and restarts (manager page or bot) posted in the alert channel, with who asked; a switch for each | ✅ |
 | Multi-user | Not planned: one password for the manager (`--password`); the Discord bot has its own allow-list | — |
 
 ## Safety rules (non-negotiable)
@@ -187,8 +187,9 @@ names, functions short enough to read on one screen, ruff-clean, and tests for e
      status and recent activity. Settings in `~/.config/ark-server-manager/discord.json` (0600), never in the repo.
      Gateway with heartbeat, resume and backoff; a refused token stops the bot with a clear message.
    - Later, if wanted: restart / save commands, crash alerts posted to Discord (with schedules).
-   - Planned: when Discord is set up, announce every start, stop and restart of a server in its channel, including
-     manual ones from the manager page or the bot (today only scheduled restarts, updates and crashes are posted).
+   - ✅ Manual starts, stops and restarts (manager page or the bot's /start and /stop) are announced in the alert
+     channel when they finish, with who asked ("by Sam in Discord" / "from the manager"). Switches: Starts, Stops,
+     Restarts (Discord bot page, next to the other alert switches).
    - Not planned: web access from outside the home network. The manager controls Docker (root-equivalent on the
      PC), so it stays on the home network. For full access away from home, connect to the home network with a VPN
      (e.g. WireGuard) and open the manager as usual.
