@@ -11,7 +11,7 @@ Read this before changing anything in Supply Crate. It applies in every new chat
 4. When a step is done, mark it ✅ in `ROADMAP.md` in the same commit, so the next session knows where things stand.
 
 ## Every change
-- All tests pass: `for t in tests/test_*.py; do python3 "$t" || exit 1; done` (until step 6 changes the runner).
+- All tests pass: `python3 -m unittest` in the repo folder (Python's built-in runner; `python3 -m pytest` works too).
 - `ruff format .` and `ruff check .` are clean (settings in `pyproject.toml`; GitHub checks both).
 - `mypy` is clean (settings in `pyproject.toml`; GitHub checks it). Prefer a precise type to `Any`; where mypy
   can't follow code that is right, use `# type: ignore[code]  # why`, never a bare ignore.

@@ -21,8 +21,8 @@ PLAYERS = [
     ["Dodo, the Brave", "76561198000000002"],
     ["EpicFriend", "0002a1b2c3d4e5f60718293a4b5c6d7e"],
 ]
-BANNED = set()
-CHAT = []
+BANNED: set[str] = set()
+CHAT: list[str] = []
 
 
 def read(c, n):

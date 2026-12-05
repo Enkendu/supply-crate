@@ -199,20 +199,17 @@ npx prettier --write editor/     # optional: formats the JavaScript and CSS (set
 ```
 Commit both the source and the rebuilt `ark-settings-editor.html`.
 
-Tests (no docker or game server needed; uses a fake RCON server):
+Tests use Python's built-in [unittest](https://docs.python.org/3/library/unittest.html), so there is nothing to
+install. They need no Docker, game server, Discord or Steam: fakes on this PC stand in for all of them, and they
+never touch your real settings folder. From the repo folder:
 ```bash
-python3 tests/test_players.py
-python3 tests/test_backups.py
-python3 tests/test_launchline.py
-python3 tests/test_forcestop.py
-python3 tests/test_newserver.py
-python3 tests/test_worlds.py
-python3 tests/test_discord.py      # uses a fake Discord on this PC
-python3 tests/test_workshop.py     # uses a fake Steam Workshop
-python3 tests/test_schedules.py    # fake host, fake RCON and fake docker
-python3 tests/test_gamedata.py     # builds small item files in the game's format
+python3 -m unittest                          # all of them (about 40 seconds; GitHub runs them on every push)
+python3 -m unittest -v tests.test_backups    # one file, listing each test
+python3 -m unittest tests.test_schedules.CrashGuardTest   # one group
 ```
-All of them: `for t in tests/test_*.py; do python3 "$t" || exit 1; done` (GitHub runs these on every push).
+[pytest](https://pytest.org/) runs the same tests if you prefer it (`python3 -m pytest`), but it isn't needed.
+Each test checks many named things; a failure names the check that failed (`[full: world is the backup's]`) and the
+test carries on, so one run shows every failed check.
 
 Code style: [ruff](https://docs.astral.sh/ruff/) formats and checks the Python code (settings in `pyproject.toml`).
 It is a development tool only; Supply Crate itself doesn't need it. Install it with `pipx install ruff`, then

@@ -1,7 +1,4 @@
-#!/usr/bin/env python3
 """Tests for discordbot.py and the manager's Discord bot page API, against a FAKE Discord on this PC.
-
-    python3 tests/test_discord.py
 
 The fake Discord is a local web server (Discord's REST API) plus a local WebSocket server (Discord's gateway).
 The real manager runs with a fake `docker`; the servers' start.sh / stop.sh are replaced by tiny fakes that flip
@@ -25,27 +22,13 @@ import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import Any
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+from supply_crate import discordbot as D
+from supply_crate import newserver as N
 
-fails = 0
+from .support import REPO, CheckCase, Sandbox, free_port
 
-
-def check(name, ok, extra=""):
-    global fails
-    print(("PASS " if ok else "FAIL ") + name + (f"  [{extra}]" if extra and not ok else ""))
-    fails += 0 if ok else 1
-
-
-def free_port():
-    s = socket.socket()
-    s.bind(("127.0.0.1", 0))
-    p = s.getsockname()[1]
-    s.close()
-    return p
-
-
-tmp = tempfile.mkdtemp()
 APP = "123456789012345678"
 GOOD = base64.b64encode(APP.encode()).decode().rstrip("=") + ".GhAbCd." + "x" * 38
 BAD = base64.b64encode(b"999999999999999999").decode().rstrip("=") + ".GhAbCd." + "y" * 38
@@ -53,7 +36,7 @@ GUILD, CHANNEL, OTHER_CH = "111111111111111111", "222222222222222222", "22222222
 ME, STRANGER, ROLE = "333333333333333333", "444444444444444444", "555555555555555555"
 
 # ---------------------------------------------------------------- fake Discord REST
-REST = []  # (method, path, body)
+REST: list[tuple[str, str, Any, str | None]] = []  # (method, path, body)
 REST_LOCK = threading.Lock()
 
 
@@ -88,10 +71,6 @@ class FakeRest(BaseHTTPRequestHandler):
     do_GET = do_POST = do_PUT = do_PATCH = _go
 
 
-rest_port = free_port()
-threading.Thread(target=ThreadingHTTPServer(("127.0.0.1", rest_port), FakeRest).serve_forever, daemon=True).start()
-
-
 def rest_calls(pred, timeout=10):
     end = time.time() + timeout
     while time.time() < end:
@@ -104,9 +83,9 @@ def rest_calls(pred, timeout=10):
 
 
 # ---------------------------------------------------------------- fake Discord gateway (WebSocket server)
-gw_port = free_port()
-GW_URL = f"ws://127.0.0.1:{gw_port}/?v=10&encoding=json"
-GW = {"conns": 0, "identify": [], "resume": [], "heartbeats": 0, "out": None, "sock": None}
+gw_port: int
+GW_URL: str
+GW: dict[str, Any] = {"conns": 0, "identify": [], "resume": [], "heartbeats": 0, "out": None, "sock": None}
 
 
 def ws_read(c, buf):
@@ -210,8 +189,6 @@ def gw_server():
         threading.Thread(target=gw_client, args=(c,), daemon=True).start()
 
 
-threading.Thread(target=gw_server, daemon=True).start()
-
 IDS = [1000]
 
 
@@ -260,49 +237,50 @@ def channel_posts(want, timeout=20):
     return hits
 
 
-# ---------------------------------------------------------------- environment for the bot and the manager
-os.environ["ARK_DISCORD_API"] = f"http://127.0.0.1:{rest_port}/api/v10"
-os.environ["ARK_DISCORD_GATEWAY"] = GW_URL
-os.environ["ARK_MANAGER_CONFIG"] = os.path.join(tmp, "cfg")
-os.environ["ARK_DISCORD_POLL"] = "0.3"
-MEM = os.path.join(tmp, "meminfo")
-Path(MEM).write_text("MemAvailable:   20000000 kB\n")
-os.environ["ARK_MEMINFO"] = MEM
-sys.path.insert(0, REPO)
-from supply_crate import discordbot as D
+# ---------------------------------------------------------------- the manager, with two servers
+sandbox: Sandbox
+tmp: str
+rest: ThreadingHTTPServer
+MEM: str  # a fake /proc/meminfo
+STATE: str  # the fake docker's container states
+SERVERS: dict[str, dict[str, Any]] = {}
+ALPHA, BETA = "Alpha-Island", "Beta-Center"
+proc: subprocess.Popen[bytes] | None = None
+base: str
 
-# ---------------------------------------------------------------- unit: token, websocket, config
-check("app id from token", D.app_id_from_token(GOOD) == APP)
-check(
-    "invite link has bot + slash-command scopes and only view/send permissions",
-    D.invite_url(APP)
-    == f"https://discord.com/oauth2/authorize?client_id={APP}&scope=bot%20applications.commands&permissions=3072",
-)
-r = D.check_token(GOOD)
-check("check_token: good", r["name"] == "ArkBot" and r["appId"] == APP)
-try:
-    D.check_token(BAD)
-    check("check_token: bad token refused", False)
-except D.DiscordError as e:
-    check("check_token: bad token refused", e.status == 401)
-c = D.load_config()
-check("no settings -> off", c["enabled"] is False and c["token"] == "")
-D.save_config(dict(c, token="secret"))
-check(
-    "settings file is private (0600)",
-    (os.stat(D.config_path()).st_mode & 0o777) == 0o600 and (os.stat(D.config_dir()).st_mode & 0o777) == 0o700,
-)
-os.remove(D.config_path())
 
-# ---------------------------------------------------------------- servers + fake docker + fake start/stop
-root = os.path.join(tmp, "ArkServers", "Servers")
-os.makedirs(root)
-os.symlink(REPO, os.path.join(tmp, "ArkServers", "ark-server-manager"))
-STATE = os.path.join(tmp, "state")
-os.makedirs(STATE)
-bin_ = os.path.join(tmp, "bin")
-os.makedirs(bin_)
-Path(os.path.join(bin_, "docker")).write_text(r"""#!/bin/bash
+def setUpModule():
+    global sandbox, tmp, rest, gw_port, GW_URL, MEM, STATE, proc, base
+    sandbox = Sandbox()
+    tmp = tempfile.mkdtemp()
+    rest_port = free_port()
+    rest = ThreadingHTTPServer(("127.0.0.1", rest_port), FakeRest)
+    threading.Thread(target=rest.serve_forever, daemon=True).start()
+    gw_port = free_port()
+    GW_URL = f"ws://127.0.0.1:{gw_port}/?v=10&encoding=json"
+    threading.Thread(target=gw_server, daemon=True).start()
+    # environment for the bot and the manager
+    os.environ["ARK_DISCORD_API"] = f"http://127.0.0.1:{rest_port}/api/v10"
+    os.environ["ARK_DISCORD_GATEWAY"] = GW_URL
+    os.environ["ARK_MANAGER_CONFIG"] = os.path.join(tmp, "cfg")
+    os.environ["ARK_DISCORD_POLL"] = "0.3"
+    MEM = os.path.join(tmp, "meminfo")
+    Path(MEM).write_text("MemAvailable:   20000000 kB\n")
+    os.environ["ARK_MEMINFO"] = MEM
+    # discordbot.py reads these when it is first imported
+    sandbox.setattr(D, "API", os.environ["ARK_DISCORD_API"])
+    sandbox.setattr(D, "GATEWAY", GW_URL)
+    sandbox.setattr(D, "POLL", 0.3)
+    sandbox.setattr(D, "MEMINFO", MEM)
+    # servers + fake docker + fake start/stop
+    root = os.path.join(tmp, "ArkServers", "Servers")
+    os.makedirs(root)
+    os.symlink(REPO, os.path.join(tmp, "ArkServers", "ark-server-manager"))
+    STATE = os.path.join(tmp, "state")
+    os.makedirs(STATE)
+    bin_ = os.path.join(tmp, "bin")
+    os.makedirs(bin_)
+    Path(os.path.join(bin_, "docker")).write_text(r"""#!/bin/bash
 case "$1" in
   ps) if [ "$2" = "-a" ]; then
         case "$*" in *State*) for f in "$STATE_DIR"/*; do [ -f "$f" ] && printf '%s\t%s\tx\n' "$(basename "$f")" "$(cat "$f")"; done;;
@@ -312,57 +290,69 @@ case "$1" in
   *) exit 0;;
 esac
 """)
-os.chmod(os.path.join(bin_, "docker"), 0o755)
-os.environ["PATH"] = bin_ + ":" + os.environ["PATH"]
-os.environ["STATE_DIR"] = STATE
-sys.path.insert(0, REPO)
-from supply_crate import newserver as N
-
-N.PROC_NET = os.path.join(tmp, "none")
-SERVERS = {}
-for i, (name, game) in enumerate((("Alpha Island", 7777), ("Beta Center", 7781))):
-    rcon = free_port()
-    p = N.create(
-        root,
-        {
-            "name": name,
-            "map": "TheIsland",
-            "adminPassword": f"Pw{i}secret1",
-            "ports": {"game": game, "query": 27015 + i, "rcon": rcon},
-        },
-        log=lambda *_: None,
-        check_host=False,
-    )
-    d, ctr = p["path"], p["container"]
-    Path(os.path.join(STATE, ctr)).write_text("exited")
-    Path(os.path.join(d, "start.sh")).write_text(f"""#!/bin/bash
+    os.chmod(os.path.join(bin_, "docker"), 0o755)
+    os.environ["PATH"] = bin_ + ":" + os.environ["PATH"]
+    os.environ["STATE_DIR"] = STATE
+    sandbox.setattr(N, "PROC_NET", os.path.join(tmp, "none"))
+    for i, (name, game) in enumerate((("Alpha Island", 7777), ("Beta Center", 7781))):
+        rcon = free_port()
+        p = N.create(
+            root,
+            {
+                "name": name,
+                "map": "TheIsland",
+                "adminPassword": f"Pw{i}secret1",
+                "ports": {"game": game, "query": 27015 + i, "rcon": rcon},
+            },
+            log=lambda *_: None,
+            check_host=False,
+        )
+        d, ctr = p["path"], p["container"]
+        Path(os.path.join(STATE, ctr)).write_text("exited")
+        Path(os.path.join(d, "start.sh")).write_text(f"""#!/bin/bash
 echo "fake start"; sleep 0.5
 echo running > "$STATE_DIR/{ctr}"
 nohup {sys.executable} {REPO}/tests/fake_rcon.py {rcon} Pw{i}secret1 >/dev/null 2>&1 &
 echo "game is up"
 """)
-    Path(os.path.join(d, "stop.sh")).write_text(f"""#!/bin/bash
+        Path(os.path.join(d, "stop.sh")).write_text(f"""#!/bin/bash
 echo "fake stop, warning $1 minutes"; sleep 0.3
 pkill -f "fake_rcon.py {rcon} " ; echo exited > "$STATE_DIR/{ctr}"
 echo "stopped and saved"
 """)
-    SERVERS[p["folder"]] = {"rcon": rcon, "ctr": ctr, "name": name}
-ALPHA, BETA = "Alpha-Island", "Beta-Center"
+        SERVERS[p["folder"]] = {"rcon": rcon, "ctr": ctr, "name": name}
+    mport = free_port()
+    with open(os.path.join(tmp, "manager.log"), "w") as mlog:
+        proc = subprocess.Popen(
+            [sys.executable, os.path.join(REPO, "ark-manager.py"), "--root", root, "--port", str(mport)],
+            stdout=mlog,
+            stderr=subprocess.STDOUT,
+        )
+    base = f"http://127.0.0.1:{mport}"
+    for _ in range(60):
+        try:
+            urllib.request.urlopen(base + "/api/servers", timeout=1)
+            break
+        except Exception:
+            time.sleep(0.1)
 
-mport = free_port()
-with open(os.path.join(tmp, "manager.log"), "w") as mlog:
-    proc = subprocess.Popen(
-        [sys.executable, os.path.join(REPO, "ark-manager.py"), "--root", root, "--port", str(mport)],
-        stdout=mlog,
-        stderr=subprocess.STDOUT,
-    )
-base = f"http://127.0.0.1:{mport}"
-for _ in range(60):
-    try:
-        urllib.request.urlopen(base + "/api/servers", timeout=1)
-        break
-    except Exception:
-        time.sleep(0.1)
+
+def stop_manager():
+    """Stop the manager and the fake RCON servers its fake start.sh started (once)."""
+    global proc
+    if proc is not None:
+        proc.terminate()
+        proc.wait()
+        proc = None
+        subprocess.run(["pkill", "-f", "fake_rcon.py"], capture_output=True)
+
+
+def tearDownModule():
+    stop_manager()
+    rest.shutdown()
+    rest.server_close()
+    shutil.rmtree(tmp, ignore_errors=True)
+    sandbox.restore()
 
 
 def call(method, path, body=None, headers=None):
@@ -389,267 +379,312 @@ def bot_state(want, timeout=10):
     return call("GET", "/api/discord")[1]
 
 
-try:
-    st, j = call("GET", "/api/discord")
-    check("API: bot off at first", st == 200 and j["status"]["state"] == "off" and not j["hasToken"], j)
-    st, j = call("PUT", "/api/discord", {"token": "not a token"})
-    check("API: garbage token refused", st == 400 and "doesn't look like a bot token" in j["error"], j)
-    st, j = call("PUT", "/api/discord", {"token": BAD})
-    check(
-        "API: wrong token refused (checked with Discord)",
-        st == 400 and "token is wrong" in j["error"] and not os.path.exists(D.config_path()),
-        j,
-    )
-    st, j = call("PUT", "/api/discord", {"allowedUsers": "12345"})
-    check("API: bad user id refused", st == 400 and "isn't a Discord ID" in j["error"], j)
-    st, j = call(
-        "PUT",
-        "/api/discord",
-        {"token": "Bot " + GOOD, "allowedUsers": f"<@{ME}>", "allowedRoles": "", "channelId": "", "enabled": True},
-        headers={"Origin": "http://evil.example"},
-    )
-    check("API: cross-origin save blocked", st == 403)
-    st, j = call(
-        "PUT",
-        "/api/discord",
-        {"token": "Bot " + GOOD, "allowedUsers": f"<@{ME}>", "allowedRoles": "", "channelId": "", "enabled": True},
-    )
-    check(
-        "API: saved (pasted 'Bot ' prefix and <@mention> cleaned up)",
-        st == 200 and j["hasToken"] and j["allowedUsers"] == [ME] and j["enabled"],
-        j,
-    )
-    check("API: token never sent back to the page", GOOD not in json.dumps(j) and j["tokenEnd"] == GOOD[-4:])
-    check("API: invite link offered", j["invite"].startswith("https://discord.com/oauth2/authorize?client_id=" + APP))
-    j = bot_state("connected")
-    check(
-        "bot connects (identify with GUILDS intent only)",
-        j["status"]["state"] == "connected" and GW["identify"] and GW["identify"][-1]["intents"] == 1,
-        j["status"],
-    )
-    reg = rest_calls(lambda r: r[0] == "PUT" and r[1] == f"/applications/{APP}/guilds/{GUILD}/commands")
-    check(
-        "slash commands registered in the Discord server",
-        reg and sorted(c["name"] for c in reg[0][2]) == ["start", "status", "stop"],
-        reg,
-    )
-    check(
-        "server name shown on the page",
-        any(g["name"] == "Test Tribe" for g in call("GET", "/api/discord")[1]["status"]["guilds"]),
-    )
-    time.sleep(1.0)
-    check("heartbeats sent", GW["heartbeats"] >= 1, GW["heartbeats"])
+class DiscordBotTest(CheckCase):
+    """The steps run in order (by name), like a person setting up the bot and then using it from Discord."""
 
-    # --- permissions
-    it = interaction(2, cmd("status"), user=STRANGER)
-    cb = callback(it)
-    check(
-        "stranger refused (private reply)",
-        cb and cb["type"] == 4 and cb["data"]["flags"] == 64 and "not on the list" in cb["data"]["content"],
-        cb,
-    )
-    it = interaction(2, cmd("status"), guild=None)
-    cb = callback(it)
-    check("direct messages refused", cb and "not in a direct message" in cb["data"]["content"], cb)
+    def test_01_token_invite_and_settings_file(self):
+        self.check("app id from token", D.app_id_from_token(GOOD) == APP)
+        self.check(
+            "invite link has bot + slash-command scopes and only view/send permissions",
+            D.invite_url(APP)
+            == f"https://discord.com/oauth2/authorize?client_id={APP}&scope=bot%20applications.commands&permissions=3072",
+        )
+        r = D.check_token(GOOD)
+        self.check("check_token: good", r["name"] == "ArkBot" and r["appId"] == APP)
+        try:
+            D.check_token(BAD)
+            self.check("check_token: bad token refused", False)
+        except D.DiscordError as e:
+            self.check("check_token: bad token refused", e.status == 401)
+        c = D.load_config()
+        self.check("no settings -> off", c["enabled"] is False and c["token"] == "")
+        D.save_config(dict(c, token="secret"))
+        self.check(
+            "settings file is private (0600)",
+            (os.stat(D.config_path()).st_mode & 0o777) == 0o600 and (os.stat(D.config_dir()).st_mode & 0o777) == 0o700,
+        )
+        os.remove(D.config_path())
 
-    # --- autocomplete
-    it = interaction(4, {"name": "start", "type": 1, "options": [{"name": "server", "value": "alp", "focused": True}]})
-    cb = callback(it)
-    check(
-        "autocomplete filters by what's typed",
-        cb
-        and cb["type"] == 8
-        and [c["value"] for c in cb["data"]["choices"]] == [ALPHA]
-        and "stopped" in cb["data"]["choices"][0]["name"],
-        cb,
-    )
+    def test_02_page_settings_and_connect(self):
+        st, j = call("GET", "/api/discord")
+        self.check("API: bot off at first", st == 200 and j["status"]["state"] == "off" and not j["hasToken"], j)
+        st, j = call("PUT", "/api/discord", {"token": "not a token"})
+        self.check("API: garbage token refused", st == 400 and "doesn't look like a bot token" in j["error"], j)
+        st, j = call("PUT", "/api/discord", {"token": BAD})
+        self.check(
+            "API: wrong token refused (checked with Discord)",
+            st == 400 and "token is wrong" in j["error"] and not os.path.exists(D.config_path()),
+            j,
+        )
+        st, j = call("PUT", "/api/discord", {"allowedUsers": "12345"})
+        self.check("API: bad user id refused", st == 400 and "isn't a Discord ID" in j["error"], j)
+        st, j = call(
+            "PUT",
+            "/api/discord",
+            {"token": "Bot " + GOOD, "allowedUsers": f"<@{ME}>", "allowedRoles": "", "channelId": "", "enabled": True},
+            headers={"Origin": "http://evil.example"},
+        )
+        self.check("API: cross-origin save blocked", st == 403)
+        st, j = call(
+            "PUT",
+            "/api/discord",
+            {"token": "Bot " + GOOD, "allowedUsers": f"<@{ME}>", "allowedRoles": "", "channelId": "", "enabled": True},
+        )
+        self.check(
+            "API: saved (pasted 'Bot ' prefix and <@mention> cleaned up)",
+            st == 200 and j["hasToken"] and j["allowedUsers"] == [ME] and j["enabled"],
+            j,
+        )
+        self.check("API: token never sent back to the page", GOOD not in json.dumps(j) and j["tokenEnd"] == GOOD[-4:])
+        self.check(
+            "API: invite link offered", j["invite"].startswith("https://discord.com/oauth2/authorize?client_id=" + APP)
+        )
+        j = bot_state("connected")
+        self.check(
+            "bot connects (identify with GUILDS intent only)",
+            j["status"]["state"] == "connected" and GW["identify"] and GW["identify"][-1]["intents"] == 1,
+            j["status"],
+        )
+        reg = rest_calls(lambda r: r[0] == "PUT" and r[1] == f"/applications/{APP}/guilds/{GUILD}/commands")
+        self.check(
+            "slash commands registered in the Discord server",
+            reg and sorted(c["name"] for c in reg[0][2]) == ["start", "status", "stop"],
+            reg,
+        )
+        self.check(
+            "server name shown on the page",
+            any(g["name"] == "Test Tribe" for g in call("GET", "/api/discord")[1]["status"]["guilds"]),
+        )
+        time.sleep(1.0)
+        self.check("heartbeats sent", GW["heartbeats"] >= 1, GW["heartbeats"])
 
-    # --- /status
-    it = interaction(2, cmd("status"))
-    cb = callback(it)
-    out = edits(it, want="Alpha Island")
-    check(
-        "/status: deferred, then lists both servers as stopped",
-        cb and cb["type"] == 5 and out and "Alpha Island**: stopped" in out[-1] and "Beta Center**: stopped" in out[-1],
-        out,
-    )
+    def test_03_permissions(self):
+        it = interaction(2, cmd("status"), user=STRANGER)
+        cb = callback(it)
+        self.check(
+            "stranger refused (private reply)",
+            cb and cb["type"] == 4 and cb["data"]["flags"] == 64 and "not on the list" in cb["data"]["content"],
+            cb,
+        )
+        it = interaction(2, cmd("status"), guild=None)
+        cb = callback(it)
+        self.check("direct messages refused", cb and "not in a direct message" in cb["data"]["content"], cb)
 
-    # --- /start with too little memory
-    Path(MEM).write_text("MemAvailable:    4000000 kB\n")
-    it = interaction(2, cmd("start", server=ALPHA))
-    out = edits(it, want="Not starting")
-    check(
-        "/start refused when the PC is low on memory",
-        out
-        and "only 3.8 GB" in out[-1]
-        and SERVERS[ALPHA]["ctr"]
-        and Path(os.path.join(STATE, SERVERS[ALPHA]["ctr"])).read_text().strip() == "exited",
-        out,
-    )
-    # --- /start force
-    it = interaction(2, cmd("start", server=ALPHA, force=True))
-    out = edits(it, want="Starting")
-    check("/start force: starting message", out and "Starting **Alpha Island**" in out[-1], out)
-    up = channel_posts("is up", timeout=30)
-    check(
-        "/start: 'is up' posted once the server answers RCON",
-        up and "Alpha Island" in up[0][2]["content"] and "3 online" in up[0][2]["content"],
-        up,
-    )
-    check(
-        "/start went through the manager (job log)",
-        "fake start" in (call("GET", f"/api/jobs/{ALPHA}")[1]["job"] or {}).get("log", ""),
-    )
-    Path(MEM).write_text("MemAvailable:   20000000 kB\n")
-    it = interaction(2, cmd("start", server=ALPHA))
-    out = edits(it, want="already running")
-    check("/start on a running server: says so", out and "already running" in out[-1], out)
-    it = interaction(2, cmd("start", server="nope"))
-    out = edits(it, want="no server")
-    check("/start unknown server", out and "no server called" in out[-1], out)
+    def test_04_autocomplete(self):
+        it = interaction(
+            4, {"name": "start", "type": 1, "options": [{"name": "server", "value": "alp", "focused": True}]}
+        )
+        cb = callback(it)
+        self.check(
+            "autocomplete filters by what's typed",
+            cb
+            and cb["type"] == 8
+            and [c["value"] for c in cb["data"]["choices"]] == [ALPHA]
+            and "stopped" in cb["data"]["choices"][0]["name"],
+            cb,
+        )
 
-    # --- /status with players
-    it = interaction(2, cmd("status"))
-    out = edits(it, want="players")
-    check(
-        "/status: running server with player names",
-        out and "Alpha Island**: running · 3 players: Rex Rider" in out[-1],
-        out,
-    )
+    def test_05_status(self):
+        it = interaction(2, cmd("status"))
+        cb = callback(it)
+        out = edits(it, want="Alpha Island")
+        self.check(
+            "/status: deferred, then lists both servers as stopped",
+            cb
+            and cb["type"] == 5
+            and out
+            and "Alpha Island**: stopped" in out[-1]
+            and "Beta Center**: stopped" in out[-1],
+            out,
+        )
 
-    # --- /stop: confirm, cancel, confirm
-    it = interaction(2, cmd("stop", server=ALPHA, minutes=0))
-    cb = callback(it)
-    btns = cb and cb["data"]["components"][0]["components"]
-    check(
-        "/stop asks to confirm (private, with Stop + Cancel buttons)",
-        cb
-        and cb["data"]["flags"] == 64
-        and btns[0]["custom_id"] == f"stop:{ALPHA}:0"
-        and btns[1]["custom_id"] == "cancel",
-        cb,
-    )
-    it2 = interaction(3, {"custom_id": "cancel", "component_type": 2})
-    cb = callback(it2)
-    check(
-        "Cancel button: nothing changes",
-        cb
-        and cb["type"] == 7
-        and "Cancelled" in cb["data"]["content"]
-        and Path(os.path.join(STATE, SERVERS[ALPHA]["ctr"])).read_text().strip() == "running",
-        cb,
-    )
-    it3 = interaction(3, {"custom_id": f"stop:{ALPHA}:0", "component_type": 2}, user=STRANGER)
-    cb = callback(it3)
-    check(
-        "Stop button pressed by a stranger: refused",
-        cb
-        and "not on the list" in cb["data"]["content"]
-        and Path(os.path.join(STATE, SERVERS[ALPHA]["ctr"])).read_text().strip() == "running",
-        cb,
-    )
-    it4 = interaction(3, {"custom_id": f"stop:{ALPHA}:0", "component_type": 2})
-    cb = callback(it4)
-    check("Stop button: stopping", cb and cb["type"] == 7 and "Stopping" in cb["data"]["content"], cb)
-    down = channel_posts("is stopped", timeout=30)
-    check("/stop: 'stopped' posted when the safe stop finished", down and "Alpha Island" in down[0][2]["content"], down)
-    check(
-        "/stop used the manager's stop with the chosen warning",
-        "warning 0 minutes" in call("GET", f"/api/jobs/{ALPHA}")[1]["job"]["log"],
-    )
-    it = interaction(2, cmd("stop", server=BETA))
-    cb = callback(it)
-    check("/stop on a stopped server: says so", cb and "isn't running" in cb["data"]["content"], cb)
+    def test_06_start(self):
+        """Refused when the PC is low on memory, then forced, then on a running and an unknown server."""
+        Path(MEM).write_text("MemAvailable:    4000000 kB\n")
+        it = interaction(2, cmd("start", server=ALPHA))
+        out = edits(it, want="Not starting")
+        self.check(
+            "/start refused when the PC is low on memory",
+            out
+            and "only 3.8 GB" in out[-1]
+            and SERVERS[ALPHA]["ctr"]
+            and Path(os.path.join(STATE, SERVERS[ALPHA]["ctr"])).read_text().strip() == "exited",
+            out,
+        )
+        # --- /start force
+        it = interaction(2, cmd("start", server=ALPHA, force=True))
+        out = edits(it, want="Starting")
+        self.check("/start force: starting message", out and "Starting **Alpha Island**" in out[-1], out)
+        up = channel_posts("is up", timeout=30)
+        self.check(
+            "/start: 'is up' posted once the server answers RCON",
+            up and "Alpha Island" in up[0][2]["content"] and "3 online" in up[0][2]["content"],
+            up,
+        )
+        self.check(
+            "/start went through the manager (job log)",
+            "fake start" in (call("GET", f"/api/jobs/{ALPHA}")[1]["job"] or {}).get("log", ""),
+        )
+        Path(MEM).write_text("MemAvailable:   20000000 kB\n")
+        it = interaction(2, cmd("start", server=ALPHA))
+        out = edits(it, want="already running")
+        self.check("/start on a running server: says so", out and "already running" in out[-1], out)
+        it = interaction(2, cmd("start", server="nope"))
+        out = edits(it, want="no server")
+        self.check("/start unknown server", out and "no server called" in out[-1], out)
 
-    # --- role-based permission + channel lock
-    st, j = call("PUT", "/api/discord", {"allowedUsers": "", "allowedRoles": ROLE, "channelId": CHANNEL})
-    bot_state("connected")
-    time.sleep(0.5)
-    it = interaction(2, cmd("status"), user=STRANGER, roles=[ROLE])
-    cb = callback(it)
-    check("allowed by role", cb and cb["type"] == 5, cb)
-    it = interaction(2, cmd("status"), user=STRANGER, roles=[ROLE], channel=OTHER_CH)
-    cb = callback(it)
-    check("other channel refused when a channel is set", cb and "only work in the channel" in cb["data"]["content"], cb)
+    def test_07_status_with_players(self):
+        it = interaction(2, cmd("status"))
+        out = edits(it, want="players")
+        self.check(
+            "/status: running server with player names",
+            out and "Alpha Island**: running · 3 players: Rex Rider" in out[-1],
+            out,
+        )
 
-    # --- reconnect + resume
-    before = len(GW["resume"])
-    ws_send(GW["sock"], json.dumps({"op": 7, "d": None}))
-    end = time.time() + 10
-    while time.time() < end and len(GW["resume"]) == before:
-        time.sleep(0.1)
-    check(
-        "reconnect request -> resumes the same session",
-        len(GW["resume"]) > before and GW["resume"][-1]["session_id"] == "sess1",
-        GW["resume"],
-    )
-    check("still connected after resume", bot_state("connected")["status"]["state"] == "connected")
+    def test_08_stop(self):
+        """Confirm, cancel, a stranger's press, confirm; then a stopped server."""
+        it = interaction(2, cmd("stop", server=ALPHA, minutes=0))
+        cb = callback(it)
+        btns = cb and cb["data"]["components"][0]["components"]
+        self.check(
+            "/stop asks to confirm (private, with Stop + Cancel buttons)",
+            cb
+            and cb["data"]["flags"] == 64
+            and btns[0]["custom_id"] == f"stop:{ALPHA}:0"
+            and btns[1]["custom_id"] == "cancel",
+            cb,
+        )
+        it2 = interaction(3, {"custom_id": "cancel", "component_type": 2})
+        cb = callback(it2)
+        self.check(
+            "Cancel button: nothing changes",
+            cb
+            and cb["type"] == 7
+            and "Cancelled" in cb["data"]["content"]
+            and Path(os.path.join(STATE, SERVERS[ALPHA]["ctr"])).read_text().strip() == "running",
+            cb,
+        )
+        it3 = interaction(3, {"custom_id": f"stop:{ALPHA}:0", "component_type": 2}, user=STRANGER)
+        cb = callback(it3)
+        self.check(
+            "Stop button pressed by a stranger: refused",
+            cb
+            and "not on the list" in cb["data"]["content"]
+            and Path(os.path.join(STATE, SERVERS[ALPHA]["ctr"])).read_text().strip() == "running",
+            cb,
+        )
+        it4 = interaction(3, {"custom_id": f"stop:{ALPHA}:0", "component_type": 2})
+        cb = callback(it4)
+        self.check("Stop button: stopping", cb and cb["type"] == 7 and "Stopping" in cb["data"]["content"], cb)
+        down = channel_posts("is stopped", timeout=30)
+        self.check(
+            "/stop: 'stopped' posted when the safe stop finished",
+            down and "Alpha Island" in down[0][2]["content"],
+            down,
+        )
+        self.check(
+            "/stop used the manager's stop with the chosen warning",
+            "warning 0 minutes" in call("GET", f"/api/jobs/{ALPHA}")[1]["job"]["log"],
+        )
+        it = interaction(2, cmd("stop", server=BETA))
+        cb = callback(it)
+        self.check("/stop on a stopped server: says so", cb and "isn't running" in cb["data"]["content"], cb)
 
-    # --- "Let Discord decide": no ID check, the channel lock still applies
-    st, j = call("PUT", "/api/discord", {"access": "bogus"})
-    check("API: unknown access mode refused", st == 400, j)
-    st, j = call(
-        "PUT", "/api/discord", {"access": "discord", "allowedUsers": "", "allowedRoles": "", "channelId": CHANNEL}
-    )
-    check("API: access 'discord' saved", st == 200 and j["access"] == "discord", j)
-    bot_state("connected")
-    time.sleep(0.5)
-    it = interaction(2, cmd("status"), user=STRANGER)
-    cb = callback(it)
-    check("Discord decides: anyone Discord lets through may use the commands", cb and cb["type"] == 5, cb)
-    it = interaction(2, cmd("status"), user=STRANGER, channel=OTHER_CH)
-    cb = callback(it)
-    check("Discord decides: channel lock still applies", cb and "only work in the channel" in cb["data"]["content"], cb)
-    it = interaction(2, cmd("status"), user=STRANGER, guild=None)
-    cb = callback(it)
-    check(
-        "Discord decides: direct messages still refused", cb and "not in a direct message" in cb["data"]["content"], cb
-    )
-    it = interaction(3, {"custom_id": "cancel", "component_type": 2}, user=STRANGER)
-    cb = callback(it)
-    check("Discord decides: buttons work for them too", cb and cb["type"] == 7, cb)
-    st, j = call("PUT", "/api/discord", {"access": "list"})
-    check("API: back to 'only people I list'", st == 200 and j["access"] == "list", j)
+    def test_09_role_permission_and_channel_lock(self):
+        call("PUT", "/api/discord", {"allowedUsers": "", "allowedRoles": ROLE, "channelId": CHANNEL})
+        bot_state("connected")
+        time.sleep(0.5)
+        it = interaction(2, cmd("status"), user=STRANGER, roles=[ROLE])
+        cb = callback(it)
+        self.check("allowed by role", cb and cb["type"] == 5, cb)
+        it = interaction(2, cmd("status"), user=STRANGER, roles=[ROLE], channel=OTHER_CH)
+        cb = callback(it)
+        self.check(
+            "other channel refused when a channel is set",
+            cb and "only work in the channel" in cb["data"]["content"],
+            cb,
+        )
 
-    # --- nobody allowed yet
-    call("PUT", "/api/discord", {"allowedUsers": "", "allowedRoles": "", "channelId": ""})
-    bot_state("connected")
-    time.sleep(0.5)
-    it = interaction(2, cmd("status"))
-    cb = callback(it)
-    check(
-        "with nobody on the list, everyone is refused (safe default)",
-        cb and "Nobody is allowed" in cb["data"]["content"],
-        cb,
-    )
+    def test_10_reconnect_and_resume(self):
+        before = len(GW["resume"])
+        ws_send(GW["sock"], json.dumps({"op": 7, "d": None}))
+        end = time.time() + 10
+        while time.time() < end and len(GW["resume"]) == before:
+            time.sleep(0.1)
+        self.check(
+            "reconnect request -> resumes the same session",
+            len(GW["resume"]) > before and GW["resume"][-1]["session_id"] == "sess1",
+            GW["resume"],
+        )
+        self.check("still connected after resume", bot_state("connected")["status"]["state"] == "connected")
 
-    # --- off, and token check button
-    st, j = call("PUT", "/api/discord", {"enabled": False})
-    check("switching off stops the bot", st == 200 and bot_state("off")["status"]["state"] == "off")
-    st, j = call("POST", "/api/discord/test")
-    check("Check token button", st == 200 and j["name"] == "ArkBot", j)
-    st, j = call("PUT", "/api/discord", {"clearToken": True})
-    check(
-        "remove token",
-        st == 200 and not j["hasToken"] and not j["enabled"] and GOOD not in Path(D.config_path()).read_text(),
-    )
-finally:
-    proc.terminate()
-    proc.wait()
-    subprocess.run(["pkill", "-f", "fake_rcon.py"], capture_output=True)
+    def test_11_let_discord_decide(self):
+        """No ID check; the channel lock still applies."""
+        st, j = call("PUT", "/api/discord", {"access": "bogus"})
+        self.check("API: unknown access mode refused", st == 400, j)
+        st, j = call(
+            "PUT", "/api/discord", {"access": "discord", "allowedUsers": "", "allowedRoles": "", "channelId": CHANNEL}
+        )
+        self.check("API: access 'discord' saved", st == 200 and j["access"] == "discord", j)
+        bot_state("connected")
+        time.sleep(0.5)
+        it = interaction(2, cmd("status"), user=STRANGER)
+        cb = callback(it)
+        self.check("Discord decides: anyone Discord lets through may use the commands", cb and cb["type"] == 5, cb)
+        it = interaction(2, cmd("status"), user=STRANGER, channel=OTHER_CH)
+        cb = callback(it)
+        self.check(
+            "Discord decides: channel lock still applies",
+            cb and "only work in the channel" in cb["data"]["content"],
+            cb,
+        )
+        it = interaction(2, cmd("status"), user=STRANGER, guild=None)
+        cb = callback(it)
+        self.check(
+            "Discord decides: direct messages still refused",
+            cb and "not in a direct message" in cb["data"]["content"],
+            cb,
+        )
+        it = interaction(3, {"custom_id": "cancel", "component_type": 2}, user=STRANGER)
+        cb = callback(it)
+        self.check("Discord decides: buttons work for them too", cb and cb["type"] == 7, cb)
+        st, j = call("PUT", "/api/discord", {"access": "list"})
+        self.check("API: back to 'only people I list'", st == 200 and j["access"] == "list", j)
 
-# ---------------------------------------------------------------- a revoked token stops the bot (no endless retry)
-D.save_config({"enabled": True, "token": BAD, "allowedUsers": [ME], "allowedRoles": [], "channelId": ""})
-b = D.Bot(D.load_config(), D.Manager(base))
-t = threading.Thread(target=b.run, daemon=True)
-t.start()
-t.join(10)
-check(
-    "refused token: bot stops with a clear message",
-    not t.is_alive() and b.status["state"] == "error" and "token" in b.status["message"],
-    b.status,
-)
+    def test_12_nobody_allowed_yet(self):
+        call("PUT", "/api/discord", {"allowedUsers": "", "allowedRoles": "", "channelId": ""})
+        bot_state("connected")
+        time.sleep(0.5)
+        it = interaction(2, cmd("status"))
+        cb = callback(it)
+        self.check(
+            "with nobody on the list, everyone is refused (safe default)",
+            cb and "Nobody is allowed" in cb["data"]["content"],
+            cb,
+        )
 
-shutil.rmtree(tmp, ignore_errors=True)
-print(f"\n{'ALL PASSED' if not fails else str(fails) + ' FAILED'}")
-sys.exit(1 if fails else 0)
+    def test_13_switch_off_and_token_check(self):
+        st, j = call("PUT", "/api/discord", {"enabled": False})
+        self.check("switching off stops the bot", st == 200 and bot_state("off")["status"]["state"] == "off")
+        st, j = call("POST", "/api/discord/test")
+        self.check("Check token button", st == 200 and j["name"] == "ArkBot", j)
+        st, j = call("PUT", "/api/discord", {"clearToken": True})
+        self.check(
+            "remove token",
+            st == 200 and not j["hasToken"] and not j["enabled"] and GOOD not in Path(D.config_path()).read_text(),
+        )
+
+    def test_14_revoked_token_stops_the_bot(self):
+        """No endless retry."""
+        stop_manager()
+        D.save_config({"enabled": True, "token": BAD, "allowedUsers": [ME], "allowedRoles": [], "channelId": ""})
+        b = D.Bot(D.load_config(), D.Manager(base))
+        t = threading.Thread(target=b.run, daemon=True)
+        t.start()
+        t.join(10)
+        self.check(
+            "refused token: bot stops with a clear message",
+            not t.is_alive() and b.status["state"] == "error" and "token" in b.status["message"],
+            b.status,
+        )

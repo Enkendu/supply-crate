@@ -1,7 +1,4 @@
-#!/usr/bin/env python3
 """Tests for the force stop (stop.sh --force) and the crash-loop signals in /api/servers.
-
-    python3 tests/test_forcestop.py
 
 Uses a fake `docker` on PATH that records every call; no real containers are touched.
 """
@@ -16,21 +13,24 @@ import time
 import urllib.request
 from pathlib import Path
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-fails = 0
+from .support import REPO, CheckCase, free_port
+
+tmp: str
+bin_: str
+LOG: str
+REAL_PY: str
+srv: str
+arks: str
+logs: str
 
 
-def check(name, ok, extra=""):
-    global fails
-    print(("PASS " if ok else "FAIL ") + name + (f"  [{extra}]" if extra and not ok else ""))
-    fails += 0 if ok else 1
-
-
-tmp = tempfile.mkdtemp()
-bin_ = os.path.join(tmp, "bin")
-os.makedirs(bin_)
-LOG = os.path.join(tmp, "docker.log")
-Path(os.path.join(bin_, "docker")).write_text(r"""#!/bin/bash
+def setUpModule():
+    global tmp, bin_, LOG, REAL_PY, srv, arks, logs
+    tmp = tempfile.mkdtemp()
+    bin_ = os.path.join(tmp, "bin")
+    os.makedirs(bin_)
+    LOG = os.path.join(tmp, "docker.log")
+    Path(os.path.join(bin_, "docker")).write_text(r"""#!/bin/bash
 echo "$(date +%s.%N) $*" >> "$DOCKER_LOG"
 case "$1" in
   ps)     [ -n "$UP" ] || exit 0
@@ -40,27 +40,31 @@ case "$1" in
   *)      exit 0;;
 esac
 """)
-os.chmod(os.path.join(bin_, "docker"), 0o755)
-Path(os.path.join(bin_, "python3")).write_text(
-    '#!/bin/bash\necho "$*" >> "$DOCKER_LOG.rcon"; exit 1\n'
-)  # any RCON use = a failure
-os.chmod(os.path.join(bin_, "python3"), 0o755)
-REAL_PY = sys.executable
+    os.chmod(os.path.join(bin_, "docker"), 0o755)
+    Path(os.path.join(bin_, "python3")).write_text(
+        '#!/bin/bash\necho "$*" >> "$DOCKER_LOG.rcon"; exit 1\n'
+    )  # any RCON use = a failure
+    os.chmod(os.path.join(bin_, "python3"), 0o755)
+    REAL_PY = sys.executable
 
-srv = os.path.join(tmp, "root", "Srv")
-arks = os.path.join(srv, "data/server/ShooterGame/Saved/SavedArks")
-logs = os.path.join(srv, "data/server/ShooterGame/Saved/Logs")
-os.makedirs(arks)
-os.makedirs(logs)
-os.makedirs(os.path.join(srv, "config"))
-Path(os.path.join(srv, "compose.yaml")).write_text(
-    "services:\n  ark:\n    container_name: ark-test\n    environment:\n      SERVER_MAP: LostIsland\n"
-)
-Path(os.path.join(srv, "server.env")).write_text("SESSION_NAME=Test\nADMIN_PASSWORD=x\n")
-Path(os.path.join(srv, "config/GameUserSettings.ini")).write_text("[ServerSettings]\n")
-Path(os.path.join(arks, "LostIsland.ark")).write_bytes(b"\x0b\x00" + b"w" * 100)
-for s in ("start.sh", "stop.sh"):
-    shutil.copy(os.path.join(REPO, "templates/server", s), srv)
+    srv = os.path.join(tmp, "root", "Srv")
+    arks = os.path.join(srv, "data/server/ShooterGame/Saved/SavedArks")
+    logs = os.path.join(srv, "data/server/ShooterGame/Saved/Logs")
+    os.makedirs(arks)
+    os.makedirs(logs)
+    os.makedirs(os.path.join(srv, "config"))
+    Path(os.path.join(srv, "compose.yaml")).write_text(
+        "services:\n  ark:\n    container_name: ark-test\n    environment:\n      SERVER_MAP: LostIsland\n"
+    )
+    Path(os.path.join(srv, "server.env")).write_text("SESSION_NAME=Test\nADMIN_PASSWORD=x\n")
+    Path(os.path.join(srv, "config/GameUserSettings.ini")).write_text("[ServerSettings]\n")
+    Path(os.path.join(arks, "LostIsland.ark")).write_bytes(b"\x0b\x00" + b"w" * 100)
+    for s in ("start.sh", "stop.sh"):
+        shutil.copy(os.path.join(REPO, "templates/server", s), srv)
+
+
+def tearDownModule():
+    shutil.rmtree(tmp, ignore_errors=True)
 
 
 def run(*args, **env):
@@ -76,63 +80,82 @@ def run(*args, **env):
     return r, calls, time.time() - t, Path(LOG + ".rcon").read_text()
 
 
-r, calls, _, rc = run("--force", UP="1", GAME="1")
-order = [c.split()[0] + ("-" + c.split()[-1] if c.startswith("exec") else "") for c in calls if not c.startswith("ps")]
-check("force: exit 0 and says not saved", r.returncode == 0 and "forced, not saved" in r.stdout, r.stdout + r.stderr)
-check("force: shows the last save time", "Last save:" in r.stdout)
-check("force: never touches RCON (no save attempt)", rc == "", rc)
-want = ["update", "exec", "exec", "exec", "stop"]
-check(
-    "force: restart policy off -> game check -> autorestart off -> kill game -> stop container",
-    [c.split()[0] for c in calls if not c.startswith("ps")] == want,
-    calls,
-)
-check("force: restart policy set to no", any(c.startswith("update --restart no ark-test") for c in calls), calls)
-check("force: kills only the game process", any("pkill -KILL -x ShooterGameServ" in c for c in calls), calls)
-check("force: removes .autorestart", any(".autorestart" in c for c in calls), calls)
-check("force: docker stop with a timeout", any(c.startswith("stop -t 60 ark-test") for c in calls), calls)
+class ForceStopTest(CheckCase):
+    """stop.sh --force: never saves, never uses RCON, kills only the game and stops the container."""
 
-tmpf = os.path.join(arks, "LostIsland.tmp")
-Path(tmpf).write_text("x")
-os.utime(tmpf, (time.time() - 7,) * 2)
-r, calls, took, _ = run("--force", UP="1", GAME="1")
-check(
-    "force: waits for a save in progress before killing",
-    "waiting for it to finish" in r.stdout and took >= 2,
-    (r.stdout, took),
-)
-os.remove(tmpf)
+    def test_running_game(self):
+        r, calls, _, rc = run("--force", UP="1", GAME="1")
+        self.check(
+            "force: exit 0 and says not saved",
+            r.returncode == 0 and "forced, not saved" in r.stdout,
+            r.stdout + r.stderr,
+        )
+        self.check("force: shows the last save time", "Last save:" in r.stdout)
+        self.check("force: never touches RCON (no save attempt)", rc == "", rc)
+        want = ["update", "exec", "exec", "exec", "stop"]
+        self.check(
+            "force: restart policy off -> game check -> autorestart off -> kill game -> stop container",
+            [c.split()[0] for c in calls if not c.startswith("ps")] == want,
+            calls,
+        )
+        self.check(
+            "force: restart policy set to no", any(c.startswith("update --restart no ark-test") for c in calls), calls
+        )
+        self.check(
+            "force: kills only the game process", any("pkill -KILL -x ShooterGameServ" in c for c in calls), calls
+        )
+        self.check("force: removes .autorestart", any(".autorestart" in c for c in calls), calls)
+        self.check("force: docker stop with a timeout", any(c.startswith("stop -t 60 ark-test") for c in calls), calls)
 
-r, calls, _, _ = run("--force", UP="1")
-check(
-    "force: game not running -> no kill, container still stopped",
-    not any("pkill" in c for c in calls)
-    and any(c.startswith("stop ") for c in calls)
-    and "isn't running right now" in r.stdout,
-    calls,
-)
-r, calls, _, _ = run("--force")
-check(
-    "force: container not running -> just make sure it isn't restarted",
-    r.returncode == 0
-    and any(c.startswith("update --restart no") for c in calls)
-    and not any(c.startswith("stop") for c in calls),
-    calls,
-)
-r, calls, _, _ = run("--force", UP="1", GAME="1", STOP_FAIL="1")
-check("force: docker stop failure is reported", r.returncode == 1 and "docker stop failed" in r.stdout, r.stdout)
-r, calls, _, rc = run("0", UP="1", GAME="1")
-check(
-    "normal stop without RCON refuses and points to --force",
-    r.returncode == 1 and "--force" in r.stdout and not any("pkill" in c for c in calls),
-    r.stdout,
-)
+    def test_waits_for_a_save_in_progress(self):
+        tmpf = os.path.join(arks, "LostIsland.tmp")
+        Path(tmpf).write_text("x")
+        os.utime(tmpf, (time.time() - 7,) * 2)
+        r, _, took, _ = run("--force", UP="1", GAME="1")
+        self.check(
+            "force: waits for a save in progress before killing",
+            "waiting for it to finish" in r.stdout and took >= 2,
+            (r.stdout, took),
+        )
+        os.remove(tmpf)
 
-# ---------------- crash-loop signals in /api/servers
-sys.path.insert(0, REPO)
-port = 18500 + os.getpid() % 400
-env = dict(os.environ, PATH=bin_ + ":" + os.environ["PATH"], DOCKER_LOG=LOG, UP="1")
-env.pop("GAME", None)
+    def test_game_not_running(self):
+        r, calls, _, _ = run("--force", UP="1")
+        self.check(
+            "force: game not running -> no kill, container still stopped",
+            not any("pkill" in c for c in calls)
+            and any(c.startswith("stop ") for c in calls)
+            and "isn't running right now" in r.stdout,
+            calls,
+        )
+
+    def test_container_not_running(self):
+        r, calls, _, _ = run("--force")
+        self.check(
+            "force: container not running -> just make sure it isn't restarted",
+            r.returncode == 0
+            and any(c.startswith("update --restart no") for c in calls)
+            and not any(c.startswith("stop") for c in calls),
+            calls,
+        )
+
+    def test_docker_stop_failure(self):
+        r, _, _, _ = run("--force", UP="1", GAME="1", STOP_FAIL="1")
+        self.check(
+            "force: docker stop failure is reported", r.returncode == 1 and "docker stop failed" in r.stdout, r.stdout
+        )
+
+    def test_normal_stop_without_rcon(self):
+        r, calls, _, _ = run("0", UP="1", GAME="1")
+        self.check(
+            "normal stop without RCON refuses and points to --force",
+            r.returncode == 1 and "--force" in r.stdout and not any("pkill" in c for c in calls),
+            r.stdout,
+        )
+
+
+port: int
+env: dict[str, str]
 
 
 def servers(**extra):
@@ -155,26 +178,47 @@ def servers(**extra):
         p.wait()
 
 
-s = servers()
-check("healthy server: no crash loop", s["crash"]["loop"] is False and s["crash"]["lastSave"], s.get("crash"))
-for i in range(3):
-    f = os.path.join(logs, f"ShooterGame-backup-2026.12.01-21.{10 + i}.00.log")
-    Path(f).write_text("x")
-old = os.path.join(logs, "ShooterGame-backup-2026.11.01-21.00.00.log")
-Path(old).write_text("x")
-os.utime(old, (time.time() - 7200,) * 2)
-s = servers()
-check("3 game starts in 20 min -> possible crash loop", s["crash"]["loop"] and s["crash"]["runs"] == 3, s["crash"])
-for f in os.listdir(logs):
-    os.remove(os.path.join(logs, f))
-Path(os.path.join(arks, "LostIsland_FailedAndRestored.bak")).write_text("x")
-s = servers()
-check("fresh FailedAndRestored.bak -> crash loop", s["crash"]["loop"] and s["crash"]["failedLoad"], s["crash"])
-s = servers(STATE="restarting")
-check("docker 'restarting' -> crash loop", s["state"] == "restarting" and s["crash"]["loop"], s)
-s = servers(UP="")
-check("stopped server never flagged", s["crash"]["loop"] is False, s["crash"])
+class CrashLoopSignalsTest(CheckCase):
+    """The crash-loop signals in /api/servers. The steps run in order (by name) on one server folder."""
 
-shutil.rmtree(tmp, ignore_errors=True)
-print(f"\n{'ALL PASSED' if not fails else f'{fails} FAILED'}")
-sys.exit(1 if fails else 0)
+    @classmethod
+    def setUpClass(cls):
+        global port, env
+        port = free_port()
+        env = dict(os.environ, PATH=bin_ + ":" + os.environ["PATH"], DOCKER_LOG=LOG, UP="1")
+        env.pop("GAME", None)
+
+    def test_1_healthy(self):
+        s = servers()
+        self.check(
+            "healthy server: no crash loop", s["crash"]["loop"] is False and s["crash"]["lastSave"], s.get("crash")
+        )
+
+    def test_2_three_starts_in_20_minutes(self):
+        for i in range(3):
+            f = os.path.join(logs, f"ShooterGame-backup-2026.12.01-21.{10 + i}.00.log")
+            Path(f).write_text("x")
+        old = os.path.join(logs, "ShooterGame-backup-2026.11.01-21.00.00.log")
+        Path(old).write_text("x")
+        os.utime(old, (time.time() - 7200,) * 2)
+        s = servers()
+        self.check(
+            "3 game starts in 20 min -> possible crash loop", s["crash"]["loop"] and s["crash"]["runs"] == 3, s["crash"]
+        )
+
+    def test_3_world_failed_to_load(self):
+        for f in os.listdir(logs):
+            os.remove(os.path.join(logs, f))
+        Path(os.path.join(arks, "LostIsland_FailedAndRestored.bak")).write_text("x")
+        s = servers()
+        self.check(
+            "fresh FailedAndRestored.bak -> crash loop", s["crash"]["loop"] and s["crash"]["failedLoad"], s["crash"]
+        )
+
+    def test_4_docker_restarting(self):
+        s = servers(STATE="restarting")
+        self.check("docker 'restarting' -> crash loop", s["state"] == "restarting" and s["crash"]["loop"], s)
+
+    def test_5_stopped_server_never_flagged(self):
+        s = servers(UP="")
+        self.check("stopped server never flagged", s["crash"]["loop"] is False, s["crash"])

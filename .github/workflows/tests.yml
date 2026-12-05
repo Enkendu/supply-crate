@@ -24,4 +24,4 @@ jobs:
       - name: Settings editor is built from its source
         run: python3 editor/build.py --check
       - name: Tests (fake RCON, Docker, Discord and Steam; nothing real is contacted)
-        run: for t in tests/test_*.py; do echo "::group::$t"; python3 "$t" || exit 1; echo "::endgroup::"; done
+        run: python3 -m unittest -v

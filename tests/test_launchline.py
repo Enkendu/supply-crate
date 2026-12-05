@@ -1,7 +1,4 @@
-#!/usr/bin/env python3
 """Tests for launchline.py, the start.sh save-format guard and the manager's /launch API + save guard.
-
-    python3 tests/test_launchline.py
 
 Builds throwaway server folders with a fake `docker` on PATH (top / exec / inspect / ps / compose).
 """
@@ -17,23 +14,10 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-os.environ["PYTHONPATH"] = REPO  # the module command lines below run `python3 -m supply_crate.…`
-sys.path.insert(0, REPO)
 from supply_crate import launchline as L
 
-fails = 0
+from .support import REPO, CheckCase, Sandbox, free_port
 
-
-def check(name, ok, extra=""):
-    global fails
-    print(("PASS " if ok else "FAIL ") + name + (f"  [{extra}]" if extra and not ok else ""))
-    fails += 0 if ok else 1
-
-
-tmp = tempfile.mkdtemp()
-bin_ = os.path.join(tmp, "bin")
-os.makedirs(bin_)
 DOCKER = r"""#!/bin/bash
 echo "$*" >> "$DOCKER_LOG"
 case "$1" in
@@ -44,12 +28,6 @@ case "$1" in
   *)       exit 0;;
 esac
 """
-Path(os.path.join(bin_, "docker")).write_text(DOCKER)
-os.chmod(os.path.join(bin_, "docker"), 0o755)
-os.environ["PATH"] = bin_ + ":" + os.environ["PATH"]
-os.environ["DOCKER_LOG"] = os.path.join(tmp, "docker.log")
-for k in ("RUNNING", "GAME_PID", "FAKE_CMDLINE"):
-    os.environ.pop(k, None)
 
 COMPOSE = """name: t
 services:
@@ -70,6 +48,53 @@ services:
 """
 ENV = "SESSION_NAME=Lost Island Server\nSERVER_PASSWORD=joinpw\nADMIN_PASSWORD=adminpw\nMAX_PLAYERS=70\nGAME_MOD_IDS=1,2,3\n\nDISABLE_BATTLEYE=true\nARK_EXTRA_OPTS={opts}\n"
 NEW_OPTS = "-ForceAllowCaveFlyers -EnableIdlePlayerKick -servergamelog -MinimumTimeBetweenInventoryRetrieval=3600 -newsaveformat"
+want_url = (
+    "LostIsland?RCONEnabled=True?RCONPort=7790?SessionName=Lost Island Server?Port=7787?QueryPort=27018"
+    "?ServerPassword=joinpw?ServerAdminPassword=adminpw?MaxPlayers=70?GameModIds=1,2,3?listen"
+)
+argv = [
+    "/app/server/ShooterGame/Binaries/Linux/ShooterGameServer",
+    want_url,
+    "-ForceAllowCaveFlyers",
+    "-NoBattlEye",
+    "-servergamelog",
+]
+
+sandbox: Sandbox
+tmp: str
+new: str  # a server with a new-format (version 11) world
+old: str  # a server with a classic (version 9) world
+odd: str  # a server with a version 10 world
+none_: str  # a server without a world yet
+proc: str  # a fake /proc
+
+
+def setUpModule():
+    global sandbox, tmp, new, old, odd, none_, proc
+    sandbox = Sandbox()
+    os.environ["PYTHONPATH"] = REPO  # the module command lines below run `python3 -m supply_crate.…`
+    tmp = tempfile.mkdtemp()
+    bin_ = os.path.join(tmp, "bin")
+    os.makedirs(bin_)
+    Path(os.path.join(bin_, "docker")).write_text(DOCKER)
+    os.chmod(os.path.join(bin_, "docker"), 0o755)
+    os.environ["PATH"] = bin_ + ":" + os.environ["PATH"]
+    os.environ["DOCKER_LOG"] = os.path.join(tmp, "docker.log")
+    for k in ("RUNNING", "GAME_PID", "FAKE_CMDLINE"):
+        os.environ.pop(k, None)
+    os.makedirs(os.path.join(tmp, "root"))
+    new = make_server("New", 11, NEW_OPTS)
+    old = make_server("Old", 9, "-ForceAllowCaveFlyers -crossplay")
+    odd = make_server("Odd", 10, "")
+    none_ = make_server("NoWorld", 0, NEW_OPTS, world=False)
+    proc = os.path.join(tmp, "proc")
+    os.makedirs(os.path.join(proc, "4242"))
+    sandbox.setattr(L, "PROC", proc)
+
+
+def tearDownModule():
+    shutil.rmtree(tmp, ignore_errors=True)
+    sandbox.restore()
 
 
 def make_server(name, version, opts, world=True):
@@ -89,49 +114,49 @@ def make_server(name, version, opts, world=True):
     return srv
 
 
-os.makedirs(os.path.join(tmp, "root"))
+def levels(srv, run=None):
+    return {c["id"]: c["level"] for c in L.save_format_checks(L.world_info(srv), L.next_line(srv), run, None)}
 
-# ---------------- save format
-new = make_server("New", 11, NEW_OPTS)
-old = make_server("Old", 9, "-ForceAllowCaveFlyers -crossplay")
-check("save version 11 = new format", L.world_info(new)["format"] == "new" and L.world_info(new)["version"] == 11)
-check("save version 9 = classic format", L.world_info(old)["format"] == "classic")
-odd = make_server("Odd", 10, "")
-check("save version 10 = unknown (not guessed)", L.world_info(odd)["format"] == "unknown")
-none_ = make_server("NoWorld", 0, NEW_OPTS, world=False)
-check("no world file", L.world_info(none_)["exists"] is False)
 
-# ---------------- next start line (no data/arkmanager yet -> built-in instance template)
-nl = L.next_line(new)
-want_url = (
-    "LostIsland?RCONEnabled=True?RCONPort=7790?SessionName=Lost Island Server?Port=7787?QueryPort=27018"
-    "?ServerPassword=joinpw?ServerAdminPassword=adminpw?MaxPlayers=70?GameModIds=1,2,3?listen"
-)
-check("next line: map URL like the real log line", nl[0] == want_url, nl[0])
-check(
-    "next line: switches (flags sorted, then options)",
-    nl[1:]
-    == [
-        "-EnableIdlePlayerKick",
-        "-ForceAllowCaveFlyers",
-        "-NoBattlEye",
-        "-newsaveformat",
-        "-servergamelog",
-        "-MinimumTimeBetweenInventoryRetrieval=3600",
-    ],
-    nl[1:],
-)
-check("compose comment after value is ignored", "RCONPort=7790?" in nl[0])
-# ENABLE_CROSSPLAY + -crossplay in extra opts -> only once; empty join password -> ?ServerPassword
-with open(os.path.join(old, "server.env"), "a") as f:
-    f.write("ENABLE_CROSSPLAY=true\nSERVER_PASSWORD=\n")
-ol = L.next_line(old)
-check("crossplay only once", ol.count("-crossplay") == 1, ol)
-check("empty password -> bare ?ServerPassword", "?ServerPassword?" in ol[0], ol[0])
-# an instance config with extra arkmanager options and a cluster line
-am = os.path.join(old, L.AM_DIR, "instances")
-os.makedirs(am)
-Path(os.path.join(am, "main.cfg")).write_text("""arkserverroot="${ARK_SERVER_VOLUME}/server"   # path
+class LaunchLineTest(CheckCase):
+    """The steps run in order (by name): later ones change the servers' settings and logs."""
+
+    def test_1_save_format(self):
+        self.check(
+            "save version 11 = new format", L.world_info(new)["format"] == "new" and L.world_info(new)["version"] == 11
+        )
+        self.check("save version 9 = classic format", L.world_info(old)["format"] == "classic")
+        self.check("save version 10 = unknown (not guessed)", L.world_info(odd)["format"] == "unknown")
+        self.check("no world file", L.world_info(none_)["exists"] is False)
+
+    def test_2_next_start_line(self):
+        """No data/arkmanager yet -> built-in instance template; then an instance config."""
+        nl = L.next_line(new)
+        self.check("next line: map URL like the real log line", nl[0] == want_url, nl[0])
+        self.check(
+            "next line: switches (flags sorted, then options)",
+            nl[1:]
+            == [
+                "-EnableIdlePlayerKick",
+                "-ForceAllowCaveFlyers",
+                "-NoBattlEye",
+                "-newsaveformat",
+                "-servergamelog",
+                "-MinimumTimeBetweenInventoryRetrieval=3600",
+            ],
+            nl[1:],
+        )
+        self.check("compose comment after value is ignored", "RCONPort=7790?" in nl[0])
+        # ENABLE_CROSSPLAY + -crossplay in extra opts -> only once; empty join password -> ?ServerPassword
+        with open(os.path.join(old, "server.env"), "a") as f:
+            f.write("ENABLE_CROSSPLAY=true\nSERVER_PASSWORD=\n")
+        ol = L.next_line(old)
+        self.check("crossplay only once", ol.count("-crossplay") == 1, ol)
+        self.check("empty password -> bare ?ServerPassword", "?ServerPassword?" in ol[0], ol[0])
+        # an instance config with extra arkmanager options and a cluster line
+        am = os.path.join(old, L.AM_DIR, "instances")
+        os.makedirs(am)
+        Path(os.path.join(am, "main.cfg")).write_text("""arkserverroot="${ARK_SERVER_VOLUME}/server"   # path
 ark_RCONEnabled="True"                     # Enable RCON
 ark_RCONPort=${RCON_PORT}
 ark_SessionName=${SESSION_NAME}
@@ -143,157 +168,255 @@ arkflag_PreventHibernation=true
 arkopt_StructureDestructionTag=DestroySwampSnowStructures
 [ -z "${CLUSTER_ID}" ] || arkopt_clusterid="${CLUSTER_ID}"
 """)
-ol = L.next_line(old)
-check("instance config: commented line skipped", "TotalConversionMod" not in ol[0])
-check(
-    "instance config: arkflag/arkopt included",
-    "-PreventHibernation" in ol and "-StructureDestructionTag=DestroySwampSnowStructures" in ol,
-    ol,
-)
-check("instance config: cluster line skipped when CLUSTER_ID empty", not any("clusterid" in a for a in ol))
-with open(os.path.join(old, "server.env"), "a") as f:
-    f.write("CLUSTER_ID=mycluster\n")
-check(
-    "instance config: cluster line used when CLUSTER_ID set",
-    "-clusterid=mycluster" in L.next_line(old),
-    L.next_line(old),
-)
+        ol = L.next_line(old)
+        self.check("instance config: commented line skipped", "TotalConversionMod" not in ol[0])
+        self.check(
+            "instance config: arkflag/arkopt included",
+            "-PreventHibernation" in ol and "-StructureDestructionTag=DestroySwampSnowStructures" in ol,
+            ol,
+        )
+        self.check("instance config: cluster line skipped when CLUSTER_ID empty", not any("clusterid" in a for a in ol))
+        with open(os.path.join(old, "server.env"), "a") as f:
+            f.write("CLUSTER_ID=mycluster\n")
+        self.check(
+            "instance config: cluster line used when CLUSTER_ID set",
+            "-clusterid=mycluster" in L.next_line(old),
+            L.next_line(old),
+        )
 
-# ---------------- running line (fake docker top + /proc)
-proc = os.path.join(tmp, "proc")
-os.makedirs(os.path.join(proc, "4242"))
-L.PROC = proc
-argv = [
-    "/app/server/ShooterGame/Binaries/Linux/ShooterGameServer",
-    want_url,
-    "-ForceAllowCaveFlyers",
-    "-NoBattlEye",
-    "-servergamelog",
-]
-Path(os.path.join(proc, "4242", "cmdline")).write_bytes("\0".join(argv).encode() + b"\0")
-os.environ.update(RUNNING="1", GAME_PID="4242")
-run = L.running_line("ark-test")
-check("running line from /proc (spaces in server name kept)", run == argv[1:], run)
-shutil.rmtree(os.path.join(proc, "4242"))
-cmdfile = os.path.join(tmp, "cmdline")
-Path(cmdfile).write_bytes("\0".join(argv).encode() + b"\0")
-os.environ["FAKE_CMDLINE"] = cmdfile
-check("running line via docker exec when /proc isn't readable", L.running_line("ark-test") == argv[1:])
-os.environ.pop("GAME_PID")
-check("no game process yet -> None", L.running_line("ark-test") is None)
-os.environ.pop("RUNNING")
+    def test_3_running_line(self):
+        """Fake docker top + /proc."""
+        Path(os.path.join(proc, "4242", "cmdline")).write_bytes("\0".join(argv).encode() + b"\0")
+        os.environ.update(RUNNING="1", GAME_PID="4242")
+        run = L.running_line("ark-test")
+        self.check("running line from /proc (spaces in server name kept)", run == argv[1:], run)
+        shutil.rmtree(os.path.join(proc, "4242"))
+        cmdfile = os.path.join(tmp, "cmdline")
+        Path(cmdfile).write_bytes("\0".join(argv).encode() + b"\0")
+        os.environ["FAKE_CMDLINE"] = cmdfile
+        self.check("running line via docker exec when /proc isn't readable", L.running_line("ark-test") == argv[1:])
+        os.environ.pop("GAME_PID")
+        self.check("no game process yet -> None", L.running_line("ark-test") is None)
+        os.environ.pop("RUNNING")
 
-# ---------------- logged line
-logs = os.path.join(new, L.LOGS)
-Path(os.path.join(logs, "ShooterGame-backup-2026.11.30-20.47.02.log")).write_text(
-    '[2026.12.01-02.59.40:092][  0]ARK Version: 361.7\n[2026.12.01-03.02.10:178][  0]Commandline:  "LostIsland?SessionName=Lost Island Server?ServerAdminPassword=secret?listen" -NoBattlEye -newsaveformat\n'
-)
-time.sleep(0.05)
-Path(os.path.join(logs, "ShooterGame-backup-2026.12.01-20.08.02.log")).write_text(
-    "[2026.12.02-03.10.04:000][  0]ARK Version: 361.7\n"
-)
-Path(os.path.join(logs, "ShooterGame.log")).write_text("")
-lg = L.logged_line(new)
-check("logged line: newest file that has it", lg and lg["file"] == "ShooterGame-backup-2026.11.30-20.47.02.log", lg)
-check("logged line: counts newer logs without it", lg and lg["newer"] == 2, lg)
-check("logged line: start time from the UTC stamp", lg and abs(lg["time"] - 1796094130) < 1, lg and lg["time"])
-check(
-    "logged line: quoted map URL kept whole",
-    lg and lg["args"][0].startswith("LostIsland?SessionName=Lost Island Server?"),
-    lg and lg["args"],
-)
-win = L.split_line(
-    "LostIsland?listen?Port=7787?MaxPlayers=70 -ActiveEvent=vday -ForceAllowCaveFlyers -NoBattlEye -newsaveformat"
-)
-check(
-    "Windows-style unquoted line splits",
-    win[0] == "LostIsland?listen?Port=7787?MaxPlayers=70" and win[-1] == "-newsaveformat",
-    win,
-)
+    def test_4_logged_line(self):
+        logs = os.path.join(new, L.LOGS)
+        Path(os.path.join(logs, "ShooterGame-backup-2026.11.30-20.47.02.log")).write_text(
+            '[2026.12.01-02.59.40:092][  0]ARK Version: 361.7\n[2026.12.01-03.02.10:178][  0]Commandline:  "LostIsland?SessionName=Lost Island Server?ServerAdminPassword=secret?listen" -NoBattlEye -newsaveformat\n'
+        )
+        time.sleep(0.05)
+        Path(os.path.join(logs, "ShooterGame-backup-2026.12.01-20.08.02.log")).write_text(
+            "[2026.12.02-03.10.04:000][  0]ARK Version: 361.7\n"
+        )
+        Path(os.path.join(logs, "ShooterGame.log")).write_text("")
+        lg = L.logged_line(new)
+        assert lg is not None
+        self.check(
+            "logged line: newest file that has it",
+            lg and lg["file"] == "ShooterGame-backup-2026.11.30-20.47.02.log",
+            lg,
+        )
+        self.check("logged line: counts newer logs without it", lg and lg["newer"] == 2, lg)
+        self.check(
+            "logged line: start time from the UTC stamp", lg and abs(lg["time"] - 1796094130) < 1, lg and lg["time"]
+        )
+        self.check(
+            "logged line: quoted map URL kept whole",
+            lg and lg["args"][0].startswith("LostIsland?SessionName=Lost Island Server?"),
+            lg and lg["args"],
+        )
+        win = L.split_line(
+            "LostIsland?listen?Port=7787?MaxPlayers=70 -ActiveEvent=vday -ForceAllowCaveFlyers -NoBattlEye -newsaveformat"
+        )
+        self.check(
+            "Windows-style unquoted line splits",
+            win[0] == "LostIsland?listen?Port=7787?MaxPlayers=70" and win[-1] == "-newsaveformat",
+            win,
+        )
 
-# ---------------- mask + diff
-m = L.masked(lg["args"])
-check("passwords hidden", "secret" not in " ".join(m) and "ServerAdminPassword=••••" in m[0], m)
-dd = L.diff(
-    ["X?ServerAdminPassword=a?MaxPlayers=70?listen", "-NoBattlEye"],
-    ["X?ServerAdminPassword=b?MaxPlayers=70?listen", "-NoBattlEye", "-newsaveformat"],
-)
-check("diff: added switch", any(x["what"] == "-newsaveformat" and x["from"] is None for x in dd), dd)
-check(
-    "diff: changed password shown only as ••••",
-    any(x["what"] == "ServerAdminPassword" and x["to"] == "••••" for x in dd)
-    and "b" not in json.dumps([x["to"] for x in dd]),
-    dd,
-)
-check(
-    "diff: case-insensitive, unchanged parts not listed",
-    L.diff(["X?listen", "-NoBattlEye"], ["X?listen", "-nobattleye"]) == [],
-)
+    def test_5_mask_and_diff(self):
+        lg = L.logged_line(new)
+        assert lg is not None
+        m = L.masked(lg["args"])
+        self.check("passwords hidden", "secret" not in " ".join(m) and "ServerAdminPassword=••••" in m[0], m)
+        dd = L.diff(
+            ["X?ServerAdminPassword=a?MaxPlayers=70?listen", "-NoBattlEye"],
+            ["X?ServerAdminPassword=b?MaxPlayers=70?listen", "-NoBattlEye", "-newsaveformat"],
+        )
+        self.check("diff: added switch", any(x["what"] == "-newsaveformat" and x["from"] is None for x in dd), dd)
+        self.check(
+            "diff: changed password shown only as ••••",
+            any(x["what"] == "ServerAdminPassword" and x["to"] == "••••" for x in dd)
+            and "b" not in json.dumps([x["to"] for x in dd]),
+            dd,
+        )
+        self.check(
+            "diff: case-insensitive, unchanged parts not listed",
+            L.diff(["X?listen", "-NoBattlEye"], ["X?listen", "-nobattleye"]) == [],
+        )
+
+    def test_6_checks_and_command_line(self):
+        self.check("new world + flag -> ok", levels(new) == {"newsave-ok": "ok"}, levels(new))
+        Path(os.path.join(new, "server.env")).write_text(ENV.format(opts="-ForceAllowCaveFlyers"))
+        self.check("new world, flag missing -> danger", levels(new).get("newsave-missing") == "danger", levels(new))
+        self.check(
+            "new world, running without flag -> danger",
+            levels(new, ["LostIsland?listen", "-NoBattlEye"]).get("newsave-running") == "danger",
+        )
+        r = subprocess.run(
+            [sys.executable, "-m", "supply_crate.launchline", "check", new], capture_output=True, text=True
+        )
+        self.check(
+            "CLI check exits 3 and says why", r.returncode == 3 and "REFUSING TO START" in r.stdout, r.stdout + r.stderr
+        )
+        with open(os.path.join(old, "server.env"), "a") as f:
+            f.write("ARK_EXTRA_OPTS=-newsaveformat\n")
+        self.check(
+            "classic world + flag -> warn (conversion is one way)",
+            levels(old).get("newsave-convert") == "warn",
+            levels(old),
+        )
+        r = subprocess.run(
+            [sys.executable, "-m", "supply_crate.launchline", "check", old], capture_output=True, text=True
+        )
+        self.check("CLI check: warning doesn't block", r.returncode == 0 and "Note:" in r.stdout, r.stdout)
+        self.check("no world yet -> info only", set(levels(none_).values()) == {"info"})
+        self.check(
+            "env guard: dropping the flag is refused",
+            L.env_text_blocks_world(new, ENV.format(opts="-servergamelog")) is not None,
+        )
+        self.check("env guard: keeping it is fine", L.env_text_blocks_world(new, ENV.format(opts=NEW_OPTS)) is None)
+        self.check("env guard: classic world never refused", L.env_text_blocks_world(old, "ARK_EXTRA_OPTS=\n") is None)
+
+    def test_7_start_sh_refuses_an_unloadable_world(self):
+        os.environ["ARK_MANAGER_DIR"] = REPO
+        open(os.environ["DOCKER_LOG"], "w").close()
+        r = subprocess.run(["bash", os.path.join(new, "start.sh")], capture_output=True, text=True)
+        self.check(
+            "start.sh refuses without -newsaveformat",
+            r.returncode == 1
+            and "Not started" in r.stdout
+            and "compose" not in Path(os.environ["DOCKER_LOG"]).read_text(),
+            r.stdout + r.stderr,
+        )
+        r = subprocess.run(
+            ["bash", os.path.join(new, "start.sh")],
+            capture_output=True,
+            text=True,
+            env=dict(os.environ, ARK_SKIP_LAUNCH_CHECK="1"),
+        )
+        self.check(
+            "start.sh: ARK_SKIP_LAUNCH_CHECK=1 overrides",
+            r.returncode == 0 and "compose up" in Path(os.environ["DOCKER_LOG"]).read_text(),
+            r.stdout + r.stderr,
+        )
+        Path(os.path.join(new, "server.env")).write_text(ENV.format(opts=NEW_OPTS))
+        open(os.environ["DOCKER_LOG"], "w").close()
+        r = subprocess.run(["bash", os.path.join(new, "start.sh")], capture_output=True, text=True)
+        self.check(
+            "start.sh starts when the flag is there",
+            r.returncode == 0 and "compose up" in Path(os.environ["DOCKER_LOG"]).read_text(),
+            r.stdout + r.stderr,
+        )
+
+    def test_8_manager_api(self):
+        global port
+        port = free_port()
+        mgr = subprocess.Popen(
+            [
+                sys.executable,
+                os.path.join(REPO, "ark-manager.py"),
+                "--root",
+                os.path.join(tmp, "root"),
+                "--port",
+                str(port),
+            ],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        try:
+            for _ in range(50):
+                try:
+                    call("/api/servers")
+                    break
+                except OSError:
+                    time.sleep(0.1)
+            st, rep = call("/api/servers/New/launch")
+            self.check(
+                "API /launch",
+                st == 200
+                and rep["world"]["format"] == "new"
+                and rep["next"]["text"].startswith('"LostIsland?')
+                and "adminpw" not in json.dumps(rep),
+                (st, rep),
+            )
+            self.check(
+                "API /launch: stopped -> logged line shown",
+                rep["running"] is None and rep["logged"] and rep["logged"]["newer"] == 2,
+                rep.get("logged"),
+            )
+            os.environ.update(RUNNING="1", GAME_PID="4242")
+            os.makedirs(os.path.join(proc, "4242"), exist_ok=True)
+            Path(os.path.join(proc, "4242", "cmdline")).write_bytes("\0".join(argv).encode() + b"\0")
+            mgr.terminate()
+            mgr.wait()
+            mgr = subprocess.Popen(
+                [
+                    sys.executable,
+                    "-c",
+                    f"import sys; sys.argv=['ark-manager.py','--root',{os.path.join(tmp, 'root')!r},'--port','{port}']; "
+                    f"sys.path.insert(0,{REPO!r}); from supply_crate import launchline; launchline.PROC={proc!r}; import runpy; runpy.run_path({os.path.join(REPO, 'ark-manager.py')!r}, run_name='__main__')",
+                ],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            for _ in range(50):
+                try:
+                    call("/api/servers")
+                    break
+                except OSError:
+                    time.sleep(0.1)
+            st, rep = call("/api/servers/New/launch")
+            self.check(
+                "API /launch: running line + danger (running without the flag)",
+                st == 200 and rep["running"] and any(c["id"] == "newsave-running" for c in rep["checks"]),
+                [c["id"] for c in rep.get("checks", [])],
+            )
+            self.check(
+                "API /launch: pending changes listed",
+                any(x["what"] == "-newsaveformat" for x in rep["pending"]),
+                rep["pending"],
+            )
+            os.environ.pop("RUNNING")
+            os.environ.pop("GAME_PID")
+            st, f = call("/api/servers/New/files")
+            bad = f["files"]["env"].replace(" -newsaveformat", "")
+            st, j = call("/api/servers/New/files", "PUT", {"files": {"env": bad}, "base": {"env": f["files"]["env"]}})
+            self.check(
+                "API save refuses dropping -newsaveformat", st == 409 and j.get("code") == "newsaveformat", (st, j)
+            )
+            self.check(
+                "…and leaves server.env untouched",
+                Path(os.path.join(new, "server.env")).read_text() == f["files"]["env"],
+            )
+            st, j = call(
+                "/api/servers/New/files",
+                "PUT",
+                {"files": {"env": bad}, "base": {"env": f["files"]["env"]}, "allowSaveFormat": True},
+            )
+            self.check(
+                "API save with allowSaveFormat goes through (with backup)",
+                st == 200 and "-newsaveformat" not in Path(os.path.join(new, "server.env")).read_text(),
+                (st, j),
+            )
+            st, j = call("/api/servers/Old/files", "PUT", {"files": {"env": "ARK_EXTRA_OPTS=\n"}, "base": {}})
+            self.check("API save on a classic world isn't blocked", st == 200, (st, j))
+        finally:
+            mgr.terminate()
+            mgr.wait()
 
 
-# ---------------- checks + CLI
-def levels(srv, run=None):
-    return {c["id"]: c["level"] for c in L.save_format_checks(L.world_info(srv), L.next_line(srv), run, None)}
-
-
-check("new world + flag -> ok", levels(new) == {"newsave-ok": "ok"}, levels(new))
-Path(os.path.join(new, "server.env")).write_text(ENV.format(opts="-ForceAllowCaveFlyers"))
-check("new world, flag missing -> danger", levels(new).get("newsave-missing") == "danger", levels(new))
-check(
-    "new world, running without flag -> danger",
-    levels(new, ["LostIsland?listen", "-NoBattlEye"]).get("newsave-running") == "danger",
-)
-r = subprocess.run([sys.executable, "-m", "supply_crate.launchline", "check", new], capture_output=True, text=True)
-check("CLI check exits 3 and says why", r.returncode == 3 and "REFUSING TO START" in r.stdout, r.stdout + r.stderr)
-with open(os.path.join(old, "server.env"), "a") as f:
-    f.write("ARK_EXTRA_OPTS=-newsaveformat\n")
-check("classic world + flag -> warn (conversion is one way)", levels(old).get("newsave-convert") == "warn", levels(old))
-r = subprocess.run([sys.executable, "-m", "supply_crate.launchline", "check", old], capture_output=True, text=True)
-check("CLI check: warning doesn't block", r.returncode == 0 and "Note:" in r.stdout, r.stdout)
-check("no world yet -> info only", set(levels(none_).values()) == {"info"})
-check(
-    "env guard: dropping the flag is refused",
-    L.env_text_blocks_world(new, ENV.format(opts="-servergamelog")) is not None,
-)
-check("env guard: keeping it is fine", L.env_text_blocks_world(new, ENV.format(opts=NEW_OPTS)) is None)
-check("env guard: classic world never refused", L.env_text_blocks_world(old, "ARK_EXTRA_OPTS=\n") is None)
-
-# ---------------- start.sh refuses to start an unloadable world
-os.environ["ARK_MANAGER_DIR"] = REPO
-open(os.environ["DOCKER_LOG"], "w").close()
-r = subprocess.run(["bash", os.path.join(new, "start.sh")], capture_output=True, text=True)
-check(
-    "start.sh refuses without -newsaveformat",
-    r.returncode == 1 and "Not started" in r.stdout and "compose" not in Path(os.environ["DOCKER_LOG"]).read_text(),
-    r.stdout + r.stderr,
-)
-r = subprocess.run(
-    ["bash", os.path.join(new, "start.sh")],
-    capture_output=True,
-    text=True,
-    env=dict(os.environ, ARK_SKIP_LAUNCH_CHECK="1"),
-)
-check(
-    "start.sh: ARK_SKIP_LAUNCH_CHECK=1 overrides",
-    r.returncode == 0 and "compose up" in Path(os.environ["DOCKER_LOG"]).read_text(),
-    r.stdout + r.stderr,
-)
-Path(os.path.join(new, "server.env")).write_text(ENV.format(opts=NEW_OPTS))
-open(os.environ["DOCKER_LOG"], "w").close()
-r = subprocess.run(["bash", os.path.join(new, "start.sh")], capture_output=True, text=True)
-check(
-    "start.sh starts when the flag is there",
-    r.returncode == 0 and "compose up" in Path(os.environ["DOCKER_LOG"]).read_text(),
-    r.stdout + r.stderr,
-)
-
-# ---------------- manager API
-port = 18000 + os.getpid() % 1000
-mgr = subprocess.Popen(
-    [sys.executable, os.path.join(REPO, "ark-manager.py"), "--root", os.path.join(tmp, "root"), "--port", str(port)],
-    stdout=subprocess.DEVNULL,
-    stderr=subprocess.DEVNULL,
-)
+port: int
 
 
 def call(path, method="GET", body=None):
@@ -308,84 +431,3 @@ def call(path, method="GET", body=None):
             return r.status, json.loads(r.read())
     except urllib.error.HTTPError as e:
         return e.code, json.loads(e.read())
-
-
-try:
-    for _ in range(50):
-        try:
-            call("/api/servers")
-            break
-        except OSError:
-            time.sleep(0.1)
-    st, rep = call("/api/servers/New/launch")
-    check(
-        "API /launch",
-        st == 200
-        and rep["world"]["format"] == "new"
-        and rep["next"]["text"].startswith('"LostIsland?')
-        and "adminpw" not in json.dumps(rep),
-        (st, rep),
-    )
-    check(
-        "API /launch: stopped -> logged line shown",
-        rep["running"] is None and rep["logged"] and rep["logged"]["newer"] == 2,
-        rep.get("logged"),
-    )
-    os.environ.update(RUNNING="1", GAME_PID="4242")
-    os.makedirs(os.path.join(proc, "4242"), exist_ok=True)
-    Path(os.path.join(proc, "4242", "cmdline")).write_bytes("\0".join(argv).encode() + b"\0")
-    mgr.terminate()
-    mgr.wait()
-    mgr = subprocess.Popen(
-        [
-            sys.executable,
-            "-c",
-            f"import sys; sys.argv=['ark-manager.py','--root',{os.path.join(tmp, 'root')!r},'--port','{port}']; "
-            f"sys.path.insert(0,{REPO!r}); from supply_crate import launchline; launchline.PROC={proc!r}; import runpy; runpy.run_path({os.path.join(REPO, 'ark-manager.py')!r}, run_name='__main__')",
-        ],
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
-    for _ in range(50):
-        try:
-            call("/api/servers")
-            break
-        except OSError:
-            time.sleep(0.1)
-    st, rep = call("/api/servers/New/launch")
-    check(
-        "API /launch: running line + danger (running without the flag)",
-        st == 200 and rep["running"] and any(c["id"] == "newsave-running" for c in rep["checks"]),
-        [c["id"] for c in rep.get("checks", [])],
-    )
-    check(
-        "API /launch: pending changes listed",
-        any(x["what"] == "-newsaveformat" for x in rep["pending"]),
-        rep["pending"],
-    )
-    os.environ.pop("RUNNING")
-    os.environ.pop("GAME_PID")
-    st, f = call("/api/servers/New/files")
-    bad = f["files"]["env"].replace(" -newsaveformat", "")
-    st, j = call("/api/servers/New/files", "PUT", {"files": {"env": bad}, "base": {"env": f["files"]["env"]}})
-    check("API save refuses dropping -newsaveformat", st == 409 and j.get("code") == "newsaveformat", (st, j))
-    check("…and leaves server.env untouched", Path(os.path.join(new, "server.env")).read_text() == f["files"]["env"])
-    st, j = call(
-        "/api/servers/New/files",
-        "PUT",
-        {"files": {"env": bad}, "base": {"env": f["files"]["env"]}, "allowSaveFormat": True},
-    )
-    check(
-        "API save with allowSaveFormat goes through (with backup)",
-        st == 200 and "-newsaveformat" not in Path(os.path.join(new, "server.env")).read_text(),
-        (st, j),
-    )
-    st, j = call("/api/servers/Old/files", "PUT", {"files": {"env": "ARK_EXTRA_OPTS=\n"}, "base": {}})
-    check("API save on a classic world isn't blocked", st == 200, (st, j))
-finally:
-    mgr.terminate()
-    mgr.wait()
-
-shutil.rmtree(tmp, ignore_errors=True)
-print(f"\n{'ALL PASSED' if not fails else f'{fails} FAILED'}")
-sys.exit(1 if fails else 0)

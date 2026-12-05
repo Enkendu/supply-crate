@@ -51,9 +51,17 @@ maintainer asks for one.
    dependencies, no install step). Checked by sending the same requests and jobs (backup, restore, save, import,
    remove) to the old and new versions: same answers apart from times and generated passwords. Server folders
    made earlier still have the old `rcon.py` path in their README._
-6. **Standard test runner.** Turn the PASS/FAIL scripts in `tests/` into pytest (or unittest) tests, keeping the
+6. ✅ **Standard test runner.** Turn the PASS/FAIL scripts in `tests/` into pytest (or unittest) tests, keeping the
    fakes for Docker, RCON, Discord and Steam, and run them with one command locally and on GitHub. Add `tests/` to
    mypy's `files` in `pyproject.toml` (checked, but test helpers need no annotations).
+   _Done: `python3 -m unittest` runs everything (standard library, nothing to install; `python3 -m pytest` runs the
+   same tests). Each script became test classes; setup moved into `setUpModule` / `setUpClass`, and steps that build
+   on each other run in order by name (`test_1_…`, `test_2_…`). Every old PASS/FAIL line is a named sub-test
+   (`CheckCase.check` in `tests/support.py`), so a failure names the check and the rest still run: the same 508
+   checks as before, all passing, under both runners. All modules share one process now, so each one puts back the
+   environment, working folder and patched attributes it changed (`Sandbox`), and `tests/__init__.py` points
+   `ARK_MANAGER_CONFIG` at a throwaway folder so a test run never touches the real settings. mypy checks `tests/`
+   (test functions need no annotations)._
 
 Standards for all new or changed code, from now on: type hints and a docstring on public functions, descriptive
 names, functions short enough to read on one screen, ruff-clean, and tests for every change.
