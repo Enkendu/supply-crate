@@ -73,19 +73,30 @@ function backupsTableHtml(kind) {
   let h = `<table class="bk"><thead><tr><th>When</th><th class="w">What</th><th>Size</th><th></th></tr></thead><tbody>`;
   for (const it of rows) {
     const i = backupsState.data.items.indexOf(it);
-    h += `<tr class="${it.restorable ? '' : 'no'}"><td><div class="when">${escapeHtml(formatBackupTime(it.time))}</div><div class="ago">${formatTimeAgo(it.time)}</div></td>
-      <td class="w">${escapeHtml(it.note)}<div class="nm">${escapeHtml(it.name)}</div></td><td class="sz">${formatBackupSize(it.size)}</td>
-      <td class="a"><a class="btn small" href="api/servers/${encodeURIComponent(state.server)}/backups/download?id=${encodeURIComponent(it.id)}" download title="Download a copy to this device">Download</a>
-      ${it.restorable ? `<button class="btn small" data-restore="${i}">Restore</button>` : ''}${kind === 'aside' ? ` <button class="btn small danger" data-bkdel="${i}" title="Permanently delete this undo point">Delete</button>` : ''}</td></tr>`;
+    h +=
+      `<tr class="${it.restorable ? '' : 'no'}"><td><div class="when">${escapeHtml(formatBackupTime(it.time))}` +
+      `</div><div class="ago">${formatTimeAgo(it.time)}</div></td>\n` +
+      `      <td class="w">${escapeHtml(it.note)}<div class="nm">${escapeHtml(it.name)}</div></td><td ` +
+      `class="sz">${formatBackupSize(it.size)}</td>\n` +
+      `      <td class="a"><a class="btn small" href="api/servers/${encodeURIComponent(state.server)}/backups/download?id=${encodeURIComponent(it.id)}" ` +
+      `download title="Download a copy to this device">Download</a>\n` +
+      `      ${it.restorable ? `<button class="btn small" data-restore="${i}">Restore</button>` : ''}` +
+      `${kind === 'aside' ? ` <button class="btn small danger" data-bkdel="${i}" title="Permanently delete this undo point">Delete</button>` : ''}` +
+      `</td></tr>`;
   }
   h += '</tbody></table>';
   if (all.length > LIM)
-    h += `<div class="toolbar"><button class="btn small" data-more="${kind}">${backupsState.showAll[kind] ? 'Show fewer' : `Show all ${all.length}`}</button></div>`;
+    h +=
+      `<div class="toolbar"><button class="btn small" data-more="${kind}">${backupsState.showAll[kind] ? 'Show fewer' : `Show all ${all.length}`}` +
+      `</button></div>`;
   return h;
 }
 function backupsPageHtml() {
   if (backupsState.err && !backupsState.data)
-    return `<div class="note warn">Couldn’t load backups: ${escapeHtml(backupsState.err)}</div><div class="toolbar"><button class="btn" id="bkReload">Try again</button></div>`;
+    return (
+      `<div class="note warn">Couldn’t load backups: ${escapeHtml(backupsState.err)}</div><div ` +
+      `class="toolbar"><button class="btn" id="bkReload">Try again</button></div>`
+    );
   if (!backupsState.data) return '<div class="empty">Loading backups…</div>';
   const d = backupsState.data,
     c = d.current,
@@ -93,15 +104,26 @@ function backupsPageHtml() {
     busy = isServerBusy();
   let h = `<h2 style="margin-top:4px">Current world</h2><div class="cur">`;
   h += c.exists
-    ? `<b>${escapeHtml(c.file)}</b><span>last saved ${escapeHtml(formatBackupTime(c.time))} <span class="help">(${formatTimeAgo(c.time)})</span></span><span class="help">${formatBackupSize(c.size)}</span>`
+    ? `<b>${escapeHtml(c.file)}</b><span>last saved ${escapeHtml(formatBackupTime(c.time))} <span ` +
+      `class="help">(${formatTimeAgo(c.time)})</span></span><span ` +
+      `class="help">${formatBackupSize(c.size)}</span>`
     : `<b>No saved world yet</b><span class="help">${escapeHtml(c.file)} appears after the server’s first save.</span>`;
-  h += `<span style="flex:1"></span><span class="chip ${running ? 'run' : 'off'}">${running ? 'Running' : 'Stopped'}</span></div>`;
+  h +=
+    `<span style="flex:1"></span><span class="chip ${running ? 'run' : 'off'}">${running ? 'Running' : 'Stopped'}` +
+    `</span></div>`;
   for (const w of c.warnings) h += `<div class="note warn">${escapeHtml(w)}</div>`;
-  h += `<div class="toolbar"><button class="btn primary" id="bkNow" ${busy || !c.exists ? 'disabled' : ''}>Back up now</button>
-    <span class="help">${running ? 'Saves the world first (players keep playing), then writes a backup.' : 'Writes a backup of the saved world.'}</span>
-    <span style="flex:1"></span><button class="btn small" id="bkImportJump" ${busy ? 'disabled' : ''}>Import a world…</button><button class="btn small" id="bkReload">Refresh</button></div>`;
+  h +=
+    `<div class="toolbar"><button class="btn primary" id="bkNow" ${busy || !c.exists ? 'disabled' : ''}` +
+    `>Back up now</button>\n` +
+    `    <span class="help">${running ? 'Saves the world first (players keep playing), then writes a backup.' : 'Writes a backup of the saved world.'}` +
+    `</span>\n` +
+    `    <span style="flex:1"></span><button class="btn small" ` +
+    `id="bkImportJump" ${busy ? 'disabled' : ''}>Import a world…</button><button class="btn small" ` +
+    `id="bkReload">Refresh</button></div>`;
   if (busy)
-    h += `<div class="note">The server is busy (${escapeHtml(state.servers.find((x) => x.id === state.server)?.job?.action || 'working')}). Restore is available again when it finishes. Follow along in the Server log.</div>`;
+    h +=
+      `<div class="note">The server is busy (${escapeHtml(state.servers.find((x) => x.id === state.server)?.job?.action || 'working')}` +
+      `). Restore is available again when it finishes. Follow along in the Server log.</div>`;
   for (const [kind, title, help] of BK_SECTIONS) {
     const n = d.items.filter((i) => i.kind === kind).length;
     if (!n && kind !== 'backup') continue;
@@ -109,13 +131,24 @@ function backupsPageHtml() {
     if (kind === 'aside' && n > 1) {
       const old = d.items.filter((i) => i.kind === 'aside').slice(1),
         tot = old.reduce((a, i) => a + i.size, 0);
-      h += `<div class="toolbar"><button class="btn small danger" id="bkDelOld" ${busy ? 'disabled' : ''}>Delete older undo points…</button><span class="help">Keeps the newest one; frees ${formatBackupSize(tot)}.</span></div>`;
+      h +=
+        `<div class="toolbar"><button class="btn small danger" id="bkDelOld" ${busy ? 'disabled' : ''}` +
+        `>Delete older undo points…</button><span class="help">Keeps the newest one; ` +
+        `frees ${formatBackupSize(tot)}.</span></div>`;
     }
     h += n ? backupsTableHtml(kind) : '<div class="empty" style="padding:16px 0">No backups yet.</div>';
   }
   h += importSectionHtml();
-  h += `<div class="note" style="margin-top:18px">A restore never deletes anything: the current world is moved to <code>saves-set-aside/</code> in the server folder and shows up above under <b>Undo points</b>, where it stays until you delete it. Backups live in <code>data/backup/</code>; arkmanager removes the oldest ones when they pass <code>MAX_BACKUP_SIZE_MB</code> in compose.yaml.</div>`;
-  h += `<div class="toolbar" style="margin-top:22px"><button class="btn small danger" id="bkRemove">Remove this server…</button><span class="help">Takes it out of the manager and moves its folder to Archive/. Nothing is deleted.</span></div>`;
+  h +=
+    `<div class="note" style="margin-top:18px">A restore never deletes anything: the current world ` +
+    `is moved to <code>saves-set-aside/</code> in the server folder and shows up above under <b>Undo ` +
+    `points</b>, where it stays until you delete it. Backups live in <code>data/backup/</code>; ` +
+    `arkmanager removes the oldest ones when they pass <code>MAX_BACKUP_SIZE_MB</code> in ` +
+    `compose.yaml.</div>`;
+  h +=
+    `<div class="toolbar" style="margin-top:22px"><button class="btn small danger" ` +
+    `id="bkRemove">Remove this server…</button><span class="help">Takes it out of the manager and ` +
+    `moves its folder to Archive/. Nothing is deleted.</span></div>`;
   return h;
 }
 function wireBackupsPage() {
@@ -150,7 +183,10 @@ function wireBackupsPage() {
       const it = backupsState.data.items[b.dataset.bkdel];
       deleteBackups(
         [it],
-        `Delete the undo point from ${formatBackupTime(it.time)} (${formatBackupSize(it.size)})?\n\nThis permanently deletes the world${it.scope === 'full' ? ' and player files' : ''} that a restore or import set aside then. It can't be undone.\n\nYour current world and your backups aren't touched.`,
+        `Delete the undo point from ${formatBackupTime(it.time)} (${formatBackupSize(it.size)})?\n\nThis ` +
+          `permanently deletes the world${it.scope === 'full' ? ' and player files' : ''} that a restore ` +
+          `or import set aside then. It can't be undone.\n\nYour current world and your backups aren't ` +
+          `touched.`,
       );
     };
   });
@@ -162,7 +198,9 @@ function wireBackupsPage() {
         tot = old.reduce((a, i) => a + i.size, 0);
       deleteBackups(
         old,
-        `Delete ${old.length} older undo point${old.length === 1 ? '' : 's'} (${formatBackupSize(tot)})?\n\nThe newest one, from ${formatBackupTime(all[0].time)}, is kept. The others are permanently deleted. It can't be undone.\n\nYour current world and your backups aren't touched.`,
+        `Delete ${old.length} older undo point${old.length === 1 ? '' : 's'} (${formatBackupSize(tot)}` +
+          `)?\n\nThe newest one, from ${formatBackupTime(all[0].time)}, is kept. The others are ` +
+          `permanently deleted. It can't be undone.\n\nYour current world and your backups aren't touched.`,
       );
     };
   wireImportSection();
@@ -227,7 +265,8 @@ async function restoreBackup(it) {
       return;
     if (
       !confirm(
-        `Restore settings from ${when}?\n\nReplaces: ${it.note}\nThe current files are kept in config-backups/ first.\n\n` +
+        `Restore settings from ${when}?\n\nReplaces: ${it.note}\nThe current files are kept in ` +
+          `config-backups/ first.\n\n` +
           (running
             ? 'The server keeps running; the restored settings apply the next time it starts (use Restart).'
             : 'They apply the next time the server starts.'),
@@ -260,7 +299,8 @@ async function restoreBackup(it) {
     const fix = fc.format === 'new' ? 'add -newsaveformat to' : 'remove -newsaveformat from';
     if (
       !confirm(
-        `⚠ Save format doesn’t match\n\n${fc.text}\n\nOK = restore it and ${fix} the launch options so they fit this world (the current server.env is kept in config-backups/)\nCancel = don’t restore`,
+        `⚠ Save format doesn’t match\n\n${fc.text}\n\nOK = restore it and ${fix} the launch options so ` +
+          `they fit this world (the current server.env is kept in config-backups/)\nCancel = don’t restore`,
       )
     )
       return;
@@ -272,10 +312,14 @@ async function restoreBackup(it) {
       : 'the world only (players and tribes stay as they are now)';
   let msg = `Restore the ${when} backup?\n\nThis puts back ${what}.\n`;
   if (matchFormat)
-    msg += `The launch options will be changed to ${fc.format === 'new' ? 'include' : 'leave out'} -newsaveformat to fit this world.\n`;
+    msg +=
+      `The launch options will be changed to ${fc.format === 'new' ? 'include' : 'leave out'} ` +
+      `-newsaveformat to fit this world.\n`;
   else if (fc && fc.text) msg += `\n${fc.text}\n`;
   msg += running ? '\nThe server will warn players, save, and stop first. ' : '\n';
-  msg += `Your current world is moved to saves-set-aside/ (nothing is deleted) and listed under “Undo points”, so you can go back.`;
+  msg +=
+    `Your current world is moved to saves-set-aside/ (nothing is deleted) and listed under “Undo ` +
+    `points”, so you can go back.`;
   if (!confirm(msg)) return;
   const body = { id: it.id, warnMinutes: 0, startAfter: false, matchFormat };
   if (running) {
@@ -354,7 +398,9 @@ function worldSelectHtml(id, value, map) {
     h += `<optgroup label="${escapeHtml(g)}">`;
     for (const s of items) {
       const off = map && s.map !== map;
-      h += `<option value="${escapeHtml(s.id)}" ${s.id === value ? 'selected' : ''} ${off ? 'disabled' : ''}>${escapeHtml(s.label)}${map && !off ? '' : ` (${escapeHtml(s.map)})`}</option>`;
+      h +=
+        `<option value="${escapeHtml(s.id)}" ${s.id === value ? 'selected' : ''} ${off ? 'disabled' : ''}` +
+        `>${escapeHtml(s.label)}${map && !off ? '' : ` (${escapeHtml(s.map)})`}</option>`;
     }
     h += '</optgroup>';
   }
@@ -368,29 +414,49 @@ function importSectionHtml() {
   const running = backupsState.data.state === 'running',
     busy = isServerBusy(),
     mp = backupsState.data.current.map;
-  let h = `<h2>Import a world <span class="help">Bring in a world from another server, any server’s backup, or an old install in Archive/.</span></h2>`;
+  let h =
+    `<h2>Import a world <span class="help">Bring in a world from another server, any server’s ` +
+    `backup, or an old install in Archive/.</span></h2>`;
   if (!importState.open)
     return (
       h +
-      `<div class="toolbar"><button class="btn" id="imOpen" ${busy ? 'disabled' : ''}>Import a world…</button><span class="help">Only worlds for ${escapeHtml(mp)} can go into this server.</span></div>`
+      (`<div class="toolbar"><button class="btn" id="imOpen" ${busy ? 'disabled' : ''}>Import a ` +
+        `world…</button><span class="help">Only worlds for ${escapeHtml(mp)} can go into this ` +
+        `server.</span></div>`)
     );
   if (worldsState.err)
     return (
       h +
-      `<div class="note warn">Couldn’t look for worlds: ${escapeHtml(worldsState.err)}</div><div class="toolbar"><button class="btn" id="imRetry">Try again</button></div>`
+      (`<div class="note warn">Couldn’t look for worlds: ${escapeHtml(worldsState.err)}</div><div ` +
+        `class="toolbar"><button class="btn" id="imRetry">Try again</button></div>`)
     );
   if (!worldsState.list || worldsState.exclude !== state.server)
     return h + '<div class="empty" style="padding:16px 0">Looking for worlds…</div>';
   const n = worldsState.list.filter((s) => s.map === mp).length,
     src = findWorld(importState.src);
-  h += `<div class="row"><div><div class="lab">World</div><div class="help">${n ? `${n} world${n == 1 ? '' : 's'} for ${escapeHtml(mp)} found.` : `No other worlds for ${escapeHtml(mp)} found.`}</div></div><div class="ctl nwctl">${worldSelectHtml('imSrc', importState.src, mp)}</div><div></div></div>`;
+  const found = n
+    ? `${n} world${n == 1 ? '' : 's'} for ${escapeHtml(mp)} found.`
+    : `No other worlds for ${escapeHtml(mp)} found.`;
+  h +=
+    `<div class="row"><div><div class="lab">World</div><div class="help">${found}` +
+    `</div></div><div class="ctl nwctl">${worldSelectHtml('imSrc', importState.src, mp)}</div><div>` +
+    `</div></div>`;
   if (src) {
     h += `<div class="note">${worldInfoHtml(src)}</div>`;
     if (src.mods?.length)
-      h += `<div class="row"><div><div class="lab">Mods</div><div class="help">The mods this world was played with: ${escapeHtml(src.mods.join(', '))}. Items, dinos and structures from mods this server doesn’t load disappear when the world loads.</div></div><div class="ctl"><label class="sw"><input type="checkbox" id="imMods" ${importState.mods ? 'checked' : ''}><span></span></label><span class="help">Use this mod list</span></div><div></div></div>`;
+      h +=
+        `<div class="row"><div><div class="lab">Mods</div><div class="help">The mods this world was ` +
+        `played with: ${escapeHtml(src.mods.join(', '))}. Items, dinos and structures from mods this ` +
+        `server doesn’t load disappear when the world loads.</div></div><div class="ctl"><label ` +
+        `class="sw"><input type="checkbox" id="imMods" ${importState.mods ? 'checked' : ''}><span></span>` +
+        `</label><span class="help">Use this mod list</span></div><div></div></div>`;
   }
-  h += `<div class="toolbar"><button class="btn primary" id="imGo" ${!src || busy ? 'disabled' : ''}>Import</button><button class="btn" id="imClose">Cancel</button>
-    <span class="help">${running ? 'The server warns players, saves and stops first. ' : ''}Your current world is moved to <code>saves-set-aside/</code> first (an undo point), never deleted.</span></div>`;
+  h +=
+    `<div class="toolbar"><button class="btn primary" id="imGo" ${!src || busy ? 'disabled' : ''}` +
+    `>Import</button><button class="btn" id="imClose">Cancel</button>\n` +
+    `    <span class="help">${running ? 'The server warns players, saves and stops first. ' : ''}` +
+    `Your current world is moved to <code>saves-set-aside/</code> first (an undo point), never ` +
+    `deleted.</span></div>`;
   return h;
 }
 function wireImportSection() {
@@ -450,7 +516,10 @@ async function importWorld() {
     )
   )
     return;
-  let msg = `Import “${src.label}” into ${name}?\n\nThis world replaces the current one: ${src.full ? 'the world, player profiles, tribes and mod data' : 'the world only (players and tribes stay as they are now)'}.\n`;
+  let msg =
+    `Import “${src.label}” into ${name}?\n\nThis world replaces the current ` +
+    `one: ${src.full ? 'the world, player profiles, tribes and mod data' : 'the world only (players and tribes stay as they are now)'}` +
+    `.\n`;
   msg += running ? '\nThe server will warn players, save, and stop first. ' : '\n';
   msg +=
     'Your current world is moved to saves-set-aside/ (nothing is deleted) and listed under “Undo points”, so you can go back.';

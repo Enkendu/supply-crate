@@ -116,7 +116,8 @@ $('#save').onclick = async () => {
     updateSaveButton();
     render();
     toast(
-      `Saved ${files.map((f) => state.names[f]).join(', ')}. Old versions are in config-backups/${stamp}. Restart the server to apply: ./stop.sh then ./start.sh`,
+      `Saved ${files.map((f) => state.names[f]).join(', ')}. Old versions are in ` +
+        `config-backups/${stamp}. Restart the server to apply: ./stop.sh then ./start.sh`,
     );
   } catch (err) {
     toast('Save failed: ' + err.message, true);

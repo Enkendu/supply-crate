@@ -124,7 +124,8 @@ async function saveFilesToServer(files) {
       if (err.code !== 'newsaveformat') throw err;
       if (
         !confirm(
-          `Warning: ${err.message}\n\nIf you start the server like this it will fail to load the world and crash-loop (start.sh refuses to start it).\n\nSave anyway?`,
+          `Warning: ${err.message}\n\nIf you start the server like this it will fail to load the world and ` +
+            `crash-loop (start.sh refuses to start it).\n\nSave anyway?`,
         )
       )
         return;
@@ -274,12 +275,15 @@ function confirmForceStop(reason) {
   const ls = s.crash?.lastSave,
     ago = ls ? Math.round((Date.now() / 1000 - ls) / 60) : null;
   const last = ls
-    ? `Last save: ${new Date(ls * 1000).toLocaleString()} (${ago < 120 ? ago + ' min' : Math.round(ago / 60) + ' h'} ago). Anything since then is lost.`
+    ? `Last save: ${new Date(ls * 1000).toLocaleString()} (${ago < 120 ? ago + ' min' : Math.round(ago / 60) + ' h'}` +
+      ` ago). Anything since then is lost.`
     : 'No saved world found.';
   const why = reason || describeCrashLoop(s) || '';
   if (
     !confirm(
-      `Force stop ${s.name}?\n\n${why ? why + '\n\n' : ''}No in-game warning and NO save. Use this when the server can’t answer RCON, for example when it is stuck in a crash loop. Otherwise use Stop.\n\n${last}`,
+      `Force stop ${s.name}?\n\n${why ? why + '\n\n' : ''}No in-game warning and NO save. Use this ` +
+        `when the server can’t answer RCON, for example when it is stuck in a crash loop. Otherwise use ` +
+        `Stop.\n\n${last}`,
     )
   )
     return;

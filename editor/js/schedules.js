@@ -92,7 +92,9 @@ function scheduleStatusHtml(x) {
     s = x.settings;
   if (x.job?.running && x.job.scheduled)
     L.push(
-      `<div class="note warn"><b>Restarting now</b> (${escapeHtml(x.job.scheduled)}). Follow along in the Server log. <button class="btn small" data-cancel="${escapeHtml(x.id)}">Cancel restart</button> <span class="help">Works during the countdown.</span></div>`,
+      `<div class="note warn"><b>Restarting now</b> (${escapeHtml(x.job.scheduled)}). Follow along in ` +
+        `the Server log. <button class="btn small" data-cancel="${escapeHtml(x.id)}">Cancel ` +
+        `restart</button> <span class="help">Works during the countdown.</span></div>`,
     );
   if (x.job?.running && x.job.guard)
     L.push(
@@ -100,15 +102,23 @@ function scheduleStatusHtml(x) {
     );
   if (x.pending)
     L.push(
-      `<div class="note warn"><b>Waiting for ${x.pending.players} player${x.pending.players == 1 ? '' : 's'} to leave</b> before the ${escapeHtml(x.pending.reason)} (since ${escapeHtml(x.pending.sinceText)}; after 6 hours it restarts with the countdown). <button class="btn small" data-cancel="${escapeHtml(x.id)}">Cancel this restart</button></div>`,
+      `<div class="note warn"><b>Waiting for ${x.pending.players} ` +
+        `player${x.pending.players == 1 ? '' : 's'} to leave</b> before ` +
+        `the ${escapeHtml(x.pending.reason)} (since ${escapeHtml(x.pending.sinceText)}; after 6 hours it ` +
+        `restarts with the countdown). <button class="btn small" data-cancel="${escapeHtml(x.id)}">Cancel ` +
+        `this restart</button></div>`,
     );
   if (x.awaitUp)
     L.push(
-      `<div class="note">Restarted (${escapeHtml(x.awaitUp.reason)}) at ${escapeHtml(x.awaitUp.sinceText)}. Waiting for it to accept players again…</div>`,
+      `<div class="note">Restarted (${escapeHtml(x.awaitUp.reason)}) ` +
+        `at ${escapeHtml(x.awaitUp.sinceText)}. Waiting for it to accept players again…</div>`,
     );
   if (x.crashStop && now - x.crashStop.at < 86400 && x.state !== 'running' && !x.job?.running)
     L.push(
-      `<div class="note bad"><b>The crash guard stopped this server</b> at ${escapeHtml(x.crashStop.atText)}: ${escapeHtml(x.crashStop.why)}. ${x.crashStop.force ? 'It was not saved.' : 'It was saved first.'} Check the Server log before starting it again.</div>`,
+      `<div class="note bad"><b>The crash guard stopped this server</b> ` +
+        `at ${escapeHtml(x.crashStop.atText)}: ${escapeHtml(x.crashStop.why)}` +
+        `. ${x.crashStop.force ? 'It was not saved.' : 'It was saved first.'} Check the Server log ` +
+        `before starting it again.</div>`,
     );
   let nx = s.restart.on
     ? x.next
@@ -123,14 +133,18 @@ function scheduleCheckHtml(x) {
   if (x.checking) return '<span class="help">Checking for updates…</span>';
   const c = x.check;
   if (!c)
-    return `<span class="help">${x.settings.updates.on ? 'Not checked yet. The first check is 15 minutes after the server starts.' : 'Not checked yet.'}</span>`;
+    return (
+      `<span class="help">${x.settings.updates.on ? 'Not checked yet. The first check is 15 minutes after the server starts.' : 'Not checked yet.'}` +
+      `</span>`
+    );
   const p = [];
   if (c.game === true) p.push(`<span class="d">⬆ ${escapeHtml(c.gameText)}</span>`);
   else if (c.game === false) p.push('game up to date');
   else p.push(`game: ${escapeHtml(c.gameText)}`);
   if (c.mods?.length)
     p.push(
-      `<span class="d">⬆ mod update${c.mods.length > 1 ? 's' : ''}: ${escapeHtml(c.mods.map((m) => m.title).join(', '))}</span>`,
+      `<span class="d">⬆ mod update${c.mods.length > 1 ? 's' : ''}` +
+        `: ${escapeHtml(c.mods.map((m) => m.title).join(', '))}</span>`,
     );
   else if (!c.error) p.push('mods up to date');
   if (c.error) p.push(`<span class="mdwhy">${escapeHtml(c.error)}</span>`);
@@ -159,35 +173,59 @@ function scheduleSummaryHtml() {
 }
 function schedulesAdminRowHtml() {
   if (!schedulesState.data && !schedulesState.err) setTimeout(() => loadSchedules(true), 0);
-  return `<div class="row" style="border-radius:8px;margin-bottom:14px"><div><div class="lab">Schedules &amp; crash guard</div><div class="help">Daily restart, restart for updates, and what happens if this server keeps crashing.</div></div><div class="ctl" style="flex-direction:column;align-items:flex-start;gap:8px"><div id="scSummary">${scheduleSummaryHtml()}</div><button class="btn small" data-scgo>Edit schedules…</button></div><div></div></div>`;
+  return (
+    `<div class="row" style="border-radius:8px;margin-bottom:14px"><div><div class="lab">Schedules ` +
+    `&amp; crash guard</div><div class="help">Daily restart, restart for updates, and what happens ` +
+    `if this server keeps crashing.</div></div><div class="ctl" ` +
+    `style="flex-direction:column;align-items:flex-start;gap:8px"><div ` +
+    `id="scSummary">${scheduleSummaryHtml()}</div><button class="btn small" data-scgo>Edit ` +
+    `schedules…</button></div><div></div></div>`
+  );
 }
 function scheduleCardHtml(x) {
   const s = x.settings,
     id = escapeHtml(x.id);
   const row = (lab, help, ctl, extra = '') =>
-    `<div class="row"><div><div class="lab">${lab}</div>${help ? `<div class="help">${help}</div>` : ''}</div><div class="ctl nwctl">${ctl}</div><div>${extra}</div></div>`;
+    `<div class="row"><div><div class="lab">${lab}</div>${help ? `<div class="help">${help}</div>` : ''}` +
+    `</div><div class="ctl nwctl">${ctl}</div><div>${extra}</div></div>`;
   const sw = (k, on) =>
     `<label class="sw"><input type="checkbox" data-k="${k}" ${on ? 'checked' : ''}><span></span></label>`;
   const opt = (vals, cur, lab) =>
     vals.map((v) => `<option value="${v}" ${v == cur ? 'selected' : ''}>${lab(v)}</option>`).join('');
   let h = `<div class="scc" data-sid="${id}"><div class="scst" data-scst="${id}">${scheduleStatusHtml(x)}</div>`;
+  const dayButton = (d, i) => {
+    const on = s.restart.days.includes(i);
+    return (
+      `<button class="btn small ${on ? 'primary' : ''}" data-day="${i}" ` +
+      `title="${on ? 'Restarts on' : 'No restart on'} ${d}">${d}</button>`
+    );
+  };
   h += row(
     'Daily restart',
     'The world is saved, then the server starts again and installs game and mod updates on the way up.',
-    `${sw('restart.on', s.restart.on)}<span class="help">at</span><input type="time" class="tin sct" data-k="restart.time" value="${escapeHtml(s.restart.time)}"><span class="scdays">${DAY_NAMES.map((d, i) => `<button class="btn small ${s.restart.days.includes(i) ? 'primary' : ''}" data-day="${i}" title="${s.restart.days.includes(i) ? 'Restarts on' : 'No restart on'} ${d}">${d}</button>`).join('')}</span>`,
+    `${sw('restart.on', s.restart.on)}<span class="help">at</span><input type="time" class="tin sct" ` +
+      `data-k="restart.time" value="${escapeHtml(s.restart.time)}"><span ` +
+      `class="scdays">${DAY_NAMES.map(dayButton).join('')}` +
+      `</span>`,
   );
   h += row(
     'Restart when an update comes out',
     'Looks for mod updates on the Steam Workshop and asks the server about game updates. Restarts only while it’s running, never in the first 15 minutes after a start.',
-    `${sw('updates.on', s.updates.on)}<span class="help">check every</span><select class="btn" data-k="updates.every">${opt([30, 60, 120, 240], s.updates.every, (v) => (v < 60 ? v + ' min' : v / 60 + ' hour' + (v > 60 ? 's' : '')))}</select><button class="btn small" data-check="${id}">Check now</button><div style="flex-basis:100%">${scheduleCheckHtml(x)}</div>` +
+    `${sw('updates.on', s.updates.on)}<span class="help">check every</span><select class="btn" ` +
+      `data-k="updates.every">${opt([30, 60, 120, 240], s.updates.every, (v) => (v < 60 ? v + ' min' : v / 60 + ' hour' + (v > 60 ? 's' : '')))}` +
+      `</select><button class="btn small" data-check="${id}">Check now</button><div ` +
+      `style="flex-basis:100%">${scheduleCheckHtml(x)}</div>` +
       (x.updateOnStart
         ? ''
-        : `<div class="note warn" style="flex-basis:100%;margin:0">This server’s compose.yaml has <code>UPDATE_ON_START</code> off, so a restart doesn’t install updates. Update restarts are skipped for it.</div>`),
+        : `<div class="note warn" style="flex-basis:100%;margin:0">This server’s compose.yaml has ` +
+          `<code>UPDATE_ON_START</code> off, so a restart doesn’t install updates. Update restarts are ` +
+          `skipped for it.</div>`),
   );
   h += row(
     'Countdown in game',
     'Players see “Server restarting in N minutes” in chat. Skipped when nobody is online.',
-    `<select class="btn" data-k="warn">${opt([0, 1, 2, 5, 10, 15, 20, 30, 45, 60], s.warn, (v) => (v ? v + ' minute' + (v > 1 ? 's' : '') : 'No countdown'))}</select>`,
+    `<select class="btn" data-k="warn">${opt([0, 1, 2, 5, 10, 15, 20, 30, 45, 60], s.warn, (v) => (v ? v + ' minute' + (v > 1 ? 's' : '') : 'No countdown'))}` +
+      `</select>`,
   );
   const wait = s.players === 'wait';
   h += row(
@@ -195,7 +233,9 @@ function scheduleCardHtml(x) {
     wait
       ? 'Waits until nobody is on, then restarts. After 6 hours of waiting it restarts with the countdown anyway.'
       : 'Players get the countdown, then the server restarts.',
-    `<button class="btn ${wait ? '' : 'primary'}" data-pl="countdown">Restart after the countdown</button><button class="btn ${wait ? 'primary' : ''}" data-pl="wait">Wait until everyone has left</button>`,
+    `<button class="btn ${wait ? '' : 'primary'}" data-pl="countdown">Restart after the ` +
+      `countdown</button><button class="btn ${wait ? 'primary' : ''}" data-pl="wait">Wait until ` +
+      `everyone has left</button>`,
   );
   h += row(
     'Crash guard',
@@ -211,13 +251,18 @@ function scheduleAlertsHtml() {
       ? `<div class="note warn">Couldn’t load the alert settings: ${escapeHtml(schedulesState.err)}</div>`
       : '<div class="help">Loading…</div>';
   const a = d.alerts;
-  const intro = `<div class="note">The bot can post an alert when a server crashes, when the crash guard stops one, when a scheduled restart starts and finishes, and when an update is found. Schedules and the crash guard are set per server on each server’s <b>Schedules</b> page.</div>`;
+  const intro =
+    `<div class="note">The bot can post an alert when a server crashes, when the crash guard stops ` +
+    `one, when a scheduled restart starts and finishes, and when an update is found. Schedules and ` +
+    `the crash guard are set per server on each server’s <b>Schedules</b> page.</div>`;
   if (!d.discord.hasToken)
     return intro + `<div class="note warn">Save the bot token above first: the bot posts the alerts.</div>`;
   const row = (lab, help, ctl) =>
-    `<div class="row"><div><div class="lab">${lab}</div>${help ? `<div class="help">${help}</div>` : ''}</div><div class="ctl nwctl">${ctl}</div><div></div></div>`;
+    `<div class="row"><div><div class="lab">${lab}</div>${help ? `<div class="help">${help}</div>` : ''}` +
+    `</div><div class="ctl nwctl">${ctl}</div><div></div></div>`;
   const sw = (k, on, l) =>
-    `<label style="display:flex;gap:8px;align-items:center"><label class="sw"><input type="checkbox" data-al="${k}" ${on ? 'checked' : ''}><span></span></label>${l}</label>`;
+    `<label style="display:flex;gap:8px;align-items:center"><label class="sw"><input type="checkbox" ` +
+    `data-al="${k}" ${on ? 'checked' : ''}><span></span></label>${l}</label>`;
   let h =
     intro +
     row(
@@ -225,15 +270,22 @@ function scheduleAlertsHtml() {
       d.discord.commandChannel
         ? 'Empty = the channel the commands are limited to (above).'
         : 'A channel ID (right-click the channel → Copy Channel ID). The bot needs View Channel and Send Messages there.',
-      `<input type="text" class="tin" id="scCh" value="${escapeHtml(a.channelId)}" placeholder="${d.discord.commandChannel ? 'Same as the commands channel' : 'Channel ID'}" spellcheck="false"><button class="btn small" id="scChSave">Save</button><button class="btn small" id="scTest" ${d.discord.alertChannel ? '' : 'disabled'}>Send a test message</button>`,
+      `<input type="text" class="tin" id="scCh" value="${escapeHtml(a.channelId)}" ` +
+        `placeholder="${d.discord.commandChannel ? 'Same as the commands channel' : 'Channel ID'}" ` +
+        `spellcheck="false"><button class="btn small" id="scChSave">Save</button><button ` +
+        `class="btn small" id="scTest" ${d.discord.alertChannel ? '' : 'disabled'}>Send a test ` +
+        `message</button>`,
     );
   h += row(
     'Post in Discord',
     'Every alert is also listed under Recent activity on the server’s Schedules page.',
-    `${sw('crashes', a.crashes, 'Crashes and the crash guard')}${sw('restarts', a.restarts, 'Scheduled restarts')}${sw('updates', a.updates, 'Updates found')}`,
+    `${sw('crashes', a.crashes, 'Crashes and the crash guard')}` +
+      `${sw('restarts', a.restarts, 'Scheduled restarts')}${sw('updates', a.updates, 'Updates found')}`,
   );
   if (!d.discord.alertChannel)
-    h += `<div class="note warn">No channel yet: alerts are only listed in the manager until you give a channel ID.</div>`;
+    h +=
+      `<div class="note warn">No channel yet: alerts are only listed in the manager until you give a ` +
+      `channel ID.</div>`;
   const fail = (d.events || []).find((e) => !e.sid && /Discord/.test(e.text) && d.now - e.t < 86400);
   if (fail) h += `<div class="note bad">${escapeHtml(fail.when)}: ${escapeHtml(fail.text)}</div>`;
   return h;
@@ -282,7 +334,11 @@ function scheduleEventsHtml() {
       n = escapeHtml(e.name || '');
     return n && t.includes(n) ? t.replace(n, `<b>${n}</b>`) : (n ? `<b>${n}</b>: ` : '') + t;
   };
-  return `<table class="bk"><tbody>${ev.map((e) => `<tr><td class="when" style="width:1%">${escapeHtml(e.when)}</td><td>${line(e)}</td></tr>`).join('')}</tbody></table>`;
+  return (
+    `<table class="bk">` +
+    `<tbody>${ev.map((e) => `<tr><td class="when" style="width:1%">${escapeHtml(e.when)}</td><td>${line(e)}</td></tr>`).join('')}` +
+    `</tbody></table>`
+  );
 }
 function schedulesPageHtml() {
   const name = state.servers.find((x) => x.id === state.server)?.name || state.server;
@@ -293,8 +349,12 @@ function schedulesPageHtml() {
   const d = schedulesState.data,
     x = currentServerSchedule();
   if (!x) return h + '<div class="empty">Loading…</div>';
-  h += `<div class="note">Restart this server at a set time or when an update comes out, and stop it if it keeps crashing. Times use this PC’s clock: it’s <b>${escapeHtml(d.nowText)}</b> ${escapeHtml(d.tz)} there now. Changes are saved right away.
-    Alerts in Discord are set up on the <a href="#" data-todiscord>Discord bot page</a>${d.discord.hasToken && d.discord.alertChannel ? '' : ' (not set up yet)'}.</div>`;
+  h +=
+    `<div class="note">Restart this server at a set time or when an update comes out, and stop it if ` +
+    `it keeps crashing. Times use this PC’s clock: it’s <b>${escapeHtml(d.nowText)}` +
+    `</b> ${escapeHtml(d.tz)} there now. Changes are saved right away.\n` +
+    `    Alerts in Discord are set up on the <a href="#" data-todiscord>Discord bot ` +
+    `page</a>${d.discord.hasToken && d.discord.alertChannel ? '' : ' (not set up yet)'}.</div>`;
   h += scheduleCardHtml(x);
   h += `<h2>Recent activity</h2><div id="scEvents">${scheduleEventsHtml()}</div>`;
   return h;

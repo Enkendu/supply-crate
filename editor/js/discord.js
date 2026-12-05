@@ -62,14 +62,22 @@ function discordStatusChip(st) {
 function discordStatusHtml() {
   const d = discordState.data,
     st = d.status || {};
-  let h = `<div class="dcst">${discordStatusChip(st)} <span>${escapeHtml(st.message || (d.hasToken ? (d.enabled ? '' : 'Switched off.') : 'Not set up yet.'))}</span></div>`;
+  let h =
+    `<div class="dcst">${discordStatusChip(st)} <span>${escapeHtml(st.message || (d.hasToken ? (d.enabled ? '' : 'Switched off.') : 'Not set up yet.'))}` +
+    `</span></div>`;
   if (st.state === 'connected') {
     h += st.guilds?.length
-      ? `<div class="help">In Discord server${st.guilds.length > 1 ? 's' : ''}: <b>${st.guilds.map((g) => escapeHtml(g.name)).join(', ')}</b>. The commands are <code>/status</code>, <code>/start</code> and <code>/stop</code>.</div>`
+      ? `<div class="help">In Discord server${st.guilds.length > 1 ? 's' : ''}: ` +
+        `<b>${st.guilds.map((g) => escapeHtml(g.name)).join(', ')}</b>. The commands are ` +
+        `<code>/status</code>, <code>/start</code> and <code>/stop</code>.</div>`
       : `<div class="note warn">The bot isn’t in any Discord server yet. Use <b>Invite the bot</b> below.</div>`;
   }
   if (st.events?.length)
-    h += `<details style="margin-top:8px"${discordState.showLog ? ' open' : ''} id="dcLogBox"><summary class="help" style="cursor:pointer">Recent activity (${st.events.length})</summary><pre class="rmlog" style="margin-top:6px">${escapeHtml(st.events.slice().reverse().join('\n'))}</pre></details>`;
+    h +=
+      `<details style="margin-top:8px"${discordState.showLog ? ' open' : ''} id="dcLogBox"><summary ` +
+      `class="help" style="cursor:pointer">Recent activity (${st.events.length})</summary><pre ` +
+      `class="rmlog" style="margin-top:6px">${escapeHtml(st.events.slice().reverse().join('\n'))}</pre>` +
+      `</details>`;
   return h;
 }
 function refreshDiscordStatusOnly() {
@@ -99,34 +107,57 @@ function discordPageHtml() {
       enabled: d.enabled || !d.hasToken,
     });
   const row = (lab, help, ctl) =>
-    `<div class="row"><div><div class="lab">${lab}</div>${help ? `<div class="help">${help}</div>` : ''}</div><div class="ctl nwctl">${ctl}</div><div></div></div>`;
+    `<div class="row"><div><div class="lab">${lab}</div>${help ? `<div class="help">${help}</div>` : ''}` +
+    `</div><div class="ctl nwctl">${ctl}</div><div></div></div>`;
   const back = state.server
     ? `Back to ${escapeHtml((state.servers.find((x) => x.id === state.server) || {}).name || state.server)}`
     : 'Back';
-  let h = `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px"><h2 style="margin:0">Discord bot</h2><span style="flex:1"></span><button class="btn small" id="dcBackBtn">← ${back}</button></div>
-  <div class="note">Start, stop and check your servers from Discord with <code>/status</code>, <code>/start</code> and <code>/stop</code>, from anywhere.
-  The bot connects <b>out</b> to Discord, like a browser does: nothing on this PC is opened to the internet and no router changes are needed.
-  It can only do those three things, and only for the people you list below. Nothing to install.</div>
-  <h2>Status</h2><div id="dcStatus">${discordStatusHtml()}</div>`;
-  h += `<h2>Set up</h2>
-  <details class="dcsteps" ${d.hasToken ? '' : 'open'}><summary style="cursor:pointer"><b>Step by step</b> <span class="help">(about 10 minutes, once)</span></summary><ol>
-   <li>Open the <a href="https://discord.com/developers/applications" target="_blank" rel="noopener">Discord Developer Portal</a> and sign in with your Discord account. Click <b>New Application</b> and give it a name, for example <i>ARK Servers</i>. That name is what the bot is called in Discord.</li>
-   <li>On the left click <b>Bot</b>. Click <b>Reset Token</b>, confirm, and <b>Copy</b> the token. Paste it below under <b>Bot token</b>. Treat it like a password.
-     The three “Privileged Gateway Intents” switches on that page can stay <b>off</b>.</li>
-   <li>Still on the Bot page, switch <b>Public Bot</b> off, so only you can add the bot to a Discord server.</li>
-   <li>Choose who may use the commands (below). <b>Only people I list</b>: in Discord open <b>User Settings → Advanced</b>, switch on <b>Developer Mode</b>, then right-click your own name (on a phone: tap your name, then the ⋯ menu) and choose <b>Copy User ID</b>, and paste it below. Add friends the same way, or use a role.
-     <b>Let Discord decide</b>: you control it in Discord instead, with who can see the channel and <b>Server Settings → Integrations → your bot</b>.</li>
-   <li>Click <b>Save</b>, then <b>Invite the bot</b>, pick your Discord server and click <b>Authorize</b>.</li>
-   <li>In your Discord server, type <code>/status</code>. The commands can take a minute to show up the first time.</li>
-  </ol></details>`;
+  let h =
+    `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px"><h2 ` +
+    `style="margin:0">Discord bot</h2><span style="flex:1"></span><button class="btn small" ` +
+    `id="dcBackBtn">← ${back}</button></div>\n` +
+    `  <div class="note">Start, stop and check your servers from Discord with <code>/status</code>, ` +
+    `<code>/start</code> and <code>/stop</code>, from anywhere.\n` +
+    `  The bot connects <b>out</b> to Discord, like a browser does: nothing on this PC is opened to ` +
+    `the internet and no router changes are needed.\n` +
+    `  It can only do those three things, and only for the people you list below. Nothing to ` +
+    `install.</div>\n` +
+    `  <h2>Status</h2><div id="dcStatus">${discordStatusHtml()}</div>`;
+  h +=
+    `<h2>Set up</h2>\n` +
+    `  <details class="dcsteps" ${d.hasToken ? '' : 'open'}><summary style="cursor:pointer"><b>Step ` +
+    `by step</b> <span class="help">(about 10 minutes, once)</span></summary><ol>\n` +
+    `   <li>Open the <a href="https://discord.com/developers/applications" target="_blank" ` +
+    `rel="noopener">Discord Developer Portal</a> and sign in with your Discord account. Click <b>New ` +
+    `Application</b> and give it a name, for example <i>ARK Servers</i>. That name is what the bot ` +
+    `is called in Discord.</li>\n` +
+    `   <li>On the left click <b>Bot</b>. Click <b>Reset Token</b>, confirm, and <b>Copy</b> the ` +
+    `token. Paste it below under <b>Bot token</b>. Treat it like a password.\n` +
+    `     The three “Privileged Gateway Intents” switches on that page can stay <b>off</b>.</li>\n` +
+    `   <li>Still on the Bot page, switch <b>Public Bot</b> off, so only you can add the bot to a ` +
+    `Discord server.</li>\n` +
+    `   <li>Choose who may use the commands (below). <b>Only people I list</b>: in Discord open ` +
+    `<b>User Settings → Advanced</b>, switch on <b>Developer Mode</b>, then right-click your own ` +
+    `name (on a phone: tap your name, then the ⋯ menu) and choose <b>Copy User ID</b>, and paste it ` +
+    `below. Add friends the same way, or use a role.\n` +
+    `     <b>Let Discord decide</b>: you control it in Discord instead, with who can see the channel ` +
+    `and <b>Server Settings → Integrations → your bot</b>.</li>\n` +
+    `   <li>Click <b>Save</b>, then <b>Invite the bot</b>, pick your Discord server and click ` +
+    `<b>Authorize</b>.</li>\n` +
+    `   <li>In your Discord server, type <code>/status</code>. The commands can take a minute to ` +
+    `show up the first time.</li>\n` +
+    `  </ol></details>`;
   h += row(
     'Bot token',
     d.hasToken
       ? `Saved (ends in <code>${escapeHtml(d.tokenEnd)}</code>). Paste a new one only to replace it.`
       : 'From the Developer Portal: your app → Bot → Reset Token.',
-    `<input type="password" id="dcToken" value="${escapeHtml(f.token)}" placeholder="${d.hasToken ? '•••••••• (saved)' : 'Paste the bot token'}" autocomplete="off" spellcheck="false">` +
+    `<input type="password" id="dcToken" value="${escapeHtml(f.token)}" ` +
+      `placeholder="${d.hasToken ? '•••••••• (saved)' : 'Paste the bot token'}" autocomplete="off" ` +
+      `spellcheck="false">` +
       (d.hasToken
-        ? `<button class="btn small" id="dcCheck">Check token</button><button class="btn small" id="dcClear">Remove</button>`
+        ? `<button class="btn small" id="dcCheck">Check token</button><button class="btn small" ` +
+          `id="dcClear">Remove</button>`
         : ''),
   );
   const disc = f.access === 'discord';
@@ -135,17 +166,24 @@ function discordPageHtml() {
     disc
       ? 'Discord decides: anyone who can see the channel and use the bot’s commands there. The manager doesn’t check any IDs.'
       : 'Only the Discord users and roles you list below. Everyone else is refused, even if Discord lets them type the command.',
-    `<button class="btn ${disc ? '' : 'primary'}" data-acc="list">Only people I list</button><button class="btn ${disc ? 'primary' : ''}" data-acc="discord">Let Discord decide</button>`,
+    `<button class="btn ${disc ? '' : 'primary'}" data-acc="list">Only people I list</button><button ` +
+      `class="btn ${disc ? 'primary' : ''}" data-acc="discord">Let Discord decide</button>`,
   );
   if (disc) {
-    h += `<div class="note">Control access in Discord: put the bot in a private channel that only the right people can see (and set <b>Only in this channel</b> below),
-      and/or open <b>Server Settings → Integrations → ${escapeHtml(d.status?.user || 'your bot')} → Manage</b> to choose which roles and channels may use <code>/start</code>, <code>/stop</code> and <code>/status</code>.
-      Without that, <b>everyone</b> in your Discord server who can see a channel with the bot can start and stop your servers.</div>`;
+    h +=
+      `<div class="note">Control access in Discord: put the bot in a private channel that only the ` +
+      `right people can see (and set <b>Only in this channel</b> below),\n` +
+      `      and/or open <b>Server Settings → Integrations → ${escapeHtml(d.status?.user || 'your bot')}` +
+      ` → Manage</b> to choose which roles and channels may use <code>/start</code>, ` +
+      `<code>/stop</code> and <code>/status</code>.\n` +
+      `      Without that, <b>everyone</b> in your Discord server who can see a channel with the bot ` +
+      `can start and stop your servers.</div>`;
   } else {
     h += row(
       'Users',
       'Discord user IDs, one per line (Developer Mode → right-click a name → Copy User ID). If this and the roles are both empty, nobody can use the commands.',
-      `<textarea id="dcUsers" rows="3" spellcheck="false" placeholder="e.g. 123456789012345678">${escapeHtml(f.users)}</textarea>`,
+      `<textarea id="dcUsers" rows="3" spellcheck="false" placeholder="e.g. 123456789012345678">${escapeHtml(f.users)}` +
+        `</textarea>`,
     );
     h += row(
       'Roles',
@@ -158,20 +196,29 @@ function discordPageHtml() {
     disc
       ? 'Recommended with “Let Discord decide”. A channel ID (right-click the channel → Copy Channel ID). Empty = any channel the bot can see.'
       : 'Optional. A channel ID (right-click the channel → Copy Channel ID). Empty = any channel the bot can see.',
-    `<input type="text" id="dcChannel" value="${escapeHtml(f.channel)}" placeholder="(any channel)" spellcheck="false">`,
+    `<input type="text" id="dcChannel" value="${escapeHtml(f.channel)}" placeholder="(any channel)" ` +
+      `spellcheck="false">`,
   );
   h += row(
     'Bot on',
     'Runs while the manager runs. Switch off to disconnect it.',
     `<label class="sw"><input type="checkbox" id="dcOn" ${f.enabled ? 'checked' : ''}><span></span></label>`,
   );
-  h += `<div class="toolbar"><button class="btn primary" id="dcSave" ${discordState.busy ? 'disabled' : ''}>${discordState.busy ? 'Saving…' : 'Save'}</button>
-    ${d.invite ? `<a class="btn" href="${escapeHtml(d.invite)}" target="_blank" rel="noopener">Invite the bot to your Discord server</a>` : ''}</div>`;
+  h +=
+    `<div class="toolbar"><button class="btn primary" id="dcSave" ${discordState.busy ? 'disabled' : ''}` +
+    `>${discordState.busy ? 'Saving…' : 'Save'}</button>\n` +
+    `    ${d.invite ? `<a class="btn" href="${escapeHtml(d.invite)}" target="_blank" rel="noopener">Invite the bot to your Discord server</a>` : ''}` +
+    `</div>`;
   h += `<h2>Alerts</h2><div id="dcAlerts">${scheduleAlertsHtml()}</div>`;
-  h += `<h2>Commands</h2><div class="note"><b>/status</b>: which servers are up, who is online, and free memory on this PC.<br>
-   <b>/start</b> <i>server</i>: starts it (refuses if this PC has less than 12 GB of free memory, unless you add <i>force</i>), then posts when the server is ready for players.<br>
-   <b>/stop</b> <i>server</i> [<i>minutes</i>]: asks you to confirm, then does the same safe stop as the Stop button (warning, save, stop) and posts when it’s done.<br>
-   Server names fill in as you type. Settings are kept in <code>${escapeHtml(d.configFile)}</code>, readable only by you.</div>`;
+  h +=
+    `<h2>Commands</h2><div class="note"><b>/status</b>: which servers are up, who is online, and ` +
+    `free memory on this PC.<br>\n` +
+    `   <b>/start</b> <i>server</i>: starts it (refuses if this PC has less than 12 GB of free ` +
+    `memory, unless you add <i>force</i>), then posts when the server is ready for players.<br>\n` +
+    `   <b>/stop</b> <i>server</i> [<i>minutes</i>]: asks you to confirm, then does the same safe ` +
+    `stop as the Stop button (warning, save, stop) and posts when it’s done.<br>\n` +
+    `   Server names fill in as you type. Settings are kept in <code>${escapeHtml(d.configFile)}` +
+    `</code>, readable only by you.</div>`;
   return h;
 }
 function wireDiscordPage() {

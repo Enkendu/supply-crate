@@ -123,7 +123,14 @@ function parseCraftingOverride(v) {
   return { cls: m[1], res };
 }
 function formatCraftingOverride(it) {
-  return `(ItemClassString="${it.cls}",BaseCraftingResourceRequirements=(${it.res.map((r) => `(ResourceItemTypeString="${r.cls}",BaseResourceRequirement=${formatArkFloat(r.amt)},bCraftingRequireExactResourceType=${r.exact ? 'True' : 'False'})`).join(',')}))`;
+  const res = it.res
+    .map(
+      (r) =>
+        `(ResourceItemTypeString="${r.cls}",BaseResourceRequirement=${formatArkFloat(r.amt)},` +
+        `bCraftingRequireExactResourceType=${r.exact ? 'True' : 'False'})`,
+    )
+    .join(',');
+  return `(ItemClassString="${it.cls}",BaseCraftingResourceRequirements=(${res}))`;
 }
 function craftingOverrides() {
   return (state.M?.getAll(GAME_SECTION, CRAFTING_COSTS_KEY) || []).map((raw, i) => ({
@@ -178,10 +185,22 @@ function gameDataStatusHtml() {
   if (!d)
     return `<div class="help" style="margin-bottom:10px">Reading the item list from this server’s game files…</div>`;
   if (d.scanning)
-    return `<div class="note">Reading the item list from this server’s game files… ${d.total ? `${d.done} of ${d.total} files` : ''} The first time takes a minute; after that it’s quick.</div>`;
+    return (
+      `<div class="note">Reading the item list from this server’s game ` +
+      `files… ${d.total ? `${d.done} of ${d.total} files` : ''} The first time takes a minute; after ` +
+      `that it’s quick.</div>`
+    );
   if (d.error && !d.items?.length)
-    return `<div class="note warn">Couldn’t read the item list from the game files: ${escapeHtml(d.error)} You can still add items by class name.</div>`;
-  return `<div class="help" style="margin-bottom:10px">Item names, normal recipes and stack sizes come from this server’s game files (${(d.stacks || []).length} items, ${(d.items || []).length} craftable${d.errors ? `, ${d.errors} files unreadable` : ''}). <a href="#" id="gdRescan">Read them again</a> after a game update.</div>`;
+    return (
+      `<div class="note warn">Couldn’t read the item list from the game files: ${escapeHtml(d.error)} ` +
+      `You can still add items by class name.</div>`
+    );
+  return (
+    `<div class="help" style="margin-bottom:10px">Item names, normal recipes and stack sizes come ` +
+    `from this server’s game files (${(d.stacks || []).length} items, ${(d.items || []).length} ` +
+    `craftable${d.errors ? `, ${d.errors} files unreadable` : ''}). <a href="#" id="gdRescan">Read ` +
+    `them again</a> after a game update.</div>`
+  );
 }
 function craftingItemPickerHtml(list) {
   const have = new Set(list.filter((e) => e.it).map((e) => e.it.cls.toLowerCase()));
@@ -193,29 +212,55 @@ function craftingItemPickerHtml(list) {
           .filter((i) => (i.name + ' ' + i.cls + ' ' + (i.dlc || '')).toLowerCase().includes(q))
           .slice(0, 40)
       : [];
-    h += `<div class="toolbar" style="margin:6px 0 8px"><input type="search" id="crPick" placeholder="Search the game’s items, e.g. stone wall, tranq, generator…" value="${escapeHtml(craftingState.pick)}" spellcheck="false"><button class="btn" id="crNewCancel">Close</button></div>`;
+    h +=
+      `<div class="toolbar" style="margin:6px 0 8px"><input type="search" id="crPick" ` +
+      `placeholder="Search the game’s items, e.g. stone wall, tranq, generator…" ` +
+      `value="${escapeHtml(craftingState.pick)}" spellcheck="false"><button class="btn" ` +
+      `id="crNewCancel">Close</button></div>`;
     if (q && !hits.length)
       h += `<div class="help">No craftable item matches “${escapeHtml(craftingState.pick)}”.</div>`;
+    const pickRow = (i) => {
+      const dlc = i.dlc ? `<span class="chip">${escapeHtml(i.dlc)}</span>` : '';
+      const normal = craftingCostHtml({ res: i.recipe.map(([c, a, e]) => ({ cls: c, amt: a, exact: e })) });
+      const add = have.has(i.cls.toLowerCase())
+        ? '<span class="help">Already listed</span>'
+        : `<button class="btn small primary" data-crpickadd="${escapeHtml(i.cls)}">Add</button>`;
+      return (
+        `<div class="crprow"><div class="crmain"><div class="crname"><b>${escapeHtml(i.name)}</b>${dlc}` +
+        `</div><div class="help">Normal: ${normal}</div><div class="key">${escapeHtml(i.cls)}</div>` +
+        `</div>\n` +
+        `        <div class="crbtns">${add}</div></div>`
+      );
+    };
     if (hits.length)
       h +=
-        `<div class="crpick">${hits
-          .map((i) => {
-            const dup = have.has(i.cls.toLowerCase());
-            return `<div class="crprow"><div class="crmain"><div class="crname"><b>${escapeHtml(i.name)}</b>${i.dlc ? `<span class="chip">${escapeHtml(i.dlc)}</span>` : ''}</div><div class="help">Normal: ${craftingCostHtml({ res: i.recipe.map(([c, a, e]) => ({ cls: c, amt: a, exact: e })) })}</div><div class="key">${escapeHtml(i.cls)}</div></div>
-        <div class="crbtns">${dup ? '<span class="help">Already listed</span>' : `<button class="btn small primary" data-crpickadd="${escapeHtml(i.cls)}">Add</button>`}</div></div>`;
-          })
-          .join('')}</div>` +
+        `<div class="crpick">${hits.map(pickRow).join('')}` +
+        `</div>` +
         (hits.length === 40 ? '<div class="help">Showing the first 40. Type more to narrow it down.</div>' : '');
     if (!q)
       h += `<div class="help">Type part of the item’s name. It’s added with its normal recipe, ready to change.</div>`;
-    h += `<details style="margin-top:10px"><summary class="help" style="cursor:pointer">Mod item, or not in this list? Add it by class name</summary>`;
+    h +=
+      `<details style="margin-top:10px"><summary class="help" style="cursor:pointer">Mod item, or not ` +
+      `in this list? Add it by class name</summary>`;
   } else
-    h += `<div class="help" style="margin:6px 0 8px">${state.mode === 'api' ? 'The item list isn’t ready yet, but you can add an item by its class name:' : 'Add an item by its class name:'}</div><div>`;
-  h += `<div class="help" style="margin:6px 0 8px">The class name looks like <code>PrimalItemStructure_StoneWall_C</code>. A mod’s page or description usually lists them. A pasted blueprint path works too.</div>
-    <div class="toolbar" style="margin:0"><input type="text" id="crNew" placeholder="PrimalItem…_C" spellcheck="false"><button class="btn primary" id="crNewOk">Add</button>${isGameDataReady() ? '' : '<button class="btn" id="crNewCancel">Cancel</button>'}</div>`;
+    h += `<div class="help" style="margin:6px 0 8px">${
+      state.mode === 'api'
+        ? 'The item list isn’t ready yet, but you can add an item by its class name:'
+        : 'Add an item by its class name:'
+    }</div><div>`;
+  h +=
+    `<div class="help" style="margin:6px 0 8px">The class name looks like ` +
+    `<code>PrimalItemStructure_StoneWall_C</code>. A mod’s page or description usually lists them. A ` +
+    `pasted blueprint path works too.</div>\n` +
+    `    <div class="toolbar" style="margin:0"><input type="text" id="crNew" ` +
+    `placeholder="PrimalItem…_C" spellcheck="false"><button class="btn primary" ` +
+    `id="crNewOk">Add</button>${isGameDataReady() ? '' : '<button class="btn" id="crNewCancel">Cancel</button>'}` +
+    `</div>`;
   return h + (isGameDataReady() ? '</details>' : '</div>') + `</div>`;
 }
 function resourceOptionsHtml(cur, extra) {
+  const otherOption = (c) =>
+    `<option value="${escapeHtml(c)}" ${c === cur ? 'selected' : ''}>${escapeHtml(itemName(c))}</option>`;
   const known = new Set(RESOURCES.map((r) => r[0])),
     others = [...new Set(extra)].filter((c) => !known.has(c)).sort();
   return (
@@ -223,9 +268,7 @@ function resourceOptionsHtml(cur, extra) {
       ([c, n]) =>
         `<option value="${c}" ${c === cur ? 'selected' : ''}>${escapeHtml(gameDataItemName(c) || n)}</option>`,
     ).join('') +
-    (others.length
-      ? `<optgroup label="Also used in this file">${others.map((c) => `<option value="${escapeHtml(c)}" ${c === cur ? 'selected' : ''}>${escapeHtml(itemName(c))}</option>`).join('')}</optgroup>`
-      : '') +
+    (others.length ? `<optgroup label="Also used in this file">${others.map(otherOption).join('')}</optgroup>` : '') +
     `<option value="__other">Other (type the class name)…</option>`
   );
 }
@@ -248,9 +291,12 @@ function craftingPageHtml() {
         : e.raw.toLowerCase().includes(q)),
   );
   const dups = Object.values(count).filter((n) => n > 1).length;
-  let h = `<h2 style="margin-top:4px">Crafting costs</h2>
-  <div class="note">Change what an item costs to craft. Each entry replaces the item’s whole recipe, so list every resource it should need. Works for mod items too.
-  Changes take effect after <b>Save</b> and ${state.mode === 'api' ? 'a <b>Restart</b>' : 'a restart'}. Stored in Game.ini as <code>${CRAFTING_COSTS_KEY}</code>.</div>`;
+  let h =
+    `<h2 style="margin-top:4px">Crafting costs</h2>\n` +
+    `  <div class="note">Change what an item costs to craft. Each entry replaces the item’s whole ` +
+    `recipe, so list every resource it should need. Works for mod items too.\n` +
+    `  Changes take effect after <b>Save</b> and ${state.mode === 'api' ? 'a <b>Restart</b>' : 'a restart'}` +
+    `. Stored in Game.ini as <code>${CRAFTING_COSTS_KEY}</code>.</div>`;
   const seen = new Set(),
     copies = list.filter((e) => {
       const k = e.raw.trim();
@@ -260,51 +306,92 @@ function craftingPageHtml() {
     }).length;
   if (dups)
     h +=
-      `<div class="note warn">${dups} item${dups > 1 ? 's are' : ' is'} listed more than once. ARK uses only one recipe per item, so keep one entry and remove the others to be sure which one counts. They’re marked in red below.` +
+      `<div class="note warn">${dups} item${dups > 1 ? 's are' : ' is'} listed more than once. ARK ` +
+      `uses only one recipe per item, so keep one entry and remove the others to be sure which one ` +
+      `counts. They’re marked in red below.` +
       (copies
-        ? `<div style="margin-top:8px"><button class="btn small" id="crDedupe">Remove the ${copies} exact cop${copies === 1 ? 'y' : 'ies'}</button> <span class="help">Identical lines: one of each is kept, so nothing changes in game.</span></div>`
+        ? `<div style="margin-top:8px"><button class="btn small" id="crDedupe">Remove the ${copies} exact ` +
+          `cop${copies === 1 ? 'y' : 'ies'}</button> <span class="help">Identical lines: one of each is ` +
+          `kept, so nothing changes in game.</span></div>`
         : '') +
       `</div>`;
-  h += `<div class="toolbar"><input type="search" id="crQ" placeholder="Search items or resources…" value="${escapeHtml(craftingState.q)}"><button class="btn primary" id="crAdd">＋ Add an item</button></div>`;
+  h +=
+    `<div class="toolbar"><input type="search" id="crQ" placeholder="Search items or resources…" ` +
+    `value="${escapeHtml(craftingState.q)}"><button class="btn primary" id="crAdd">＋ Add an ` +
+    `item</button></div>`;
   h += gameDataStatusHtml();
   if (craftingState.adding) h += craftingItemPickerHtml(list);
-  h += `<div class="help" style="margin-bottom:8px">${list.length} item${list.length === 1 ? '' : 's'}${q ? ` · ${shown.length} shown` : ''}</div>`;
+  h +=
+    `<div class="help" style="margin-bottom:8px">${list.length} item${list.length === 1 ? '' : 's'}` +
+    `${q ? ` · ${shown.length} shown` : ''}</div>`;
   if (!list.length) h += `<div class="empty">No crafting cost overrides yet. Click <b>Add an item</b>.</div>`;
   h += '<div class="crl">';
   for (const e of shown) {
     if (!e.it) {
-      h += `<div class="crrow bad"><div class="crmain"><div><b>Couldn’t read this entry</b> <span class="help">It is kept exactly as it is. Edit it on the Lists &amp; overrides page.</span></div><div class="key" style="word-break:break-all">${escapeHtml(e.raw)}</div></div><div class="crbtns"><button class="btn small" data-crdel="${e.i}">Remove</button></div></div>`;
+      h +=
+        `<div class="crrow bad"><div class="crmain"><div><b>Couldn’t read this entry</b> <span ` +
+        `class="help">It is kept exactly as it is. Edit it on the Lists &amp; overrides page.</span>` +
+        `</div><div class="key" style="word-break:break-all">${escapeHtml(e.raw)}</div></div><div ` +
+        `class="crbtns"><button class="btn small" data-crdel="${e.i}">Remove</button></div></div>`;
       continue;
     }
     const it = e.it,
       open = craftingState.open.has(e.i),
       dup = count[it.cls.toLowerCase()] > 1;
-    h += `<div class="crrow ${open ? 'open' : ''}"><div class="crmain"><div class="crname"><b>${escapeHtml(itemName(it.cls))}</b><span class="chip">${itemKind(it.cls)}</span>${dup ? `<span class="chip bad">Listed ${count[it.cls.toLowerCase()] === 2 ? 'twice' : count[it.cls.toLowerCase()] + ' times'}</span>` : ''}</div>
-      <div class="crcost">${craftingCostHtml(it)}</div><div class="key">${escapeHtml(it.cls)}</div></div>
-      <div class="crbtns"><button class="btn small ${open ? 'primary' : ''}" data-cropen="${e.i}">${open ? 'Done' : 'Edit'}</button><button class="btn small" data-crdel="${e.i}">Remove</button></div>`;
+    h +=
+      `<div class="crrow ${open ? 'open' : ''}"><div class="crmain"><div class="crname">` +
+      `<b>${escapeHtml(itemName(it.cls))}</b><span class="chip">${itemKind(it.cls)}` +
+      `</span>${dup ? `<span class="chip bad">Listed ${count[it.cls.toLowerCase()] === 2 ? 'twice' : count[it.cls.toLowerCase()] + ' times'}</span>` : ''}` +
+      `</div>\n` +
+      `      <div class="crcost">${craftingCostHtml(it)}</div><div class="key">${escapeHtml(it.cls)}` +
+      `</div></div>\n` +
+      `      <div class="crbtns"><button class="btn small ${open ? 'primary' : ''}" ` +
+      `data-cropen="${e.i}">${open ? 'Done' : 'Edit'}</button><button class="btn small" ` +
+      `data-crdel="${e.i}">Remove</button></div>`;
     if (open) {
       h += `<div class="cred">`;
       it.res.forEach((r, ri) => {
-        h += `<div class="crres"><select class="btn" data-crres="${e.i}:${ri}">${resourceOptionsHtml(r.cls, usedRes)}</select>
-          <input type="number" min="0" step="1" value="${escapeHtml(formatNumber(r.amt))}" data-cramt="${e.i}:${ri}" title="How many">
-          <label class="help" title="On: only this exact resource counts. Off: ARK also accepts resources it treats as the same kind."><input type="checkbox" data-crex="${e.i}:${ri}" ${r.exact ? 'checked' : ''}> Exact type only</label>
-          <button class="btn small" data-crrdel="${e.i}:${ri}" title="Remove this resource">✕</button></div>`;
+        h +=
+          `<div class="crres"><select class="btn" data-crres="${e.i}:${ri}">${resourceOptionsHtml(r.cls, usedRes)}` +
+          `</select>\n` +
+          `          <input type="number" min="0" step="1" value="${escapeHtml(formatNumber(r.amt))}" ` +
+          `data-cramt="${e.i}:${ri}" title="How many">\n` +
+          `          <label class="help" title="On: only this exact resource counts. Off: ARK also accepts resources it treats as the same kind.">` +
+          `<input type="checkbox" data-crex="${e.i}:${ri}" ${r.exact ? 'checked' : ''}> Exact type ` +
+          `only</label>\n` +
+          `          <button class="btn small" data-crrdel="${e.i}:${ri}" ` +
+          `title="Remove this resource">✕</button></div>`;
       });
       const nr = normalRecipe(it.cls);
-      if (nr)
-        h += `<div class="help">Normal recipe: ${craftingCostHtml({ res: nr.recipe.map(([c, a, x]) => ({ cls: c, amt: a, exact: x })) })}${isSameAsNormalRecipe(it, nr) ? ' <span class="chip">Same as yours</span>' : ` <button class="btn small" data-crnormal="${e.i}">Use the normal recipe</button>`}</div>`;
-      else if (isGameDataReady())
+      if (nr) {
+        const normal = craftingCostHtml({ res: nr.recipe.map(([c, a, x]) => ({ cls: c, amt: a, exact: x })) });
+        const same = isSameAsNormalRecipe(it, nr)
+          ? ' <span class="chip">Same as yours</span>'
+          : ` <button class="btn small" data-crnormal="${e.i}">Use the normal recipe</button>`;
+        h += `<div class="help">Normal recipe: ${normal}${same}</div>`;
+      } else if (isGameDataReady())
         h += `<div class="help">Normal recipe: not found in the game files (mod item, or not craftable).</div>`;
-      h += `<div><button class="btn small" data-crradd="${e.i}">＋ Add a resource</button>
-        ${nr ? '' : `<a class="btn small" href="https://ark.wiki.gg/index.php?search=${encodeURIComponent(itemName(it.cls))}" target="_blank" rel="noopener" title="Look up the item on the ARK wiki">Look it up on the wiki ↗</a>`}</div></div>`;
+      const wiki = nr
+        ? ''
+        : `<a class="btn small" href="https://ark.wiki.gg/index.php?search=${encodeURIComponent(itemName(it.cls))}" ` +
+          `target="_blank" rel="noopener" title="Look up the item on the ARK wiki">Look it up on the wiki ` +
+          `↗</a>`;
+      h += `<div><button class="btn small" data-crradd="${e.i}">＋ Add a resource</button>\n        ${wiki}</div></div>`;
     }
     h += `</div>`;
   }
   h += '</div>';
   if (shown.some((e) => e.it))
-    h += `<h2>Change many at once</h2><div class="mssec"><div class="toolbar" style="margin:0;flex-wrap:wrap">Multiply the costs of the ${shown.filter((e) => e.it).length} item${shown.filter((e) => e.it).length === 1 ? '' : 's'} shown${q ? ' (matching your search)' : ''} by
-    <input type="number" id="crMul" value="0.5" min="0" step="0.1" style="width:90px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:7px 9px"><button class="btn" id="crMulGo">Apply</button></div>
-    <div class="help" style="margin-top:6px">Amounts are rounded to whole numbers and never drop below 1. Nothing is saved until you click <b>Save</b>.</div></div>`;
+    h +=
+      `<h2>Change many at once</h2><div class="mssec"><div class="toolbar" ` +
+      `style="margin:0;flex-wrap:wrap">Multiply the costs of the ${shown.filter((e) => e.it).length} ` +
+      `item${shown.filter((e) => e.it).length === 1 ? '' : 's'} shown${q ? ' (matching your search)' : ''}` +
+      ` by\n` +
+      `    <input type="number" id="crMul" value="0.5" min="0" step="0.1" ` +
+      `style="width:90px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:7px 9px">` +
+      `<button class="btn" id="crMulGo">Apply</button></div>\n` +
+      `    <div class="help" style="margin-top:6px">Amounts are rounded to whole numbers and never ` +
+      `drop below 1. Nothing is saved until you click <b>Save</b>.</div></div>`;
   return h;
 }
 function wireCraftingPage() {
@@ -465,7 +552,8 @@ function wireCraftingPage() {
           e = list[i];
         if (
           !confirm(
-            `Remove the crafting cost override for ${e.it ? itemName(e.it.cls) : 'this entry'}?\n\nThe item goes back to its normal recipe (after Save and a restart).`,
+            `Remove the crafting cost override for ${e.it ? itemName(e.it.cls) : 'this entry'}?\n\nThe item ` +
+              `goes back to its normal recipe (after Save and a restart).`,
           )
         )
           return;

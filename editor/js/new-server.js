@@ -78,7 +78,8 @@ function preflightChecksHtml() {
   return p.checks
     .map(
       (c) =>
-        `<div class="nwchk ${cls[c.level] || ''}">${c.level === 'ok' ? '✓' : c.level === 'bad' ? '✕' : '!'} ${escapeHtml(c.text)}</div>`,
+        `<div class="nwchk ${cls[c.level] || ''}">${c.level === 'ok' ? '✓' : c.level === 'bad' ? '✕' : '!'}` +
+        ` ${escapeHtml(c.text)}</div>`,
     )
     .join('');
 }
@@ -87,36 +88,52 @@ function newServerProblemsHtml() {
   const pr = newServerState.problems.filter((p) => newServerState.f.name || !/^Give the server a name/.test(p));
   if (!pr.length)
     return newServerState.plan
-      ? `<div class="note ok nwnote">Ready. Creates <code>${escapeHtml(newServerState.def.root)}/${escapeHtml(newServerState.plan.folder)}</code> with container <code>${escapeHtml(newServerState.plan.container)}</code>.</div>`
+      ? `<div class="note ok nwnote">Ready. Creates <code>${escapeHtml(newServerState.def.root)}` +
+          `/${escapeHtml(newServerState.plan.folder)}</code> with container ` +
+          `<code>${escapeHtml(newServerState.plan.container)}</code>.</div>`
       : '';
   return `<div class="note bad">${pr.map(escapeHtml).join('<br>')}</div>`;
 }
 function newServerPageHtml() {
   if (newServerState.err && !newServerState.def)
-    return `<div class="note warn">Couldn’t prepare a new server: ${escapeHtml(newServerState.err)}</div><div class="toolbar"><button class="btn" id="nwReload">Try again</button></div>`;
+    return (
+      `<div class="note warn">Couldn’t prepare a new server: ${escapeHtml(newServerState.err)}</div>` +
+      `<div class="toolbar"><button class="btn" id="nwReload">Try again</button></div>`
+    );
   if (!newServerState.def || !newServerState.f) return '<div class="empty">Checking ports and free space…</div>';
   const f = newServerState.f,
     d = newServerState.def;
   const row = (lab, help, ctl) =>
-    `<div class="row"><div><div class="lab">${lab}</div>${help ? `<div class="help">${help}</div>` : ''}</div><div class="ctl nwctl">${ctl}</div><div></div></div>`;
+    `<div class="row"><div><div class="lab">${lab}</div>${help ? `<div class="help">${help}</div>` : ''}` +
+    `</div><div class="ctl nwctl">${ctl}</div><div></div></div>`;
   const src = d.servers.find((s) => s.id === f.copyFrom);
-  let h = `<h2 style="margin-top:4px">New server</h2>
-  <div class="note nwnote">Creates a normal server folder in <code>${escapeHtml(d.root)}</code>: <code>compose.yaml</code>, <code>server.env</code>, <code>config/</code>, <code>start.sh</code>, <code>stop.sh</code> and a README. It works on its own with <code>./start.sh</code> and <code>./stop.sh</code>, with or without the manager.</div>
-  <h2>Name and map</h2>`;
+  let h =
+    `<h2 style="margin-top:4px">New server</h2>\n` +
+    `  <div class="note nwnote">Creates a normal server folder in <code>${escapeHtml(d.root)}` +
+    `</code>: <code>compose.yaml</code>, <code>server.env</code>, <code>config/</code>, ` +
+    `<code>start.sh</code>, <code>stop.sh</code> and a README. It works on its own with ` +
+    `<code>./start.sh</code> and <code>./stop.sh</code>, with or without the manager.</div>\n` +
+    `  <h2>Name and map</h2>`;
   h += row(
     'Server name',
     'Shown in the in-game server list.',
-    `<input type="text" id="nwName" maxlength="80" value="${escapeHtml(f.name)}" placeholder="e.g. Ragnarok Server" autocomplete="off">`,
+    `<input type="text" id="nwName" maxlength="80" value="${escapeHtml(f.name)}" ` +
+      `placeholder="e.g. Ragnarok Server" autocomplete="off">`,
   );
   h += row(
     'Folder name',
-    `Folder in the servers folder. The container is called <code id="nwCtr">${escapeHtml(newServerState.plan?.container || 'ark-…')}</code>.`,
-    `<input type="text" id="nwFolder" maxlength="64" value="${escapeHtml(f.folder)}" placeholder="${escapeHtml(newServerState.plan?.folder || 'made from the server name')}" spellcheck="false" autocomplete="off">`,
+    `Folder in the servers folder. The container is called <code ` +
+      `id="nwCtr">${escapeHtml(newServerState.plan?.container || 'ark-…')}</code>.`,
+    `<input type="text" id="nwFolder" maxlength="64" value="${escapeHtml(f.folder)}" ` +
+      `placeholder="${escapeHtml(newServerState.plan?.folder || 'made from the server name')}" ` +
+      `spellcheck="false" autocomplete="off">`,
   );
   const wsrc = f.worldMode === 'import' ? findWorld(f.world) : null,
     lock = !!wsrc;
   const imp = f.worldMode === 'import';
-  let wctl = `<button class="btn ${imp ? '' : 'primary'}" data-wm="">New world</button><button class="btn ${imp ? 'primary' : ''}" data-wm="import">Import a world</button>`;
+  let wctl =
+    `<button class="btn ${imp ? '' : 'primary'}" data-wm="">New world</button><button ` +
+    `class="btn ${imp ? 'primary' : ''}" data-wm="import">Import a world</button>`;
   if (imp) wctl += '<div style="flex-basis:100%;height:0"></div>';
   if (f.worldMode === 'import')
     wctl += worldsState.err
@@ -132,57 +149,84 @@ function newServerPageHtml() {
     wctl,
   );
   if (wsrc) h += `<div class="note">${worldInfoHtml(wsrc)}</div>`;
+  const mapOption = (m) =>
+    `<option value="${escapeHtml(m.id)}" ${!f.modMap && f.map === m.id ? 'selected' : ''}` +
+    `>${escapeHtml(m.name)}</option>`;
   h += row(
     'Map',
     lock
       ? `Set by the world you’re importing.`
       : 'Mod maps: choose “Mod map” and give the map’s name and its Workshop ID.',
-    `<select class="btn" id="nwMap" ${lock ? 'disabled' : ''}>${d.maps.map((m) => `<option value="${escapeHtml(m.id)}" ${!f.modMap && f.map === m.id ? 'selected' : ''}>${escapeHtml(m.name)}</option>`).join('')}<option value="__mod" ${f.modMap ? 'selected' : ''}>Mod map…</option></select>`,
+    `<select class="btn" id="nwMap" ${lock ? 'disabled' : ''}>${d.maps.map(mapOption).join('')}` +
+      `<option value="__mod" ${f.modMap ? 'selected' : ''}>Mod map…</option></select>`,
   );
   if (f.modMap)
     h += row(
       'Mod map',
       'The map name the mod’s page gives for the server (e.g. <code>Caballus_P</code>), and the mod’s Workshop ID or link. The map mod is put first in the mod list.',
-      `<input type="text" id="nwMapName" value="${escapeHtml(f.mapName)}" placeholder="Map name" spellcheck="false" style="max-width:200px" ${lock ? 'disabled' : ''}><input type="text" id="nwMapMod" value="${escapeHtml(f.mapModId)}" placeholder="Workshop ID or link" spellcheck="false">`,
+      `<input type="text" id="nwMapName" value="${escapeHtml(f.mapName)}" placeholder="Map name" ` +
+        `spellcheck="false" style="max-width:200px" ${lock ? 'disabled' : ''}><input type="text" ` +
+        `id="nwMapMod" value="${escapeHtml(f.mapModId)}" placeholder="Workshop ID or link" ` +
+        `spellcheck="false">`,
     );
   h += `<h2>Starting settings</h2>`;
+  const copyOption = (s) =>
+    `<option value="${escapeHtml(s.id)}" ${f.copyFrom === s.id ? 'selected' : ''}>` +
+    `Copy from ${escapeHtml(s.name)}${s.map ? ` (${escapeHtml(s.map)})` : ''}</option>`;
   h += row(
     'Settings',
     src
-      ? `Copies ${escapeHtml(src.name)}’s GameUserSettings.ini, Game.ini, max players, launch options and Docker settings. Never copied: passwords, ports, the world, players or tribes.`
+      ? `Copies ${escapeHtml(src.name)}’s GameUserSettings.ini, Game.ini, max players, launch options ` +
+          `and Docker settings. Never copied: passwords, ports, the world, players or tribes.`
       : 'Fresh settings: the game’s defaults. Change anything afterwards in the editor.',
-    `<select class="btn" id="nwCopy"><option value="">Game defaults</option>${d.servers.map((s) => `<option value="${escapeHtml(s.id)}" ${f.copyFrom === s.id ? 'selected' : ''}>Copy from ${escapeHtml(s.name)}${s.map ? ` (${escapeHtml(s.map)})` : ''}</option>`).join('')}</select>`,
+    `<select class="btn" id="nwCopy"><option value="">Game defaults</option>${d.servers.map(copyOption).join('')}` +
+      `</select>`,
   );
   h += row(
     'Mods',
     'Steam Workshop IDs or links, in load order (one per line or separated by commas). Leave empty for none.',
-    `<textarea id="nwMods" rows="3" spellcheck="false" placeholder="e.g. 731604991">${escapeHtml(f.mods)}</textarea><div id="nwModNames" class="help" style="flex-basis:100%">${newServerState.modNames || ''}</div>`,
+    `<textarea id="nwMods" rows="3" spellcheck="false" placeholder="e.g. 731604991">${escapeHtml(f.mods)}` +
+      `</textarea><div id="nwModNames" class="help" style="flex-basis:100%">${newServerState.modNames || ''}` +
+      `</div>`,
   );
   h += `<h2>Passwords</h2>`;
   h += row(
     'Admin password',
     'For admin commands in game and RCON (the manager uses it). Generated for you; it’s saved in <code>server.env</code>.',
-    `<input type="text" id="nwAdmin" value="${escapeHtml(f.adminPassword)}" spellcheck="false" autocomplete="off"><button class="btn small" id="nwAdminGen">New</button>`,
+    `<input type="text" id="nwAdmin" value="${escapeHtml(f.adminPassword)}" spellcheck="false" ` +
+      `autocomplete="off"><button class="btn small" id="nwAdminGen">New</button>`,
   );
   h += row(
     'Join password',
     'Players need this to join. Empty = anyone can join.',
-    `<input type="text" id="nwJoin" value="${escapeHtml(f.joinPassword)}" placeholder="(none)" spellcheck="false" autocomplete="off"><button class="btn small" id="nwJoinGen">Generate</button>`,
+    `<input type="text" id="nwJoin" value="${escapeHtml(f.joinPassword)}" placeholder="(none)" ` +
+      `spellcheck="false" autocomplete="off"><button class="btn small" id="nwJoinGen">Generate</button>`,
   );
   h += `<h2>Ports</h2>`;
   h += row(
     'Ports',
     'Picked so they don’t clash with your other servers or anything running on this PC. To play from the internet, forward the game, raw and query ports (UDP) on your router. Never forward RCON.',
-    `<label class="nwp">Game<input type="number" id="nwGame" value="${escapeHtml(f.game)}" min="1024" max="65534"></label><label class="nwp">Raw (game+1)<input type="number" id="nwRaw" value="${escapeHtml((Number(f.game) || 0) + 1 || '')}" disabled></label><label class="nwp">Query<input type="number" id="nwQuery" value="${escapeHtml(f.query)}" min="1024" max="65534"></label><label class="nwp">RCON<input type="number" id="nwRcon" value="${escapeHtml(f.rcon)}" min="1024" max="65534"></label><button class="btn small" id="nwPorts">Pick free ports</button>`,
+    `<label class="nwp">Game<input type="number" id="nwGame" value="${escapeHtml(f.game)}" ` +
+      `min="1024" max="65534"></label><label class="nwp">Raw (game+1)<input type="number" id="nwRaw" ` +
+      `value="${escapeHtml((Number(f.game) || 0) + 1 || '')}" disabled></label><label ` +
+      `class="nwp">Query<input type="number" id="nwQuery" value="${escapeHtml(f.query)}" min="1024" ` +
+      `max="65534"></label><label class="nwp">RCON<input type="number" id="nwRcon" ` +
+      `value="${escapeHtml(f.rcon)}" min="1024" max="65534"></label><button class="btn small" ` +
+      `id="nwPorts">Pick free ports</button>`,
   );
   h += `<h2>Start</h2>`;
   h += row(
     'Start it now',
     'The first start downloads the game files and mods (about 20 GB or more) and can take a long time. You can also start it later with Start or <code>./start.sh</code>.',
-    `<label class="sw"><input type="checkbox" id="nwStart" ${f.start ? 'checked' : ''}><span></span></label><div class="nwpre">${preflightChecksHtml()}</div>`,
+    `<label class="sw"><input type="checkbox" id="nwStart" ${f.start ? 'checked' : ''}><span></span>` +
+      `</label><div class="nwpre">${preflightChecksHtml()}</div>`,
   );
-  h += `<div id="nwProblems" style="margin-top:16px">${newServerProblemsHtml()}</div>
-  <div class="toolbar"><button class="btn primary" id="nwCreate" ${newServerState.busy ? 'disabled' : ''}>${newServerState.busy ? 'Creating…' : createButtonText()}</button><button class="btn" id="nwReset">Start over</button><span style="flex:1"></span><button class="btn small" id="nwCancel">Cancel</button></div>`;
+  h +=
+    `<div id="nwProblems" style="margin-top:16px">${newServerProblemsHtml()}</div>\n` +
+    `  <div class="toolbar"><button class="btn primary" id="nwCreate" ${newServerState.busy ? 'disabled' : ''}` +
+    `>${newServerState.busy ? 'Creating…' : createButtonText()}</button><button class="btn" ` +
+    `id="nwReset">Start over</button><span style="flex:1"></span><button class="btn small" ` +
+    `id="nwCancel">Cancel</button></div>`;
   return h;
 }
 function setNewServerField(k, v, rerender) {
@@ -372,7 +416,10 @@ function lookUpNewServerModNames() {
         html = ids
           .map((id, i) => {
             const d = j.items[id];
-            return `${i + 1}. ${d?.found ? escapeHtml(d.title) : d ? `<span style="color:var(--bad)">${id}: not on the Workshop</span>` : id}${d?.found && d.app && d.app !== 346110 ? ' <span style="color:var(--bad)">(not an ARK: Survival Evolved mod)</span>' : ''}`;
+            return (
+              `${i + 1}. ${d?.found ? escapeHtml(d.title) : d ? `<span style="color:var(--bad)">${id}: not on the Workshop</span>` : id}` +
+              `${d?.found && d.app && d.app !== 346110 ? ' <span style="color:var(--bad)">(not an ARK: Survival Evolved mod)</span>' : ''}`
+            );
           })
           .join(' · ');
         if (j.error) html += ` <span style="color:var(--warn)">(${escapeHtml(j.error)})</span>`;
@@ -407,7 +454,8 @@ async function createServer(startAnyway) {
   if (
     changedFiles().length &&
     !confirm(
-      `You have unsaved settings changes for ${state.servers.find((s) => s.id === state.server)?.name || state.server}. Creating the new server switches to it and drops those changes.\n\nContinue?`,
+      `You have unsaved settings changes for ${state.servers.find((s) => s.id === state.server)?.name || state.server}` +
+        `. Creating the new server switches to it and drops those changes.\n\nContinue?`,
     )
   )
     return;
@@ -430,7 +478,8 @@ async function createServer(startAnyway) {
         .map((c) => '• ' + c.text)
         .join('\n');
       const choice = confirm(
-        `Starting a new server now may not be safe:\n\n${why}\n\nOK = create it and start it anyway\nCancel = go back (you can untick “Start it now” to only create it)`,
+        `Starting a new server now may not be safe:\n\n${why}\n\nOK = create it and start it ` +
+          `anyway\nCancel = go back (you can untick “Start it now” to only create it)`,
       );
       if (choice) return createServer(true);
     } else toast('Not created: ' + err.message, true);
@@ -466,7 +515,8 @@ async function createServer(startAnyway) {
   toast(
     `Created ${name} in ${j.path}.` +
       (imp
-        ? ` Importing the world${started ? ', then starting (the first start downloads the game and mods and can take a long time)' : ''}. Follow along in the Server log.`
+        ? ` Importing the world${started ? ', then starting (the first start downloads the game and mods and can take a long time)' : ''}` +
+          `. Follow along in the Server log.`
         : j.job
           ? ' Starting: the first start downloads the game and mods and can take a long time.'
           : ' Start it with Start or ./start.sh when you’re ready.') +

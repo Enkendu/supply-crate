@@ -9,7 +9,10 @@ function parseStackOverride(v) {
   return { cls: m[1], max: Number(m[2]), ignore: /^true$/i.test(m[3] || '') };
 }
 function formatStackOverride(it) {
-  return `(ItemClassString="${it.cls}",Quantity=(MaxItemQuantity=${Math.round(it.max)},bIgnoreMultiplier=${it.ignore ? 'True' : 'False'}))`;
+  return (
+    `(ItemClassString="${it.cls}",Quantity=(MaxItemQuantity=${Math.round(it.max)}` +
+    `,bIgnoreMultiplier=${it.ignore ? 'True' : 'False'}))`
+  );
 }
 function stackOverrides() {
   return (state.M?.getAll(GAME_SECTION, STACK_SIZE_KEY) || []).map((raw, i) => ({
@@ -70,26 +73,49 @@ function stackItemPickerHtml(list) {
     const hits = q
       ? items.filter((i) => (i.name + ' ' + i.cls + ' ' + (i.dlc || '')).toLowerCase().includes(q)).slice(0, 40)
       : [];
-    h += `<div class="toolbar" style="margin:6px 0 8px"><input type="search" id="stPick" placeholder="Search the game’s items, e.g. stone, element, narcotic…" value="${escapeHtml(stackSizesState.pick)}" spellcheck="false"><button class="btn" id="stNewCancel">Close</button></div>`;
+    h +=
+      `<div class="toolbar" style="margin:6px 0 8px"><input type="search" id="stPick" ` +
+      `placeholder="Search the game’s items, e.g. stone, element, narcotic…" ` +
+      `value="${escapeHtml(stackSizesState.pick)}" spellcheck="false"><button class="btn" ` +
+      `id="stNewCancel">Close</button></div>`;
     if (q && !hits.length) h += `<div class="help">No item matches “${escapeHtml(stackSizesState.pick)}”.</div>`;
+    const pickRow = (i) => {
+      const dlc = i.dlc ? `<span class="chip">${escapeHtml(i.dlc)}</span>` : '';
+      const add = have.has(i.cls.toLowerCase())
+        ? '<span class="help">Already listed</span>'
+        : `<button class="btn small primary" data-stpickadd="${escapeHtml(i.cls)}">Add</button>`;
+      return (
+        `<div class="crprow"><div class="crmain"><div class="crname"><b>${escapeHtml(i.name)}</b>${dlc}` +
+        `</div><div class="help">Normal stack: ${formatInteger(i.stack)}</div><div ` +
+        `class="key">${escapeHtml(i.cls)}</div></div>\n` +
+        `      <div class="crbtns">${add}</div></div>`
+      );
+    };
     if (hits.length)
       h +=
-        `<div class="crpick">${hits
-          .map(
-            (
-              i,
-            ) => `<div class="crprow"><div class="crmain"><div class="crname"><b>${escapeHtml(i.name)}</b>${i.dlc ? `<span class="chip">${escapeHtml(i.dlc)}</span>` : ''}</div><div class="help">Normal stack: ${formatInteger(i.stack)}</div><div class="key">${escapeHtml(i.cls)}</div></div>
-      <div class="crbtns">${have.has(i.cls.toLowerCase()) ? '<span class="help">Already listed</span>' : `<button class="btn small primary" data-stpickadd="${escapeHtml(i.cls)}">Add</button>`}</div></div>`,
-          )
-          .join('')}</div>` +
+        `<div class="crpick">${hits.map(pickRow).join('')}` +
+        `</div>` +
         (hits.length === 40 ? '<div class="help">Showing the first 40. Type more to narrow it down.</div>' : '');
     if (!q)
-      h += `<div class="help">Type part of the item’s name. It’s added with its normal stack size, ready to change.</div>`;
-    h += `<details style="margin-top:10px"><summary class="help" style="cursor:pointer">Mod item, or not in this list? Add it by class name</summary>`;
+      h +=
+        `<div class="help">Type part of the item’s name. It’s added with its normal stack size, ready to ` +
+        `change.</div>`;
+    h +=
+      `<details style="margin-top:10px"><summary class="help" style="cursor:pointer">Mod item, or not ` +
+      `in this list? Add it by class name</summary>`;
   } else
-    h += `<div class="help" style="margin:6px 0 8px">${state.mode === 'api' ? 'The item list isn’t ready yet, but you can add an item by its class name:' : 'Add an item by its class name:'}</div><div>`;
-  h += `<div class="help" style="margin:6px 0 8px">The class name looks like <code>PrimalItemResource_Stone_C</code>. A pasted blueprint path works too.</div>
-    <div class="toolbar" style="margin:0"><input type="text" id="stNew" placeholder="PrimalItem…_C" spellcheck="false"><button class="btn primary" id="stNewOk">Add</button>${items.length ? '' : '<button class="btn" id="stNewCancel">Cancel</button>'}</div>`;
+    h += `<div class="help" style="margin:6px 0 8px">${
+      state.mode === 'api'
+        ? 'The item list isn’t ready yet, but you can add an item by its class name:'
+        : 'Add an item by its class name:'
+    }</div><div>`;
+  h +=
+    `<div class="help" style="margin:6px 0 8px">The class name looks like ` +
+    `<code>PrimalItemResource_Stone_C</code>. A pasted blueprint path works too.</div>\n` +
+    `    <div class="toolbar" style="margin:0"><input type="text" id="stNew" ` +
+    `placeholder="PrimalItem…_C" spellcheck="false"><button class="btn primary" ` +
+    `id="stNewOk">Add</button>${items.length ? '' : '<button class="btn" id="stNewCancel">Cancel</button>'}` +
+    `</div>`;
   return h + (items.length ? '</details>' : '</div>') + `</div>`;
 }
 function stackSizesPageHtml() {
@@ -103,9 +129,15 @@ function stackSizesPageHtml() {
   });
   const shown = list.filter((e) => matchesStackSearch(e, q)),
     dups = Object.values(count).filter((n) => n > 1).length;
-  let h = `<h2 style="margin-top:4px">Stack sizes</h2>
-  <div class="note">Change how many of an item fit in one inventory slot. Works for mod items too. Changes take effect after <b>Save</b> and ${state.mode === 'api' ? 'a <b>Restart</b>' : 'a restart'}. Stored in Game.ini as <code>${STACK_SIZE_KEY}</code>.
-  <div style="margin-top:6px">This server’s <b>Item stack size</b> multiplier is <b>×${formatNumber(m)}</b> (<a href="#" data-stgomult>Engrams &amp; Crafting</a>). It multiplies every normal stack size, and your numbers here too unless <b>Ignore the multiplier</b> is on.</div></div>`;
+  let h =
+    `<h2 style="margin-top:4px">Stack sizes</h2>\n` +
+    `  <div class="note">Change how many of an item fit in one inventory slot. Works for mod items ` +
+    `too. Changes take effect after <b>Save</b> and ${state.mode === 'api' ? 'a <b>Restart</b>' : 'a restart'}` +
+    `. Stored in Game.ini as <code>${STACK_SIZE_KEY}</code>.\n` +
+    `  <div style="margin-top:6px">This server’s <b>Item stack size</b> multiplier is ` +
+    `<b>×${formatNumber(m)}</b> (<a href="#" data-stgomult>Engrams &amp; Crafting</a>). It ` +
+    `multiplies every normal stack size, and your numbers here too unless <b>Ignore the ` +
+    `multiplier</b> is on.</div></div>`;
   h += gameDataStatusHtml();
   const seen = new Set(),
     copies = list.filter((e) => {
@@ -116,39 +148,77 @@ function stackSizesPageHtml() {
     }).length;
   if (dups)
     h +=
-      `<div class="note warn">${dups} item${dups > 1 ? 's are' : ' is'} listed more than once. ARK uses only one stack size per item, so keep one entry. They’re marked in red below.` +
+      `<div class="note warn">${dups} item${dups > 1 ? 's are' : ' is'} listed more than once. ARK ` +
+      `uses only one stack size per item, so keep one entry. They’re marked in red below.` +
       (copies
-        ? `<div style="margin-top:8px"><button class="btn small" id="stDedupe">Remove the ${copies} exact cop${copies === 1 ? 'y' : 'ies'}</button></div>`
+        ? `<div style="margin-top:8px"><button class="btn small" id="stDedupe">Remove the ${copies} exact ` +
+          `cop${copies === 1 ? 'y' : 'ies'}</button></div>`
         : '') +
       `</div>`;
-  h += `<div class="toolbar"><input type="search" id="stQ" placeholder="Search items…" value="${escapeHtml(stackSizesState.q)}"><button class="btn primary" id="stAdd">＋ Add an item</button></div>`;
+  h +=
+    `<div class="toolbar"><input type="search" id="stQ" placeholder="Search items…" ` +
+    `value="${escapeHtml(stackSizesState.q)}"><button class="btn primary" id="stAdd">＋ Add an ` +
+    `item</button></div>`;
   if (stackSizesState.adding) h += stackItemPickerHtml(list);
-  h += `<div class="help" style="margin-bottom:8px">${list.length} item${list.length === 1 ? '' : 's'}${q ? ` · ${shown.length} shown` : ''}</div>`;
+  h +=
+    `<div class="help" style="margin-bottom:8px">${list.length} item${list.length === 1 ? '' : 's'}` +
+    `${q ? ` · ${shown.length} shown` : ''}</div>`;
   if (!list.length) h += `<div class="empty">No stack size overrides yet. Click <b>Add an item</b>.</div>`;
   h += '<div class="crl">';
   for (const e of shown) {
     if (!e.it) {
-      h += `<div class="crrow bad"><div class="crmain"><div><b>Couldn’t read this entry</b> <span class="help">It is kept exactly as it is. Edit it on the Lists &amp; overrides page.</span></div><div class="key">${escapeHtml(e.raw)}</div></div><div class="crbtns"><button class="btn small" data-stdel="${e.i}">Remove</button></div></div>`;
+      h +=
+        `<div class="crrow bad"><div class="crmain"><div><b>Couldn’t read this entry</b> <span ` +
+        `class="help">It is kept exactly as it is. Edit it on the Lists &amp; overrides page.</span>` +
+        `</div><div class="key">${escapeHtml(e.raw)}</div></div><div class="crbtns"><button ` +
+        `class="btn small" data-stdel="${e.i}">Remove</button></div></div>`;
       continue;
     }
     const it = e.it,
       n = normalStackSize(it.cls),
-      dup = count[it.cls.toLowerCase()] > 1;
-    h += `<div class="crrow"><div class="crmain"><div class="crname"><b>${escapeHtml(itemName(it.cls))}</b><span class="chip">${itemKind(it.cls)}</span>${dup ? `<span class="chip bad">Listed ${count[it.cls.toLowerCase()] === 2 ? 'twice' : count[it.cls.toLowerCase()] + ' times'}</span>` : ''}</div>
-      <div class="crres" style="margin:6px 0 2px">Stack <input type="number" min="1" step="1" value="${Math.round(it.max)}" data-stmax="${e.i}" title="How many fit in one slot">
-        <label class="help" title="On: the stack is exactly this number. Off: ARK multiplies it by the server’s Item stack size multiplier."><input type="checkbox" data-stign="${e.i}" ${it.ignore ? 'checked' : ''}> Ignore the multiplier</label>
-        <span class="help">In game: ${inGameStackHtml(it)}${n ? ` · normal ${formatInteger(n.stack)}${m !== 1 ? ` (${formatInteger(Math.round(n.stack * m))} with ×${formatNumber(m)})` : ''}` : ''}</span></div>
-      ${n && n.stack === 1 ? '<div class="help mdwhy">This item normally doesn’t stack. Some of these stay at 1 whatever the setting.</div>' : ''}
-      <div class="key">${escapeHtml(it.cls)}</div></div>
-      <div class="crbtns">${n && n.stack !== it.max ? `<button class="btn small" data-stnormal="${e.i}" title="Set it back to ${formatInteger(n.stack)}">Normal</button>` : ''}<button class="btn small" data-stdel="${e.i}">Remove</button></div></div>`;
+      times = count[it.cls.toLowerCase()],
+      dupChip = times > 1 ? `<span class="chip bad">Listed ${times === 2 ? 'twice' : times + ' times'}</span>` : '',
+      withMul = n && m !== 1 ? ` (${formatInteger(Math.round(n.stack * m))} with ×${formatNumber(m)})` : '',
+      normal = n ? ` · normal ${formatInteger(n.stack)}${withMul}` : '',
+      noStack =
+        n && n.stack === 1
+          ? '<div class="help mdwhy">This item normally doesn’t stack. Some of these stay at 1 whatever the setting.</div>'
+          : '',
+      normalBtn =
+        n && n.stack !== it.max
+          ? `<button class="btn small" data-stnormal="${e.i}" title="Set it back to ${formatInteger(n.stack)}">Normal</button>`
+          : '';
+    h +=
+      `<div class="crrow"><div class="crmain"><div class="crname"><b>${escapeHtml(itemName(it.cls))}` +
+      `</b><span class="chip">${itemKind(it.cls)}</span>${dupChip}` +
+      `</div>\n` +
+      `      <div class="crres" style="margin:6px 0 2px">Stack <input type="number" min="1" step="1" ` +
+      `value="${Math.round(it.max)}" data-stmax="${e.i}" title="How many fit in one slot">\n` +
+      `        <label class="help" title="On: the stack is exactly this number. Off: ARK multiplies it by the server’s Item stack size multiplier.">` +
+      `<input type="checkbox" data-stign="${e.i}" ${it.ignore ? 'checked' : ''}> Ignore the ` +
+      `multiplier</label>\n` +
+      `        <span class="help">In game: ${inGameStackHtml(it)}` +
+      `${normal}` +
+      `</span></div>\n` +
+      `      ${noStack}` +
+      `\n` +
+      `      <div class="key">${escapeHtml(it.cls)}</div></div>\n` +
+      `      <div class="crbtns">${normalBtn}` +
+      `<button class="btn small" data-stdel="${e.i}">Remove</button></div></div>`;
   }
   h += '</div>';
   const nShown = shown.filter((e) => e.it).length;
   if (nShown)
-    h += `<h2>Change many at once</h2><div class="mssec"><div class="toolbar" style="margin:0;flex-wrap:wrap">For the ${nShown} item${nShown === 1 ? '' : 's'} shown${q ? ' (matching your search)' : ''}:
-    <input type="number" id="stBulk" value="2" min="0" step="any" style="width:100px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:7px 9px">
-    <button class="btn" id="stBulkSet">Set the stack size to this</button><button class="btn" id="stBulkMul">Multiply the stack size by this</button></div>
-    <div class="help" style="margin-top:6px">Results are rounded to whole numbers and never drop below 1. Nothing is saved until you click <b>Save</b>.</div></div>`;
+    h +=
+      `<h2>Change many at once</h2><div class="mssec"><div class="toolbar" ` +
+      `style="margin:0;flex-wrap:wrap">For the ${nShown} item${nShown === 1 ? '' : 's'} ` +
+      `shown${q ? ' (matching your search)' : ''}:\n` +
+      `    <input type="number" id="stBulk" value="2" min="0" step="any" ` +
+      `style="width:100px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:7px 9px">\n` +
+      `    <button class="btn" id="stBulkSet">Set the stack size to this</button><button class="btn" ` +
+      `id="stBulkMul">Multiply the stack size by this</button></div>\n` +
+      `    <div class="help" style="margin-top:6px">Results are rounded to whole numbers and never ` +
+      `drop below 1. Nothing is saved until you click <b>Save</b>.</div></div>`;
   return h;
 }
 function wireStackSizesPage() {
@@ -305,7 +375,8 @@ function wireStackSizesPage() {
           e = list[i];
         if (
           !confirm(
-            `Remove the stack size override for ${e.it ? itemName(e.it.cls) : 'this entry'}?\n\nThe item goes back to its normal stack size (after Save and a restart).`,
+            `Remove the stack size override for ${e.it ? itemName(e.it.cls) : 'this entry'}?\n\nThe item ` +
+              `goes back to its normal stack size (after Save and a restart).`,
           )
         )
           return;
@@ -345,7 +416,8 @@ function wireStackSizesPage() {
     if (
       !confirm(
         how === 'set'
-          ? `Set the stack size of ${hit.length} item${hit.length === 1 ? '' : 's'} to ${formatInteger(Math.max(1, Math.round(f)))}?`
+          ? `Set the stack size of ${hit.length} item${hit.length === 1 ? '' : 's'} ` +
+              `to ${formatInteger(Math.max(1, Math.round(f)))}?`
           : `Multiply the stack size of ${hit.length} item${hit.length === 1 ? '' : 's'} by ${f}?`,
       )
     )

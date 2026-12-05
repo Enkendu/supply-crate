@@ -25,11 +25,11 @@ function playersTableHtml() {
     `<table class="pl"><thead><tr><th>#</th><th>Name</th><th>Player ID</th><th></th></tr></thead><tbody>` +
     d.players
       .map(
-        (
-          p,
-          i,
-        ) => `<tr><td>${p.n}</td><td>${escapeHtml(p.name)}</td><td><span class="key">${escapeHtml(p.id)}</span> <button class="btn small" data-copy="${i}" title="Copy ID">Copy</button></td>
-      <td class="a"><button class="btn small" data-kick="${i}">Kick</button> <button class="btn small danger" data-ban="${i}">Ban</button></td></tr>`,
+        (p, i) =>
+          `<tr><td>${p.n}</td><td>${escapeHtml(p.name)}</td><td><span class="key">${escapeHtml(p.id)}` +
+          `</span> <button class="btn small" data-copy="${i}" title="Copy ID">Copy</button></td>\n` +
+          `      <td class="a"><button class="btn small" data-kick="${i}">Kick</button> <button ` +
+          `class="btn small danger" data-ban="${i}">Ban</button></td></tr>`,
       )
       .join('') +
     '</tbody></table>'
@@ -91,7 +91,8 @@ async function refreshPlayers() {
 async function kickOrBanPlayer(kind, p) {
   const msg =
     kind === 'ban'
-      ? `Ban ${p.name}?\n\nID: ${p.id}\n\nThey are kicked now and can’t rejoin until unbanned (console: UnbanPlayer ${p.id}).`
+      ? `Ban ${p.name}?\n\nID: ${p.id}\n\nThey are kicked now and can’t rejoin until unbanned (console: ` +
+        `UnbanPlayer ${p.id}).`
       : `Kick ${p.name}?\n\nID: ${p.id}\n\nThey are removed from the server but can rejoin.`;
   if (!confirm(msg)) return;
   try {
@@ -125,7 +126,8 @@ async function runConsoleCommand(cmd) {
   if (
     RISKY_COMMAND.test(cmd) &&
     !confirm(
-      `Run this command on ${state.servers.find((s) => s.id === state.server)?.name || state.server}?\n\n${cmd}\n\nThis can change or remove things in the game.`,
+      `Run this command on ${state.servers.find((s) => s.id === state.server)?.name || state.server}` +
+        `?\n\n${cmd}\n\nThis can change or remove things in the game.`,
     )
   )
     return;
@@ -149,16 +151,31 @@ async function runConsoleCommand(cmd) {
 }
 function playersPageHtml() {
   const name = escapeHtml(state.servers.find((s) => s.id === state.server)?.name || state.server);
-  return `<h2 style="margin-top:4px">Players online <span id="plCount">${playersCountText()}</span></h2>
-  <div class="toolbar"><span class="help" id="plChecked"></span><span style="flex:1"></span><button class="btn small" id="plRefresh">Refresh now</button></div>
-  <div id="plist">${playersTableHtml()}</div>
-  <h2>Message everyone</h2>
-  <div class="toolbar"><input class="tin" id="bcMsg" maxlength="400" placeholder="Shows in game chat for everyone on ${name}"><button class="btn primary" id="bcSend">Send</button></div>
-  <h2>Admin console</h2>
-  <div class="note">Runs any ARK admin command over RCON and shows the reply, for example <code>GetChat</code>, <code>SetMessageOfTheDay Welcome!</code> or <code>UnbanPlayer &lt;ID&gt;</code>. Commands that change or remove things ask first. Shutdown commands are blocked: use Stop or Restart so the world is saved safely. Actions are recorded in <code>manager-admin.log</code> in the server folder.</div>
-  <div class="con" id="conOut"></div>
-  <div class="toolbar"><input class="tin" id="conCmd" placeholder="Type a command, then Enter (↑/↓ for history)" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn primary" id="conRun">Run</button></div>
-  <div class="toolbar"><span class="help">Quick:</span>${['ListPlayers', 'GetChat', 'GetGameLog'].map((c) => `<button class="btn small" data-quick="${c}">${c}</button>`).join('')}<button class="btn small" id="conClear">Clear output</button></div>`;
+  const quick = ['ListPlayers', 'GetChat', 'GetGameLog']
+    .map((c) => `<button class="btn small" data-quick="${c}">${c}</button>`)
+    .join('');
+  return (
+    `<h2 style="margin-top:4px">Players online <span id="plCount">${playersCountText()}</span></h2>\n` +
+    `  <div class="toolbar"><span class="help" id="plChecked"></span><span style="flex:1"></span>` +
+    `<button class="btn small" id="plRefresh">Refresh now</button></div>\n` +
+    `  <div id="plist">${playersTableHtml()}</div>\n` +
+    `  <h2>Message everyone</h2>\n` +
+    `  <div class="toolbar"><input class="tin" id="bcMsg" maxlength="400" ` +
+    `placeholder="Shows in game chat for everyone on ${name}"><button class="btn primary" ` +
+    `id="bcSend">Send</button></div>\n` +
+    `  <h2>Admin console</h2>\n` +
+    `  <div class="note">Runs any ARK admin command over RCON and shows the reply, for example ` +
+    `<code>GetChat</code>, <code>SetMessageOfTheDay Welcome!</code> or <code>UnbanPlayer ` +
+    `&lt;ID&gt;</code>. Commands that change or remove things ask first. Shutdown commands are ` +
+    `blocked: use Stop or Restart so the world is saved safely. Actions are recorded in ` +
+    `<code>manager-admin.log</code> in the server folder.</div>\n` +
+    `  <div class="con" id="conOut"></div>\n` +
+    `  <div class="toolbar"><input class="tin" id="conCmd" placeholder="Type a command, then Enter (↑/↓ for history)" ` +
+    `autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn primary" ` +
+    `id="conRun">Run</button></div>\n` +
+    `  <div class="toolbar"><span class="help">Quick:</span>${quick}` +
+    `<button class="btn small" id="conClear">Clear output</button></div>`
+  );
 }
 function wirePlayersPage() {
   const c = $('#conOut');
