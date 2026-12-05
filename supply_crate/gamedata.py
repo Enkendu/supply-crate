@@ -34,7 +34,7 @@ from typing import Any, TypedDict
 from . import discordbot
 
 TAG = 0x9E2A83C1
-CACHE_VERSION = 5  # 2: stack sizes, 3: engrams, 4: supply crates, 5: official maps in Mods
+CACHE_VERSION = 6  # 2: stack sizes, 3: engrams, 4: supply crates, 5: official maps in Mods, 6: map loot sets
 SKIP_TOP = {"Mods", "OldAssets", "TestAssets", "Repros", "ExampleContent", "Movies", "Ogg", "Localization", "Splash"}
 EXPANSIONS = {
     "PrimalEarth": "",
