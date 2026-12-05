@@ -102,7 +102,7 @@ names, functions short enough to read on one screen, ruff-clean, and tests for e
 |---|---|---|
 | Server profiles | One folder per server; the app discovers them | ✅ |
 | New server | Create a server from the manager (standalone folder that still runs with `./start.sh`), import a world, remove a server | ✅ |
-| Remote control | Discord bot: `/status`, `/start`, `/stop` from anywhere, nothing exposed to the internet ✅; VPN / web access later if wanted | partly |
+| Remote control | Discord bot: `/status`, `/start`, `/stop` from anywhere, nothing exposed to the internet. Full access away from home: use a VPN to the PC (not part of Supply Crate) | ✅ |
 | Install / update | Container image + arkmanager (`UPDATE_ON_START`) | ✅ |
 | Settings editor | Named settings in categories, launch options, per-stat grid, list editor, custom settings, raw text | ✅ |
 | Start / stop / restart | Safe stop with in-game countdown (see safety rules); force stop (no save) for a server stuck in a crash loop | ✅ |
@@ -172,7 +172,7 @@ names, functions short enough to read on one screen, ruff-clean, and tests for e
    - ✅ Remove a server: type its name to confirm; safe stop (with warning) → the stopped container is removed →
      the folder is moved to `Archive/<folder>-removed-<time>/` with a `REMOVED.txt` saying how to bring it back.
      Never deletes anything; refuses if the server is still running or Archive/ is on another drive.
-5. **Remote control** (start / stop / restart / save / players from outside the home network)
+5. **Discord bot** (start / stop / status from anywhere, without opening the manager to the internet)
    - ✅ Discord bot (`discordbot.py`, standard library only: nothing to install; runs inside the manager). It
      connects out to Discord, so no port is opened and the manager stays private. Slash commands: `/status`
      (servers, players, free memory), `/start <server> [force]` (refuses below 12 GB free memory unless forced;
@@ -185,14 +185,9 @@ names, functions short enough to read on one screen, ruff-clean, and tests for e
      status and recent activity. Settings in `~/.config/ark-server-manager/discord.json` (0600), never in the repo.
      Gateway with heartbeat, resume and backoff; a refused token stops the bot with a clear message.
    - Later, if wanted: restart / save commands, crash alerts posted to Discord (with schedules).
-   - Alternative for full manager access away from home: a VPN to the server PC, then use the manager exactly like on the LAN. Fully free/open:
-     WireGuard (one UDP port forwarded on the router) or Headscale; easier option: Tailscale. Nothing of the
-     manager is exposed to the internet.
-   - Possible but riskier: HTTPS reverse proxy (e.g. Caddy + a free dynamic-DNS name) open to the internet.
-     Only after the hardening below, because the manager controls Docker (root-equivalent on the PC).
-   - Manager hardening needed for either: real login page with sessions instead of browser basic auth, lockout
-     after failed attempts, optional HTTPS, per-user accounts and per-server permissions, audit log.
-   - Phone: installable web app (PWA) with big Start / Stop / Restart buttons and status.
+   - Not planned: web access from outside the home network. The manager controls Docker (root-equivalent on the
+     PC), so it stays on the home network. For full access away from home, connect to the home network with a VPN
+     (e.g. WireGuard) and open the manager as usual.
 6. **Mods from the Steam Workshop**
    - ✅ Mods page per server (`workshop.py`, also a CLI): the mods in `GAME_MOD_IDS` in load order with name,
      picture, size and last update from Steam's public `GetPublishedFileDetails` (no key needed; batches of 100;

@@ -86,6 +86,8 @@ The tools in `supply_crate/` also run from a terminal in the repo folder (`rcon`
   home network, not for the internet).
 - It needs Docker, which is effectively root on that PC. Don't make it reachable from the internet. The Discord bot
   only connects out to Discord.
+- Away from home? Connect to your home network with a VPN (for example WireGuard) and open the manager as usual.
+  Supply Crate has no internet-facing mode, on purpose.
 
 ## Development
 
