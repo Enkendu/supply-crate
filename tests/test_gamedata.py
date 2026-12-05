@@ -45,7 +45,7 @@ def build(cls, parent, name=None, recipe=None, wide=False, extra_props=True, sta
 
     ENGRAM = (level, points, unlocked item class, can be unlocked with points) makes an engram file instead;
     None in it leaves that value out of the file.
-    PROPS = [(name, kind, value)] adds any other properties; kind is int, float, bool, str, obj (a class name),
+    PROPS = [(name, kind, value)] adds any other properties; kind is int, float, bool, str, name, obj (a class name),
     objs, floats, strs, structs (a list of PROPS lists) or "struct:<StructType>" (one PROPS list).
     """
     props_in = props
@@ -100,6 +100,8 @@ def build(cls, parent, name=None, recipe=None, wide=False, extra_props=True, sta
                 out += tag(nm, "FloatProperty", struct.pack("<f", v))
             elif kind == "str":
                 out += tag(nm, "StrProperty", fstr(v))
+            elif kind == "name":
+                out += tag(nm, "NameProperty", fn(v))
             elif kind == "obj":
                 out += tag(nm, "ObjectProperty", struct.pack("<i", obj_idx[v]))
             elif kind.startswith("struct:"):
@@ -242,6 +244,45 @@ class ReadItemTest(CheckCase):
                 self.check(f"bad file ({label}) -> AssetError", False)
             except G.AssetError:
                 self.check(f"bad file ({label}) -> AssetError", True)
+
+
+class ReadFileTest(CheckCase):
+    """Big creature files: only the tables and the class defaults are read."""
+
+    def test_partial_read(self):
+        data = build(
+            "Rex_Character_BP_C",
+            "Dino_Character_BP_C",
+            props=[("DescriptiveName", "str", "Rex"), ("DinoNameTag", "name", "Rex")],
+        )
+        pkg = G.read_package(data)
+        cdo = next(e for e in pkg["exps"] if e["name"].startswith("Default__"))
+        d = tempfile.mkdtemp()
+        try:
+            path = os.path.join(d, "Rex_Character_BP.uasset")
+            Path(path).write_bytes(data)
+            sb = Sandbox()
+            try:
+                sb.setattr(G, "HEAD_READ", pkg["header"])  # the class defaults come after the head
+                part = G.read_file(path)
+                skipped = [i for i in range(pkg["header"], len(data)) if not cdo["off"] <= i < cdo["off"] + cdo["size"]]
+                self.check(
+                    "creature file: same result as reading it all, from the head and the class defaults only",
+                    G.read_dino(part) == G.read_dino(data)
+                    and len(part) == len(data)
+                    and part[cdo["off"] : cdo["off"] + cdo["size"]] == data[cdo["off"] : cdo["off"] + cdo["size"]]
+                    and all(part[i] == 0 for i in skipped),
+                    G.read_dino(part),
+                )
+                sb.setattr(G, "HEAD_READ", pkg["header"] - 1)
+                self.check("creature file: tables longer than the head -> the whole file", G.read_file(path) == data)
+                other = os.path.join(d, "PrimalItem_X.uasset")
+                Path(other).write_bytes(data)
+                self.check("other files: read whole", G.read_file(other) == data)
+            finally:
+                sb.restore()
+        finally:
+            shutil.rmtree(d)
 
 
 srv: str
@@ -463,6 +504,67 @@ class ScanTest(CheckCase):
                 ],
             ),
         )
+        dinos = "PrimalEarth/Dinos/Rex/"
+        put(
+            "PrimalEarth/CoreBlueprints/Dino_Character_BP.uasset",
+            build("Dino_Character_BP_C", "PrimalDinoCharacter", props=[]),
+        )
+        put(
+            dinos + "Rex_Character_BP.uasset",
+            build(
+                "Rex_Character_BP_C",
+                "Dino_Character_BP_C",
+                props=[("DescriptiveName", "str", "Rex"), ("DinoNameTag", "name", "Rex")],
+            ),
+        )
+        put(
+            dinos + "Rex_Character_BP_Aberrant.uasset",
+            build(
+                "Rex_Character_BP_Aberrant_C", "Rex_Character_BP_C", props=[("DescriptiveName", "str", "Aberrant Rex")]
+            ),
+        )
+        put(
+            "PrimalEarth/Dinos/Euryp/Euryp_Character.uasset",
+            build("Euryp_Character_C", "PrimalDinoCharacter", props=[("DescriptiveName", "str", "Eurypterid")]),
+        )
+        spawners = "PrimalEarth/CoreBlueprints/Spawners/"
+        put(
+            spawners + "DinoSpawnEntriesBeach.uasset",
+            build(
+                "DinoSpawnEntriesBeach_C",
+                "NPCSpawnEntriesContainer",
+                props=[
+                    (
+                        "NPCSpawnEntries",
+                        "structs",
+                        [
+                            [
+                                ("AnEntryName", "str", "Rexes"),
+                                ("NPCsToSpawn", "objs", ["Rex_Character_BP_C", "Rex_Character_BP_C"]),
+                                ("NPCsSpawnOffsets", "structs", [[("X", "float", 1.0)]]),
+                                ("NPCsToSpawnPercentageChance", "floats", [1.0, 0.5]),
+                                ("EntryWeight", "float", 0.25),
+                            ],
+                            [("AnEntryName", "str", "Mod"), ("NPCsToSpawnStrings", "strs", ["Mod_Character_BP_C"])],
+                        ],
+                    ),
+                    (
+                        "NPCSpawnLimits",
+                        "structs",
+                        [
+                            [
+                                ("NPCClass", "obj", "Rex_Character_BP_C"),
+                                ("MaxPercentageOfDesiredNumToAllow", "float", 0.1),
+                            ]
+                        ],
+                    ),
+                ],
+            ),
+        )
+        put(
+            spawners + "DinoSpawnEntriesBeach_PGM.uasset",
+            build("DinoSpawnEntriesBeach_PGM_C", "DinoSpawnEntriesBeach_C", props=[]),
+        )
         put(crates + "SupplyCrateEmitter.uasset", build("SupplyCrateEmitter_C", "PrimalEmitterSpawnable", props=[]))
         put("PrimalEarth/CoreBlueprints/Items/PrimalItem_Broken.uasset", b"\xc1\x83\x2a\x9e" + b"\xff" * 40)
         put("PrimalEarth/CoreBlueprints/Items/NotAnItem.uasset", build("Something_C", "Base_C", "x", []))
@@ -494,7 +596,9 @@ class ScanTest(CheckCase):
             res["names"].get("PrimalItemResource_Thatch_C") == "Thatch" and "PrimalItemResource_Thatch_C" not in by,
         )
         self.check("scan: broken file counted, not fatal", res["errors"] == 1, res["errors"])
-        self.check("scan: only item, engram, crate and loot-set files read", res["files"] == 21, res["files"])
+        self.check(
+            "scan: only item, engram, crate, loot-set, creature and spawn files read", res["files"] == 27, res["files"]
+        )
         st = {x["cls"]: x for x in res["stacks"]}
         self.check(
             "stacks: own value",
@@ -589,6 +693,33 @@ class ScanTest(CheckCase):
         )
         self.check(
             "crates: a loot-set file that wasn't found is reported", c25[2].get("missing") == "LootItemSet_Gone_C"
+        )
+        dn = {x["cls"]: x for x in res["dinos"]}
+        self.check(
+            "dinos: name and tag; a variant inherits the tag; the base class without a tag isn't listed",
+            dn.get("Rex_Character_BP_C") == {"cls": "Rex_Character_BP_C", "name": "Rex", "tag": "Rex", "dlc": ""}
+            and dn.get("Rex_Character_BP_Aberrant_C", {}).get("tag") == "Rex"
+            and dn["Rex_Character_BP_Aberrant_C"]["name"] == "Aberrant Rex"
+            and "Dino_Character_BP_C" not in dn
+            and dn.get("Euryp_Character_C") == {"cls": "Euryp_Character_C", "name": "Eurypterid", "tag": "", "dlc": ""},
+            res["dinos"],
+        )
+        sp = {x["cls"]: x for x in res["spawns"]}
+        beach = sp.get("DinoSpawnEntriesBeach_C") or {}
+        self.check(
+            "spawns: entries (group, chances, weight), creatures by class name, and limits",
+            beach.get("entries")
+            == [
+                {"name": "Rexes", "weight": 0.25, "dinos": ["Rex_Character_BP_C"] * 2, "chances": [1.0, 0.5]},
+                {"name": "Mod", "weight": 1.0, "dinos": ["Mod_Character_BP_C"], "chances": []},
+            ]
+            and beach.get("limits") == [{"dino": "Rex_Character_BP_C", "max": 0.1}],
+            beach,
+        )
+        self.check(
+            "spawns: a child area inherits its parent's entries",
+            sp.get("DinoSpawnEntriesBeach_PGM_C", {}).get("entries") == beach.get("entries"),
+            sorted(sp),
         )
         self.check("crates: aren't items or engrams", not any(x.startswith("Supply") for x in st) and len(en) == 4)
         self.check("engrams: a base class without an item isn't listed", "EngramEntry_Base_C" not in en)

@@ -34,7 +34,8 @@ from typing import Any, TypedDict
 from . import discordbot
 
 TAG = 0x9E2A83C1
-CACHE_VERSION = 6  # 2: stack sizes, 3: engrams, 4: supply crates, 5: official maps in Mods, 6: map loot sets
+CACHE_VERSION = 8  # 2: stack sizes, 3: engrams, 4: supply crates, 5: official maps in Mods, 6: map loot sets,
+# 7: creatures and spawn areas, 8: more creature file names
 SKIP_TOP = {"Mods", "OldAssets", "TestAssets", "Repros", "ExampleContent", "Movies", "Ogg", "Localization", "Splash"}
 EXPANSIONS = {
     "PrimalEarth": "",
@@ -56,6 +57,16 @@ EXPANSIONS = {
 WANT = ("DescriptiveNameBase", "BaseCraftingResourceRequirements", "ItemQuantity", "MaxItemQuantity")
 TAGGED_STRUCTS = {"SupplyCrateItemSet", "SupplyCrateItemEntry"}  # stored as tagged lists, like arrays of structs
 ARRAY_READERS = {"ObjectProperty", "FloatProperty", "IntProperty", "StrProperty"}
+# Arrays of structs that are read (as tagged lists). Others are skipped: an array of a built-in struct such as
+# Vector is stored without tags and can't be read that way.
+STRUCT_ARRAYS = {
+    "BaseCraftingResourceRequirements",
+    "ItemSets",
+    "ItemEntries",
+    "AdditionalItemSets",
+    "NPCSpawnEntries",
+    "NPCSpawnLimits",
+}
 CRATE_WANT = (
     "RequiredLevelToAccess",
     "MinItemSets",
@@ -73,6 +84,18 @@ CRATE_WANT = (
 CRATE_PREFIXES = ("SupplyCrate", "SupplyCreate")  # one of the game's own files is spelled "SupplyCreate"
 LOOT_SET_PREFIXES = ("LootItemSet",)
 WALK_PREFIXES = ("PrimalItem", "EngramEntry", *CRATE_PREFIXES, *LOOT_SET_PREFIXES)
+# Creature files: Rex_Character_BP, Para_Character_BP_Aberrant, Euryp_Character, Pteroteuthis_Char_BP ...
+DINO_MARKS = ("_Character", "Char_BP")
+
+
+def _is_dino(base: str) -> bool:
+    """A creature file, by its name (items are never named like this: they start with PrimalItem)."""
+    return any(m in base for m in DINO_MARKS) and not base.startswith("PrimalItem")
+
+
+SPAWN_MARK = "SpawnEntries"  # spawn-area files: DinoSpawnEntriesBeach ...
+SPAWN_ROOTS = ("NPCSpawnEntriesContainer",)
+HEAD_READ = 65536  # bytes read first from a creature file; its tables are almost always inside
 ENGRAM_WANT = ("RequiredCharacterLevel", "RequiredEngramPoints", "BluePrintEntry", "bCanBeManuallyUnlocked")
 
 
@@ -171,6 +194,7 @@ class Package(TypedDict):
     imps: list[Import]
     exps: list[Export]
     fname: Callable[[_R], str]
+    header: int
 
 
 def read_package(data: bytes) -> Package:
@@ -188,9 +212,9 @@ def read_package(data: bytes) -> Package:
         if not 0 <= n < 1000:
             raise AssetError("bad custom version count")
         r.skip(n * (8 if legacy == -2 else 20))
-    r.i32()
+    header = r.i32()
     r.fstr()
-    r.u32()  # header size, folder name, package flags
+    r.u32()  # folder name, package flags
     nc, no, ec, eo, ic, io = (r.i32() for _ in range(6))
     if not (0 <= nc < 100000 and 0 <= ec < 100000 and 0 <= ic < 100000):
         raise AssetError("bad table sizes")
@@ -230,7 +254,7 @@ def read_package(data: bytes) -> Package:
         if not (0 <= off <= len(data) and 0 <= size <= len(data) - off):
             raise AssetError("bad export offset")
         exps.append({"cls": cls, "super": sup, "outer": outer, "name": name, "size": size, "off": off})
-    return {"data": data, "ver": ver, "names": names, "imps": imps, "exps": exps, "fname": fname}
+    return {"data": data, "ver": ver, "names": names, "imps": imps, "exps": exps, "fname": fname, "header": header}
 
 
 def _ref(pkg: Package, i: int) -> str | None:
@@ -245,8 +269,8 @@ def _ref(pkg: Package, i: int) -> str | None:
 def read_props(pkg: Package, exp: Export, want: Iterable[str] | None = None) -> dict[str, Any]:
     """Tagged properties of one export as {name: value}.
 
-    Decoded: simple values, arrays of simple values, arrays of structs, and the structs in TAGGED_STRUCTS (all as
-    tagged lists). Anything else is skipped.
+    Decoded: simple values, arrays of simple values, the arrays of structs in STRUCT_ARRAYS and the structs in
+    TAGGED_STRUCTS (both as tagged lists). Anything else is skipped.
     """
     r = _R(pkg["data"], exp["off"])
     fname, ver = pkg["fname"], pkg["ver"]
@@ -285,7 +309,9 @@ def read_props(pkg: Package, exp: Export, want: Iterable[str] | None = None) -> 
                     val = r.fstr() if typ == "StrProperty" else fname(r)
                 elif typ == "StructProperty" and extra in TAGGED_STRUCTS:
                     val = read_list(start + size, None)
-                elif typ == "ArrayProperty" and extra in ARRAY_READERS | {"StructProperty"}:
+                elif typ == "ArrayProperty" and (
+                    extra in ARRAY_READERS or (extra == "StructProperty" and name in STRUCT_ARRAYS)
+                ):
                     n = r.i32()
                     if not 0 <= n < 10000:
                         raise AssetError("bad array length")
@@ -431,9 +457,83 @@ def _is_loot_set(base: str) -> bool:
     return base.startswith(LOOT_SET_PREFIXES) or "_LootItemSet" in base
 
 
+def read_dino(data: bytes) -> dict[str, Any] | None:
+    """A creature: its name and the tag ARK's per-creature spawn settings use; None means inherited."""
+    got = _class_defaults(data, ("DescriptiveName", "DinoNameTag"))
+    if not got:
+        return None
+    cls, parent, p = got
+    return {"kind": "dino", "cls": cls, "parent": parent, "name": p.get("DescriptiveName"), "tag": p.get("DinoNameTag")}
+
+
+def _spawn_entry(e: dict[str, Any]) -> dict[str, Any]:
+    """One entry of a spawn area: a group of creatures (each with its chance to come along) and its weight."""
+    dinos = [x for x in e.get("NPCsToSpawn") or [] if x] + [x for x in e.get("NPCsToSpawnStrings") or [] if x]
+    return {
+        "name": e.get("AnEntryName") or "",
+        "weight": _num(e, "EntryWeight", 1.0),
+        "dinos": dinos,
+        "chances": [round(float(c), 4) for c in e.get("NPCsToSpawnPercentageChance") or []],
+    }
+
+
+def read_spawns(data: bytes) -> dict[str, Any] | None:
+    """A spawn area (NPC spawn entries container): its entries and per-creature limits; None means inherited."""
+    got = _class_defaults(data, ("NPCSpawnEntries", "NPCSpawnLimits"))
+    if not got:
+        return None
+    cls, parent, p = got
+    limits = None
+    if "NPCSpawnLimits" in p:
+        limits = [
+            {
+                "dino": x.get("NPCClass") or x.get("NPCClassString") or "",
+                "max": _num(x, "MaxPercentageOfDesiredNumToAllow", 1.0),
+            }
+            for x in p["NPCSpawnLimits"]
+        ]
+    return {
+        "kind": "spawns",
+        "cls": cls,
+        "parent": parent,
+        "entries": [_spawn_entry(x) for x in p["NPCSpawnEntries"]] if "NPCSpawnEntries" in p else None,
+        "limits": limits,
+    }
+
+
+def read_file(path: str) -> bytes:
+    """A game file's bytes. Of a creature file (often hundreds of KB) only the tables and the class defaults are
+    read; the rest stays zeros."""
+    with open(path, "rb") as f:
+        if not _is_dino(os.path.basename(path)):
+            return f.read()
+        size = os.fstat(f.fileno()).st_size
+        head = f.read(HEAD_READ)
+        if len(head) >= size:
+            return head
+        buf = bytearray(size)
+        buf[: len(head)] = head
+        try:
+            pkg = read_package(bytes(buf))
+        except (AssetError, struct.error, UnicodeDecodeError, IndexError):
+            pkg = None
+        if not pkg or pkg["header"] > len(head):
+            f.seek(0)
+            return f.read()
+        for e in pkg["exps"]:
+            if e["name"].startswith("Default__") and e["off"] + e["size"] > len(head):
+                f.seek(e["off"])
+                buf[e["off"] : e["off"] + e["size"]] = f.read(e["size"])
+        return bytes(buf)
+
+
 def read_asset(path: str, data: bytes) -> dict[str, Any] | None:
     """The right reader for the file's name: engram, supply crate, loot set or item."""
     base = os.path.basename(path)
+    if _is_dino(base):
+        return read_dino(data)
+    if SPAWN_MARK in base:
+        return read_spawns(data)
     if base.startswith("EngramEntry"):
         return read_engram(data)
     if base.startswith(CRATE_PREFIXES):
@@ -517,7 +617,8 @@ def _walk(content: str) -> Iterator[str]:
         for dp, dns, fns in os.walk(root):
             dns[:] = sorted(d for d in dns if d not in ("Icons", "Icon", "Textures", "Meshes", "Sounds", "Animations"))
             for fn in fns:
-                if (fn.startswith(WALK_PREFIXES) or _is_loot_set(fn)) and fn.endswith(".uasset"):
+                wanted = fn.startswith(WALK_PREFIXES) or _is_loot_set(fn) or _is_dino(fn) or SPAWN_MARK in fn
+                if wanted and fn.endswith(".uasset"):
                     yield os.path.join(dp, fn)
 
 
@@ -548,8 +649,7 @@ def scan(folder: str, server_id: str, progress: Callable[[int, int], object] | N
             files[rel] = hit
         else:
             try:
-                with open(p, "rb") as f:
-                    item = read_asset(p, f.read())
+                item = read_asset(p, read_file(p))
             except (AssetError, OSError, struct.error, UnicodeDecodeError, IndexError):
                 item, errors = None, errors + 1
             files[rel] = [int(st.st_mtime), st.st_size, item]
@@ -586,13 +686,19 @@ def summarize(cache: dict[str, Any]) -> dict[str, Any]:
         return v
 
     items, names, stacks = [], {}, []
-    engram_list, crate_list = [], []
+    engram_list, crate_list, dino_list, spawn_list = [], [], [], []
     for cls, it in by_cls.items():
         if it.get("kind") == "engram":
             engram_list.append((cls, it))
             continue
         if it.get("kind") == "crate":
             crate_list.append((cls, it))
+            continue
+        if it.get("kind") == "dino":
+            dino_list.append((cls, it))
+            continue
+        if it.get("kind") == "spawns":
+            spawn_list.append((cls, it))
             continue
         if it.get("kind"):
             continue
@@ -639,6 +745,22 @@ def summarize(cache: dict[str, Any]) -> dict[str, Any]:
         if c:
             crates.append(c)
     crates.sort(key=lambda x: (x["dlc"], x["cls"].lower()))
+    dinos = []
+    for cls, it in dino_list:
+        tag, name = effective(cls, "tag"), effective(cls, "name")
+        if tag or name:  # a creature without a tag still gets its name ("" tag: it can't have a spawn multiplier)
+            dinos.append({"cls": cls, "name": name or tag, "tag": tag or "", "dlc": it["dlc"]})
+    dinos.sort(key=lambda x: (x["name"].lower(), x["cls"]))
+    spawns = []
+    for cls, it in spawn_list:
+        c, seen = cls, set()
+        while c in by_cls and c not in seen:
+            seen.add(c)
+            c = by_cls[c].get("parent") or ""
+        entries = effective(cls, "entries")
+        if entries and (c in SPAWN_ROOTS or SPAWN_MARK in c):
+            spawns.append({"cls": cls, "dlc": it["dlc"], "entries": entries, "limits": effective(cls, "limits") or []})
+    spawns.sort(key=lambda x: (x["dlc"], x["cls"].lower()))
     stacks.sort(key=lambda x: (x["name"].lower(), x["cls"]))
     return {
         "items": items,
@@ -646,6 +768,8 @@ def summarize(cache: dict[str, Any]) -> dict[str, Any]:
         "stacks": stacks,
         "engrams": engrams,
         "crates": crates,
+        "dinos": dinos,
+        "spawns": spawns,
         "scanned": cache.get("scanned"),
         "errors": cache.get("errors", 0),
         "files": len(cache.get("files", {})),

@@ -281,9 +281,10 @@ function statsPageHtml() {
 function listsPageHtml() {
   let h =
     `<div class="note">Settings that repeat once per entry (Game.ini). One entry per line, exactly ` +
-    `as ARK expects. Blank lines are dropped. Crafting costs, stack sizes, engrams and loot are easier ` +
+    `as ARK expects. Blank lines are dropped. Crafting costs, stack sizes, engrams, loot and spawns are easier ` +
     `to change on the <a href="#" data-crgo>Crafting costs</a>, <a href="#" data-stgo>Stack sizes</a>, ` +
-    `<a href="#" data-engo>Engrams</a> and <a href="#" data-ltgo>Loot crates</a> pages.</div>`;
+    `<a href="#" data-engo>Engrams</a>, <a href="#" data-ltgo>Loot crates</a> and <a href="#" data-dsgo>Dino ` +
+    `spawns</a> pages.</div>`;
   const present = new Set((state.M?.entries(GAME_SECTION) || []).map(([k]) => k.replace(/\[\d+\]$/, '')));
   const shown = Object.keys(LIST_FAMILIES).filter((k) => present.has(k) || state.extraFams.has(k));
   for (const k of shown) {
@@ -523,6 +524,14 @@ function render() {
     updateSaveButton();
     return;
   }
+  if (state.cat === DINO_PAGE) {
+    if (state.mode === 'api' && (gameData.sid !== state.server || !gameData.data)) loadGameData();
+    main.innerHTML = dinoPageHtml();
+    wireSettingsPage();
+    wireDinoPage();
+    updateSaveButton();
+    return;
+  }
   if (state.cat === 'Stats multipliers') main.innerHTML = statsPageHtml();
   else if (state.cat === 'Lists & overrides') main.innerHTML = listsPageHtml();
   else if (state.cat === 'Other settings in your files') main.innerHTML = otherSettingsPageHtml();
@@ -585,6 +594,15 @@ function wireSettingsPage() {
       (a.onclick = (e) => {
         e.preventDefault();
         state.cat = LOOT_PAGE;
+        render();
+        $('#main').scrollTop = 0;
+      }),
+  );
+  document.querySelectorAll('[data-dsgo]').forEach(
+    (a) =>
+      (a.onclick = (e) => {
+        e.preventDefault();
+        state.cat = DINO_PAGE;
         render();
         $('#main').scrollTop = 0;
       }),

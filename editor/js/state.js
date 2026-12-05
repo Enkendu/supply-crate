@@ -35,11 +35,13 @@ const CRAFTING_PAGE = 'Crafting costs';
 const STACK_SIZES_PAGE = 'Stack sizes';
 const ENGRAMS_PAGE = 'Engrams';
 const LOOT_PAGE = 'Loot crates';
+const DINO_PAGE = 'Dino spawns';
 const ADVANCED_PAGES = [
   CRAFTING_PAGE,
   STACK_SIZES_PAGE,
   ENGRAMS_PAGE,
   LOOT_PAGE,
+  DINO_PAGE,
   'Stats multipliers',
   'Lists & overrides',
   'Other settings in your files',

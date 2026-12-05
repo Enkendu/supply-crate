@@ -74,6 +74,7 @@ function rerenderGameDataPage() {
   else if (state.cat === STACK_SIZES_PAGE) rerenderStackSizesPage();
   else if (state.cat === ENGRAMS_PAGE) rerenderEngramsPage();
   else if (state.cat === LOOT_PAGE) rerenderLootPage();
+  else if (state.cat === DINO_PAGE) rerenderDinoPage();
 }
 function isGameDataReady() {
   return gameData.sid === state.server && gameData.data && !gameData.data.scanning && gameData.data.items?.length;
