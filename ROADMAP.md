@@ -119,10 +119,11 @@ names, functions short enough to read on one screen, ruff-clean, and tests for e
 | Mod search | Search the Workshop and add a mod from the Mods page (needs the user's own free Steam Web API key) | ✅ |
 | Crafting costs | Crafting costs page: readable list, edit/add/remove, search, multiply many, duplicate check | ✅ |
 | Stack sizes | Stack sizes page: overrides with normal size (game files), multiplier math, add/normal/remove, set or multiply many | ✅ |
+| Engrams | Engrams page: level, points cost, hidden, no prerequisites, free at a level; normal level and cost from the game files; add/normal/remove | ✅ |
 | Loot | Visual editor (same pattern) | planned |
 | Clusters | Shared cluster folder + `CLUSTER_ID` | planned |
 | Discord | Bot with `/status`, `/start`, `/stop`; alerts (crashes, crash guard, restarts, updates) posted in a channel | ✅ |
-| Multi-user | Per-user logins + per-server permissions | planned |
+| Multi-user | Not planned: one password for the manager (`--password`); the Discord bot has its own allow-list | — |
 
 ## Safety rules (non-negotiable)
 1. **Never kill a server mid-save.** Stop = `SaveWorld` → wait until the save file has finished writing →
@@ -246,7 +247,8 @@ names, functions short enough to read on one screen, ruff-clean, and tests for e
     and its robots.txt blocks api.php). Picker on "Add an item", "Normal recipe … Use the normal recipe" per item.
     Later: mod items (same reader on Content/Mods/<id>, if their packages read the same way).
   - ✅ B4 multiply the costs of the shown items.
-  - Same pattern: ✅ stack sizes (Stack sizes page); later loot crates, engram overrides, dino spawns.
+  - Same pattern: ✅ stack sizes (Stack sizes page); ✅ engram overrides (Engrams page, reads EngramEntry*
+    files); later loot crates, dino spawns.
 
 ## Other tools we looked at
 arkmanager CLI (powerful, no UI — we use it inside the container), LinuxGSM (CLI), Beacon (advanced editors are
