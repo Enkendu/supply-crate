@@ -1,11 +1,13 @@
-"""Read item names, normal crafting recipes and normal stack sizes from a server's game files.
+"""Read item names, normal crafting recipes, normal stack sizes and engrams from a server's game files.
 
 For ARK: Survival Evolved. Python 3 standard library only.
 
 Every item is a small Unreal Engine package (<Content>/.../PrimalItem*.uasset). Its class default object holds
 DescriptiveNameBase (the in-game name), BaseCraftingResourceRequirements (the normal recipe) and MaxItemQuantity
 (the normal stack size; most items inherit it from a base item such as PrimalItemAmmo_Base or
-PrimalItemResourceGeneric). This reads only those values. Nothing from the game is shipped with the manager:
+PrimalItemResourceGeneric). Every engram is an EngramEntry*.uasset whose class default object holds
+RequiredCharacterLevel, RequiredEngramPoints and BluePrintEntry (the item it unlocks). This reads only those
+values. Nothing from the game is shipped with the manager:
 each install reads its own files, and the result is cached in
 ~/.config/ark-server-manager/gamedata/<server>.json (re-read only for files that changed).
 
@@ -20,6 +22,7 @@ entries store SerialSize and SerialOffset as 64-bit numbers (later engines' layo
 
 import json
 import os
+import re
 import struct
 import sys
 import threading
@@ -31,7 +34,7 @@ from typing import Any, TypedDict
 from . import discordbot
 
 TAG = 0x9E2A83C1
-CACHE_VERSION = 2  # 2: stack sizes
+CACHE_VERSION = 3  # 2: stack sizes, 3: engrams
 SKIP_TOP = {"Mods", "OldAssets", "TestAssets", "Repros", "ExampleContent", "Movies", "Ogg", "Localization", "Splash"}
 EXPANSIONS = {
     "PrimalEarth": "",
@@ -49,6 +52,7 @@ EXPANSIONS = {
     "CrystalIsles": "Crystal Isles",
 }
 WANT = ("DescriptiveNameBase", "BaseCraftingResourceRequirements", "ItemQuantity", "MaxItemQuantity")
+ENGRAM_WANT = ("RequiredCharacterLevel", "RequiredEngramPoints", "BluePrintEntry", "bCanBeManuallyUnlocked")
 
 
 class AssetError(Exception):
@@ -267,19 +271,52 @@ def read_props(pkg: Package, exp: Export, want: Iterable[str] | None = None) -> 
     return read_list(exp["off"] + exp["size"], set(want) if want else None)
 
 
-def read_item(data: bytes) -> dict[str, Any] | None:
-    """Return {"cls", "parent", "name", "recipe", "qty", "stack"}, or None if the file is not an item.
-
-    A value of None means it is not set in this file (inherited from the parent item).
-    """
+def _class_defaults(data: bytes, want: Iterable[str]) -> tuple[str, str | None, dict[str, Any]] | None:
+    """(class name, parent class, wanted properties of the class default object), or None if there is none."""
     pkg = read_package(data)
     cdo = next((e for e in pkg["exps"] if e["name"].startswith("Default__") and e["name"].endswith("_C")), None)
     if not cdo:
         return None
     cls = cdo["name"][len("Default__") :]
     gen = next((e for e in pkg["exps"] if e["name"] == cls), None)
-    parent = _ref(pkg, gen["super"]) if gen else None
-    p = read_props(pkg, cdo, WANT)
+    return cls, (_ref(pkg, gen["super"]) if gen else None), read_props(pkg, cdo, want)
+
+
+def read_engram(data: bytes) -> dict[str, Any] | None:
+    """Return {"kind": "engram", "cls", "parent", "level", "points", "item", "manual"}, or None.
+
+    A value of None means it is not set in this file (inherited from the parent engram).
+    """
+    got = _class_defaults(data, ENGRAM_WANT)
+    if not got:
+        return None
+    cls, parent, p = got
+    manual = p.get("bCanBeManuallyUnlocked")
+    return {
+        "kind": "engram",
+        "cls": cls,
+        "parent": parent,
+        "level": p.get("RequiredCharacterLevel"),
+        "points": p.get("RequiredEngramPoints"),
+        "item": p.get("BluePrintEntry"),
+        "manual": manual if isinstance(manual, bool) else None,
+    }
+
+
+def read_asset(path: str, data: bytes) -> dict[str, Any] | None:
+    """read_engram for EngramEntry files, read_item for the rest."""
+    return read_engram(data) if os.path.basename(path).startswith("EngramEntry") else read_item(data)
+
+
+def read_item(data: bytes) -> dict[str, Any] | None:
+    """Return {"cls", "parent", "name", "recipe", "qty", "stack"}, or None if the file is not an item.
+
+    A value of None means it is not set in this file (inherited from the parent item).
+    """
+    got = _class_defaults(data, WANT)
+    if not got:
+        return None
+    cls, parent, p = got
     recipe: list[list[Any]] | None = None
     if "BaseCraftingResourceRequirements" in p:
         recipe = []
@@ -312,14 +349,14 @@ def cache_path(server_id: str) -> str:
 
 
 def _walk(content: str) -> Iterator[str]:
-    """Yield the paths of all PrimalItem*.uasset files, skipping mods, test assets and art folders."""
+    """Yield the paths of all PrimalItem*.uasset and EngramEntry*.uasset files, skipping mods, tests and art."""
     for top in sorted(os.listdir(content)):
         if top in SKIP_TOP or not os.path.isdir(os.path.join(content, top)):
             continue
         for dp, dns, fns in os.walk(os.path.join(content, top)):
             dns[:] = sorted(d for d in dns if d not in ("Icons", "Icon", "Textures", "Meshes", "Sounds", "Animations"))
             for fn in fns:
-                if fn.startswith("PrimalItem") and fn.endswith(".uasset"):
+                if fn.startswith(("PrimalItem", "EngramEntry")) and fn.endswith(".uasset"):
                     yield os.path.join(dp, fn)
 
 
@@ -351,7 +388,7 @@ def scan(folder: str, server_id: str, progress: Callable[[int, int], object] | N
         else:
             try:
                 with open(p, "rb") as f:
-                    item = read_item(f.read())
+                    item = read_asset(p, f.read())
             except (AssetError, OSError, struct.error, UnicodeDecodeError, IndexError):
                 item, errors = None, errors + 1
             files[rel] = [int(st.st_mtime), st.st_size, item]
@@ -368,7 +405,10 @@ def scan(folder: str, server_id: str, progress: Callable[[int, int], object] | N
 
 
 def summarize(cache: dict[str, Any]) -> dict[str, Any]:
-    """Items with their effective recipe (inherited from the parent class when the file doesn't set one)."""
+    """Items with their effective recipe and stack size, and engrams with their effective level and cost.
+
+    A value not set in a file is inherited from the parent class.
+    """
     by_cls: dict[str, dict[str, Any]] = {}
     for rel, (_, _, item) in cache.get("files", {}).items():
         if item and item.get("cls"):
@@ -386,7 +426,11 @@ def summarize(cache: dict[str, Any]) -> dict[str, Any]:
         return v
 
     items, names, stacks = [], {}, []
+    engram_list = []
     for cls, it in by_cls.items():
+        if it.get("kind") == "engram":
+            engram_list.append((cls, it))
+            continue
         name = effective(cls, "name")
         if name:
             names[cls] = name
@@ -406,15 +450,40 @@ def summarize(cache: dict[str, Any]) -> dict[str, Any]:
                 }
             )
     items.sort(key=lambda x: (x["name"].lower(), x["cls"]))
+    engrams = []
+    for cls, it in engram_list:
+        unlocks = effective(cls, "item")
+        if not unlocks:  # a base class, not a real engram
+            continue
+        level, points, manual = effective(cls, "level"), effective(cls, "points"), effective(cls, "manual")
+        engrams.append(
+            {
+                "cls": cls,
+                "name": names.get(unlocks) or _engram_name(cls),
+                "item": unlocks,
+                "dlc": it["dlc"],
+                "level": int(level or 0),
+                "points": int(points or 0),
+                "manual": manual is not False,  # False: unlocked by beating a boss, not with points
+            }
+        )
+    engrams.sort(key=lambda x: (x["name"].lower(), x["cls"]))
     stacks.sort(key=lambda x: (x["name"].lower(), x["cls"]))
     return {
         "items": items,
         "names": names,
         "stacks": stacks,
+        "engrams": engrams,
         "scanned": cache.get("scanned"),
         "errors": cache.get("errors", 0),
         "files": len(cache.get("files", {})),
     }
+
+
+def _engram_name(cls: str) -> str:
+    """A name for an engram whose item has none: EngramEntry_MetalWall_C -> Metal Wall."""
+    base = cls.removeprefix("EngramEntry").removesuffix("_C").replace("_", " ")
+    return re.sub(r"(?<=[a-z])(?=[A-Z])", " ", base).strip() or cls
 
 
 def load_cached(server_id: str) -> dict[str, Any] | None:
@@ -480,7 +549,7 @@ class Scanner:
 def main(argv: list[str]) -> int:
     """Command-line entry point; returns the exit code (see the module docstring)."""
     if len(argv) >= 3 and argv[1] == "file":
-        print(json.dumps(read_item(Path(argv[2]).read_bytes()), indent=1))
+        print(json.dumps(read_asset(argv[2], Path(argv[2]).read_bytes()), indent=1))
         return 0
     if len(argv) >= 3 and argv[1] in ("scan", "item"):
         folder = os.path.abspath(argv[2])
@@ -489,7 +558,8 @@ def main(argv: list[str]) -> int:
         res = scan(folder, sid, lambda d, n: print(f"  {d}/{n}", file=sys.stderr))
         if argv[1] == "scan":
             print(
-                f"{len(res['items'])} craftable items from {res['files']} item files in {time.time() - t:.1f} s"
+                f"{len(res['items'])} craftable items and {len(res['engrams'])} engrams from {res['files']} files"
+                f" in {time.time() - t:.1f} s"
                 f" ({res['errors']} unreadable)"
             )
         else:

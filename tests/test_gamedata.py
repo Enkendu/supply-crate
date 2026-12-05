@@ -40,8 +40,12 @@ def fstr(s, wide=False):
     return struct.pack("<i", len(b)) + b
 
 
-def build(cls, parent, name=None, recipe=None, wide=False, extra_props=True, stack=None):
-    """A minimal item package: imports (parent class + resource classes), exports (class, CDO)."""
+def build(cls, parent, name=None, recipe=None, wide=False, extra_props=True, stack=None, engram=None):
+    """A minimal item package: imports (parent class + resource classes), exports (class, CDO).
+
+    ENGRAM = (level, points, unlocked item class, can be unlocked with points) makes an engram file instead;
+    None in it leaves that value out of the file.
+    """
     names = []
 
     def n(x):
@@ -58,6 +62,9 @@ def build(cls, parent, name=None, recipe=None, wide=False, extra_props=True, sta
         if r not in res_idx:
             imports.append(("/Script/Engine", "BlueprintGeneratedClass", 0, r))
             res_idx[r] = -len(imports)
+    if engram and engram[2]:
+        imports.append(("/Script/Engine", "BlueprintGeneratedClass", 0, engram[2]))
+        item_idx = -len(imports)
 
     def tag(nm, typ, payload, extra=b""):
         return fn(nm) + fn(typ) + struct.pack("<ii", len(payload), 0) + extra + payload
@@ -70,6 +77,16 @@ def build(cls, parent, name=None, recipe=None, wide=False, extra_props=True, sta
         props += tag("DescriptiveNameBase", "StrProperty", fstr(name, wide))
     if stack is not None:
         props += tag("MaxItemQuantity", "IntProperty", struct.pack("<i", stack))
+    if engram:
+        level, points, item, manual = engram
+        if level is not None:
+            props += tag("RequiredCharacterLevel", "IntProperty", struct.pack("<i", level))
+        if points is not None:
+            props += tag("RequiredEngramPoints", "IntProperty", struct.pack("<i", points))
+        if item:
+            props += tag("BluePrintEntry", "ObjectProperty", struct.pack("<i", item_idx))
+        if manual is not None:
+            props += fn("bCanBeManuallyUnlocked") + fn("BoolProperty") + struct.pack("<ii", 0, 0) + bytes([manual])
     if recipe is not None:
         body = struct.pack("<i", len(recipe))
         for r, amt, exact in recipe:
@@ -245,6 +262,27 @@ class ScanTest(CheckCase):
             "TestAssets/PrimalItem_Test.uasset",
             build("PrimalItem_Test_C", "PrimalItem_Base_C", "Test", [("PrimalItemResource_Stone_C", 1, False)]),
         )
+        engrams = "PrimalEarth/CoreBlueprints/Engrams/"
+        put(
+            engrams + "EngramEntry_Arrow.uasset",
+            build("EngramEntry_Arrow_C", "PrimalEngramEntry", engram=(5, 4, "PrimalItemAmmo_ArrowBase_C", None)),
+        )
+        put(
+            engrams + "Tek/EngramEntry_TekThing.uasset",
+            build("EngramEntry_TekThing_C", "PrimalEngramEntry", engram=(None, 0, "PrimalItem_TekThing_C", False)),
+        )
+        put(
+            engrams + "EngramEntry_Base.uasset",
+            build("EngramEntry_Base_C", "PrimalEngramEntry", engram=(10, 2, None, None)),
+        )
+        put(
+            engrams + "EngramEntry_Child.uasset",
+            build("EngramEntry_Child_C", "EngramEntry_Base_C", engram=(None, 7, "PrimalItemResource_Thatch_C", None)),
+        )
+        put(
+            "ScorchedEarth/Engrams/EngramEntry_Wind.uasset",
+            build("EngramEntry_Wind_C", "PrimalEngramEntry", engram=(60, 30, "PrimalItemStructure_Wind_C", True)),
+        )
         put("PrimalEarth/CoreBlueprints/Items/PrimalItem_Broken.uasset", b"\xc1\x83\x2a\x9e" + b"\xff" * 40)
         put("PrimalEarth/CoreBlueprints/Items/NotAnItem.uasset", build("Something_C", "Base_C", "x", []))
 
@@ -275,7 +313,7 @@ class ScanTest(CheckCase):
             res["names"].get("PrimalItemResource_Thatch_C") == "Thatch" and "PrimalItemResource_Thatch_C" not in by,
         )
         self.check("scan: broken file counted, not fatal", res["errors"] == 1, res["errors"])
-        self.check("scan: only PrimalItem* files read", res["files"] == 7, res["files"])
+        self.check("scan: only PrimalItem* and EngramEntry* files read", res["files"] == 12, res["files"])
         st = {x["cls"]: x for x in res["stacks"]}
         self.check(
             "stacks: own value",
@@ -291,6 +329,41 @@ class ScanTest(CheckCase):
             st["PrimalItem_WeaponPick_C"]["stack"] == 1 and st["PrimalItem_WeaponPick_C"]["set"] is False,
         )
         self.check("stacks: only named items listed", "PrimalItemAmmo_Base_C" not in st)
+        self.check("stacks: engrams aren't items", not any(x.startswith("EngramEntry") for x in st))
+        en = {x["cls"]: x for x in res["engrams"]}
+        self.check(
+            "engrams: level, points cost and unlocked item, named after the item",
+            en.get("EngramEntry_Arrow_C")
+            == {
+                "cls": "EngramEntry_Arrow_C",
+                "name": "Arrow",
+                "item": "PrimalItemAmmo_ArrowBase_C",
+                "dlc": "",
+                "level": 5,
+                "points": 4,
+                "manual": True,
+            },
+            en.get("EngramEntry_Arrow_C"),
+        )
+        self.check(
+            "engrams: boss-unlocked (Tek), level not set = 0, unnamed item = name from the class",
+            en["EngramEntry_TekThing_C"]["manual"] is False
+            and en["EngramEntry_TekThing_C"]["level"] == 0
+            and en["EngramEntry_TekThing_C"]["name"] == "Tek Thing",
+            en["EngramEntry_TekThing_C"],
+        )
+        self.check(
+            "engrams: level inherited from the parent engram, own points kept",
+            en["EngramEntry_Child_C"]["level"] == 10 and en["EngramEntry_Child_C"]["points"] == 7,
+            en["EngramEntry_Child_C"],
+        )
+        self.check("engrams: a base class without an item isn't listed", "EngramEntry_Base_C" not in en)
+        self.check("engrams: expansion label", en["EngramEntry_Wind_C"]["dlc"] == "Scorched Earth")
+        self.check(
+            "engrams: sorted by name",
+            [x["name"] for x in res["engrams"]] == ["Arrow", "Tek Thing", "Thatch", "Wind Turbine"],
+            [x["name"] for x in res["engrams"]],
+        )
         self.check("cache: written to the config folder", os.path.isfile(G.cache_path("Srv")))
 
     def test_2_cache(self):

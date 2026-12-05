@@ -236,7 +236,8 @@ function settingsPageHtml() {
   if (!state.q && state.cat === 'Engrams & Crafting')
     h +=
       `<div class="note">Item recipes are changed on the <a href="#" data-crgo>Crafting costs</a> ` +
-      `page, single items’ stack sizes on the <a href="#" data-stgo>Stack sizes</a> page.</div>`;
+      `page, single items’ stack sizes on the <a href="#" data-stgo>Stack sizes</a> page, and single ` +
+      `engrams’ levels and costs on the <a href="#" data-engo>Engrams</a> page.</div>`;
   if (state.q) {
     for (const cat of CATEGORY_ORDER) {
       const l = list.filter((c) => c.c === cat);
@@ -280,9 +281,9 @@ function statsPageHtml() {
 function listsPageHtml() {
   let h =
     `<div class="note">Settings that repeat once per entry (Game.ini). One entry per line, exactly ` +
-    `as ARK expects. Blank lines are dropped. Crafting costs and stack sizes are easier to change on ` +
-    `the <a href="#" data-crgo>Crafting costs</a> and <a href="#" data-stgo>Stack sizes</a> ` +
-    `pages.</div>`;
+    `as ARK expects. Blank lines are dropped. Crafting costs, stack sizes and engrams are easier to ` +
+    `change on the <a href="#" data-crgo>Crafting costs</a>, <a href="#" data-stgo>Stack sizes</a> ` +
+    `and <a href="#" data-engo>Engrams</a> pages.</div>`;
   const present = new Set((state.M?.entries(GAME_SECTION) || []).map(([k]) => k.replace(/\[\d+\]$/, '')));
   const shown = Object.keys(LIST_FAMILIES).filter((k) => present.has(k) || state.extraFams.has(k));
   for (const k of shown) {
@@ -506,6 +507,14 @@ function render() {
     updateSaveButton();
     return;
   }
+  if (state.cat === ENGRAMS_PAGE) {
+    if (state.mode === 'api' && (gameData.sid !== state.server || !gameData.data)) loadGameData();
+    main.innerHTML = engramsPageHtml();
+    wireSettingsPage();
+    wireEngramsPage();
+    updateSaveButton();
+    return;
+  }
   if (state.cat === 'Stats multipliers') main.innerHTML = statsPageHtml();
   else if (state.cat === 'Lists & overrides') main.innerHTML = listsPageHtml();
   else if (state.cat === 'Other settings in your files') main.innerHTML = otherSettingsPageHtml();
@@ -550,6 +559,15 @@ function wireSettingsPage() {
       (a.onclick = (e) => {
         e.preventDefault();
         state.cat = STACK_SIZES_PAGE;
+        render();
+        $('#main').scrollTop = 0;
+      }),
+  );
+  document.querySelectorAll('[data-engo]').forEach(
+    (a) =>
+      (a.onclick = (e) => {
+        e.preventDefault();
+        state.cat = ENGRAMS_PAGE;
         render();
         $('#main').scrollTop = 0;
       }),

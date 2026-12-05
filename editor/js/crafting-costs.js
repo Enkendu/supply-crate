@@ -56,18 +56,22 @@ function loadGameData(rescan) {
       else {
         gameData.byCls = Object.fromEntries((j.items || []).map((i) => [i.cls, i]));
         gameData.stackBy = Object.fromEntries((j.stacks || []).map((i) => [i.cls, i]));
+        gameData.engramBy = Object.fromEntries((j.engrams || []).map((i) => [i.cls, i]));
       }
-      if (state.cat === CRAFTING_PAGE) rerenderCraftingPage();
-      else if (state.cat === STACK_SIZES_PAGE) rerenderStackSizesPage();
+      rerenderGameDataPage();
     })
     .catch((err) => {
       gameData.data = { error: err.message, items: [], names: {} };
-      if (state.cat === CRAFTING_PAGE) rerenderCraftingPage();
-      else if (state.cat === STACK_SIZES_PAGE) rerenderStackSizesPage();
+      rerenderGameDataPage();
     })
     .finally(() => {
       gameData.loading = false;
     });
+}
+function rerenderGameDataPage() {
+  if (state.cat === CRAFTING_PAGE) rerenderCraftingPage();
+  else if (state.cat === STACK_SIZES_PAGE) rerenderStackSizesPage();
+  else if (state.cat === ENGRAMS_PAGE) rerenderEngramsPage();
 }
 function isGameDataReady() {
   return gameData.sid === state.server && gameData.data && !gameData.data.scanning && gameData.data.items?.length;
