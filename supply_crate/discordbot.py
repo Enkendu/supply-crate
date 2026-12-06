@@ -61,22 +61,20 @@ FATAL_CLOSE = {
 
 
 # ---------------------------------------------------------------- settings
-def config_dir() -> str:
+def config_dir() -> Path:
     """The manager's settings folder (ARK_MANAGER_CONFIG, or ~/.config/ark-server-manager)."""
-    return os.environ.get("ARK_MANAGER_CONFIG") or os.path.join(
-        os.path.expanduser("~"), ".config", "ark-server-manager"
-    )
+    return Path(os.environ.get("ARK_MANAGER_CONFIG") or Path.home() / ".config" / "ark-server-manager")
 
 
-def config_path() -> str:
+def config_path() -> Path:
     """Path of the Discord bot settings file."""
-    return os.path.join(config_dir(), "discord.json")
+    return config_dir() / "discord.json"
 
 
 def load_config() -> dict[str, Any]:
     """The bot settings with every key present and of the right type (defaults when there is no file)."""
     try:
-        with open(config_path(), encoding="utf-8") as f:
+        with config_path().open(encoding="utf-8") as f:
             c = json.load(f)
     except (OSError, ValueError):
         c = {}
@@ -92,13 +90,13 @@ def load_config() -> dict[str, Any]:
 
 def save_config(c: dict[str, Any]) -> None:
     """Write the bot settings, readable only by the user (0600)."""
-    os.makedirs(config_dir(), mode=0o700, exist_ok=True)
-    tmp = config_path() + ".tmp"
+    config_dir().mkdir(mode=0o700, parents=True, exist_ok=True)
+    tmp = config_path().with_name(config_path().name + ".tmp")
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as f:
         json.dump(c, f, indent=2)
-    os.chmod(tmp, 0o600)
-    os.replace(tmp, config_path())
+    tmp.chmod(0o600)
+    tmp.replace(config_path())
 
 
 SNOWFLAKE = re.compile(r"\d{17,20}")

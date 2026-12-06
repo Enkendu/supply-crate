@@ -288,7 +288,7 @@ class ReadFileTest(CheckCase):
 
 
 srv: str
-content: str
+content: Path
 
 
 def put(rel, data):

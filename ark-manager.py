@@ -6,14 +6,14 @@ Kept so existing installs and the systemd service (ark-manager.service) keep wor
     python3 ark-manager.py --lan --password XYZ  # other devices, login required
 """
 
-import os
 import runpy
 import sys
+from pathlib import Path
 
 
 def run() -> None:
     """Put this folder on the import path and run the supply_crate package as the program."""
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    sys.path.insert(0, str(Path(__file__).absolute().parent))
     runpy.run_module("supply_crate", run_name="__main__")  # sys.argv[0] stays ark-manager.py (--help text)
 
 

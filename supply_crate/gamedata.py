@@ -22,6 +22,7 @@ entries store SerialSize and SerialOffset as 64-bit numbers (later engines' layo
 
 import json
 import os
+import posixpath
 import re
 import struct
 import sys
@@ -31,7 +32,7 @@ from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
 from typing import Any, TypedDict
 
-from . import discordbot
+from . import StrPath, discordbot
 
 TAG = 0x9E2A83C1
 CACHE_VERSION = 8  # 2: stack sizes, 3: engrams, 4: supply crates, 5: official maps in Mods, 6: map loot sets,
@@ -509,13 +510,14 @@ def read_spawns(data: bytes) -> dict[str, Any] | None:
     }
 
 
-def read_file(path: str) -> bytes:
+def read_file(path: StrPath) -> bytes:
     """A game file's bytes.
 
     Of a creature file (often hundreds of KB) only the tables and the class defaults are read; the rest stays zeros.
     """
-    with open(path, "rb") as f:
-        if not _is_dino(os.path.basename(path)):
+    path = Path(path)
+    with path.open("rb") as f:
+        if not _is_dino(path.name):
             return f.read()
         size = os.fstat(f.fileno()).st_size
         head = f.read(HEAD_READ)
@@ -537,9 +539,9 @@ def read_file(path: str) -> bytes:
         return bytes(buf)
 
 
-def read_asset(path: str, data: bytes) -> dict[str, Any] | None:
+def read_asset(path: StrPath, data: bytes) -> dict[str, Any] | None:
     """The right reader for the file's name: engram, supply crate, loot set or item."""
-    base = os.path.basename(path)
+    base = Path(path).name
     if _is_dino(base):
         return read_dino(data)
     if SPAWN_MARK in base:
@@ -583,33 +585,33 @@ def read_item(data: bytes) -> dict[str, Any] | None:
 
 
 # ---------------------------------------------------------------- scanning a server's game files
-def content_dir(folder: str) -> str:
+def content_dir(folder: StrPath) -> Path:
     """The server's ShooterGame/Content folder (where the item files are)."""
-    return os.path.join(folder, "data", "server", "ShooterGame", "Content")
+    return Path(folder, "data", "server", "ShooterGame", "Content")
 
 
-def cache_path(server_id: str) -> str:
+def cache_path(server_id: str) -> Path:
     """Path of the scan cache for one server."""
-    return os.path.join(discordbot.config_dir(), "gamedata", f"{server_id}.json")
+    return discordbot.config_dir() / "gamedata" / f"{server_id}.json"
 
 
-def _roots(content: str) -> list[str]:
+def _by_name(folder: Path) -> list[Path]:
+    """The entries of a folder, sorted by name."""
+    return sorted(folder.iterdir(), key=lambda p: p.name)
+
+
+def _roots(content: Path) -> list[Path]:
     """The folders to scan: the game's own top folders, and the official maps in Mods (Ragnarok, Valguero...).
 
     Workshop mods (numbered folders in Mods) are left out.
     """
     out = []
-    for top in sorted(os.listdir(content)):
-        path = os.path.join(content, top)
-        if not os.path.isdir(path):
+    for path in _by_name(content):
+        if not path.is_dir():
             continue
-        if top == "Mods":
-            out += [
-                os.path.join(path, m)
-                for m in sorted(os.listdir(path))
-                if not m.isdigit() and os.path.isdir(os.path.join(path, m))
-            ]
-        elif top not in SKIP_TOP:
+        if path.name == "Mods":
+            out += [m for m in _by_name(path) if not m.name.isdigit() and m.is_dir()]
+        elif path.name not in SKIP_TOP:
             out.append(path)
     return out
 
@@ -621,7 +623,7 @@ def _dlc(rel: str) -> str:
     return EXPANSIONS.get(top, top)
 
 
-def _walk(content: str) -> Iterator[str]:
+def _walk(content: Path) -> Iterator[Path]:
     """Yield the paths of the item, engram, crate and loot-set files, skipping Workshop mods, tests and art."""
     for root in _roots(content):
         for dp, dns, fns in os.walk(root):
@@ -629,17 +631,17 @@ def _walk(content: str) -> Iterator[str]:
             for fn in fns:
                 wanted = fn.startswith(WALK_PREFIXES) or _is_loot_set(fn) or _is_dino(fn) or SPAWN_MARK in fn
                 if wanted and fn.endswith(".uasset"):
-                    yield os.path.join(dp, fn)
+                    yield Path(dp, fn)
 
 
-def scan(folder: str, server_id: str, progress: Callable[[int, int], object] | None = None) -> dict[str, Any]:
+def scan(folder: StrPath, server_id: str, progress: Callable[[int, int], object] | None = None) -> dict[str, Any]:
     """Read every item of the server's game install (cached per file). Returns the summary dict that the page uses."""
     content = content_dir(folder)
-    if not os.path.isdir(content):
+    if not content.is_dir():
         raise AssetError("This server's game files aren't installed yet (start it once).")
     cp = cache_path(server_id)
     try:
-        with open(cp, encoding="utf-8") as f:
+        with cp.open(encoding="utf-8") as f:
             cache = json.load(f)
         if cache.get("version") != CACHE_VERSION:
             cache = {}
@@ -649,9 +651,9 @@ def scan(folder: str, server_id: str, progress: Callable[[int, int], object] | N
     files, errors, n = {}, 0, 0
     paths = list(_walk(content))
     for p in paths:
-        rel = os.path.relpath(p, content).replace(os.sep, "/")
+        rel = p.relative_to(content).as_posix()
         try:
-            st = os.stat(p)
+            st = p.stat()
         except OSError:
             continue
         hit = old.get(rel)
@@ -667,11 +669,11 @@ def scan(folder: str, server_id: str, progress: Callable[[int, int], object] | N
         if progress and n % 200 == 0:
             progress(n, len(paths))
     out = {"version": CACHE_VERSION, "scanned": time.time(), "files": files, "errors": errors}
-    os.makedirs(os.path.dirname(cp), mode=0o700, exist_ok=True)
-    tmp = cp + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
+    cp.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    tmp = cp.with_name(cp.name + ".tmp")
+    with tmp.open("w", encoding="utf-8") as f:
         json.dump(out, f)
-    os.replace(tmp, cp)
+    tmp.replace(cp)
     return summarize(out)
 
 
@@ -725,7 +727,7 @@ def summarize(cache: dict[str, Any]) -> dict[str, Any]:
                     "cls": cls,
                     "name": name or cls,
                     "dlc": it["dlc"],
-                    "folder": os.path.dirname(it["path"]),
+                    "folder": posixpath.dirname(it["path"]),
                     "recipe": recipe,
                     "own": it.get("recipe") is not None,
                 }
@@ -835,7 +837,7 @@ def _resolve_crate(
     out = {
         "cls": cls,
         "dlc": it["dlc"],
-        "folder": os.path.dirname(it["path"]),
+        "folder": posixpath.dirname(it["path"]),
         "level": val("level", 0),
         "minSets": val("minSets", 1.0),
         "maxSets": val("maxSets", 1.0),
@@ -860,7 +862,7 @@ def _engram_name(cls: str) -> str:
 def load_cached(server_id: str) -> dict[str, Any] | None:
     """Summary from the cache file, or None if there is none or it is from an older cache version."""
     try:
-        with open(cache_path(server_id), encoding="utf-8") as f:
+        with cache_path(server_id).open(encoding="utf-8") as f:
             cache = json.load(f)
     except (OSError, ValueError):
         return None
@@ -874,7 +876,7 @@ class Scanner:
         self.lock = threading.Lock()
         self.state: dict[str, dict[str, Any]] = {}  # sid -> {"running", "done", "total", "error", "result"}
 
-    def get(self, sid: str, folder: str, rescan: bool = False) -> dict[str, Any]:
+    def get(self, sid: str, folder: StrPath, rescan: bool = False) -> dict[str, Any]:
         """Cached result for a server, or start a background scan and return its progress.
 
         With RESCAN, always start a new scan. Returns {"scanning": True, "done", "total"} while one runs.
@@ -896,7 +898,7 @@ class Scanner:
         threading.Thread(target=self._run, args=(sid, folder), daemon=True).start()
         return {"scanning": True, "done": 0, "total": 0}
 
-    def _run(self, sid: str, folder: str) -> None:
+    def _run(self, sid: str, folder: StrPath) -> None:
         """Thread body: scan one server and store the result or the error."""
 
         def prog(done: int, total: int) -> None:
@@ -923,8 +925,8 @@ def main(argv: list[str]) -> int:
         print(json.dumps(read_asset(argv[2], Path(argv[2]).read_bytes()), indent=1))
         return 0
     if len(argv) >= 3 and argv[1] in ("scan", "item"):
-        folder = os.path.abspath(argv[2])
-        sid = os.path.basename(folder)
+        folder = Path(argv[2]).absolute()
+        sid = folder.name
         t = time.time()
         res = scan(folder, sid, lambda d, n: print(f"  {d}/{n}", file=sys.stderr))
         if argv[1] == "scan":

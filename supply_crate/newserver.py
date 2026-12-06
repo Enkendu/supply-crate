@@ -28,11 +28,12 @@ import subprocess
 import sys
 import tempfile
 from collections.abc import Callable, Iterable
+from pathlib import Path
 from typing import Any
 
-from . import REPO_DIR, launchline, worlds
+from . import REPO_DIR, StrPath, launchline, worlds
 
-TEMPLATE = os.path.join(REPO_DIR, "templates", "server")
+TEMPLATE = REPO_DIR / "templates" / "server"
 PROC_NET = "/proc/net"  # tests point these somewhere else
 MEMINFO = "/proc/meminfo"
 NEED_DISK_GB = 30  # Linux game files ~20 GB + mods + saves and backups
@@ -83,30 +84,23 @@ class NewServerError(Exception):
 
 
 # ---------------------------------------------------------------- reading the existing servers
-def _read(path: str) -> str | None:
+def _read(path: StrPath) -> str | None:
     """A text file's contents, or None if it can't be read."""
     try:
-        with open(path, encoding="utf-8-sig", errors="replace") as f:
+        with Path(path).open(encoding="utf-8-sig", errors="replace") as f:
             return f.read()
     except OSError:
         return None
 
 
-def server_folders(root: str) -> list[str]:
+def server_folders(root: StrPath) -> list[str]:
     """Folders that are servers (same rule as the manager: compose.yaml + config/)."""
     out: list[str] = []
     try:
-        names = sorted(os.listdir(root))
+        entries = sorted(Path(root).iterdir(), key=lambda e: e.name)
     except OSError:
         return out
-    for n in names:
-        d = os.path.join(root, n)
-        if (
-            os.path.isdir(d)
-            and os.path.isfile(os.path.join(d, "compose.yaml"))
-            and os.path.isdir(os.path.join(d, "config"))
-        ):
-            out.append(n)
+    out.extend(d.name for d in entries if d.is_dir() and (d / "compose.yaml").is_file() and (d / "config").is_dir())
     return out
 
 
@@ -118,7 +112,7 @@ def _int(v: object) -> int | None:
         return None
 
 
-def compose_ports(folder: str) -> set[int]:
+def compose_ports(folder: StrPath) -> set[int]:
     """Every host port a server folder uses: its four ARK ports plus anything published under ports:."""
     env = launchline.container_env(folder)
     ports: set[int] = set()
@@ -129,7 +123,7 @@ def compose_ports(folder: str) -> set[int]:
         p = _int(env.get(k))
         if p:
             ports.add(p)
-    text = _read(os.path.join(folder, "compose.yaml")) or ""
+    text = _read(Path(folder, "compose.yaml")) or ""
     # Port lines look like  "7777:7777/udp",  "0.0.0.0:7777:7777/udp"  or  "7777-7778:7777-7778/udp".
     for m in re.finditer(r"^\s*-\s*[\"']?(?:[\d.]+:|\[[^\]]*\]:)?(\d+)(?:-(\d+))?:\d+", text, re.M):
         a, b = int(m.group(1)), int(m.group(2) or m.group(1))
@@ -137,22 +131,20 @@ def compose_ports(folder: str) -> set[int]:
     return ports
 
 
-def compose_value(folder: str, key: str) -> str | None:
+def compose_value(folder: StrPath, key: str) -> str | None:
     """The first `KEY: value` in the folder's compose.yaml, or None."""
-    m = re.search(
-        r"^\s*" + re.escape(key) + r":\s*\"?([^\"\s#]+)", _read(os.path.join(folder, "compose.yaml")) or "", re.M
-    )
+    m = re.search(r"^\s*" + re.escape(key) + r":\s*\"?([^\"\s#]+)", _read(Path(folder, "compose.yaml")) or "", re.M)
     return m.group(1) if m else None
 
 
-def taken(root: str) -> tuple[dict[int, str], dict[str, str], dict[str, str]]:
+def taken(root: StrPath) -> tuple[dict[int, str], dict[str, str], dict[str, str]]:
     """{port: "server folder name"} for every port used by a server folder, and the names in use."""
     ports: dict[int, str]
     containers: dict[str, str]
     projects: dict[str, str]
     ports, containers, projects = {}, {}, {}
     for n in server_folders(root):
-        d = os.path.join(root, n)
+        d = Path(root, n)
         for p in compose_ports(d):
             ports.setdefault(p, n)
         c = launchline.container_name(d)
@@ -163,12 +155,12 @@ def taken(root: str) -> tuple[dict[int, str], dict[str, str], dict[str, str]]:
     return ports, containers, projects
 
 
-def host_ports(proc_net: str | None = None) -> set[int]:
+def host_ports(proc_net: StrPath | None = None) -> set[int]:
     """Ports in use on this PC: listening TCP and bound UDP sockets (all addresses), plus Docker-published ports."""
     proc_net = proc_net or PROC_NET
     used = set()
     for name in ("tcp", "tcp6", "udp", "udp6"):
-        text = _read(os.path.join(proc_net, name))
+        text = _read(Path(proc_net, name))
         for line in (text or "").splitlines()[1:]:
             f = line.split()
             if len(f) < 4 or ":" not in f[1]:
@@ -203,7 +195,7 @@ def docker_names() -> set[str] | None:
 
 
 # ---------------------------------------------------------------- ports
-def suggest_ports(root: str, extra_used: Iterable[int] = ()) -> dict[str, int]:
+def suggest_ports(root: StrPath, extra_used: Iterable[int] = ()) -> dict[str, int]:
     """{"game","raw","query","rcon"} that no server folder uses and nothing on this PC listens on."""
     servers, _, _ = taken(root)
     busy = set(servers) | host_ports() | set(extra_used)
@@ -226,7 +218,7 @@ def suggest_ports(root: str, extra_used: Iterable[int] = ()) -> dict[str, int]:
 
 
 def port_problems(
-    root: str, game: int | None, query: int | None, rcon: int | None, check_host: bool = True
+    root: StrPath, game: int | None, query: int | None, rcon: int | None, check_host: bool = True
 ) -> list[str]:
     """Readable problems with a set of ports ([] = fine)."""
     out = []
@@ -274,9 +266,9 @@ def generate_password(n: int = 16) -> str:
     return "".join(secrets.choice(PW_ALPHABET) for _ in range(n))
 
 
-def unique_folder(root: str, base: str) -> str:
+def unique_folder(root: StrPath, base: str) -> str:
     """BASE, or BASE-2, BASE-3 ... so it doesn't clash with a folder in ROOT or a reserved name."""
-    names = {n.lower() for n in (os.listdir(root) if os.path.isdir(root) else [])}
+    names = {e.name.lower() for e in Path(root).iterdir()} if Path(root).is_dir() else set()
     cand, i = base, 2
     while cand.lower() in names or cand.lower() in RESERVED_FOLDERS:
         cand, i = f"{base}-{i}", i + 1
@@ -284,7 +276,7 @@ def unique_folder(root: str, base: str) -> str:
 
 
 # ---------------------------------------------------------------- the plan (validated request)
-def defaults(root: str) -> dict[str, Any]:
+def defaults(root: StrPath) -> dict[str, Any]:
     """What the wizard starts with."""
     servers = server_folders(root)
     return {
@@ -292,16 +284,16 @@ def defaults(root: str) -> dict[str, Any]:
         "servers": [
             {
                 "id": s,
-                "name": launchline.read_env_file(os.path.join(root, s, "server.env")).get("SESSION_NAME") or s,
-                "map": compose_value(os.path.join(root, s), "SERVER_MAP") or "",
-                "mods": launchline.read_env_file(os.path.join(root, s, "server.env")).get("GAME_MOD_IDS", ""),
+                "name": launchline.read_env_file(Path(root, s, "server.env")).get("SESSION_NAME") or s,
+                "map": compose_value(Path(root, s), "SERVER_MAP") or "",
+                "mods": launchline.read_env_file(Path(root, s, "server.env")).get("GAME_MOD_IDS", ""),
             }
             for s in servers
         ],
         "ports": suggest_ports(root),
         "adminPassword": generate_password(),
         "preflight": preflight(root),
-        "root": os.path.abspath(root),
+        "root": str(Path(root).absolute()),
     }
 
 
@@ -322,9 +314,9 @@ def _mods(value: object) -> list[str]:
     return out
 
 
-def plan(root: str, req: dict[str, Any], check_host: bool = True) -> tuple[dict[str, Any], list[str]]:
+def plan(root: StrPath, req: dict[str, Any], check_host: bool = True) -> tuple[dict[str, Any], list[str]]:
     """Validate a wizard request. Returns (plan dict, [problems]). Never writes anything."""
-    root = os.path.abspath(root)
+    root = Path(root).absolute()
     problems = []
     name = " ".join(str(req.get("name") or "").split())
     if not name:
@@ -340,8 +332,8 @@ def plan(root: str, req: dict[str, Any], check_host: bool = True) -> tuple[dict[
         )
     elif folder and (
         folder.lower() in RESERVED_FOLDERS
-        or os.path.exists(os.path.join(root, folder))
-        or folder.lower() in {n.lower() for n in os.listdir(root)}
+        or (root / folder).exists()
+        or folder.lower() in {e.name.lower() for e in root.iterdir()}
     ):
         problems.append(f"There is already a folder called {folder} in {root}.")
     map_id = str(req.get("map") or "TheIsland").strip()
@@ -369,7 +361,7 @@ def plan(root: str, req: dict[str, Any], check_host: bool = True) -> tuple[dict[
     if raw_mods is None and world_src:  # not given: the mods the world was played with
         raw_mods = ",".join(world_src["mods"])
     if raw_mods is None and copy_from in server_folders(root):  # not given: the copied server's mods
-        raw_mods = launchline.read_env_file(os.path.join(root, copy_from, "server.env")).get("GAME_MOD_IDS", "")
+        raw_mods = launchline.read_env_file(root / copy_from / "server.env").get("GAME_MOD_IDS", "")
     try:
         mods = _mods(raw_mods)
     except NewServerError as e:
@@ -411,7 +403,7 @@ def plan(root: str, req: dict[str, Any], check_host: bool = True) -> tuple[dict[
     p = {
         "name": name,
         "folder": folder,
-        "path": os.path.join(root, folder) if folder else "",
+        "path": str(root / folder) if folder else "",
         "map": map_id,
         "world": world,
         "worldLabel": world_src["label"] if world_src else "",
@@ -439,17 +431,17 @@ def _sub_once(text: str, pattern: str, repl: str, what: str, flags: int = re.M) 
     return new
 
 
-def _host_tz(root: str) -> str:
+def _host_tz(root: StrPath) -> str:
     """Time zone for the new server: another server's TZ, else this PC's, else UTC."""
     for s in server_folders(root):
-        tz = compose_value(os.path.join(root, s), "TZ")
+        tz = compose_value(Path(root, s), "TZ")
         if tz:
             return tz
     tz = (_read("/etc/timezone") or "").strip()
     if tz:
         return tz
     try:
-        link = os.readlink("/etc/localtime")
+        link = str(Path("/etc/localtime").readlink())
         if "zoneinfo/" in link:
             return link.split("zoneinfo/", 1)[1]
     except OSError:
@@ -609,7 +601,7 @@ def render_gus(base_text: str, p: dict[str, Any], max_players: str) -> str:
     return t if t.endswith("\n") else t + "\n"
 
 
-def render_readme(p: dict[str, Any], manager_dir: str) -> str:
+def render_readme(p: dict[str, Any], manager_dir: StrPath) -> str:
     """README.md for the new server folder."""
     rcon = f"PYTHONPATH={manager_dir} python3 -m supply_crate.rcon"
     mods = ",".join(p["mods"]) or "none"
@@ -668,11 +660,11 @@ def render_readme(p: dict[str, Any], manager_dir: str) -> str:
     return "\n".join(out)
 
 
-def _ids_from(root: str, copy_from: str) -> dict[str, str]:
+def _ids_from(root: StrPath, copy_from: str) -> dict[str, str]:
     """PUID/PGID for the container: from the copied server, any other server, or this user."""
     order = ([copy_from] if copy_from else []) + server_folders(root)
     for s in order:
-        d = os.path.join(root, s)
+        d = Path(root, s)
         puid, pgid = compose_value(d, "PUID"), compose_value(d, "PGID")
         if puid and pgid:
             return {"PUID": puid, "PGID": pgid}
@@ -680,15 +672,15 @@ def _ids_from(root: str, copy_from: str) -> dict[str, str]:
 
 
 def create(
-    root: str, req: dict[str, Any], log: Callable[[str], object] = print, check_host: bool = True
+    root: StrPath, req: dict[str, Any], log: Callable[[str], object] = print, check_host: bool = True
 ) -> dict[str, Any]:
     """Write the new server folder. Returns the plan. Raises NewServerError with all problems."""
-    root = os.path.abspath(root)
+    root = Path(root).absolute()
     p, problems = plan(root, req, check_host=check_host)
     if problems:
         raise NewServerError("\n".join(problems))
-    src = os.path.join(root, p["copyFrom"]) if p["copyFrom"] else None
-    tpl_compose = _read(os.path.join(TEMPLATE, "compose.yaml"))
+    src = root / p["copyFrom"] if p["copyFrom"] else None
+    tpl_compose = _read(TEMPLATE / "compose.yaml")
     if tpl_compose is None:
         raise NewServerError(f"Template not found: {TEMPLATE}")
     tz = (compose_value(src, "TZ") if src else None) or _host_tz(root)
@@ -697,37 +689,33 @@ def create(
     compose = None
     if src:
         try:
-            compose = render_compose(_read(os.path.join(src, "compose.yaml")) or "", p, tz, ids)
+            compose = render_compose(_read(src / "compose.yaml") or "", p, tz, ids)
         except NewServerError as e:
             notes.append(f"{p['copyFrom']}'s compose.yaml has an unusual layout ({e}); used the standard one instead.")
     if compose is None:
         compose = render_compose(tpl_compose, p, tz, ids)
-    env_base = (
-        (_read(os.path.join(src, "server.env")) if src else None)
-        or _read(os.path.join(TEMPLATE, "server.env.example"))
-        or ""
-    )
+    env_base = (_read(src / "server.env") if src else None) or _read(TEMPLATE / "server.env.example") or ""
     env = render_env(env_base, p)
     gus_src = (
-        (_read(os.path.join(src, "config", "GameUserSettings.ini")) if src else None)
-        or _read(os.path.join(TEMPLATE, "config", "GameUserSettings.ini"))
+        (_read(src / "config" / "GameUserSettings.ini") if src else None)
+        or _read(TEMPLATE / "config" / "GameUserSettings.ini")
         or "[ServerSettings]\n"
     )
     game_ini = (
-        (_read(os.path.join(src, "config", "Game.ini")) if src else None)
-        or _read(os.path.join(TEMPLATE, "config", "Game.ini"))
+        (_read(src / "config" / "Game.ini") if src else None)
+        or _read(TEMPLATE / "config" / "Game.ini")
         or "[/script/shootergame.shootergamemode]\n"
     )
-    maxp = launchline.read_env_file(os.path.join(src, "server.env")).get("MAX_PLAYERS") if src else None
-    maxp = maxp or launchline.read_env_file(os.path.join(TEMPLATE, "server.env.example")).get("MAX_PLAYERS") or "70"
+    maxp = launchline.read_env_file(src / "server.env").get("MAX_PLAYERS") if src else None
+    maxp = maxp or launchline.read_env_file(TEMPLATE / "server.env.example").get("MAX_PLAYERS") or "70"
     gus = render_gus(gus_src, p, maxp)
     readme = render_readme(p, REPO_DIR)
 
     # Build in a hidden folder next to the final one, then rename: the manager never sees a half-made server.
-    tmp = tempfile.mkdtemp(prefix=f".new-{p['folder']}-", dir=root)
+    tmp = Path(tempfile.mkdtemp(prefix=f".new-{p['folder']}-", dir=root))
     try:
-        os.makedirs(os.path.join(tmp, "config"))
-        os.makedirs(os.path.join(tmp, "data"))  # made by us, so Docker doesn't create it owned by root
+        (tmp / "config").mkdir()
+        (tmp / "data").mkdir()  # made by us, so Docker doesn't create it owned by root
         files = {
             "compose.yaml": compose,
             "server.env": env,
@@ -736,16 +724,16 @@ def create(
             "README.md": readme,
         }
         for rel, text in files.items():
-            with open(os.path.join(tmp, rel), "w", encoding="utf-8", newline="\n") as f:
+            with (tmp / rel).open("w", encoding="utf-8", newline="\n") as f:
                 f.write(text)
-        os.chmod(os.path.join(tmp, "server.env"), 0o600)
+        (tmp / "server.env").chmod(0o600)
         for s in ("start.sh", "stop.sh"):
-            shutil.copyfile(os.path.join(TEMPLATE, s), os.path.join(tmp, s))
-            os.chmod(os.path.join(tmp, s), 0o755)  # noqa: S103  # scripts must be executable
-        os.chmod(tmp, 0o755)  # noqa: S103  # scripts must be executable
-        if os.path.exists(p["path"]):
+            shutil.copyfile(TEMPLATE / s, tmp / s)
+            (tmp / s).chmod(0o755)  # scripts must be executable
+        tmp.chmod(0o755)  # scripts must be executable
+        if Path(p["path"]).exists():
             raise NewServerError(f"{p['path']} appeared while the server was being created.")
-        os.rename(tmp, p["path"])
+        tmp.rename(p["path"])
     except BaseException:
         shutil.rmtree(tmp, ignore_errors=True)
         raise
@@ -755,7 +743,7 @@ def create(
 
 
 # ---------------------------------------------------------------- before a first start
-def preflight(root: str) -> dict[str, Any]:
+def preflight(root: StrPath) -> dict[str, Any]:
     """Disk and memory check for a first start. {"ok", "checks": [{"level","text"}], "diskFreeGB", "ramFreeGB"}."""
     checks = []
     disk = ram = None
@@ -805,13 +793,12 @@ def preflight(root: str) -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------- removing a server
-def archive_dir(root: str) -> str:
+def archive_dir(root: StrPath) -> Path:
     """<ArkServers>/Archive: next to the Servers folder (or inside the servers root if that's where Archive is)."""
-    root = os.path.abspath(root)
-    parent = os.path.dirname(root)
-    if os.path.isdir(os.path.join(root, "Archive")) and not os.path.isdir(os.path.join(parent, "Archive")):
-        return os.path.join(root, "Archive")
-    return os.path.join(parent, "Archive")
+    root = Path(root).absolute()
+    if (root / "Archive").is_dir() and not (root.parent / "Archive").is_dir():
+        return root / "Archive"
+    return root.parent / "Archive"
 
 
 def container_state(ctr: str) -> str | None:
@@ -836,17 +823,17 @@ def container_state(ctr: str) -> str | None:
         return None
 
 
-def remove(root: str, folder: str, log: Callable[[str], object] = print) -> str:
+def remove(root: StrPath, folder: str, log: Callable[[str], object] = print) -> Path:
     """Take a STOPPED server out of the manager.
 
     Removes its (stopped) container, then moves the whole folder to Archive/<folder>-removed-<time>/. Nothing is
     deleted: game files, world, backups and settings all move with it.
     To bring it back, move the folder back into the servers folder and run ./start.sh.
     """
-    root = os.path.abspath(root)
+    root = Path(root).absolute()
     if folder not in server_folders(root):
         raise NewServerError(f"There is no server called {folder}.")
-    d = os.path.join(root, folder)
+    d = root / folder
     ctr = launchline.container_name(d)
     state = container_state(ctr) if ctr else ""
     if state is None:
@@ -858,12 +845,12 @@ def remove(root: str, folder: str, log: Callable[[str], object] = print) -> str:
         )
     dest_root = archive_dir(root)
     stamp = datetime.datetime.now().strftime("%Y-%m-%d_%H.%M.%S")
-    dest = os.path.join(dest_root, f"{folder}-removed-{stamp}")
+    dest = dest_root / f"{folder}-removed-{stamp}"
     try:
-        os.makedirs(dest_root, exist_ok=True)
+        dest_root.mkdir(parents=True, exist_ok=True)
     except OSError as e:
         raise NewServerError(f"Can't create {dest_root}: {e}") from e
-    if os.stat(dest_root).st_dev != os.stat(d).st_dev:
+    if dest_root.stat().st_dev != d.stat().st_dev:
         raise NewServerError(
             f"{dest_root} is on a different drive, so the folder can't simply be moved there. Nothing was changed."
         )
@@ -879,13 +866,13 @@ def remove(root: str, folder: str, log: Callable[[str], object] = print) -> str:
             ["docker", "network", "rm", f"{project}_default"], check=False, capture_output=True, text=True, timeout=30
         )
     try:
-        os.rename(d, dest)
+        d.rename(dest)
     except OSError as e:
         raise NewServerError(
             f"Couldn't move {d} to {dest}: {e}. The container was removed; ./start.sh makes it again."
         ) from e
     try:
-        with open(os.path.join(dest, "REMOVED.txt"), "w", encoding="utf-8") as f:
+        with (dest / "REMOVED.txt").open("w", encoding="utf-8") as f:
             f.write(
                 f"Removed from the manager on {stamp}. It was {d}\n"
                 "Nothing was deleted: the world, backups, settings and game files are all in this folder.\n"
@@ -905,9 +892,9 @@ def _default_root() -> str:
     env = os.environ.get("ARK_SERVERS_ROOT")
     if env:
         return env
-    parent = os.path.dirname(REPO_DIR)
-    nested = os.path.join(parent, "Servers")
-    return nested if os.path.isdir(nested) else parent
+    parent = REPO_DIR.parent
+    nested = parent / "Servers"
+    return str(nested if nested.is_dir() else parent)
 
 
 def main(argv: list[str]) -> int:
@@ -977,7 +964,7 @@ def main(argv: list[str]) -> int:
         print("Note: " + n)
     print(
         f"Ports: game {p['game']}, raw {p['raw']}, query {p['query']}, RCON {p['rcon']}. "
-        f"Admin password is in {os.path.join(p['path'], 'server.env')}."
+        f"Admin password is in {Path(p['path'], 'server.env')}."
     )
     print(f"Start it with: cd '{p['path']}' && ./start.sh")
     return 0

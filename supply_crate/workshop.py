@@ -28,25 +28,23 @@ from http import HTTPStatus
 from pathlib import Path
 from typing import Any
 
-from . import launchline
+from . import StrPath, launchline
 
 API = os.environ.get("ARK_STEAM_API", "https://api.steampowered.com")  # tests point this at a fake
 ARK_APP = 346110  # ARK: Survival Evolved (Workshop items list it as consumer_app_id)
 MAX_AGE = 3600  # refresh cached details after an hour
-MODS_DIR = os.path.join("data", "server", "ShooterGame", "Content", "Mods")
+MODS_DIR = Path("data", "server", "ShooterGame", "Content", "Mods")
 _lock = threading.Lock()
 
 
-def config_dir() -> str:
+def config_dir() -> Path:
     """The manager's settings folder (ARK_MANAGER_CONFIG, or ~/.config/ark-server-manager)."""
-    return os.environ.get("ARK_MANAGER_CONFIG") or os.path.join(
-        os.path.expanduser("~"), ".config", "ark-server-manager"
-    )
+    return Path(os.environ.get("ARK_MANAGER_CONFIG") or Path.home() / ".config" / "ark-server-manager")
 
 
-def cache_path() -> str:
+def cache_path() -> Path:
     """Path of the Workshop details cache."""
-    return os.path.join(config_dir(), "workshop-cache.json")
+    return config_dir() / "workshop-cache.json"
 
 
 def parse_ids(value: str | list[Any] | None) -> list[str]:
@@ -75,7 +73,7 @@ def workshop_url(mod_id: str) -> str:
 def _load_cache() -> dict[str, Any]:
     """The details cache as a dict ({} if missing or unreadable)."""
     try:
-        with open(cache_path(), encoding="utf-8") as f:
+        with cache_path().open(encoding="utf-8") as f:
             c = json.load(f)
             return c if isinstance(c, dict) else {}
     except (OSError, ValueError):
@@ -85,11 +83,11 @@ def _load_cache() -> dict[str, Any]:
 def _save_cache(c: dict[str, Any]) -> None:
     """Write the details cache (atomically; errors are ignored, it is only a cache)."""
     try:
-        os.makedirs(config_dir(), mode=0o700, exist_ok=True)
-        tmp = cache_path() + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
+        config_dir().mkdir(mode=0o700, parents=True, exist_ok=True)
+        tmp = cache_path().with_name(cache_path().name + ".tmp")
+        with tmp.open("w", encoding="utf-8") as f:
             json.dump(c, f)
-        os.replace(tmp, cache_path())
+        tmp.replace(cache_path())
     except OSError:
         pass
 
@@ -160,12 +158,12 @@ def details(
 
 
 # ---------------------------------------------------------------- the server's installed copies
-def installed(folder: str) -> dict[str, dict[str, Any]]:
+def installed(folder: StrPath) -> dict[str, dict[str, Any]]:
     """{id: {"version": workshop update time it was installed from (or None), "time": file time}} for Content/Mods."""
-    mods = os.path.join(folder, MODS_DIR)
+    mods = Path(folder, MODS_DIR)
     out: dict[str, dict[str, Any]] = {}
     try:
-        names = os.listdir(mods)
+        names = [p.name for p in mods.iterdir()]
     except OSError:
         return out
     for n in names:
@@ -175,9 +173,9 @@ def installed(folder: str) -> dict[str, dict[str, Any]]:
         mid = m.group(1)
         ver = None
         with contextlib.suppress(OSError, ValueError):
-            ver = int(Path(os.path.join(mods, mid, "__modversion__.info")).read_text().strip())
+            ver = int((mods / mid / "__modversion__.info").read_text().strip())
         try:
-            t = os.stat(os.path.join(mods, n)).st_mtime
+            t = (mods / n).stat().st_mtime
         except OSError:
             t = None
         out[mid] = {"version": ver, "time": t}
@@ -200,13 +198,13 @@ def status(d: dict[str, Any] | None, inst: dict[str, Any] | None) -> tuple[str, 
     return ("ok", "Up to date")
 
 
-def server_mods(folder: str, ids: list[str] | None = None, refresh: bool = False) -> dict[str, Any]:
+def server_mods(folder: StrPath, ids: list[str] | None = None, refresh: bool = False) -> dict[str, Any]:
     """Everything the Mods page needs for one server.
 
     ids: the (maybe unsaved) list from the page; default: the list in server.env.
     """
     if ids is None:
-        ids = parse_ids(launchline.read_env_file(os.path.join(folder, "server.env")).get("GAME_MOD_IDS", ""))
+        ids = parse_ids(launchline.read_env_file(Path(folder, "server.env")).get("GAME_MOD_IDS", ""))
     inst = installed(folder)
     extra = [i for i in sorted(inst, key=int) if i not in ids]
     det, error = details(ids + extra, refresh=refresh)
@@ -263,15 +261,15 @@ class SearchError(Exception):
         self.code = code
 
 
-def key_path() -> str:
+def key_path() -> Path:
     """Path of the file that holds the Steam Web API key."""
-    return os.path.join(config_dir(), "steam.json")
+    return config_dir() / "steam.json"
 
 
 def load_key() -> str:
     """The saved Steam Web API key, or ""."""
     try:
-        with open(key_path(), encoding="utf-8") as f:
+        with key_path().open(encoding="utf-8") as f:
             return str(json.load(f).get("apiKey") or "")
     except (OSError, ValueError, AttributeError):
         return ""
@@ -279,13 +277,13 @@ def load_key() -> str:
 
 def save_key(key: str) -> None:
     """Save the Steam Web API key in a file only the user can read (0600)."""
-    os.makedirs(config_dir(), mode=0o700, exist_ok=True)
-    tmp = key_path() + ".tmp"
+    config_dir().mkdir(mode=0o700, parents=True, exist_ok=True)
+    tmp = key_path().with_name(key_path().name + ".tmp")
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as f:
         json.dump({"apiKey": key}, f)
-    os.chmod(tmp, 0o600)
-    os.replace(tmp, key_path())
+    tmp.chmod(0o600)
+    tmp.replace(key_path())
 
 
 def _query(key: str, params: dict[str, str]) -> dict[str, Any]:

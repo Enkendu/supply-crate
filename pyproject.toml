@@ -49,8 +49,6 @@ ignore = [
     "S603", "S607",
     # Google style: __init__ arguments are described in the class docstring.
     "D107",
-    # pathlib instead of os.path: switched on module by module in the next commits of ROADMAP step A2.
-    "PTH",
     # A try in a loop costs nothing since Python 3.11, and here each try guards one item that may fail on its own.
     "PERF203",
 ]
@@ -74,6 +72,7 @@ allow-magic-value-types = ["int", "str", "bytes"]
     "PLW0603", # fakes keep module-level state; tests build an App with fakes after ROADMAP step D19
     "S310",    # tests only open http://127.0.0.1 URLs of the manager or a fake under test
     "S103",    # fake programs (docker, start.sh) must be executable
+    "PTH",     # fixtures build fake server folders with os.path; the shipped code uses pathlib
 ]
 
 # mypy (https://mypy-lang.org/) checks the type hints:

@@ -32,7 +32,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Protocol
 
-from . import discordbot, launchline, module_command, workshop
+from . import StrPath, discordbot, launchline, module_command, workshop
 from . import rcon as rconlib
 
 TICK = float(os.environ.get("ARK_SCHEDULE_TICK", "30"))  # seconds between looks at the servers
@@ -58,35 +58,35 @@ BASES: dict[str, float | None] = {}
 
 
 # ---------------------------------------------------------------- settings and state files
-def config_path() -> str:
+def config_path() -> Path:
     """Path of the schedule settings file."""
-    return os.path.join(discordbot.config_dir(), "schedules.json")
+    return discordbot.config_dir() / "schedules.json"
 
 
-def state_path() -> str:
+def state_path() -> Path:
     """Path of the scheduler's state file (pending restarts, last checks, events)."""
-    return os.path.join(discordbot.config_dir(), "schedules-state.json")
+    return discordbot.config_dir() / "schedules-state.json"
 
 
-def _read_json(path: str) -> dict[str, Any]:
+def _read_json(path: Path) -> dict[str, Any]:
     """A JSON object from a file ({} if missing, unreadable or not an object)."""
     try:
-        with open(path, encoding="utf-8") as f:
+        with path.open(encoding="utf-8") as f:
             j = json.load(f)
         return j if isinstance(j, dict) else {}
     except (OSError, ValueError):
         return {}
 
 
-def _write_json(path: str, obj: object) -> None:
+def _write_json(path: Path, obj: object) -> None:
     """Write OBJ as JSON, atomically, readable only by the user (0600)."""
-    os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
-    tmp = path + ".tmp"
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as f:
         json.dump(obj, f, indent=2)
-    os.chmod(tmp, 0o600)
-    os.replace(tmp, path)
+    tmp.chmod(0o600)
+    tmp.replace(path)
 
 
 def defaults() -> dict[str, Any]:
@@ -224,7 +224,7 @@ def container_started(ctr: str) -> tuple[float | None, int]:
 
 
 def crash_signals(
-    d: str, state: str | None, base: float | None = None, now: float | None = None, restarts: int = 0
+    d: StrPath, state: str | None, base: float | None = None, now: float | None = None, restarts: int = 0
 ) -> dict[str, Any]:
     """Signs of a crash loop.
 
@@ -243,19 +243,19 @@ def crash_signals(
         "since": base,
         "restarts": restarts,
     }
-    saved = os.path.join(d, "data", "server", "ShooterGame", "Saved")
+    saved = Path(d, "data", "server", "ShooterGame", "Saved")
     mp = launchline.map_name(d)
     with contextlib.suppress(OSError):
-        out["lastSave"] = os.path.getmtime(os.path.join(saved, "SavedArks", mp + ".ark"))
+        out["lastSave"] = (saved / "SavedArks" / f"{mp}.ark").stat().st_mtime
     if state not in ("running", "restarting"):
         return out
     start = now - CRASH_WINDOW
     try:
-        logs = os.path.join(saved, "Logs")
-        for n in os.listdir(logs):
+        for log in (saved / "Logs").iterdir():
+            n = log.name
             if not n.startswith("ShooterGame-backup-"):
                 continue
-            t = os.path.getmtime(os.path.join(logs, n))
+            t = log.stat().st_mtime
             if t >= start:
                 out["runs"] += 1
             if base and t > base + 5:
@@ -264,7 +264,7 @@ def crash_signals(
         pass
     out["crashes"] = sum(1 for _, t in out["ends"] if t >= start)
     try:
-        t = os.path.getmtime(os.path.join(saved, "SavedArks", mp + "_FailedAndRestored.bak"))
+        t = (saved / "SavedArks" / f"{mp}_FailedAndRestored.bak").stat().st_mtime
         out["failedLoad"] = t >= start and (not base or t > base)
     except OSError:
         pass
@@ -303,10 +303,10 @@ def check_game_update(ctr: str) -> tuple[bool | None, str]:
     return None, (last[-1][:200] if last else f"arkmanager exited with {r.returncode}")
 
 
-def update_on_start(d: str) -> bool:
+def update_on_start(d: StrPath) -> bool:
     """True when the container updates the game before every start (compose.yaml UPDATE_ON_START)."""
     try:
-        comp = Path(os.path.join(d, "compose.yaml")).read_text(encoding="utf-8")
+        comp = Path(d, "compose.yaml").read_text(encoding="utf-8")
     except OSError:
         return False
     m = re.search(r"^\s*UPDATE_ON_START:\s*\"?(\w+)", comp, re.M)
@@ -348,7 +348,7 @@ class SchedulerHost(Protocol):
     def servers(self) -> list[str]:
         """Ids of all servers."""
 
-    def folder(self, sid: str) -> str:
+    def folder(self, sid: str) -> Path:
         """The server's folder."""
 
     def name(self, sid: str) -> str:
@@ -730,7 +730,7 @@ class Scheduler:
     def crash_check(
         self,
         sid: str,
-        d: str,
+        d: StrPath,
         s: dict[str, Any],
         ss: dict[str, Any],
         state: str | None,
@@ -968,7 +968,7 @@ class Scheduler:
 
 
 # ---------------------------------------------------------------- the restart job (runs in the server folder)
-def count_players(folder: str) -> int | None:
+def count_players(folder: StrPath) -> int | None:
     """Players online, or None when the server doesn't answer RCON."""
     try:
         port, pw, _ = rconlib.server_info(folder)
@@ -984,7 +984,7 @@ def count_players(folder: str) -> int | None:
     return sum(1 for line in txt.splitlines() if re.match(r"\s*\d+\.\s+.*,\s*[0-9A-Za-z]{5,40}\s*$", line))
 
 
-def chat(folder: str, text: str) -> bool:
+def chat(folder: StrPath, text: str) -> bool:
     """Send an in-game chat message over RCON; False if the server doesn't answer."""
     try:
         port, pw, _ = rconlib.server_info(folder)
@@ -998,7 +998,7 @@ def chat(folder: str, text: str) -> bool:
         return False
 
 
-def run_restart(folder: str, warn: int, reason: str = "") -> int:
+def run_restart(folder: StrPath, warn: int, reason: str = "") -> int:
     """In-game countdown (skips ahead when nobody is online), then stop.sh 0 (save) and start.sh (updates first).
 
     SIGTERM during the countdown cancels (exit 10); once stopping has begun it is ignored.
@@ -1057,7 +1057,7 @@ def main(argv: list[str]) -> int:
         print(mods["error"])
     try:
         ctr = re.search(  # type: ignore[union-attr]  # no match: AttributeError, caught below
-            r"^\s*container_name:\s*(\S+)", Path(os.path.join(a.folder, "compose.yaml")).read_text(), re.M
+            r"^\s*container_name:\s*(\S+)", Path(a.folder, "compose.yaml").read_text(), re.M
         ).group(1)
     except (OSError, AttributeError):
         ctr = None

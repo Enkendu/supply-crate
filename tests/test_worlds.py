@@ -164,7 +164,10 @@ class WorldsTest(CheckCase):
 
     def test_01_finding_worlds(self):
         global bk
-        self.check("ark root and Archive found", worlds.ark_root(root) == arkroot and worlds.archive_dir(root) == arch)
+        self.check(
+            "ark root and Archive found",
+            worlds.ark_root(root) == Path(arkroot) and worlds.archive_dir(root) == Path(arch),
+        )
         src = worlds.sources(root)
         ids = {s["id"]: s for s in src}
         self.check(

@@ -31,10 +31,14 @@ JavaScript, CSS, HTML or shell linting. No CHANGELOG, SECURITY.md, `.editorconfi
    vulnerability"), `.editorconfig` (matches ruff and Prettier), issue forms (bug, idea; security goes to the
    private form) and a pull-request checklist; release steps in CONTRIBUTING; version 0.1.0 in `pyproject.toml`,
    tag `v0.1.0`._
-2. **Stricter Python checks.** More ruff rule sets: `N` naming, `D` docstrings (Google style), `S` security
+2. ✅ **Stricter Python checks.** More ruff rule sets: `N` naming, `D` docstrings (Google style), `S` security
    (bandit), `PTH` pathlib, `PL` pylint, `C90` complexity, `RET`, `ARG`, `PERF`, `ERA` (commented-out code). mypy
    `--strict`. Fix what they find, or a per-line ignore with the reason. Complexity and length limits are
    switched on in step D4, once the long functions are split.
+   _Done: all ten rule sets and mypy `strict` are on. Exceptions are named with a reason: per line, or in
+   `pyproject.toml` for the complexity limits (until D4), commands run without a shell, and the tests (fixtures
+   keep `os.path`, fake passwords and fixed values). Error classes end in `Error`, magic numbers are named
+   constants, and the package uses `pathlib`._
 3. **Test coverage.** [coverage.py](https://coverage.readthedocs.io/) in the tests workflow with a report and a
    minimum (today's figure, raised as steps add tests).
 4. **JavaScript, CSS, HTML and shell checks.** [ESLint](https://eslint.org/) (recommended rules),

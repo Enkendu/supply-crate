@@ -35,7 +35,7 @@ CATALOG_PLACEHOLDER = re.compile(r"/\*CATALOG\*/ ?\[\]")  # a formatter may add 
 def load_catalog() -> list[dict[str, str]]:
     """Read catalog.txt into a list of settings, one dict per line, with short keys the page expects."""
     rows, seen = [], set()
-    with open(HERE / "catalog.txt", encoding="utf-8") as f:
+    with (HERE / "catalog.txt").open(encoding="utf-8") as f:
         for n, raw in enumerate(f, 1):
             line = raw.rstrip("\n")
             if not line.strip() or line.startswith("#"):

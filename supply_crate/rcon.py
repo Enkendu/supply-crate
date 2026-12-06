@@ -10,7 +10,6 @@ RCON port and map from <server-folder>/compose.yaml (RCON_PORT, SERVER_MAP).
 """
 
 import contextlib
-import os
 import re
 import socket
 import struct
@@ -18,21 +17,23 @@ import sys
 import time
 from pathlib import Path
 
+from . import StrPath
+
 AUTH, EXEC = 3, 2
 
 
-def server_info(folder: str) -> tuple[int, str, str]:
+def server_info(folder: StrPath) -> tuple[int, str, Path]:
     """Return (RCON port, admin password, path of the map's .ark save) for a server folder.
 
     Values in server.env win over compose.yaml. Exits with a message if ADMIN_PASSWORD is not set.
     """
     env = {}
-    with open(os.path.join(folder, "server.env"), encoding="utf-8") as f:
+    with Path(folder, "server.env").open(encoding="utf-8") as f:
         for line in f:
             if "=" in line and not line.lstrip().startswith("#"):
                 k, v = line.rstrip("\n").split("=", 1)
                 env[k.strip()] = v.strip()
-    compose = Path(os.path.join(folder, "compose.yaml")).read_text(encoding="utf-8")
+    compose = Path(folder, "compose.yaml").read_text(encoding="utf-8")
 
     def cval(name: str, default: str) -> str:
         """Value of NAME from compose.yaml, or DEFAULT."""
@@ -44,7 +45,7 @@ def server_info(folder: str) -> tuple[int, str, str]:
     password = env.get("ADMIN_PASSWORD")
     if not password:
         raise SystemExit("ADMIN_PASSWORD is not set in server.env")
-    save = os.path.join(folder, "data", "server", "ShooterGame", "Saved", "SavedArks", f"{mapname}.ark")
+    save = Path(folder, "data", "server", "ShooterGame", "Saved", "SavedArks", f"{mapname}.ark")
     return port, password, save
 
 
@@ -103,13 +104,13 @@ class Rcon:
             self.s.close()
 
 
-def save_and_wait(folder: str, timeout: float = 300, settle: float = 15) -> int:
+def save_and_wait(folder: StrPath, timeout: float = 300, settle: float = 15) -> int:
     """Send SaveWorld, then wait until the .ark file is newer and has stopped changing for SETTLE seconds.
 
     Returns 0 when the save finished, 1 on timeout.
     """
     port, pw, save = server_info(folder)
-    before = os.stat(save).st_mtime if os.path.exists(save) else 0
+    before = save.stat().st_mtime if save.exists() else 0
     r = Rcon(port, pw)
     try:
         print("SaveWorld:", r.cmd("SaveWorld", timeout=timeout) or "(no reply)", flush=True)
@@ -119,7 +120,7 @@ def save_and_wait(folder: str, timeout: float = 300, settle: float = 15) -> int:
     while time.time() - start < timeout:
         time.sleep(2)
         try:
-            st = os.stat(save)
+            st = save.stat()
             cur = (st.st_mtime, st.st_size)
         except OSError:
             cur = None
@@ -140,7 +141,7 @@ def main(argv: list[str]) -> int:
     if len(argv) < 3:
         print(__doc__)
         return 2
-    folder = os.path.abspath(argv[1])
+    folder = Path(argv[1]).absolute()
     if argv[2] == "--save-and-wait":
         return save_and_wait(folder)
     port, pw, _ = server_info(folder)

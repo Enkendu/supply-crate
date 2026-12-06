@@ -10,9 +10,13 @@ templates/ and scripts/. It needs nothing but Python's standard library, Bash an
 
 import os
 import sys
+from pathlib import Path
+from typing import TypeAlias
 
-PACKAGE_DIR = os.path.dirname(os.path.abspath(__file__))
-REPO_DIR = os.path.dirname(PACKAGE_DIR)  # the repo checkout: ark-settings-editor.html, templates/, scripts/
+StrPath: TypeAlias = "str | os.PathLike[str]"  # a path given as text or as a Path
+
+PACKAGE_DIR = Path(__file__).absolute().parent
+REPO_DIR = PACKAGE_DIR.parent  # the repo checkout: ark-settings-editor.html, templates/, scripts/
 
 
 def module(name: str) -> str:
@@ -20,16 +24,16 @@ def module(name: str) -> str:
     return f"{__name__}.{name}"
 
 
-def module_command(name: str, *args: str) -> list[str]:
+def module_command(name: str, *args: StrPath) -> list[str]:
     """Command line that runs one of the package's modules as a program with this Python.
 
     The child process finds the package through PYTHONPATH (see export_pythonpath), whatever its working folder.
     """
-    return [sys.executable, "-m", module(name), *args]
+    return [sys.executable, "-m", module(name), *(os.fspath(a) for a in args)]
 
 
 def export_pythonpath() -> None:
     """Put the repo folder first on PYTHONPATH, so child processes can run `python3 -m supply_crate.…`."""
     old = os.environ.get("PYTHONPATH")
-    parts = [p for p in (old or "").split(os.pathsep) if p and p != REPO_DIR]
-    os.environ["PYTHONPATH"] = os.pathsep.join([REPO_DIR, *parts])
+    parts = [p for p in (old or "").split(os.pathsep) if p and p != str(REPO_DIR)]
+    os.environ["PYTHONPATH"] = os.pathsep.join([str(REPO_DIR), *parts])

@@ -18,18 +18,20 @@ world save file").
 
 import datetime
 import json
-import os
 import re
 import shlex
 import subprocess
 import sys
 from collections.abc import Iterator, Sequence
+from pathlib import Path
 from typing import Any
 
-SAVED = os.path.join("data", "server", "ShooterGame", "Saved")
-ARKS = os.path.join(SAVED, "SavedArks")
-LOGS = os.path.join(SAVED, "Logs")
-AM_DIR = os.path.join("data", "arkmanager")
+from . import StrPath
+
+SAVED = Path("data", "server", "ShooterGame", "Saved")
+ARKS = SAVED / "SavedArks"
+LOGS = SAVED / "Logs"
+AM_DIR = Path("data", "arkmanager")
 PROC = "/proc"  # tests point this somewhere else
 SECRET_KEYS = {"serverpassword", "serveradminpassword", "spectatorpassword"}
 NEW_FORMAT_MIN = 11
@@ -91,16 +93,16 @@ KNOWN_FLAGS = {
 
 
 # ---------------------------------------------------------------- small helpers
-def _read(path: str, limit: int | None = None) -> bytes | None:
+def _read(path: StrPath, limit: int | None = None) -> bytes | None:
     """File contents (at most LIMIT bytes), or None if it can't be read."""
     try:
-        with open(path, "rb") as f:
+        with Path(path).open("rb") as f:
             return f.read(limit) if limit else f.read()
     except OSError:
         return None
 
 
-def read_env_file(path: str) -> dict[str, str]:
+def read_env_file(path: StrPath) -> dict[str, str]:
     """KEY=value lines of an env file as a dict (comments, `export` and surrounding quotes removed)."""
     out = {}
     data = _read(path)
@@ -117,9 +119,9 @@ def read_env_file(path: str) -> dict[str, str]:
     return out
 
 
-def compose_environment(folder: str) -> dict[str, str]:
+def compose_environment(folder: StrPath) -> dict[str, str]:
     """The environment: block of compose.yaml as a dict (map or list form). Simple YAML only."""
-    text = (_read(os.path.join(folder, "compose.yaml")) or b"").decode("utf-8", "replace")
+    text = (_read(Path(folder, "compose.yaml")) or b"").decode("utf-8", "replace")
     out, indent = {}, None
     for line in text.splitlines():
         if not line.strip() or line.lstrip().startswith("#"):
@@ -144,19 +146,19 @@ def compose_environment(folder: str) -> dict[str, str]:
     return out
 
 
-def container_env(folder: str) -> dict[str, str]:
+def container_env(folder: StrPath) -> dict[str, str]:
     """Environment the container gets: image defaults < server.env (env_file) < compose environment:."""
     env = dict(IMAGE_ENV)
-    env.update(read_env_file(os.path.join(folder, "server.env")))
+    env.update(read_env_file(Path(folder, "server.env")))
     env.update(compose_environment(folder))
     return env
 
 
-def container_name(folder: str) -> str | None:
+def container_name(folder: StrPath) -> str | None:
     """container_name: from compose.yaml, or None."""
     m = re.search(
         r"^\s*container_name:\s*\"?([^\"\s]+)",
-        (_read(os.path.join(folder, "compose.yaml")) or b"").decode("utf-8", "replace"),
+        (_read(Path(folder, "compose.yaml")) or b"").decode("utf-8", "replace"),
         re.M,
     )
     return m.group(1) if m else None
@@ -215,12 +217,12 @@ def _arkopt(token: str) -> tuple[str, str]:
 
 
 # ---------------------------------------------------------------- the three lines
-def next_line(folder: str) -> list[str]:
+def next_line(folder: StrPath) -> list[str]:
     """Arguments (without the program) that the next start will use, plus where each part comes from."""
     env = container_env(folder)
-    inst = _read(os.path.join(folder, AM_DIR, "instances", "main.cfg"))
+    inst = _read(Path(folder, AM_DIR, "instances", "main.cfg"))
     inst_text = inst.decode("utf-8", "replace") if inst is not None else DEFAULT_INSTANCE_CFG
-    glob = (_read(os.path.join(folder, AM_DIR, "arkmanager.cfg")) or b"").decode("utf-8", "replace")
+    glob = (_read(Path(folder, AM_DIR, "arkmanager.cfg")) or b"").decode("utf-8", "replace")
     variables = dict(_cfg_assignments(glob, env))  # varname -> value
     order = []  # instance-file order (what arkmanager uses first)
     for name, val in _cfg_assignments(inst_text, env):
@@ -280,7 +282,7 @@ def running_line(container: str | None, docker: str = "docker") -> list[str] | N
                     break
     except (OSError, subprocess.SubprocessError):
         return None
-    raw = _read(os.path.join(PROC, pid, "cmdline")) if pid and pid.isdigit() else None
+    raw = _read(Path(PROC, pid, "cmdline")) if pid and pid.isdigit() else None
     if raw is None and pid:  # e.g. the manager runs in its own container: ask inside the server's container
         try:
             r = subprocess.run(
@@ -305,16 +307,16 @@ def running_line(container: str | None, docker: str = "docker") -> list[str] | N
     return argv[1:] if argv and "ShooterGame" in argv[0] else argv
 
 
-def logged_line(folder: str, max_files: int = 40) -> dict[str, Any] | None:
+def logged_line(folder: StrPath, max_files: int = 40) -> dict[str, Any] | None:
     """Newest 'Commandline:' line in ARK's logs: {"args", "file", "time"} or None."""
-    d = os.path.join(folder, LOGS)
+    d = Path(folder, LOGS)
     try:
-        names = [n for n in os.listdir(d) if re.fullmatch(r"ShooterGame(-backup-[\d.\-]+)?\.log", n)]
+        names = [p.name for p in d.iterdir() if re.fullmatch(r"ShooterGame(-backup-[\d.\-]+)?\.log", p.name)]
     except OSError:
         return None
-    files = sorted(((os.path.getmtime(os.path.join(d, n)), n) for n in names), reverse=True)[:max_files]
+    files = sorted((((d / n).stat().st_mtime, n) for n in names), reverse=True)[:max_files]
     for newer, (mtime, n) in enumerate(files):
-        data = _read(os.path.join(d, n), 256 * 1024) or b""
+        data = _read(d / n, 256 * 1024) or b""
         m = re.search(rb"\]Commandline:\s*(.*)", data)
         if m:
             # ARK's log timestamps are UTC: [2026.11.29-06.25.34:490]
@@ -425,7 +427,7 @@ def diff(old: Sequence[str] | None, new: Sequence[str] | None) -> list[dict[str,
 
 
 # ---------------------------------------------------------------- save format
-def save_format(path: str) -> dict[str, Any] | None:
+def save_format(path: StrPath) -> dict[str, Any] | None:
     """{"version", "format": "new"|"classic"|"unknown"} from the first two bytes of an .ark file, or None."""
     head = _read(path, 2)
     if not head or len(head) < 2:
@@ -435,24 +437,24 @@ def save_format(path: str) -> dict[str, Any] | None:
     return {"version": v, "format": fmt}
 
 
-def map_name(folder: str) -> str:
+def map_name(folder: StrPath) -> str:
     """The map the server starts (SERVER_MAP), TheIsland by default."""
     return container_env(folder).get("SERVER_MAP") or "TheIsland"
 
 
-def world_info(folder: str) -> dict[str, Any]:
+def world_info(folder: StrPath) -> dict[str, Any]:
     """The map's .ark save: file name, whether it exists, and its time, size and save format."""
     mp = map_name(folder)
-    path = os.path.join(folder, ARKS, mp + ".ark")
-    info = {"file": mp + ".ark", "exists": os.path.isfile(path)}
+    path = Path(folder, ARKS, mp + ".ark")
+    info = {"file": mp + ".ark", "exists": path.is_file()}
     if info["exists"]:
-        st = os.stat(path)
+        st = path.stat()
         info.update(time=st.st_mtime, size=st.st_size, **(save_format(path) or {"version": None, "format": "unknown"}))
     return info
 
 
 # ---------------------------------------------------------------- the report
-def report(folder: str, state: str | None = None, docker: str = "docker") -> dict[str, Any]:
+def report(folder: StrPath, state: str | None = None, docker: str = "docker") -> dict[str, Any]:
     """Everything the Launch line page shows. state = docker container state ('running', 'exited', None...)."""
     ctr = container_name(folder)
     nxt = next_line(folder)
@@ -577,7 +579,7 @@ def save_format_checks(world: dict[str, Any], nxt: Sequence[str], run: Sequence[
     return out
 
 
-def env_text_blocks_world(folder: str, env_text: str) -> str | None:
+def env_text_blocks_world(folder: StrPath, env_text: str) -> str | None:
     """For the editor's Save: would this server.env make the world unloadable? Returns a message or None."""
     world = world_info(folder)
     if world.get("format") != "new":
@@ -604,7 +606,7 @@ def main(argv: list[str]) -> int:
     """Command-line entry point; returns the exit code (see the module docstring)."""
     if len(argv) != 3 or argv[1] not in ("show", "check", "json"):
         sys.exit(__doc__)
-    folder = os.path.abspath(argv[2])
+    folder = Path(argv[2]).absolute()
     if argv[1] == "check":
         world = world_info(folder)
         checks = save_format_checks(world, next_line(folder), None)

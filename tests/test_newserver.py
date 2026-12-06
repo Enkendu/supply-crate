@@ -355,7 +355,7 @@ class NewServerTest(CheckCase):
         port, pw, save = rconlib.server_info(d)
         self.check(
             "rcon.py finds the RCON port and admin password",
-            (port, pw) == (s["rcon"], "Adm1nPassw0rd") and save.endswith("SavedArks/Ragnarok.ark"),
+            (port, pw) == (s["rcon"], "Adm1nPassw0rd") and save.as_posix().endswith("SavedArks/Ragnarok.ark"),
         )
         comp = Path(os.path.join(d, "compose.yaml")).read_text()
         self.check(
