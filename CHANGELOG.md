@@ -20,6 +20,9 @@ things work; the notes say so when it does.
 - **Clusters** page: put servers in a cluster so players can take characters, items and dinos between maps, and
   choose what they may carry. It shows every file change first, backs up the old files and never starts or stops
   a server; the changes apply at each server's next start.
+- The crafting costs, stack sizes, engrams and loot crates editors also know the items and engrams of the server's
+  Workshop mods, labelled with the mod's name. The item list is read again by itself when the server's mods change
+  or a mod has been downloaded.
 - **Changes before saving**: Save first shows each file's changes line by line (taken out in red, put in in
   green) and writes only when you click Save there. Password values are hidden in it.
 

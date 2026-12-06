@@ -378,7 +378,9 @@ function lootPickerHtml(path) {
   return html`<div class="mssec my-6">${pickerHtml({
     id: 'ltPickQ',
     query: lootState.pickQ,
-    placeholder: items.length ? 'Search the game’s items…' : 'Item class name, e.g. PrimalItemResource_Stone_C',
+    placeholder: items.length
+      ? 'Search the game’s and mods’ items…'
+      : 'Item class name, e.g. PrimalItemResource_Stone_C',
     toolbarClass: 'm-0 mb-6',
     buttons: html`<button type="button" class="btn" data-ltpicknew="${path}" title="Add what you typed as a class name">Add by class name</button><button type="button" class="btn" id="ltPickClose">Close</button>`,
     hits: pickerHits(items, lootState.pickQ, 30, (i) => i.name + ' ' + i.cls),

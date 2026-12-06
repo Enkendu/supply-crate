@@ -1,7 +1,8 @@
 """Tests for gamedata.py (reading item names and normal recipes from the game files).
 
 Game files can't be part of this repository, so the tests build small packages in the same layout as ARK's
-(file version 405, legacy -3, 64-bit export size/offset, tagged properties).
+(file version 405, legacy -3, 64-bit export size/offset, tagged properties), or as a Workshop mod's (file version
+403, 32-bit export size/offset).
 """
 
 import os
@@ -40,9 +41,12 @@ def fstr(s, wide=False):
     return struct.pack("<i", len(b)) + b
 
 
-def build(cls, parent, name=None, recipe=None, wide=False, extra_props=True, stack=None, engram=None, props=None):
+def build(
+    cls, parent, name=None, recipe=None, wide=False, extra_props=True, stack=None, engram=None, props=None, mod=False
+):
     """A minimal item package: imports (parent class + resource classes), exports (class, CDO).
 
+    MOD makes it in the layout of a Workshop mod made with the ARK dev kit (file version 403, 32-bit export fields).
     ENGRAM = (level, points, unlocked item class, can be unlocked with points) makes an engram file instead;
     None in it leaves that value out of the file.
     PROPS = [(name, kind, value)] adds any other properties; kind is int, float, bool, str, name, obj (a class name),
@@ -174,7 +178,7 @@ def build(cls, parent, name=None, recipe=None, wide=False, extra_props=True, sta
     no = head_len
     io = no + len(name_tab)
     eo = io + len(imp_tab)
-    exp_len = 76 * 2
+    exp_len = (68 if mod else 76) * 2
     data_off = eo + exp_len
     exports = [(0, -1, 0, cls, class_data), (0, 0, 0, "Default__" + cls, props)]
     exp_tab, blobs, off = b"", b"", data_off
@@ -183,13 +187,13 @@ def build(cls, parent, name=None, recipe=None, wide=False, extra_props=True, sta
             struct.pack("<iii", c, sup, outer)
             + fn(nm)
             + struct.pack("<I", 0)
-            + struct.pack("<iiii", len(blob), 0, off, 0)
+            + (struct.pack("<ii", len(blob), off) if mod else struct.pack("<iiii", len(blob), 0, off, 0))
         )
         exp_tab += b"\0" * (12 + 16 + 4) + struct.pack("<i", 0)
         blobs += blob
         off += len(blob)
     head = (
-        struct.pack("<Iiiiii", gamedata.TAG, -3, 864, 405, 10, 0)
+        struct.pack("<Iiiiii", gamedata.TAG, -3, 864, *((403, 9) if mod else (405, 10)), 0)
         + struct.pack("<i", data_off)
         + fstr("None")
         + struct.pack("<I", 0)
@@ -806,6 +810,108 @@ class ScanTest(CheckCase):
             r["scanning"] is False and "start it once" in r.get("error", ""),
             r,
         )
+
+
+class ModScanTest(CheckCase):
+    """A server's Workshop mods: read when the server loads them, labelled with the mod's name, game classes first."""
+
+    def setUp(self):
+        self.srv = Path(TMP, "ModSrv")
+        self.content = gamedata.content_dir(self.srv)
+        self.content.mkdir(parents=True, exist_ok=True)
+        self.mods = self.content / "Mods"
+
+        def add(rel, data):
+            p = self.content / rel
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_bytes(data)
+
+        add(
+            "PrimalEarth/Resources/PrimalItemResource_Stone.uasset",
+            build("PrimalItemResource_Stone_C", "PrimalItemResourceGeneric_C", "Stone", None, stack=100),
+        )
+        add(
+            "Mods/456/Stairs/PrimalItemStructure_Stairs.uasset",
+            build(
+                "PrimalItemStructure_Stairs_C",
+                "PrimalItemStructure_BaseFloor_C",
+                "Metal Stairs",
+                [("PrimalItemResource_Stone_C", 30, False)],
+                mod=True,
+            ),
+        )
+        add(  # a mod's class of the same name as the game's: the game's is used
+            "Mods/456/PrimalItemResource_Stone.uasset",
+            build("PrimalItemResource_Stone_C", "PrimalItemResourceGeneric_C", "Mod stone", None, stack=9, mod=True),
+        )
+        add(
+            "Mods/456/EngramEntry_Stairs.uasset",
+            build(
+                "EngramEntry_Stairs_C",
+                "PrimalEngramEntry",
+                engram=(20, 8, "PrimalItemStructure_Stairs_C", True),
+                mod=True,
+            ),
+        )
+        add("Mods/456/mod.info", fstr("StairsMod") + struct.pack("<i", 0))
+        add(  # a mod the server no longer loads
+            "Mods/321/PrimalItem_Old.uasset",
+            build("PrimalItem_Old_C", "PrimalItem_Base_C", "Old", [("PrimalItemResource_Stone_C", 1, False)], mod=True),
+        )
+        self.set_mods("456, 999")
+
+    def set_mods(self, ids):
+        (self.srv / "server.env").write_text(f"GAME_MOD_IDS={ids}\n")
+
+    def test_mods(self):
+        res = gamedata.scan(self.srv, "ModSrv")
+        items = {i["cls"]: i for i in res["items"]}
+        self.check(
+            "the server's mods listed, with names; one not downloaded yet",
+            res["mods"]
+            == [{"id": "456", "name": "StairsMod", "found": True}, {"id": "999", "name": "Mod 999", "found": False}],
+            res["mods"],
+        )
+        stairs = items.get("PrimalItemStructure_Stairs_C")
+        self.check(
+            "mod item read (dev kit layout), labelled with the mod",
+            stairs is not None and stairs["name"] == "Metal Stairs" and stairs["dlc"] == "StairsMod",
+            stairs,
+        )
+        self.check(
+            "a mod's engram too", any(e["cls"] == "EngramEntry_Stairs_C" for e in res["engrams"]), res["engrams"]
+        )
+        stone = {x["cls"]: x for x in res["stacks"]}["PrimalItemResource_Stone_C"]
+        self.check("game class wins over a mod's of the same name", stone["stack"] == 100 and stone["dlc"] == "", stone)
+        self.check("a mod the server doesn't load is skipped", "PrimalItem_Old_C" not in items)
+
+    def test_scanner_follows_the_mods(self):
+        sc = gamedata.Scanner()
+
+        def wait():
+            for _ in range(200):
+                r = sc.get("ModSrv", self.srv)
+                if not r["scanning"]:
+                    return r
+                time.sleep(0.05)
+            raise AssertionError("scan didn't finish")
+
+        sc.get("ModSrv", self.srv, rescan=True)
+        wait()
+        self.check("same mods: served as it is", sc.get("ModSrv", self.srv)["scanning"] is False)
+        self.set_mods("")
+        self.check("other mods: read again", sc.get("ModSrv", self.srv)["scanning"] is True)
+        r = wait()
+        self.check(
+            "no mods: no mod items", r["mods"] == [] and "PrimalItemStructure_Stairs_C" not in r["names"], r["mods"]
+        )
+        self.set_mods("456")
+        wait()
+        (self.mods / "999").mkdir()
+        self.set_mods("456,999")
+        sc.get("ModSrv", self.srv)
+        r = wait()
+        self.check("a mod downloaded since: read again", [m["found"] for m in r["mods"]] == [True, True], r["mods"])
 
 
 class RealSampleFilesTest(CheckCase):

@@ -2787,6 +2787,13 @@ const apiPut = (path, body) => apiRequest(path, { method: 'PUT', body });
  * @typedef {{ cls: string, dlc: string, entries: any[], limits: any[] }} SpawnArea
  */
 /**
+ * One of the server's Workshop mods, as the manager read it.
+ * @typedef {object} GameDataMod
+ * @property {string} id  its Workshop ID
+ * @property {string} name  its name from its own files
+ * @property {boolean} found  whether its files are on the server (false until the server has downloaded it)
+ */
+/**
  * The game data of a server, read from its game files by the manager (GET api/servers/<id>/gamedata). While the
  * manager reads the files, only scanning, done and total are set.
  * @typedef {object} GameData
@@ -2800,6 +2807,7 @@ const apiPut = (path, body) => apiRequest(path, { method: 'PUT', body });
  * @property {number} [scanned]  when the files were read (Unix seconds)
  * @property {number} [errors]  files that couldn't be read
  * @property {number} [files]  files read
+ * @property {GameDataMod[]} [mods]  the server's Workshop mods, whose items are in the lists too
  * @property {boolean} [scanning]  whether the manager is still reading the files
  * @property {number} [done]  files read so far, while scanning
  * @property {number} [total]  files to read, while scanning
@@ -2955,7 +2963,15 @@ function gameDataStatusHtml() {
     return html`<div class="note">Reading the item list from this server’s game files… ${d.total ? `${d.done} of ${d.total} files` : ''} The first time takes a minute; after that it’s quick.</div>`;
   if (d.error && !d.items?.length)
     return html`<div class="note warn">Couldn’t read the item list from the game files: ${d.error} You can still add items by class name.</div>`;
-  return html`<div class="help mb-10">Item names, normal recipes and stack sizes come from this server’s game files (${(d.stacks || []).length} items, ${(d.items || []).length} craftable${d.errors ? `, ${d.errors} files unreadable` : ''}). <a href="#" id="gdRescan">Read them again</a> after a game update.</div>`;
+  const mods = d.mods || [];
+  const read = mods.filter((m) => m.found).map((m) => m.name);
+  const missing = mods.filter((m) => !m.found).map((m) => m.name);
+  const from = read.length ? `game files and its ${read.length === 1 ? 'mod' : `${read.length} mods`}` : 'game files';
+  const modsRead = read.length ? ` Mods read: ${read.join(', ')}.` : '';
+  const later = missing.length
+    ? html` Not read yet, because the server hasn’t downloaded them: ${missing.join(', ')}. They are read once it has.`
+    : '';
+  return html`<div class="help mb-10">Item names, normal recipes and stack sizes come from this server’s ${from} (${(d.stacks || []).length} items, ${(d.items || []).length} craftable${d.errors ? `, ${d.errors} files unreadable` : ''}). <a href="#" id="gdRescan">Read them again</a> after a game or mod update.${modsRead}${later}</div>`;
 }
 /** The "Read them again" link of gameDataStatusHtml. */
 function wireRescanLink() {
@@ -7543,7 +7559,7 @@ function craftingItemPickerHtml(list) {
     list: gameDataList('items'),
     have: new Set(list.filter((e) => e.it).map((e) => e.it.cls.toLowerCase())),
     query: craftingState.pick,
-    placeholder: 'Search the game’s items, e.g. stone wall, tranq, generator…',
+    placeholder: 'Search the game’s and mods’ items, e.g. stone wall, tranq, generator…',
     addedWith: 'normal recipe',
     detail: (i) =>
       html`Normal: ${craftingCostHtml({ res: i.recipe.map(([c, a, e]) => ({ cls: c, amt: a, exact: e })) })}`,
@@ -7620,7 +7636,7 @@ function craftingPageHtml() {
           : html` <button type="button" class="btn small" data-crnormal="${e.i}">Use the normal recipe</button>`;
         h = html`${h}<div class="help">Normal recipe: ${normal}${same}</div>`;
       } else if (isGameDataReady())
-        h = html`${h}<div class="help">Normal recipe: not found in the game files (mod item, or not craftable).</div>`;
+        h = html`${h}<div class="help">Normal recipe: not found in the game or mod files (not craftable, or from a mod the server doesn’t load).</div>`;
       const wiki = nr
         ? ''
         : html`<a class="btn small" href="https://ark.wiki.gg/index.php?search=${encodeURIComponent(itemName(it.cls))}" target="_blank" rel="noopener" title="Look up the item on the ARK wiki">Look it up on the wiki ↗</a>`;
@@ -8214,7 +8230,9 @@ function lootPickerHtml(path) {
   return html`<div class="mssec my-6">${pickerHtml({
     id: 'ltPickQ',
     query: lootState.pickQ,
-    placeholder: items.length ? 'Search the game’s items…' : 'Item class name, e.g. PrimalItemResource_Stone_C',
+    placeholder: items.length
+      ? 'Search the game’s and mods’ items…'
+      : 'Item class name, e.g. PrimalItemResource_Stone_C',
     toolbarClass: 'm-0 mb-6',
     buttons: html`<button type="button" class="btn" data-ltpicknew="${path}" title="Add what you typed as a class name">Add by class name</button><button type="button" class="btn" id="ltPickClose">Close</button>`,
     hits: pickerHits(items, lootState.pickQ, 30, (i) => i.name + ' ' + i.cls),
@@ -9207,7 +9225,7 @@ function engramPickerHtml(rows) {
     list: gameDataList('engrams'),
     have: new Set(rows.map((r) => r.cls.toLowerCase())),
     query: engramsState.pick,
-    placeholder: 'Search the game’s engrams, e.g. campfire, saddle, metal…',
+    placeholder: 'Search the game’s and mods’ engrams, e.g. campfire, saddle, metal…',
     addedWith: 'normal level and cost',
     detail: normalEngramText,
     classHelp: html`The class name looks like <code>EngramEntry_Campfire_C</code>. A pasted blueprint path works too.`,
@@ -10542,7 +10560,7 @@ function stackItemPickerHtml(list) {
     list: gameDataList('stacks'),
     have: new Set(list.filter((e) => e.it).map((e) => e.it.cls.toLowerCase())),
     query: stackSizesState.pick,
-    placeholder: 'Search the game’s items, e.g. stone, element, narcotic…',
+    placeholder: 'Search the game’s and mods’ items, e.g. stone, element, narcotic…',
     addedWith: 'normal stack size',
     detail: (i) => `Normal stack: ${formatInteger(i.stack)}`,
     classHelp: html`The class name looks like <code>PrimalItemResource_Stone_C</code>. A pasted blueprint path works too.`,

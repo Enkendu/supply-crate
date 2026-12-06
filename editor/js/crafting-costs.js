@@ -169,7 +169,7 @@ function craftingItemPickerHtml(list) {
     list: gameDataList('items'),
     have: new Set(list.filter((e) => e.it).map((e) => e.it.cls.toLowerCase())),
     query: craftingState.pick,
-    placeholder: 'Search the game’s items, e.g. stone wall, tranq, generator…',
+    placeholder: 'Search the game’s and mods’ items, e.g. stone wall, tranq, generator…',
     addedWith: 'normal recipe',
     detail: (i) =>
       html`Normal: ${craftingCostHtml({ res: i.recipe.map(([c, a, e]) => ({ cls: c, amt: a, exact: e })) })}`,
@@ -246,7 +246,7 @@ function craftingPageHtml() {
           : html` <button type="button" class="btn small" data-crnormal="${e.i}">Use the normal recipe</button>`;
         h = html`${h}<div class="help">Normal recipe: ${normal}${same}</div>`;
       } else if (isGameDataReady())
-        h = html`${h}<div class="help">Normal recipe: not found in the game files (mod item, or not craftable).</div>`;
+        h = html`${h}<div class="help">Normal recipe: not found in the game or mod files (not craftable, or from a mod the server doesn’t load).</div>`;
       const wiki = nr
         ? ''
         : html`<a class="btn small" href="https://ark.wiki.gg/index.php?search=${encodeURIComponent(itemName(it.cls))}" target="_blank" rel="noopener" title="Look up the item on the ARK wiki">Look it up on the wiki ↗</a>`;

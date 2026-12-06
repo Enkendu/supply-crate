@@ -16,7 +16,8 @@ configure and back up all of them, from any PC on your network.
 - **Backups**: back up now, restore any backup. The world it replaces is kept as an undo point.
 - **New server wizard** and **world import**, including worlds from an older server install.
 - **Mods** with details and search from the Steam Workshop; **crafting costs**, **stack sizes**, **engrams**,
-  **loot crates** and **dino spawns** editors that know the game's items and creatures.
+  **loot crates** and **dino spawns** editors that know the items and creatures of the game and of the server's
+  mods.
 - **Clusters**: link servers so players can move between maps, with every file change shown first.
 - **Presets**: copy settings from one server to another, or keep a set of settings to use again; you see every
   change before it is made.
@@ -116,5 +117,5 @@ Copyright (C) 2026 Dreamer ([Enkendu](https://github.com/Enkendu)). Free softwar
 [GNU General Public License v3 or later](LICENSE).
 
 Nothing from the game or from third-party wikis is included: item names, recipes, stack sizes, engrams, crate loot and
-spawns are read from the game files on your own server. ARK: Survival Evolved is a trademark of Studio Wildcard. This project is not
+spawns are read from the game and mod files on your own server. ARK: Survival Evolved is a trademark of Studio Wildcard. This project is not
 affiliated with or endorsed by Studio Wildcard or Snail Games.

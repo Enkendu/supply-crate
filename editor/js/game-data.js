@@ -38,6 +38,13 @@ import { apiGet, apiPath } from './api.js';
  * @typedef {{ cls: string, dlc: string, entries: any[], limits: any[] }} SpawnArea
  */
 /**
+ * One of the server's Workshop mods, as the manager read it.
+ * @typedef {object} GameDataMod
+ * @property {string} id  its Workshop ID
+ * @property {string} name  its name from its own files
+ * @property {boolean} found  whether its files are on the server (false until the server has downloaded it)
+ */
+/**
  * The game data of a server, read from its game files by the manager (GET api/servers/<id>/gamedata). While the
  * manager reads the files, only scanning, done and total are set.
  * @typedef {object} GameData
@@ -51,6 +58,7 @@ import { apiGet, apiPath } from './api.js';
  * @property {number} [scanned]  when the files were read (Unix seconds)
  * @property {number} [errors]  files that couldn't be read
  * @property {number} [files]  files read
+ * @property {GameDataMod[]} [mods]  the server's Workshop mods, whose items are in the lists too
  * @property {boolean} [scanning]  whether the manager is still reading the files
  * @property {number} [done]  files read so far, while scanning
  * @property {number} [total]  files to read, while scanning
@@ -206,7 +214,15 @@ export function gameDataStatusHtml() {
     return html`<div class="note">Reading the item list from this server’s game files… ${d.total ? `${d.done} of ${d.total} files` : ''} The first time takes a minute; after that it’s quick.</div>`;
   if (d.error && !d.items?.length)
     return html`<div class="note warn">Couldn’t read the item list from the game files: ${d.error} You can still add items by class name.</div>`;
-  return html`<div class="help mb-10">Item names, normal recipes and stack sizes come from this server’s game files (${(d.stacks || []).length} items, ${(d.items || []).length} craftable${d.errors ? `, ${d.errors} files unreadable` : ''}). <a href="#" id="gdRescan">Read them again</a> after a game update.</div>`;
+  const mods = d.mods || [];
+  const read = mods.filter((m) => m.found).map((m) => m.name);
+  const missing = mods.filter((m) => !m.found).map((m) => m.name);
+  const from = read.length ? `game files and its ${read.length === 1 ? 'mod' : `${read.length} mods`}` : 'game files';
+  const modsRead = read.length ? ` Mods read: ${read.join(', ')}.` : '';
+  const later = missing.length
+    ? html` Not read yet, because the server hasn’t downloaded them: ${missing.join(', ')}. They are read once it has.`
+    : '';
+  return html`<div class="help mb-10">Item names, normal recipes and stack sizes come from this server’s ${from} (${(d.stacks || []).length} items, ${(d.items || []).length} craftable${d.errors ? `, ${d.errors} files unreadable` : ''}). <a href="#" id="gdRescan">Read them again</a> after a game or mod update.${modsRead}${later}</div>`;
 }
 /** The "Read them again" link of gameDataStatusHtml. */
 export function wireRescanLink() {

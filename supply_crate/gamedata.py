@@ -33,14 +33,14 @@ from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
 from typing import Any, NamedTuple, TypeAlias, TypedDict, cast
 
-from . import StrPath
+from . import StrPath, launchline
 from .settings import load_settings
 
 logger = logging.getLogger(__name__)
 
 TAG = 0x9E2A83C1
-CACHE_VERSION = 8  # 2: stack sizes, 3: engrams, 4: supply crates, 5: official maps in Mods, 6: map loot sets,
-# 7: creatures and spawn areas, 8: more creature file names
+CACHE_VERSION = 9  # 2: stack sizes, 3: engrams, 4: supply crates, 5: official maps in Mods, 6: map loot sets,
+# 7: creatures and spawn areas, 8: more creature file names, 9: the server's Workshop mods
 SKIP_TOP = {"Mods", "OldAssets", "TestAssets", "Repros", "ExampleContent", "Movies", "Ogg", "Localization", "Splash"}
 EXPANSIONS = {
     "PrimalEarth": "",
@@ -108,6 +108,8 @@ UE4_LEGACY_VERSION = -4  # "legacy file version" of a header that has no UE3 ver
 UE4_CUSTOM_VERSIONS = -2  # from this one on (more negative) a header lists custom versions; at -2 in 8-byte entries
 UE4_NOT_FOR_EDITOR_GAME = 365  # UE4 file version that added "not for editor game" to export entries
 UE4_ARRAY_INNER_TAG = 282  # UE4 file version that added the inner type to array property tags
+UE4_64BIT_EXPORT_SIZES = 405  # from this file version on, an export's size and offset are 64-bit (the game's files
+# are 405; mods made with the ARK dev kit are 403 or 404, with 32-bit ones)
 HEAD_READ = 65536  # bytes read first from a creature file; its tables are almost always inside
 ENGRAM_WANT = ("RequiredCharacterLevel", "RequiredEngramPoints", "BluePrintEntry", "bCanBeManuallyUnlocked")
 
@@ -411,6 +413,14 @@ class SpawnSummary(TypedDict):
     limits: list[SpawnLimit]
 
 
+class ModInfo(TypedDict):
+    """One of the server's Workshop mods: its ID, its name (from its mod.info) and whether its files are there."""
+
+    id: str
+    name: str
+    found: bool
+
+
 class Summary(TypedDict):
     """Everything the game-data pages get for a server."""
 
@@ -424,6 +434,7 @@ class Summary(TypedDict):
     scanned: float | None
     errors: int
     files: int
+    mods: list[ModInfo]
 
 
 def _read_version(r: _R) -> int:
@@ -475,10 +486,13 @@ def _read_export(r: _R, fname: Callable[[_R], str], ver: int, data_size: int) ->
     outer = r.i32()
     name = fname(r)
     r.u32()
-    size = r.i32()
-    r.i32()
-    off = r.i32()
-    r.i32()  # 64-bit SerialSize / SerialOffset
+    if ver >= UE4_64BIT_EXPORT_SIZES:
+        size = r.i32()
+        r.i32()
+        off = r.i32()
+        r.i32()  # 64-bit SerialSize / SerialOffset
+    else:
+        size, off = r.i32(), r.i32()
     r.skip(12 + 16 + 4)  # forced/notclient/notserver, guid, package flags
     if ver >= UE4_NOT_FOR_EDITOR_GAME:
         r.i32()  # not for editor game
@@ -870,10 +884,31 @@ def _by_name(folder: Path) -> list[Path]:
     return sorted(folder.iterdir(), key=lambda p: p.name)
 
 
-def _roots(content: Path) -> list[Path]:
-    """The folders to scan: the game's own top folders, and the official maps in Mods (Ragnarok, Valguero...).
+def mod_ids(folder: StrPath) -> list[str]:
+    """The Workshop mods the server loads (GAME_MOD_IDS), in its order."""
+    raw = launchline.container_env(folder).get("GAME_MOD_IDS", "")
+    return [m for m in raw.replace(" ", "").split(",") if m.isdigit()]
 
-    Workshop mods (numbered folders in Mods) are left out.
+
+def mod_list(folder: StrPath) -> list[ModInfo]:
+    """The server's Workshop mods with their names; a mod the server hasn't downloaded yet has found False."""
+    mods = content_dir(folder) / "Mods"
+    out: list[ModInfo] = []
+    for mid in mod_ids(folder):
+        try:
+            name = _R((mods / mid / "mod.info").read_bytes()).fstr()
+        except (OSError, AssetError, UnicodeDecodeError):
+            name = ""
+        out.append({"id": mid, "name": name or f"Mod {mid}", "found": (mods / mid).is_dir()})
+    return out
+
+
+def _roots(content: Path, mods: Iterable[str] = ()) -> list[Path]:
+    """The folders to scan: the game's own folders and official maps first, then the Workshop mods in MODS.
+
+    The official maps are the named folders in Mods (Ragnarok, Valguero...); Workshop mods are the numbered ones.
+    Mods come last so a game class wins over a mod's class of the same name; numbered folders of mods the server
+    no longer loads are left out.
     """
     out = []
     for path in _by_name(content):
@@ -883,19 +918,21 @@ def _roots(content: Path) -> list[Path]:
             out += [m for m in _by_name(path) if not m.name.isdigit() and m.is_dir()]
         elif path.name not in SKIP_TOP:
             out.append(path)
-    return out
+    return out + [content / "Mods" / m for m in mods if (content / "Mods" / m).is_dir()]
 
 
-def _dlc(rel: str) -> str:
-    """The expansion or map label for a file's path inside Content ("" for the base game)."""
+def _dlc(rel: str, mod_names: dict[str, str]) -> str:
+    """The expansion, map or mod label for a file's path inside Content ("" for the base game)."""
     parts = rel.split("/")
+    if parts[0] == "Mods" and len(parts) > 2 and parts[1].isdigit():
+        return mod_names.get(parts[1], f"Mod {parts[1]}")
     top = parts[1] if parts[0] == "Mods" and len(parts) > 2 else parts[0]
     return EXPANSIONS.get(top, top)
 
 
-def _walk(content: Path) -> Iterator[Path]:
-    """Yield the paths of the item, engram, crate and loot-set files, skipping Workshop mods, tests and art."""
-    for root in _roots(content):
+def _walk(content: Path, mods: Iterable[str] = ()) -> Iterator[Path]:
+    """Yield the paths of the item, engram, crate and loot-set files of the game and of MODS, skipping tests and art."""
+    for root in _roots(content, mods):
         for dp, dns, fns in os.walk(root):
             dns[:] = sorted(d for d in dns if d not in ("Icons", "Icon", "Textures", "Meshes", "Sounds", "Animations"))
             for fn in fns:
@@ -919,7 +956,8 @@ def scan(folder: StrPath, server_id: str, progress: Callable[[int, int], object]
         cache = {}
     old = cache.get("files", {})
     files, errors, n = {}, 0, 0
-    paths = list(_walk(content))
+    mods = mod_list(folder)
+    paths = list(_walk(content, [m["id"] for m in mods if m["found"]]))
     for p in paths:
         rel = p.relative_to(content).as_posix()
         try:
@@ -938,7 +976,7 @@ def scan(folder: StrPath, server_id: str, progress: Callable[[int, int], object]
         n += 1
         if progress and n % 200 == 0:
             progress(n, len(paths))
-    out = {"version": CACHE_VERSION, "scanned": time.time(), "files": files, "errors": errors}
+    out = {"version": CACHE_VERSION, "scanned": time.time(), "files": files, "errors": errors, "mods": mods}
     cp.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     tmp = cp.with_name(cp.name + ".tmp")
     with tmp.open("w", encoding="utf-8") as f:
@@ -952,9 +990,10 @@ class _Classes:
 
     def __init__(self, cache: dict[str, Any]) -> None:
         self.by_cls: dict[str, CachedRecord] = {}
+        mod_names = {m["id"]: m["name"] for m in cache.get("mods", [])}
         for rel, (_, _, item) in cache.get("files", {}).items():
             if item and item.get("cls"):
-                self.by_cls.setdefault(item["cls"], dict(item, path=rel, dlc=_dlc(rel)))
+                self.by_cls.setdefault(item["cls"], dict(item, path=rel, dlc=_dlc(rel, mod_names)))
 
     def __contains__(self, cls: str) -> bool:
         return cls in self.by_cls
@@ -1000,6 +1039,7 @@ def summarize(cache: dict[str, Any]) -> Summary:
         "scanned": cache.get("scanned"),
         "errors": cache.get("errors", 0),
         "files": len(cache.get("files", {})),
+        "mods": cache.get("mods", []),
     }
 
 
@@ -1171,6 +1211,15 @@ def load_cached(server_id: str) -> Summary | None:
     return summarize(cache) if cache.get("version") == CACHE_VERSION else None
 
 
+def _mods_changed(result: Summary, folder: StrPath) -> bool:
+    """Whether the server's mods differ from those of the scan RESULT (other mods, or a mod downloaded since)."""
+    try:
+        now = mod_list(folder)
+    except OSError:
+        return False
+    return [(m["id"], m["found"]) for m in now] != [(m["id"], m["found"]) for m in result.get("mods", [])]
+
+
 class _ScanState(TypedDict, total=False):
     """A server's scan: running (with progress), or its result or error."""
 
@@ -1191,7 +1240,8 @@ class Scanner:
     def get(self, sid: str, folder: StrPath, rescan: bool = False) -> dict[str, Any]:
         """Cached result for a server, or start a background scan and return its progress.
 
-        With RESCAN, always start a new scan. Returns {"scanning": True, "done", "total"} while one runs.
+        With RESCAN, or when the server's mods changed since the last scan (other mods, or a mod downloaded since),
+        start a new scan. Returns {"scanning": True, "done", "total"} while one runs.
         """
         with self.lock:
             st = self.state.get(sid)
@@ -1199,14 +1249,16 @@ class Scanner:
                 return {"scanning": True, "done": st["done"], "total": st["total"]}
             if not rescan:
                 result = st.get("result") if st else None
-                if result:
+                failed = bool(st and st.get("error"))
+                if not result and not failed:
+                    result = load_cached(sid)
+                    if result:
+                        self.state[sid] = {"result": result}
+                # after a failed scan, keep serving what there is instead of starting over on every page refresh
+                if result and (failed or not _mods_changed(result, folder)):
                     return dict(result, scanning=False)
-                if st and st.get("error"):  # don't start over on every page refresh
+                if failed and st:
                     return {"scanning": False, "items": [], "names": {}, "error": st["error"]}
-                cached = load_cached(sid)
-                if cached:
-                    self.state[sid] = {"result": cached}
-                    return dict(cached, scanning=False)
             self.state[sid] = {"running": True, "done": 0, "total": 0}
         threading.Thread(target=self._run, args=(sid, folder), daemon=True).start()
         return {"scanning": True, "done": 0, "total": 0}

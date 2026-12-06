@@ -53,8 +53,13 @@ tests, all checks pass, checked on a real server, a CHANGELOG note, and marked â
    of the servers has a job running. Nothing is started or stopped; the cluster folder is never deleted.
    Warns when the servers' mods differ or a server moves from another cluster. The Launch line page shows the
    cluster options for the next start. `GET /api/clusters`, `POST /api/clusters/plan|apply`._
-6. **Mod items in the editors.** Crafting costs, stack sizes, loot crates and engrams also know items from the
+6. âœ… **Mod items in the editors.** Crafting costs, stack sizes, loot crates and engrams also know items from the
    server's mods, when their files read like the game's.
+   _Done: `gamedata.py` also reads the Workshop mods in the server's GAME_MOD_IDS (after the game's own files, so a
+   game class wins over a mod's class of the same name). Mods made with the ARK dev kit are file version 403 or
+   404 with 32-bit export sizes and offsets; the game's are 405 with 64-bit ones. Items are labelled with the mod's
+   name from its mod.info; the status line names the mods read and those not downloaded yet. The scan runs again
+   by itself when the mod list changes or a mod appears (CACHE_VERSION 9)._
 7. **The manager in Docker.** An optional image and compose file to run the manager itself in a container.
 
 ## Code quality plan 2 (done)

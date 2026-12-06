@@ -131,7 +131,7 @@ function engramPickerHtml(rows) {
     list: gameDataList('engrams'),
     have: new Set(rows.map((r) => r.cls.toLowerCase())),
     query: engramsState.pick,
-    placeholder: 'Search the game’s engrams, e.g. campfire, saddle, metal…',
+    placeholder: 'Search the game’s and mods’ engrams, e.g. campfire, saddle, metal…',
     addedWith: 'normal level and cost',
     detail: normalEngramText,
     classHelp: html`The class name looks like <code>EngramEntry_Campfire_C</code>. A pasted blueprint path works too.`,

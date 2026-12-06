@@ -104,6 +104,24 @@ async function openDialogWith(page, selector) {
   return page.evaluate(() => document.querySelector('#askText').textContent);
 }
 
+/** The Crafting costs page names the mods it read (and those not downloaded yet) and finds a mod's item. */
+async function checkModItems(page, fake) {
+  await page.evaluate(() => document.querySelector('#nav a[data-cat="Crafting costs"]').click());
+  await settle(fake, page);
+  const text = await page.evaluate(() => document.querySelector('#main').textContent);
+  assert.ok(
+    text.includes('game files and its mod (') && text.includes('Mods read: TestMod.'),
+    'the mods read are not named',
+  );
+  assert.ok(text.includes('hasn’t downloaded them: Mod 222222'), 'the mod not downloaded yet is not named');
+  await page.evaluate(() => document.querySelector('#crAdd').click());
+  await page.waitForSelector('#crPick');
+  await page.type('#crPick', 'stairs');
+  await page.waitForFunction(() => document.querySelector('#main').textContent.includes('Test Stairs'));
+  const chip = await page.evaluate(() => [...document.querySelectorAll('#main .chip')].map((c) => c.textContent));
+  assert.ok(chip.includes('TestMod'), "the mod's item is not labelled with the mod");
+}
+
 /** Wait until the page's dialog has closed. */
 async function dialogClosed(page) {
   await page.waitForFunction(() => !document.querySelector('#ask').open);
@@ -273,6 +291,7 @@ test('every page opens without errors through the manager', { skip }, async () =
     await settle(fake, page);
     assert.ok(fake.requests.slice(seen).includes('GET /api/new-server'), 'OK did not clear the form');
 
+    await checkModItems(page, fake);
     await checkPresetsPage(page, fake, problems);
     await checkClustersPage(page, fake, problems);
     await page.close();

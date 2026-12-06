@@ -71,11 +71,16 @@ const GAME_DATA = {
   items: [
     recipe('PrimalItemStructure_StoneWall_C', 'Stone Wall', [['PrimalItemResource_Stone_C', 20, false]]),
     recipe('PrimalItemAmmo_ArrowStone_C', 'Stone Arrow', [['PrimalItemResource_Stone_C', 1, false]]),
+    {
+      ...recipe('PrimalItemStructure_TestStairs_C', 'Test Stairs', [['PrimalItemResource_Stone_C', 30, false]]),
+      dlc: 'TestMod',
+    },
   ],
   names: {
     PrimalItemResource_Stone_C: 'Stone',
     PrimalItemStructure_StoneWall_C: 'Stone Wall',
     PrimalItemAmmo_ArrowStone_C: 'Stone Arrow',
+    PrimalItemStructure_TestStairs_C: 'Test Stairs',
   },
   stacks: [
     { cls: 'PrimalItemResource_Stone_C', name: 'Stone', dlc: '', stack: 100, set: true },
@@ -150,7 +155,11 @@ const GAME_DATA = {
   ],
   scanned: NOW - 3600,
   errors: 0,
-  files: 12,
+  files: 13,
+  mods: [
+    { id: '111111', name: 'TestMod', found: true },
+    { id: '222222', name: 'Mod 222222', found: false },
+  ],
   scanning: false,
 };
 

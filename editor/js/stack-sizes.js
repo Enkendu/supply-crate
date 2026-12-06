@@ -75,7 +75,7 @@ function stackItemPickerHtml(list) {
     list: gameDataList('stacks'),
     have: new Set(list.filter((e) => e.it).map((e) => e.it.cls.toLowerCase())),
     query: stackSizesState.pick,
-    placeholder: 'Search the game’s items, e.g. stone, element, narcotic…',
+    placeholder: 'Search the game’s and mods’ items, e.g. stone, element, narcotic…',
     addedWith: 'normal stack size',
     detail: (i) => `Normal stack: ${formatInteger(i.stack)}`,
     classHelp: html`The class name looks like <code>PrimalItemResource_Stone_C</code>. A pasted blueprint path works too.`,
