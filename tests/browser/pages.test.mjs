@@ -132,6 +132,41 @@ async function visitEveryPage(page, fake, problems) {
   }
 }
 
+/** Clusters: a new cluster shows its file changes first, then is saved, and the list shows it. */
+async function checkClustersPage(page, fake, problems) {
+  await page.evaluate(() => document.querySelector('#nav a[data-cat="Clusters"]').click());
+  await settle(fake, page);
+  await page.evaluate(() => document.querySelector('#clNew').click());
+  await settle(fake, page);
+  for (const p of await accessibilityProblems(page)) problems.push(`New cluster: ${p}`);
+  await page.evaluate(() => {
+    document.querySelector('#clName').value = 'MadeUp';
+    for (const c of document.querySelectorAll('[data-clmember]')) c.click();
+    document.querySelector('#clShow').click();
+  });
+  await page.waitForFunction(() => document.querySelector('#review').open);
+  const added = await page.evaluate(() =>
+    [...document.querySelectorAll('#reviewBody tr.add')].map((r) => r.textContent),
+  );
+  assert.ok(
+    added.some((l) => l.includes('CLUSTER_ID=MadeUp')),
+    `no CLUSTER_ID line: ${added}`,
+  );
+  assert.ok(!fake.requests.includes('POST /api/clusters/apply'), 'applied before Save');
+  await page.evaluate(() => document.querySelector('#reviewSave').click());
+  await settle(fake, page);
+  const [, body] = fake.bodies.find(([r]) => r === 'POST /api/clusters/apply');
+  const sent = JSON.parse(body);
+  assert.deepEqual(sent.members.sort(), ['test-center', 'test-island']);
+  assert.equal(sent.seen['test-island/server.env'], 'SESSION_NAME=Test Island\n');
+  const listed = await page.evaluate(() => document.querySelector('#main tbody').textContent);
+  assert.ok(listed.includes('MadeUp') && listed.includes('Test Center'), `the cluster is not listed: ${listed}`);
+  assert.ok(
+    (await page.evaluate(() => document.querySelector('#toast').textContent)).includes('Restart Test Island'),
+    'no restart hint for the running server',
+  );
+}
+
 /** Save first shows the changes, line by line: Back writes nothing, Save writes the file. */
 async function checkReviewBeforeSaving(page, fake, problems) {
   await page.evaluate(() => document.querySelector('#save').click());
@@ -239,6 +274,7 @@ test('every page opens without errors through the manager', { skip }, async () =
     assert.ok(fake.requests.slice(seen).includes('GET /api/new-server'), 'OK did not clear the form');
 
     await checkPresetsPage(page, fake, problems);
+    await checkClustersPage(page, fake, problems);
     await page.close();
   } finally {
     await fake.close();

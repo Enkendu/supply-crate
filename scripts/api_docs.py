@@ -73,6 +73,7 @@ AREAS = {  # handler module -> heading
     "players": "Players and RCON",
     "backups": "Backups",
     "worlds": "New servers, world import, removal",
+    "clusters": "Clusters",
     "gamedata": "Launch line and game data",
     "mods": "Mods and the Steam Workshop",
     "discord": "Discord bot",

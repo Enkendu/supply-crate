@@ -672,6 +672,19 @@ def _add_to_section(lines: list[str], start: int, line: str) -> None:
     lines.insert(e, line)
 
 
+def ini_get(text: str, section: str, key: str) -> str | None:
+    """The value of KEY in [SECTION] (both case-insensitive; the first if it is there twice), or None."""
+    lines = text.replace("\r\n", "\n").split("\n")
+    where = _section_range(lines, section)
+    if where is None:
+        return None
+    for line in lines[where[0] + 1 : where[1]]:
+        s = line.strip()
+        if "=" in s and not s.startswith((";", "#")) and s.split("=", 1)[0].strip().lower() == key.lower():
+            return s.split("=", 1)[1].strip()
+    return None
+
+
 def ini_set(text: str, section: str, key: str, value: str, add: bool = False) -> str:
     """Line-preserving INI edit: replace key's value in [section] (case-insensitive); add it only if add=True."""
     lines = text.replace("\r\n", "\n").split("\n")

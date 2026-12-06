@@ -237,8 +237,26 @@ const mod = (id, position, status) => ({
   statusText: status === 'update' ? 'An update is waiting' : 'Up to date',
 });
 
+const ALL_TRANSFERS = { survivors: true, items: true, dinos: true };
+const clusterServer = (id, map, cluster) => ({
+  id,
+  cluster,
+  mounted: !!cluster,
+  mods: [],
+  map,
+  transfers: ALL_TRANSFERS,
+});
+const CLUSTERS = (members) => ({
+  clusters: members.length ? [{ id: 'MadeUp', folder: 'clusters/MadeUp', exists: true, members }] : [],
+  servers: [
+    clusterServer(SERVER, 'TheIsland', members.includes(SERVER) ? 'MadeUp' : ''),
+    clusterServer('test-center', 'TheCenter', members.includes('test-center') ? 'MadeUp' : ''),
+  ],
+});
+
 /** The answers to GET requests, by path (without the api/ prefix and the query string). */
 const GET = {
+  clusters: () => CLUSTERS([]),
   [`servers/${SERVER}/mods`]: () => ({
     mods: [mod('111111111', 1, 'ok'), mod('222222222', 2, 'update')],
     extra: [],
@@ -386,6 +404,30 @@ const GET = {
 const POST = {
   presets: () => ({ preset: { ...PRESET, name: 'Saved' }, ...PRESETS() }),
   'presets/delete': () => ({ ...PRESETS(), presets: [] }),
+  'clusters/plan': () => ({
+    changes: [
+      {
+        server: SERVER,
+        file: 'server.env',
+        before: 'SESSION_NAME=Test Island\n',
+        after: 'SESSION_NAME=Test Island\nCLUSTER_ID=MadeUp\n',
+      },
+      {
+        server: 'test-center',
+        file: 'compose.yaml',
+        before: '    volumes:\n      - ./data:/app\n',
+        after: '    volumes:\n      - ./data:/app\n      - ../clusters/MadeUp:/cluster\n',
+      },
+    ],
+    warnings: [],
+  }),
+  'clusters/apply': () => ({
+    written: [
+      { server: SERVER, file: 'server.env' },
+      { server: 'test-center', file: 'compose.yaml' },
+    ],
+    ...CLUSTERS([SERVER, 'test-center']),
+  }),
   [`servers/${SERVER}/files`]: () => ({
     saved: ['GameUserSettings.ini'],
     backup: 'config-backups/2027-01-15-08-00-00',

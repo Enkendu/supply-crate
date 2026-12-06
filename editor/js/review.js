@@ -160,17 +160,21 @@ function fileChangesHtml(name, before, after) {
 }
 
 /**
- * Show what saving FILES will change, line by line, and wait for Save or Back.
- * @param {FileId[]} files
+ * A file to show in the Changes to save dialog: its name and its text before and after.
+ * @typedef {object} ReviewFile
+ * @property {string} name
+ * @property {string} before
+ * @property {string} after
+ */
+/**
+ * Show the changes to some files, line by line, and wait for Save or Back.
+ * @param {ReviewFile[]} items
  * @returns {Promise<boolean>} true to save
  */
-export function reviewChanges(files) {
+export function reviewTexts(items) {
   return new Promise((resolve) => {
     const dialog = /** @type {HTMLDialogElement} */ (/** @type {unknown} */ ($('#review')));
-    setHtml(
-      $('#reviewBody'),
-      html`${files.map((f) => fileChangesHtml(state.names[f] || f, state[f].orig, state[f].text()))}`,
-    );
+    setHtml($('#reviewBody'), html`${items.map((f) => fileChangesHtml(f.name, f.before, f.after))}`);
     $('#reviewSave').onclick = () => dialog.close('save');
     $('#reviewBack').onclick = () => dialog.close('back');
     dialog.onclose = () => resolve(dialog.returnValue === 'save');
@@ -178,4 +182,12 @@ export function reviewChanges(files) {
     dialog.showModal();
     $('#reviewSave').focus();
   });
+}
+/**
+ * Show what saving the open server's FILES will change, and wait for Save or Back.
+ * @param {FileId[]} files
+ * @returns {Promise<boolean>} true to save
+ */
+export function reviewChanges(files) {
+  return reviewTexts(files.map((f) => ({ name: state.names[f] || f, before: state[f].orig, after: state[f].text() })));
 }

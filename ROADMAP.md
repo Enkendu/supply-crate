@@ -42,8 +42,17 @@ tests, all checks pass, checked on a real server, a CHANGELOG note, and marked �
    editing" writes nothing. Works with the manager and with files from this PC. Password values are hidden in it.
    The comparison is a longest-common-subsequence line diff after the common start and end; a part of more than
    4 million cells (lines × lines) shows as all removed, then all added._
-5. **Cluster wizard.** Link servers into a cluster (shared cluster ID and folder) so players can move characters
+5. ✅ **Cluster wizard.** Link servers into a cluster (shared cluster ID and folder) so players can move characters
    and items between maps.
+   _Done: a Clusters page (Servers menu, `supply_crate/clusters.py`). The server image does the rest once
+   `CLUSTER_ID` is set: its arkmanager config adds `-clusterid`, `-ClusterDirOverride=/cluster` and
+   `-NoTransferFromFiltering`. Joining writes `CLUSTER_ID` in server.env, a `../clusters/<id>:/cluster` volume in
+   compose.yaml and the six PreventUpload/PreventDownload settings in GameUserSettings.ini; leaving takes the
+   first two out. The page shows every file change first (the Save dialog), the old files go to
+   config-backups/<time>-cluster/, a file changed since the plan is refused (409), and so is a change while one
+   of the servers has a job running. Nothing is started or stopped; the cluster folder is never deleted.
+   Warns when the servers' mods differ or a server moves from another cluster. The Launch line page shows the
+   cluster options for the next start. `GET /api/clusters`, `POST /api/clusters/plan|apply`._
 6. **Mod items in the editors.** Crafting costs, stack sizes, loot crates and engrams also know items from the
    server's mods, when their files read like the game's.
 7. **The manager in Docker.** An optional image and compose file to run the manager itself in a container.

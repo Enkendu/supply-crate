@@ -81,6 +81,14 @@ This file is written by `scripts/api_docs.py` from the route table; don't edit i
 | `POST /api/new-server` | Wizard: {..., dryRun} -> problems only; otherwise create the folder (and optionally start it). |
 | `POST /api/servers/{server}/remove` | Stop (with warning) -> remove the stopped container -> move the folder to Archive/. Nothing deleted. |
 
+## Clusters
+
+| Request | What it does |
+|---|---|
+| `GET /api/clusters` | Every cluster and every server's cluster. |
+| `POST /api/clusters/plan` | What a cluster change would write, file by file, with warnings; writes nothing. |
+| `POST /api/clusters/apply` | Write a planned cluster change (refused if a file changed since, or a server's job is running). |
+
 ## Launch line and game data
 
 | Request | What it does |

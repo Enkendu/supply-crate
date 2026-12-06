@@ -17,6 +17,7 @@ configure and back up all of them, from any PC on your network.
 - **New server wizard** and **world import**, including worlds from an older server install.
 - **Mods** with details and search from the Steam Workshop; **crafting costs**, **stack sizes**, **engrams**,
   **loot crates** and **dino spawns** editors that know the game's items and creatures.
+- **Clusters**: link servers so players can move between maps, with every file change shown first.
 - **Presets**: copy settings from one server to another, or keep a set of settings to use again; you see every
   change before it is made.
 - **Players & RCON console**, live server log, the server's full launch line.

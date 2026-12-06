@@ -7,7 +7,7 @@ added to Handler's bases and to ROUTES below.
 from typing import ClassVar
 
 from ..base import HandlerBase, Route
-from . import backups, discord, files, gamedata, logs, mods, players, presets, schedules, servers, worlds
+from . import backups, clusters, discord, files, gamedata, logs, mods, players, presets, schedules, servers, worlds
 
 
 class Handler(
@@ -18,6 +18,7 @@ class Handler(
     players.PlayerHandlers,
     backups.BackupHandlers,
     worlds.WorldHandlers,
+    clusters.ClusterHandlers,
     gamedata.GameDataHandlers,
     mods.ModHandlers,
     discord.DiscordHandlers,
@@ -34,6 +35,7 @@ class Handler(
         *players.ROUTES,
         *backups.ROUTES,
         *worlds.ROUTES,
+        *clusters.ROUTES,
         *gamedata.ROUTES,
         *mods.ROUTES,
         *discord.ROUTES,

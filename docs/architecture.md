@@ -54,6 +54,7 @@ flowchart LR
 | Jobs | `supply_crate/web/jobs.py` | Each server's one background job (start, stop, backup, restore, import, remove): a process and its log. |
 | Scheduler | `supply_crate/schedules.py` | A thread that looks at every server every 30 seconds: daily restarts, update restarts, the crash guard, alerts. |
 | Discord bot | `supply_crate/discordbot.py` | `/status`, `/start`, `/stop`, `/restart` and `/save`; it uses the manager's own API like the page does. |
+| Clusters | `supply_crate/clusters.py` | Puts servers in a cluster: CLUSTER_ID, the shared /cluster volume and the transfer settings, planned first, then written. |
 | Presets | `supply_crate/presets.py` | Saved sets of settings (never passwords, ports or names); the page applies them to a server's files. |
 | Interfaces | `supply_crate/interfaces.py` | Small protocols for Docker, RCON, Discord, Steam and the clock, so tests can hand in fakes. |
 | Tools | `backups.py`, `rcon.py`, `launchline.py`, `newserver.py`, `worlds.py`, `workshop.py`, `gamedata.py` | The work itself; each also runs on its own as `python3 -m supply_crate.<module>`. |
