@@ -41,6 +41,10 @@ select = [
     "ARG",  # unused arguments
     "PERF", # performance
     "ERA",  # commented-out code
+    "BLE",  # no blind `except Exception` unless it logs the traceback or re-raises
+    "LOG",  # logging: module loggers, logger.exception inside except
+    "G",    # logging: arguments, not f-strings, in log calls
+    "T20",  # no print(): the manager logs with logging (command-line tools are allowed below)
 ]
 ignore = [
     # Early returns are guard clauses: a handler answers each kind of wrong request with its own return.
@@ -64,6 +68,10 @@ convention = "google"
 allow-magic-value-types = ["int", "str", "bytes"]
 
 [tool.ruff.lint.per-file-ignores]
+# These modules are also command-line tools (python3 -m supply_crate.<module>; jobs run them): their output is printed,
+# and a job's output is what the page shows.
+"supply_crate/{backups,discordbot,gamedata,launchline,newserver,rcon,schedules,workshop,worlds}.py" = ["T201"]
+"editor/build.py" = ["T201"]
 "tests/*" = [
     "E501",    # long fixture lines (shell scripts, INI and log samples) must stay exactly as they are
     "D",       # test names say what they check
@@ -76,6 +84,7 @@ allow-magic-value-types = ["int", "str", "bytes"]
     "S103",    # fake programs (docker, start.sh) must be executable
     "PTH",     # fixtures build fake server folders with os.path; the shipped code uses pathlib
     "C901", "PLR0911", "PLR0912", "PLR0915",  # a fake (RCON) or fixture builder (game files) covers a whole format
+    "T201",    # fake programs print what the real ones would
 ]
 
 # mypy (https://mypy-lang.org/) checks the type hints:

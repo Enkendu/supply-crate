@@ -1,7 +1,7 @@
 """The job runner: each server's one job (start, stop, backup, restore ...) as a background process."""
 
-import contextlib
 import datetime
+import logging
 import signal
 import subprocess
 import threading
@@ -12,6 +12,9 @@ from pathlib import Path
 
 from .. import StrPath
 from ..interfaces import Job, JobExtra
+from .errors import ConflictError
+
+logger = logging.getLogger(__name__)
 
 SAVE_COOLDOWN = 60  # seconds between manual saves
 ANNOUNCED_ACTIONS = ("start", "stop", "forcestop", "restart")
@@ -20,7 +23,7 @@ ANNOUNCED_ACTIONS = ("start", "stop", "forcestop", "restart")
 ActionDone = Callable[[str, str, int, str], object]
 
 
-class JobBusyError(RuntimeError):
+class JobBusyError(ConflictError, RuntimeError):
     """The server already has a job running (start, stop, backup ...)."""
 
 
@@ -123,8 +126,10 @@ class Jobs:
         """Thread body: wait for the job, then report it to on_action_done."""
         rc = proc.wait()
         if self.on_action_done:
-            with contextlib.suppress(Exception):
+            try:
                 self.on_action_done(sid, action, rc, by)
+            except Exception:  # a failed announcement must not end the thread with a bare traceback
+                logger.exception("%s: couldn't announce the %s", sid, action)
 
     def cancel_scheduled(self, sid: str) -> bool:
         """SIGTERM a scheduled restart: it cancels during the countdown and ignores it once stopping has begun."""

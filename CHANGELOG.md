@@ -19,6 +19,9 @@ things work; the notes say so when it does.
 - Questions such as "Discard unsaved changes?" or "Warn players how many minutes…" open in the page's own
   dialog instead of the browser's pop-up. Enter answers OK and Escape Cancel; where a choice has two outcomes, the
   buttons say what they do (for example "Start it" and "Leave it stopped").
+- The manager's log lines (in the journal when it runs as a service) start with their level and the part that
+  wrote them, for example `INFO supply_crate.schedules: ...`, and unexpected errors are logged with their full
+  traceback instead of one line.
 
 ### Security
 

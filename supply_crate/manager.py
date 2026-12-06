@@ -25,15 +25,18 @@ A server is any folder containing compose.yaml and a config/ folder.
 """
 
 import argparse
+import logging
 import os
 import sys
 from pathlib import Path
 
-from . import discordbot, export_pythonpath, schedules
+from . import discordbot, export_pythonpath, schedules, setup_logging
 from .web.app import App, ManagerServer
 from .web.discovery import default_root, servers
 from .web.handlers import Handler
 from .web.host import Host
+
+logger = logging.getLogger(__name__)
 
 
 def main() -> None:
@@ -54,17 +57,16 @@ def main() -> None:
         sys.exit(
             "--lan needs --password (or ARK_MANAGER_PASSWORD) so others on your network can't change your servers."
         )
+    setup_logging()
     app = App(Path(a.root).absolute(), a.password)
     export_pythonpath()  # jobs run the package's command-line tools as `python3 -m supply_crate.…`
     host = "0.0.0.0" if a.lan else "127.0.0.1"  # noqa: S104  # --lan asks for this and needs a password
     found = servers(app.root)
-    print(f"Supply Crate: {len(found)} server(s) in {app.root}: {', '.join(found) or '-'}")
-    print(f"Open http://{'<this-pc-ip>' if a.lan else 'localhost'}:{a.port}   (Ctrl+C to quit)")
+    logger.info("Supply Crate: %d server(s) in %s: %s", len(found), app.root, ", ".join(found) or "-")
+    logger.info("Open http://%s:%d   (Ctrl+C to quit)", "<this-pc-ip>" if a.lan else "localhost", a.port)
     httpd = ManagerServer((host, a.port), Handler, app)
-    app.bot = discordbot.Runner(
-        f"http://127.0.0.1:{a.port}", a.password, log=lambda msg: print("discord: " + msg, flush=True)
-    )
+    app.bot = discordbot.Runner(f"http://127.0.0.1:{a.port}", a.password)
     app.bot.apply()  # starts the bot if it's set up and switched on
-    app.scheduler = schedules.Scheduler(Host(app), log=lambda msg: print("schedules: " + msg, flush=True))
+    app.scheduler = schedules.Scheduler(Host(app))
     app.scheduler.start()
     httpd.serve_forever()

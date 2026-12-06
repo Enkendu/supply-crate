@@ -5,8 +5,8 @@ import contextlib
 import functools
 import hmac
 import json
+import logging
 import re
-import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler
@@ -17,17 +17,12 @@ from urllib.parse import parse_qs, urlparse
 from .. import REPO_DIR, StrPath
 from .app import App, ManagerServer
 from .discovery import servers
-from .jobs import JobBusyError
+from .errors import BadRequestError, HttpError, NotFoundError, ServerFaultError
 from .security import COMMON_HEADERS, DATA_POLICY, is_same_origin, page_policy
 
 MAX_BODY = 5 * 1024 * 1024
 
-
-class BadRequestError(Exception):
-    """The request can't be done as asked (body too large, not JSON, a wrong value).
-
-    The router answers 400 with this message.
-    """
+logger = logging.getLogger(__name__)
 
 
 def requested_by(data: object) -> str:
@@ -59,6 +54,9 @@ class Route:
 
     server=True: the path's first group is a server id. Unknown servers get a 404 before the handler is called;
     the handler gets (server id, server folder, the path's other groups).
+
+    A handler refuses a request by raising an errors.HttpError (BadRequestError, NotFoundError, ConflictError...);
+    the router answers it with its status.
     """
 
     method: str
@@ -100,8 +98,8 @@ class HandlerBase(BaseHTTPRequestHandler):
         super().end_headers()
 
     def log_message(self, fmt: str, *args: Any) -> None:
-        """Log each request to stderr (the journal when run as a service)."""
-        sys.stderr.write(f"{self.address_string()} {fmt % args}\n")
+        """Log each request (to the journal when run as a service)."""
+        logger.info("%s %s", self.address_string(), fmt % args)
 
     def send_json(self, code: int, obj: object) -> None:
         """Answer with status CODE and OBJ as JSON."""
@@ -137,11 +135,10 @@ class HandlerBase(BaseHTTPRequestHandler):
             self.headers.get("Origin"), self.headers.get("Host", ""), self.headers.get("Sec-Fetch-Site")
         )
 
-    def server_dir(self, sid: str) -> Path | None:
-        """The server's folder, or None after answering 404 for an unknown server."""
+    def server_dir(self, sid: str) -> Path:
+        """The server's folder. Raises NotFoundError (404) for an unknown server."""
         if sid not in servers(self.root):
-            self.send_json(404, {"error": "Unknown server"})
-            return None
+            raise NotFoundError("Unknown server")
         return self.root / sid
 
     def body_json(self) -> Any:
@@ -169,11 +166,8 @@ class HandlerBase(BaseHTTPRequestHandler):
     def start_job(
         self, sid: str, d: Path, action: str, cmd: list[str], note: str = "", log: StrPath | None = None
     ) -> None:
-        """Start a job and answer 202 with it, or 409 if the server is busy."""
-        try:
-            return self.send_json(202, {"job": self.app.jobs.launch(sid, d, action, cmd, note=note, log=log)})
-        except JobBusyError as e:
-            return self.send_json(409, {"error": str(e)})
+        """Start a job and answer 202 with it. Raises JobBusyError (409) if the server is busy."""
+        self.send_json(202, {"job": self.app.jobs.launch(sid, d, action, cmd, note=note, log=log)})
 
     # ---------- routing ----------
     def do_GET(self) -> None:
@@ -204,7 +198,7 @@ class HandlerBase(BaseHTTPRequestHandler):
         """Find the request's route in routes and call its handler; 404 if there is none.
 
         A route for one server gets the server id and its folder (unknown servers get a 404 here), then the
-        rest of the path's groups. A BadRequestError from reading the body is answered with 400.
+        rest of the path's groups. An HttpError from the handler is answered with its status and message.
         """
         path = urlparse(self.path).path
         for route in self.routes:
@@ -214,13 +208,11 @@ class HandlerBase(BaseHTTPRequestHandler):
             args = m.groups()
             try:
                 if route.server:
-                    d = self.server_dir(args[0])
-                    if d:
-                        route.handler(self, args[0], d, *args[1:])
+                    route.handler(self, args[0], self.server_dir(args[0]), *args[1:])
                 else:
                     route.handler(self, *args)
-            except BadRequestError as e:
-                self.send_json(400, {"error": str(e)})
+            except HttpError as e:
+                self.send_json(e.status, e.answer())
             return
         self.send_json(404, {"error": "Not found"})
 
@@ -230,7 +222,7 @@ class HandlerBase(BaseHTTPRequestHandler):
         try:
             body = (REPO_DIR / "ark-settings-editor.html").read_bytes()
         except OSError:
-            return self.send_json(500, {"error": "ark-settings-editor.html not found in the repo folder"})
+            raise ServerFaultError("ark-settings-editor.html not found in the repo folder") from None
         self.send_response(200)
         self.policy = _page_policy(body)
         self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -238,7 +230,6 @@ class HandlerBase(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
-        return None
 
 
 @functools.lru_cache(maxsize=2)

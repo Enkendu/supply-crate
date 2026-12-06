@@ -11,6 +11,7 @@ from ... import newserver as newsrv
 from ...interfaces import Job
 from ..base import SERVER, HandlerBase, Route, warn_minutes
 from ..discovery import admin_log, read_env
+from ..errors import BadRequestError, ConflictError, ServerFaultError
 
 # What the new-server wizard shows back about the server it planned or created.
 NEW_SERVER_SUMMARY = (
@@ -40,7 +41,7 @@ class WorldHandlers(HandlerBase):
                 200, {"sources": worlds.sources(self.root, exclude=self.query_value("exclude", None))}
             )
         except OSError as e:
-            return self.send_json(500, {"error": f"Can't look for worlds: {e}"})
+            raise ServerFaultError(f"Can't look for worlds: {e}") from e
 
     def import_world(self, sid: str, d: Path) -> None:
         """Stop (with warning) -> import a world (current one moved aside as an undo point) -> optional start."""
@@ -48,10 +49,10 @@ class WorldHandlers(HandlerBase):
         src = str(data.get("source") or "")
         probs, _ = worlds.check(self.root, d, src)
         if probs:
-            return self.send_json(400, {"error": "\n".join(probs)})
+            raise BadRequestError("\n".join(probs))
         for s in ("stop.sh", "start.sh"):
             if not (d / s).is_file():
-                return self.send_json(400, {"error": f"{s} not found in {sid}"})
+                raise BadRequestError(f"{s} not found in {sid}")
         script = (
             'set -e; bash ./stop.sh "$1"; "$2" -m "$3" import . "$4" --root "$5" $6; '
             'if [ "$7" = 1 ]; then bash ./start.sh; else echo "Import finished. The server stays stopped."; fi'
@@ -77,42 +78,37 @@ class WorldHandlers(HandlerBase):
         try:
             return self.send_json(200, newsrv.defaults(self.root))
         except (OSError, newsrv.NewServerError) as e:
-            return self.send_json(500, {"error": f"Can't prepare a new server: {e}"})
+            raise ServerFaultError(f"Can't prepare a new server: {e}") from e
 
     def new_server(self) -> None:
         """Wizard: {..., dryRun} -> problems only; otherwise create the folder (and optionally start it)."""
         data = self.request_json()
         if not isinstance(data, dict):
-            return self.send_json(400, {"error": "Bad request"})
+            raise BadRequestError("Bad request")
         with self.app.new_server_lock:
             try:
                 p, problems = newsrv.plan(self.root, data)
             except OSError as e:
-                return self.send_json(500, {"error": str(e)})
+                raise ServerFaultError(str(e)) from e
             fields: dict[str, object] = dict(p)
             summary = {k: fields[k] for k in NEW_SERVER_SUMMARY}
             if data.get("dryRun"):
                 return self.send_json(200, {"plan": summary, "problems": problems})
             if problems:
-                return self.send_json(400, {"error": "\n".join(problems), "problems": problems})
+                raise BadRequestError("\n".join(problems), problems=problems)
             start = bool(data.get("start"))
             if start and not data.get("startAnyway"):
                 pre = newsrv.preflight(self.root)
                 if not pre["ok"]:
-                    return self.send_json(
-                        409,
-                        {
-                            "error": "Not enough room to start a new server right now.",
-                            "code": "preflight",
-                            "checks": pre["checks"],
-                        },
+                    raise ConflictError(
+                        "Not enough room to start a new server right now.", code="preflight", checks=pre["checks"]
                     )
             try:
                 p = newsrv.create(self.root, data, log=lambda *_: None)
             except newsrv.NewServerError as e:
-                return self.send_json(400, {"error": str(e), "problems": str(e).split("\n")})
+                raise BadRequestError(str(e), problems=str(e).split("\n")) from e
             except OSError as e:
-                return self.send_json(500, {"error": f"Couldn't write the server folder: {e}"})
+                raise ServerFaultError(f"Couldn't write the server folder: {e}") from e
         admin_log(
             p["path"],
             self.client_address[0],
@@ -163,9 +159,9 @@ class WorldHandlers(HandlerBase):
         data = self.request_json()
         name = read_env(d / "server.env").get("SESSION_NAME") or sid
         if str(data.get("confirm") or "").strip() not in (name, sid):
-            return self.send_json(400, {"error": f"Type the server's name ({name}) to confirm."})
+            raise BadRequestError(f"Type the server's name ({name}) to confirm.")
         if not (d / "stop.sh").is_file():
-            return self.send_json(400, {"error": f"stop.sh not found in {sid}"})
+            raise BadRequestError(f"stop.sh not found in {sid}")
         warn = warn_minutes(data)
         log = Path(tempfile.gettempdir(), f"ark-manager-remove-{re.sub(r'[^A-Za-z0-9._-]', '_', sid)}.log")
         script = 'set -e; bash ./stop.sh "$1"; "$2" -m "$3" remove "$4" --server "$5"'

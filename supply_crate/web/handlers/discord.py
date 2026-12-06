@@ -4,7 +4,8 @@ import re
 from typing import Any
 
 from ... import discordbot
-from ..base import BadRequestError, HandlerBase, Route
+from ..base import HandlerBase, Route
+from ..errors import BadRequestError, ServerFaultError
 
 
 def discord_info(bot: discordbot.Runner | None) -> dict[str, Any]:
@@ -66,7 +67,7 @@ class DiscordHandlers(HandlerBase):
         try:
             discordbot.save_config(cfg)
         except OSError as e:
-            return self.send_json(500, {"error": f"Couldn't save the Discord settings: {e}"})
+            raise ServerFaultError(f"Couldn't save the Discord settings: {e}") from e
         if self.app.bot:
             self.app.bot.apply(cfg)
         out = discord_info(self.app.bot)
@@ -77,11 +78,11 @@ class DiscordHandlers(HandlerBase):
         """POST /api/discord/test: check the saved token with Discord."""
         cfg = discordbot.load_config()
         if not cfg["token"]:
-            return self.send_json(400, {"error": "Paste the bot token first."})
+            raise BadRequestError("Paste the bot token first.")
         try:
             return self.send_json(200, discordbot.check_token(cfg["token"]))
         except discordbot.DiscordError as e:
-            return self.send_json(400, {"error": str(e)})
+            raise BadRequestError(str(e)) from e
 
 
 def _apply_access(cfg: discordbot.BotConfig, data: dict[str, Any]) -> None:

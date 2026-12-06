@@ -1,5 +1,6 @@
 """Backups and undo points: list, check, download, create, restore, delete."""
 
+import logging
 import re
 import shutil
 import sys
@@ -11,6 +12,9 @@ from ... import backups as backuplib
 from ... import module, module_command
 from ..base import SERVER, HandlerBase, Route, warn_minutes
 from ..discovery import admin_log, container_name, container_state
+from ..errors import BadRequestError, ConflictError, NotFoundError, ServerFaultError
+
+logger = logging.getLogger(__name__)
 
 
 class BackupHandlers(HandlerBase):
@@ -22,7 +26,7 @@ class BackupHandlers(HandlerBase):
         try:
             items = backuplib.list_items(d)
         except OSError as e:
-            return self.send_json(500, {"error": f"Can't read backups: {e}"})
+            raise ServerFaultError(f"Can't read backups: {e}") from e
         return self.send_json(
             200,
             {
@@ -33,13 +37,14 @@ class BackupHandlers(HandlerBase):
             },
         )
 
-    def backup_format(self, _sid: str, d: Path) -> None:
+    def backup_format(self, sid: str, d: Path) -> None:
         """GET …/backups/format?id=: does the backup's save format fit the launch options?"""
         try:
             return self.send_json(200, backuplib.format_check(d, self.query_value("id")))  # type: ignore[arg-type]  # str default: never None
         except backuplib.BackupError as e:
-            return self.send_json(404, {"error": str(e)})
+            raise NotFoundError(str(e)) from e
         except Exception as e:  # never block a restore over a diagnostic
+            logger.exception("%s: save format check failed", sid)
             return self.send_json(
                 200, {"match": True, "format": "unknown", "text": f"Couldn't check the save format: {e}"}
             )
@@ -49,7 +54,7 @@ class BackupHandlers(HandlerBase):
         try:
             it = backuplib.find(d, self.query_value("id"))  # type: ignore[arg-type]  # str default: never None
         except backuplib.BackupError as e:
-            return self.send_json(404, {"error": str(e)})
+            raise NotFoundError(str(e)) from e
         path = backuplib.item_path(d, it)
         safe = re.sub(r"[^A-Za-z0-9._-]+", "_", f"{sid}_{it['name']}")
         path = Path(path)
@@ -61,7 +66,7 @@ class BackupHandlers(HandlerBase):
             self.end_headers()
             with path.open("rb") as f:
                 shutil.copyfileobj(f, self.wfile, 1024 * 1024)
-            return None
+            return
         # A folder (set-aside world, settings backup): stream it as .tar.gz
         self.send_response(200)
         self.send_header("Content-Type", "application/gzip")
@@ -74,7 +79,7 @@ class BackupHandlers(HandlerBase):
         except (BrokenPipeError, ConnectionResetError):
             pass
         self.close_connection = True
-        return None
+        return
 
     def backup_action(self, sid: str, d: Path, action: str) -> None:
         """POST …/backups/create|restore|delete."""
@@ -89,17 +94,17 @@ class BackupHandlers(HandlerBase):
         """Undo points only; never while a restore/import may be writing one."""
         job = self.app.jobs.info(sid)
         if job and job["running"]:
-            return self.send_json(409, {"error": f"Wait until the {job['action']} has finished."})
+            raise ConflictError(f"Wait until the {job['action']} has finished.")
         ids = data.get("ids") or []
         if not isinstance(ids, list) or not ids:
-            return self.send_json(400, {"error": "Nothing to delete."})
+            raise BadRequestError("Nothing to delete.")
         lines: list[str] = []
         try:
             res = backuplib.delete_undo_points(d, [str(i) for i in ids], log=lines.append)
         except backuplib.BackupError as e:
-            return self.send_json(400, {"error": str(e)})
+            raise BadRequestError(str(e)) from e
         except OSError as e:
-            return self.send_json(500, {"error": f"Couldn't delete everything: {e}"})
+            raise ServerFaultError(f"Couldn't delete everything: {e}") from e
         for line in lines:
             admin_log(d, "backups", line)
         return self.send_json(200, res)
@@ -109,17 +114,17 @@ class BackupHandlers(HandlerBase):
         try:
             it = backuplib.find(d, str(data.get("id") or ""))
         except backuplib.BackupError as e:
-            return self.send_json(404, {"error": str(e)})
+            raise NotFoundError(str(e)) from e
         if not it["restorable"]:
-            return self.send_json(400, {"error": f"{it['name']} can't be restored: {it['note']}"})
+            raise BadRequestError(f"{it['name']} can't be restored: {it['note']}")
         if it["scope"] == "settings":  # quick file copy, no server stop needed
             try:
                 res = backuplib.restore(d, it["id"], log=lambda *_: None)
             except (backuplib.BackupError, OSError) as e:
-                return self.send_json(400, {"error": str(e)})
+                raise BadRequestError(str(e)) from e
             return self.send_json(200, {"settings": res})
         if not (d / "stop.sh").is_file() or not (d / "start.sh").is_file():
-            return self.send_json(400, {"error": f"stop.sh / start.sh not found in {sid}"})
+            raise BadRequestError(f"stop.sh / start.sh not found in {sid}")
         start_after = "1" if data.get("startAfter") else "0"
         match = "--match-format" if data.get("matchFormat") else ""
         # stop.sh does nothing if the server is already stopped; it refuses to stop if the save fails.

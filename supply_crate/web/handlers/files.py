@@ -9,6 +9,7 @@ from pathlib import Path
 
 from ... import StrPath, launchline
 from ..base import SERVER, HandlerBase, Route
+from ..errors import BadRequestError, ConflictError
 
 FILES = {  # id -> path relative to the server folder
     "G": "config/GameUserSettings.ini",
@@ -69,23 +70,17 @@ class FileHandlers(HandlerBase):
         changes = {k: v for k, v in (data.get("files") or {}).items() if k in FILES and isinstance(v, str)}
         base = data.get("base") or {}
         if not changes:
-            return self.send_json(400, {"error": "Nothing to save"})
+            raise BadRequestError("Nothing to save")
         changed = changed_on_disk(d, changes, base)
         if changed:
-            return self.send_json(
-                409,
-                {
-                    "error": (
-                        f"{changed} was changed on disk since you opened it. Reload the server "
-                        "to get the latest version."
-                    )
-                },
+            raise ConflictError(
+                f"{changed} was changed on disk since you opened it. Reload the server to get the latest version."
             )
         # Never let a save make the world unloadable (a -newsaveformat world without -newsaveformat crash-loops).
         if "env" in changes and not data.get("allowSaveFormat"):
             problem = launchline.env_text_blocks_world(d, changes["env"])
             if problem:
-                return self.send_json(409, {"error": problem, "code": "newsaveformat"})
+                raise ConflictError(problem, code="newsaveformat")
         stamp = back_up_and_write(d, changes)
         return self.send_json(
             200, {"saved": [Path(FILES[f]).name for f in changes], "backup": f"config-backups/{stamp}"}

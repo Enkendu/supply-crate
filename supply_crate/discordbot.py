@@ -22,6 +22,7 @@ import base64
 import contextlib
 import hashlib
 import json
+import logging
 import os
 import random
 import re
@@ -40,7 +41,10 @@ from http import HTTPStatus
 from pathlib import Path
 from typing import Any, ClassVar, TypeAlias, TypedDict
 
+from . import setup_logging
 from .interfaces import Clock, DiscordApi, GatewaySocket, SystemClock
+
+logger = logging.getLogger(__name__)
 
 API = os.environ.get("ARK_DISCORD_API", "https://discord.com/api/v10")  # the manager in the tests uses a fake
 GATEWAY = os.environ.get("ARK_DISCORD_GATEWAY", "")  # "" = ask Discord
@@ -195,7 +199,7 @@ def app_id_from_token(token: str) -> str:
     try:
         part = token.split(".", maxsplit=1)[0]
         return base64.b64decode(part + "=" * (-len(part) % 4)).decode()
-    except Exception:
+    except ValueError:  # not base64, or not text
         return ""
 
 
@@ -489,7 +493,7 @@ class Bot:
         self.registered: set[str] = set()
         self.status: BotStatus = {"state": "off", "message": "", "user": None, "since": None}
         self.events: list[str] = []
-        self._log = log or (lambda *_: None)
+        self._log = log or logger.info
         self.lock = threading.Lock()
 
     # ---------- status shown on the manager page
@@ -837,7 +841,8 @@ class Bot:
             self.note(f"Discord error while answering: {e}")
         except Exception as e:  # never let one command kill the bot
             self.note(f"Error handling a command: {e!r}")
-            with contextlib.suppress(Exception):
+            logger.exception("Error handling a command")
+            with contextlib.suppress(DiscordError, OSError, ValueError):  # telling the user is a courtesy
                 self.edit_original(it, f"Something went wrong: {e}")
 
     def cmd_unknown(self, it: Interaction) -> None:
@@ -1139,7 +1144,8 @@ def main(argv: list[str]) -> int:
             return 1
         print(f"OK: the token belongs to {r['name']}. Invite link: {r['invite']}")
         return 0
-    bot = Bot(cfg, Manager(a.manager, a.password), log=lambda msg: print(msg, flush=True))
+    setup_logging()
+    bot = Bot(cfg, Manager(a.manager, a.password))
     try:
         bot.run()
     except KeyboardInterrupt:

@@ -209,8 +209,14 @@ JavaScript, CSS, HTML or shell linting. No CHANGELOG, SECURITY.md, `.editorconfi
     `SearchResult`), the new-server `Plan`, the bot's `BotConfig` and the player list. `dict[str, Any]` went from
     197 uses to 36, all at the JSON edges: page requests and answers, Discord and Steam replies, values read from
     game files and the scan cache. Same answers: old and new code compared on the real servers and game files._
-23. **Errors and logging.** One small exception family mapped to HTTP answers (bad request 400, not found 404,
+23. ✅ **Errors and logging.** One small exception family mapped to HTTP answers (bad request 400, not found 404,
     conflict 409); Python's `logging` instead of `print` in the manager and the bot; no silent `except Exception`.
+    _Done: `web/errors.py` (`HttpError` with `BadRequestError` 400, `NotFoundError` 404, `ConflictError` 409,
+    `TooSoonError` 429, `ServerFaultError` 500, `UpstreamError` 502, `UnavailableError` 503; keyword arguments
+    become extra JSON fields). Handlers raise them and the router answers; `JobBusyError` is a `ConflictError`.
+    The manager, the scheduler and the bot log with `logging` (module loggers, set up by `setup_logging()`); the
+    command-line tools still print. Every `except Exception` logs the traceback (or was narrowed); ruff's BLE, LOG,
+    G and T20 rules keep it that way. Answers unchanged (live check, tests)._
 24. **One settings object.** Paths, ports and environment variables read in one place into a typed settings
     object.
 

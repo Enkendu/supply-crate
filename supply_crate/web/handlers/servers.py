@@ -8,6 +8,7 @@ from ... import module_command, schedules
 from ..app import App
 from ..base import SERVER, HandlerBase, Route, requested_by, warn_minutes
 from ..discovery import container_name, docker_states, read_env, servers
+from ..errors import BadRequestError, ConflictError, TooSoonError
 
 
 def crash_info(d: Path, state: str | None, base: float | None = None) -> dict[str, object]:
@@ -68,15 +69,13 @@ class ServerHandlers(HandlerBase):
         with jobs.lock:  # nothing else may start between the check and the launch
             busy = jobs.running(sid)
             if busy:
-                return self.send_json(409, {"error": f"A {busy} is already running for this server."})
+                raise ConflictError(f"A {busy} is already running for this server.")
             cmd = self.server_action_command(sid, d, action, warn)
-            if not cmd:
-                return None
             job = jobs.launch(sid, d, action, cmd, announce_as=requested_by(data))
         return self.send_json(202, {"job": job})
 
-    def server_action_command(self, sid: str, d: Path, action: str, warn: str) -> list[str] | None:
-        """The command for start/stop/forcestop/save/restart, or None after answering why it can't run."""
+    def server_action_command(self, sid: str, d: Path, action: str, warn: str) -> list[str]:
+        """The command for start/stop/forcestop/save/restart. Raises an HttpError when it can't run now."""
         if action == "start":
             cmd = ["bash", "./start.sh"]
         elif action == "stop":
@@ -86,16 +85,14 @@ class ServerHandlers(HandlerBase):
         elif action == "save":
             wait = self.app.jobs.save_wait(sid)
             if wait > 0:
-                self.send_json(429, {"error": f"A save was just made. You can save again in {int(wait) + 1} seconds."})
-                return None
+                raise TooSoonError(f"A save was just made. You can save again in {int(wait) + 1} seconds.")
             cmd = module_command("rcon", d, "--save-and-wait")
             self.app.jobs.saved_now(sid)
         else:
             cmd = ["bash", "-c", f"bash ./stop.sh {warn} && bash ./start.sh"]
         for s in ("start.sh", "stop.sh"):
             if s in " ".join(cmd) and not (d / s).is_file():
-                self.send_json(400, {"error": f"{s} not found in {sid}"})
-                return None
+                raise BadRequestError(f"{s} not found in {sid}")
         return cmd
 
 

@@ -8,6 +8,7 @@ The package lives inside the repo checkout and uses files next to it: the built 
 templates/ and scripts/. It needs nothing but Python's standard library, Bash and Docker.
 """
 
+import logging
 import os
 import sys
 from pathlib import Path
@@ -30,6 +31,14 @@ def module_command(name: str, *args: StrPath) -> list[str]:
     The child process finds the package through PYTHONPATH (see export_pythonpath), whatever its working folder.
     """
     return [sys.executable, "-m", module(name), *(os.fspath(a) for a in args)]
+
+
+def setup_logging() -> None:
+    """Send log messages (INFO and up) to stderr, which is the journal when the manager runs as a service.
+
+    Each line names its level and the module that wrote it: "INFO supply_crate.schedules: ...".
+    """
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
 
 def export_pythonpath() -> None:

@@ -21,6 +21,7 @@ entries store SerialSize and SerialOffset as 64-bit numbers (later engines' layo
 """
 
 import json
+import logging
 import os
 import posixpath
 import re
@@ -33,6 +34,8 @@ from pathlib import Path
 from typing import Any, NamedTuple, TypeAlias, TypedDict, cast
 
 from . import StrPath, discordbot
+
+logger = logging.getLogger(__name__)
 
 TAG = 0x9E2A83C1
 CACHE_VERSION = 8  # 2: stack sizes, 3: engrams, 4: supply crates, 5: official maps in Mods, 6: map loot sets,
@@ -1219,9 +1222,17 @@ class Scanner:
             res = scan(folder, sid, prog)
             with self.lock:
                 self.state[sid] = {"result": res}
-        except Exception as e:  # shown on the page; the old cache (if any) stays usable
-            with self.lock:
-                self.state[sid] = {"error": str(e), "result": load_cached(sid)}
+        except (AssetError, OSError) as e:  # files missing or unreadable
+            logger.warning("%s: game data scan failed: %s", sid, e)
+            self._failed(sid, e)
+        except Exception as e:  # a bug in the reader
+            logger.exception("%s: game data scan failed", sid)
+            self._failed(sid, e)
+
+    def _failed(self, sid: str, e: Exception) -> None:
+        """Keep a failed scan's error for the page; the old cache (if any) stays usable."""
+        with self.lock:
+            self.state[sid] = {"error": str(e), "result": load_cached(sid)}
 
     def error(self, sid: str) -> str | None:
         """The last scan error for a server, if any."""

@@ -226,6 +226,20 @@ def events(sc):
 class SchedulerTest(CheckCase):
     """Daily restarts, waiting for players and job results, with a fake host."""
 
+    def test_a_failing_tick_is_logged_with_its_traceback(self):
+        """The loop keeps going after a failed tick, and the journal gets the whole error."""
+        h, sc = fresh("a")
+
+        def broken():
+            sc.stop_flag.set()
+            raise OSError("disk gone")
+
+        h.states = broken
+        with self.assertLogs("supply_crate.schedules", "ERROR") as logs:
+            sc.run()
+        out = logs.output[0]
+        self.check("logged with the traceback", "schedule tick failed" in out and "OSError: disk gone" in out, out)
+
     def test_daily_restart_with_countdown(self):
         """Players on and the countdown policy."""
         h, sc = fresh("a")

@@ -25,6 +25,9 @@ Read this before changing anything in Supply Crate. It applies in every new chat
 - New or changed code: type hints and a docstring on public functions, descriptive names, short functions,
   ruff-clean, and a test. Data passed around inside the code gets a `TypedDict` (or a dataclass);
   `dict[str, Any]` only where JSON comes in or goes out.
+- Errors: a request handler refuses with an error from `supply_crate/web/errors.py` (`raise NotFoundError(...)`),
+  never by writing an error answer itself. The manager logs with `logging.getLogger(__name__)`, not `print`
+  (command-line tools print their output); a broad `except Exception` logs with `logger.exception`.
 - Running Supply Crate needs only Python's standard library, Bash and Docker. Development tools (ruff, pytest, a
   type checker) are fine; runtime dependencies are not, unless the maintainer agrees.
 

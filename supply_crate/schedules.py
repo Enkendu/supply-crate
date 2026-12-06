@@ -21,6 +21,7 @@ import argparse
 import contextlib
 import datetime
 import json
+import logging
 import os
 import re
 import signal
@@ -35,6 +36,8 @@ from typing import Any, Protocol, TypedDict
 from . import StrPath, discordbot, launchline, module_command, workshop
 from . import rcon as rconlib
 from .interfaces import Clock, DiscordApi, Docker, Job, JobExtra, Rcon, Steam, SystemClock
+
+logger = logging.getLogger(__name__)
 
 TICK = float(os.environ.get("ARK_SCHEDULE_TICK", "30"))  # seconds between looks at the servers
 MINUTE = float(os.environ.get("ARK_COUNTDOWN_MINUTE", "60"))  # tests make the in-game countdown fast
@@ -580,7 +583,7 @@ class Scheduler:
 
     Args:
         host: the manager's side (see SchedulerHost).
-        log: where to write log lines (nowhere if None).
+        log: where to write log lines (this module's logger if None).
         docker, discord, steam, clock: the outside world (see interfaces); the real ones unless given.
     """
 
@@ -599,7 +602,7 @@ class Scheduler:
         self.discord: DiscordApi = discord or discordbot.DiscordRest()
         self.steam: Steam = steam or workshop.SteamWorkshop()
         self.clock: Clock = clock or SystemClock()
-        self._log = log or (lambda *_: None)
+        self._log = log or logger.info
         self.lock = threading.RLock()
         # server id -> container start time (epoch) last seen; the manager's crash signs use it too
         self.bases: dict[str, float | None] = {}
@@ -677,8 +680,7 @@ class Scheduler:
         self.save_state()
         self._log(f"{sid}: {plain}")
         if sid:
-            with contextlib.suppress(Exception):
-                self.host.admin_log(sid, plain)
+            self.host.admin_log(sid, plain)
         want = {
             "crash": "crashes",
             "restart": "restarts",
@@ -759,8 +761,8 @@ class Scheduler:
         while not self.stop_flag.is_set():
             try:
                 self.tick()
-            except Exception as e:  # never let one bad tick stop the schedules
-                self._log(f"schedule tick failed: {e!r}")
+            except Exception:  # never let one bad tick stop the schedules
+                logger.exception("schedule tick failed")
             self.stop_flag.wait(TICK)
 
     def tick(self, now: float | None = None) -> None:
@@ -770,8 +772,8 @@ class Scheduler:
         for sid in self.host.servers():
             try:
                 self.tick_server(sid, states.get(sid), now)
-            except Exception as e:
-                self._log(f"{sid}: schedule check failed: {e!r}")
+            except Exception:  # one server's problem must not stop the others' checks
+                logger.exception("%s: schedule check failed", sid)
         self.save_state()
 
     def tick_server(self, sid: str, state: str | None, now: float) -> None:
@@ -1094,8 +1096,8 @@ class Scheduler:
             self.alert(sid, "update", "⬆️", f"Update for {{name}}: {what}.")
             self.trigger(sid, "update", "for an update" if found_game else "for mod updates", self.clock.time())
             self.save_state()
-        except Exception as e:
-            self._log(f"{sid}: update check failed: {e!r}")
+        except Exception:  # a failed check is tried again at the next one
+            logger.exception("%s: update check failed", sid)
         finally:
             with self.lock:
                 self.checking.discard(sid)
@@ -1111,7 +1113,8 @@ class Scheduler:
                 {"id": m["id"], "title": m.get("title") or m["id"]} for m in found["mods"] if m["status"] == "update"
             ]
             error = found.get("error")
-        except Exception as e:
+        except Exception as e:  # shown with the check's result; the game is still checked
+            logger.exception("%s: mod update check failed", sid)
             error = f"Couldn't check the mods: {e}"
         running = self.host.states().get(sid) == "running"
         game: bool | None = None

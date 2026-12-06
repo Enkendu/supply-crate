@@ -3,8 +3,9 @@
 from pathlib import Path
 from typing import Any
 
-from ..base import SERVER, BadRequestError, HandlerBase, Route
+from ..base import SERVER, HandlerBase, Route
 from ..discovery import admin_log
+from ..errors import BadRequestError, UpstreamError
 from ..players import BLOCKED_COMMANDS, MAX_BROADCAST, MAX_COMMAND, PLAYER_ID
 
 
@@ -24,7 +25,7 @@ class PlayerHandlers(HandlerBase):
             reply = self.app.players.run(sid, d, command, timeout=30)
         except RuntimeError as e:
             admin_log(d, who, f"{log_text}  -> FAILED: {e}")
-            return self.send_json(502, {"error": str(e)})
+            raise UpstreamError(str(e)) from e
         admin_log(d, who, log_text)
         if kind in ("kick", "ban"):
             self.app.players.forget(sid)

@@ -331,7 +331,7 @@ echo "stopped and saved"
         try:
             urllib.request.urlopen(base + "/api/servers", timeout=1)
             break
-        except Exception:
+        except OSError:  # not listening yet
             time.sleep(0.1)
 
 

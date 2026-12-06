@@ -15,6 +15,7 @@ import urllib.request
 from pathlib import Path
 
 from supply_crate.web import base as webbase
+from supply_crate.web.errors import BadRequestError
 
 from .support import REPO, CheckCase, Sandbox, free_port, write_program
 
@@ -38,7 +39,7 @@ class WarnMinutesTest(CheckCase):
             try:
                 webbase.warn_minutes({"warnMinutes": bad})
                 refused = False
-            except webbase.BadRequestError:
+            except BadRequestError:
                 refused = True
             self.check(f"{bad!r} refused", refused)
 

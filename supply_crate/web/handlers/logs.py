@@ -8,6 +8,7 @@ from pathlib import Path
 
 from ..base import SERVER, HandlerBase, Route
 from ..discovery import container_name
+from ..errors import BadRequestError, ServerFaultError
 from ..logstream import LogStream
 
 
@@ -45,10 +46,10 @@ class LogHandlers(HandlerBase):
     def open_terminal(self, _sid: str, d: Path) -> None:
         """POST …/terminal: open a terminal window with the server log (only from this PC)."""
         if self.client_address[0] not in ("127.0.0.1", "::1"):
-            return self.send_json(400, {"error": "“Open in terminal” only works in a browser on the server PC itself."})
+            raise BadRequestError("“Open in terminal” only works in a browser on the server PC itself.")
         ctr = container_name(d)
         if not ctr:
-            return self.send_json(400, {"error": "No container_name in compose.yaml"})
+            raise BadRequestError("No container_name in compose.yaml")
         cmd = f"docker logs -f --tail 200 {ctr}; echo; read -rp 'Log ended. Press Enter to close.'"
         env = dict(os.environ)
         env.setdefault("DISPLAY", ":0")
@@ -74,14 +75,9 @@ class LogHandlers(HandlerBase):
                     return self.send_json(200, {"terminal": term})
                 except OSError:
                     continue
-        return self.send_json(
-            500,
-            {
-                "error": (
-                    "No terminal program found (tried x-terminal-emulator, gnome-terminal, konsole, "
-                    "xfce4-terminal, mate-terminal, xterm)."
-                )
-            },
+        raise ServerFaultError(
+            "No terminal program found (tried x-terminal-emulator, gnome-terminal, konsole, "
+            "xfce4-terminal, mate-terminal, xterm)."
         )
 
 
