@@ -6,7 +6,26 @@ The goal is a complete server manager as a web page you can open from any PC or 
 
 This is a living document: ✅ = done, **bold** = being worked on next.
 
-## Current focus: code quality plan 2
+## Current focus: features
+
+Seven features from the phases below, worked through **in this order**, one at a time. Each: its own commit(s),
+tests, all checks pass, checked on a real server, a CHANGELOG note, and marked ✅ here with a short "_Done:_" note.
+
+1. **Crash alerts with the log.** A crash alert (page and Discord) includes the last lines of the server log
+   before the crash.
+2. **`/save` and `/restart` in Discord.** Same rules as the page's buttons: one action per server at a time, so a
+   `/stop` or `/restart` that comes during a save waits for it (or is refused) and never cuts it short; `/restart`
+   saves and waits for the save to finish before stopping; a second `/save` right after one is refused.
+3. **Presets and copying settings.** Copy settings from one server to another, and save a set of settings as a
+   preset to apply later (never passwords, ports or session names).
+4. **Changes before saving.** See exactly what will change in each file before it is written.
+5. **Cluster wizard.** Link servers into a cluster (shared cluster ID and folder) so players can move characters
+   and items between maps.
+6. **Mod items in the editors.** Crafting costs, stack sizes, loot crates and engrams also know items from the
+   server's mods, when their files read like the game's.
+7. **The manager in Docker.** An optional image and compose file to run the manager itself in a container.
+
+## Code quality plan 2 (done)
 
 **All 25 steps are done (2026-12-06).**
 
@@ -490,5 +509,4 @@ names, functions short enough to read on one screen, ruff-clean, and tests for e
     *_Character_BP* creature files, only their tables and class defaults, and *SpawnEntries* spawn areas).
 
 ## Other tools we looked at
-arkmanager CLI (powerful, no UI — we use it inside the container), LinuxGSM (CLI), Beacon (advanced editors are
-paid), AMP (paid), ark-manager-web (unmaintained).
+arkmanager (powerful command line, no UI; we use it inside the container) and LinuxGSM (command line).
