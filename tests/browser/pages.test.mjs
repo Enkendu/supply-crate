@@ -132,6 +132,32 @@ async function visitEveryPage(page, fake, problems) {
   }
 }
 
+/** Save first shows the changes, line by line: Back writes nothing, Save writes the file. */
+async function checkReviewBeforeSaving(page, fake, problems) {
+  await page.evaluate(() => document.querySelector('#save').click());
+  await page.waitForFunction(() => document.querySelector('#review').open);
+  for (const p of await accessibilityProblems(page)) problems.push(`Changes to save: ${p}`);
+  const lines = await page.evaluate(() =>
+    [...document.querySelectorAll('#reviewBody tr.del, #reviewBody tr.add')].map(
+      (r) => r.className + ' ' + r.textContent,
+    ),
+  );
+  assert.ok(
+    lines.some((l) => /^add .*XPMultiplier=2/.test(l)),
+    `the added line is not shown: ${lines}`,
+  );
+  await page.evaluate(() => document.querySelector('#reviewBack').click());
+  await page.waitForFunction(() => !document.querySelector('#review').open);
+  await settle(fake, page);
+  assert.ok(!fake.requests.some((r) => r.startsWith('PUT /api/servers/')), 'Back to editing wrote the files');
+  await page.evaluate(() => document.querySelector('#save').click());
+  await page.waitForFunction(() => document.querySelector('#review').open);
+  await page.evaluate(() => document.querySelector('#reviewSave').click());
+  await settle(fake, page);
+  assert.ok(fake.requests.includes('PUT /api/servers/test-island/files'), 'Save in the dialog did not save');
+  assert.ok(await page.evaluate(() => document.querySelector('#save').disabled), 'still unsaved after saving');
+}
+
 /** Presets: a preset's changes (an unchanged setting left out), untick one, apply; save a preset without passwords. */
 async function checkPresetsPage(page, fake, problems) {
   await page.evaluate(() => document.querySelector('#nav a[data-cat="Presets"]').click());
@@ -150,6 +176,7 @@ async function checkPresetsPage(page, fake, problems) {
   await settle(fake, page);
   assert.ok(!(await page.evaluate(() => document.querySelector('#save').disabled)), 'the change is not unsaved');
   assert.ok(!fake.requests.some((r) => r.startsWith('PUT /api/servers/')), 'applying wrote the files');
+  await checkReviewBeforeSaving(page, fake, problems);
   await page.evaluate(() => {
     document.querySelector('#psName').value = 'Saved';
     document.querySelector('#psSave').click();

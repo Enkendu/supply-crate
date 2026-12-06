@@ -36,7 +36,12 @@ tests, all checks pass, checked on a real server, a CHANGELOG note, and marked �
    ActiveMods, ClusterDirOverride, the [SessionSettings] section, and server.env. Presets are kept in
    presets.json in the manager's settings folder (`supply_crate/presets.py`, which drops excluded settings
    again); `GET/PUT /api/presets`, `POST /api/presets/delete`._
-4. **Changes before saving.** See exactly what will change in each file before it is written.
+4. ✅ **Changes before saving.** See exactly what will change in each file before it is written.
+   _Done: Save (and Ctrl+S) first opens "Changes to save" (`editor/js/review.js`): each changed file with the
+   lines taken out (red) and put in (green), three lines around each change, line numbers; Save writes, "Back to
+   editing" writes nothing. Works with the manager and with files from this PC. Password values are hidden in it.
+   The comparison is a longest-common-subsequence line diff after the common start and end; a part of more than
+   4 million cells (lines × lines) shows as all removed, then all added._
 5. **Cluster wizard.** Link servers into a cluster (shared cluster ID and folder) so players can move characters
    and items between maps.
 6. **Mod items in the editors.** Crafting costs, stack sizes, loot crates and engrams also know items from the

@@ -6,6 +6,7 @@ import { render } from './pages.js';
 import { askToConfirm } from './dialog.js';
 import { saveFilesToServer } from './server-api.js';
 import { changedFiles, toast, updateSaveButton } from './settings-pages.js';
+import { reviewChanges } from './review.js';
 
 /** The folder opened with "Open server folder": its handles, so Save writes the files back (fsAccess). */
 const localFolder = { root: null, cfgDir: null, handles: {}, fsAccess: false };
@@ -108,7 +109,7 @@ export function initLocalFiles() {
   };
   $('#save').onclick = async () => {
     const files = changedFiles();
-    if (!files.length) return;
+    if (!files.length || !(await reviewChanges(files))) return;
     if (state.mode === 'api') return saveFilesToServer(files);
     if (!localFolder.fsAccess) {
       for (const f of files) {

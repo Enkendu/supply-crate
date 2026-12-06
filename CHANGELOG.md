@@ -17,6 +17,8 @@ things work; the notes say so when it does.
 - **Presets** page: copy settings from another server, or save a server's settings as a preset and apply it to any
   server later. Every change is listed first, and you pick which to apply; nothing is written until you click
   Save. Passwords, ports, the server name, mods, RCON and cluster settings and server.env are never copied.
+- **Changes before saving**: Save first shows each file's changes line by line (taken out in red, put in in
+  green) and writes only when you click Save there. Password values are hidden in it.
 
 ### Changed
 

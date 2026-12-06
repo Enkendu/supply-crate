@@ -41,6 +41,15 @@
     <button type="button" class="btn primary" id="askOk">OK</button>
   </div>
 </dialog>
+<dialog class="ask review" id="review" aria-labelledby="reviewTitle">
+  <h2 class="mt-0" id="reviewTitle">Changes to save</h2>
+  <div class="help mb-8">Red lines are taken out, green lines are put in. The old files are backed up first.</div>
+  <div class="reviewb" id="reviewBody"></div>
+  <div class="askb">
+    <button type="button" class="btn" id="reviewBack">Back to editing</button>
+    <button type="button" class="btn primary" id="reviewSave">Save</button>
+  </div>
+</dialog>
 <div class="logp" id="logPanel" hidden>
   <div class="logh">
     <b>Server log</b><span class="key" id="logSrv"></span><span class="live" id="logLive">connecting…</span>

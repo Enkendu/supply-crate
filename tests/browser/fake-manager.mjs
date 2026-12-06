@@ -386,6 +386,10 @@ const GET = {
 const POST = {
   presets: () => ({ preset: { ...PRESET, name: 'Saved' }, ...PRESETS() }),
   'presets/delete': () => ({ ...PRESETS(), presets: [] }),
+  [`servers/${SERVER}/files`]: () => ({
+    saved: ['GameUserSettings.ini'],
+    backup: 'config-backups/2027-01-15-08-00-00',
+  }),
   'new-server': () => ({
     problems: ['Give the server a name.'],
     plan: { name: '', folder: 'new-server', container: 'ark-new-server' },
