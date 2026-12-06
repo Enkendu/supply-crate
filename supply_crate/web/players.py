@@ -17,7 +17,16 @@ PLAYER_ID = re.compile(r"[0-9A-Za-z]{5,40}")  # Steam IDs are 17 digits; Epic (c
 # Console commands that would shut the server down without the safe save -> use Stop/Restart instead.
 MAX_COMMAND = 1000  # characters in one RCON console command
 MAX_BROADCAST = 400  # characters in one in-game message
-BLOCKED_COMMANDS = {"doexit", "quit", "exit"}
+_USE_STOP = "Use the Stop or Restart button instead: it warns players and waits for the save to finish."
+BLOCKED_COMMANDS = {  # console commands the page refuses, and what to use instead
+    "doexit": _USE_STOP,
+    "quit": _USE_STOP,
+    "exit": _USE_STOP,
+    "saveworld": (
+        "Use the Save button instead: it saves as the server's one job, so a stop, restart or backup can't start "
+        "until the save has been written."
+    ),
+}
 
 
 class Player(TypedDict):

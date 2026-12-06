@@ -17,9 +17,15 @@ tests, all checks pass, checked on a real server, a CHANGELOG note, and marked â
    line at most 200 characters, 1,200 in all) of the crashed run's rotated log, or the current log for a crash
    loop without one. Events keep them as `log`; the Schedules page folds them under the event; Discord gets them
    as a code block._
-2. **`/save` and `/restart` in Discord.** Same rules as the page's buttons: one action per server at a time, so a
+2. âœ… **`/save` and `/restart` in Discord.** Same rules as the page's buttons: one action per server at a time, so a
    `/stop` or `/restart` that comes during a save waits for it (or is refused) and never cuts it short; `/restart`
    saves and waits for the save to finish before stopping; a second `/save` right after one is refused.
+   _Done: both go through the manager's jobs like the buttons. `/save` runs the save job (`rcon --save-and-wait`:
+   done only once the `.ark` file is newer and has not changed for 15 s) and edits its answer when the save is
+   written; `/restart` asks to confirm, runs the safe stop then the start, and posts when the server is up. While
+   any job runs, the manager refuses stop, force stop, restart, save and backups for that server (409), and the
+   bot says "busy (saving)"; a second save within a minute gets 429. The console refuses `SaveWorld` (use the Save
+   button), so every save is a job. Tested with a fake server whose save takes seconds to write._
 3. **Presets and copying settings.** Copy settings from one server to another, and save a set of settings as a
    preset to apply later (never passwords, ports or session names).
 4. **Changes before saving.** See exactly what will change in each file before it is written.

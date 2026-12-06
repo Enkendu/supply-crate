@@ -238,6 +238,14 @@ def channel_posts(want, timeout=20):
     )
 
 
+def count_posts(want):
+    """How many channel messages so far contain WANT."""
+    with REST_LOCK:
+        return sum(
+            1 for r in REST if r[0] == "POST" and r[1] == f"/channels/{CHANNEL}/messages" and want in r[2]["content"]
+        )
+
+
 # ---------------------------------------------------------------- the manager, with two servers
 sandbox: Sandbox
 tmp: str
@@ -309,10 +317,12 @@ esac
         )
         d, ctr = p["path"], p["container"]
         Path(os.path.join(STATE, ctr)).write_text("exited")
+        saves = Path(d, "data", "server", "ShooterGame", "Saved", "SavedArks")
+        saves.mkdir(parents=True)
         Path(os.path.join(d, "start.sh")).write_text(f"""#!/bin/bash
 echo "fake start"; sleep 0.5
 echo running > "$STATE_DIR/{ctr}"
-nohup {sys.executable} {REPO}/tests/fake_rcon.py {rcon} Pw{i}secret1 >/dev/null 2>&1 &
+nohup {sys.executable} {REPO}/tests/fake_rcon.py {rcon} Pw{i}secret1 {saves / "TheIsland.ark"} >/dev/null 2>&1 &
 echo "game is up"
 """)
         Path(os.path.join(d, "stop.sh")).write_text(f"""#!/bin/bash
@@ -320,7 +330,7 @@ echo "fake stop, warning $1 minutes"; sleep 0.3
 pkill -f "fake_rcon.py {rcon} " ; echo exited > "$STATE_DIR/{ctr}"
 echo "stopped and saved"
 """)
-        SERVERS[p["folder"]] = {"rcon": rcon, "ctr": ctr, "name": name}
+        SERVERS[p["folder"]] = {"rcon": rcon, "ctr": ctr, "name": name, "saves": saves}
     mport = free_port()
     with open(os.path.join(tmp, "manager.log"), "w") as mlog:
         proc = subprocess.Popen(
@@ -367,6 +377,26 @@ def call(method, path, body=None, headers=None):
             return r_.status, json.loads(r_.read() or b"{}")
     except urllib.error.HTTPError as e:
         return e.code, json.loads(e.read() or b"{}")
+
+
+def wait_online(sid, timeout=15):
+    """Whether the server answers RCON (its players list) within TIMEOUT seconds."""
+    end = time.time() + timeout
+    while time.time() < end:
+        if call("GET", f"/api/servers/{sid}/players")[1].get("online"):
+            return True
+        time.sleep(0.2)
+    return False
+
+
+def wait_job_done(sid, timeout=15):
+    """Whether the server's job (if any) has finished within TIMEOUT seconds."""
+    end = time.time() + timeout
+    while time.time() < end:
+        if not (call("GET", f"/api/jobs/{sid}")[1].get("job") or {}).get("running"):
+            return True
+        time.sleep(0.1)
+    return False
 
 
 def bot_state(want, timeout=10):
@@ -449,7 +479,7 @@ class DiscordBotTest(CheckCase):
         reg = rest_calls(lambda r: r[0] == "PUT" and r[1] == f"/applications/{APP}/guilds/{GUILD}/commands")
         self.check(
             "slash commands registered in the Discord server",
-            reg and sorted(c["name"] for c in reg[0][2]) == ["start", "status", "stop"],
+            reg and sorted(c["name"] for c in reg[0][2]) == ["restart", "save", "start", "status", "stop"],
             reg,
         )
         self.check(
@@ -615,6 +645,63 @@ class DiscordBotTest(CheckCase):
         it = interaction(2, cmd("stop", server=BETA))
         cb = callback(it)
         self.check("/stop on a stopped server: says so", cb and "isn't running" in cb["data"]["content"], cb)
+
+    def test_08a_save_and_restart(self):
+        """/save is the server's one job: while it runs nothing can stop, restart or save the server; /restart."""
+        ark = Path(SERVERS[ALPHA]["saves"], "TheIsland.ark")
+        call("POST", f"/api/servers/{ALPHA}/start", {})
+        self.check("the server is up", wait_online(ALPHA) and wait_job_done(ALPHA))
+        it = interaction(2, cmd("save", server=ALPHA))
+        out = edits(it, want="Saving")
+        self.check("/save: saving, as the server's job", out and "Saving **Alpha Island**" in out[-1], out)
+        self.check("the save job is running", call("GET", f"/api/jobs/{ALPHA}")[1]["job"]["running"])
+        for action in ("stop", "restart"):
+            cb = callback(interaction(3, {"custom_id": f"{action}:{ALPHA}:0", "component_type": 2}))
+            self.check(
+                f"{action} button during the save: refused by the manager",
+                cb
+                and f"Couldn't {action}" in cb["data"]["content"]
+                and "save is already running" in cb["data"]["content"],
+                cb,
+            )
+        cb = callback(interaction(2, cmd("restart", server=ALPHA)))
+        self.check("/restart during the save: busy", cb and "busy (saving)" in cb["data"]["content"], cb)
+        out = edits(interaction(2, cmd("save", server=ALPHA)), want="busy")
+        self.check("/save during the save: busy", out and "busy (saving)" in out[-1], out)
+        st, j = call("POST", f"/api/servers/{ALPHA}/forcestop", {})
+        self.check("force stop during the save: refused (409)", st == 409, j)
+        st, j = call("POST", f"/api/servers/{ALPHA}/rcon", {"command": "saveworld"})
+        self.check("console SaveWorld: refused (only the save job saves)", st == 400, j)
+        self.check(
+            "the server kept running",
+            Path(os.path.join(STATE, SERVERS[ALPHA]["ctr"])).read_text().strip() == "running",
+        )
+        out = edits(it, timeout=60, want="is saved")
+        self.check("/save: 'saved' once the file was written and settled", out and "is saved" in out[-1], out)
+        self.check("the save file was written in full", ark.is_file() and ark.stat().st_size == 500000)
+        out = edits(interaction(2, cmd("save", server=ALPHA)), want="Not saving")
+        self.check("/save right after a save: refused", out and "just made" in out[-1], out)
+
+        it = interaction(2, cmd("restart", server=ALPHA, minutes=0))
+        cb = callback(it)
+        btns = cb and cb["data"]["components"][0]["components"]
+        self.check(
+            "/restart asks to confirm (Restart + Cancel)",
+            cb and "Restart **Alpha Island**" in cb["data"]["content"] and btns[0]["custom_id"] == f"restart:{ALPHA}:0",
+            cb,
+        )
+        ups = count_posts("is up")
+        cb = callback(interaction(3, {"custom_id": f"restart:{ALPHA}:0", "component_type": 2}))
+        self.check("Restart button: restarting", cb and "Restarting" in cb["data"]["content"], cb)
+        end = time.time() + 30
+        while time.time() < end and count_posts("is up") == ups:
+            time.sleep(0.1)
+        self.check("/restart: 'is up' posted once the server answers again", count_posts("is up") > ups)
+        log = call("GET", f"/api/jobs/{ALPHA}")[1]["job"]["log"]
+        self.check("/restart: the safe stop, then the start", "fake stop" in log and "fake start" in log, log)
+        wait_job_done(ALPHA)
+        call("POST", f"/api/servers/{ALPHA}/stop", {"warnMinutes": 0})
+        wait_job_done(ALPHA)
 
     def test_09_role_permission_and_channel_lock(self):
         call("PUT", "/api/discord", {"allowedUsers": "", "allowedRoles": ROLE, "channelId": CHANNEL})

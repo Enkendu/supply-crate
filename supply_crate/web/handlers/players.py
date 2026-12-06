@@ -39,10 +39,9 @@ def _console_command(_kind: str, data: dict[str, Any]) -> tuple[str, str]:
         raise BadRequestError("Type a command first.")
     if len(command) > MAX_COMMAND:
         raise BadRequestError("Command is too long.")
-    if command.split()[0].lower() in BLOCKED_COMMANDS:
-        raise BadRequestError(
-            "Use the Stop or Restart button instead: it warns players and waits for the save to finish."
-        )
+    hint = BLOCKED_COMMANDS.get(command.split()[0].lower())
+    if hint:
+        raise BadRequestError(hint)
     return command, f"console: {command}"
 
 

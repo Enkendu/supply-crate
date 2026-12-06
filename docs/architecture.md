@@ -53,7 +53,7 @@ flowchart LR
 | App | `supply_crate/web/app.py` | What the handlers share, made once: the servers folder, password, jobs, players, game data, bot, scheduler. |
 | Jobs | `supply_crate/web/jobs.py` | Each server's one background job (start, stop, backup, restore, import, remove): a process and its log. |
 | Scheduler | `supply_crate/schedules.py` | A thread that looks at every server every 30 seconds: daily restarts, update restarts, the crash guard, alerts. |
-| Discord bot | `supply_crate/discordbot.py` | `/status`, `/start` and `/stop`; it uses the manager's own API like the page does. |
+| Discord bot | `supply_crate/discordbot.py` | `/status`, `/start`, `/stop`, `/restart` and `/save`; it uses the manager's own API like the page does. |
 | Interfaces | `supply_crate/interfaces.py` | Small protocols for Docker, RCON, Discord, Steam and the clock, so tests can hand in fakes. |
 | Tools | `backups.py`, `rcon.py`, `launchline.py`, `newserver.py`, `worlds.py`, `workshop.py`, `gamedata.py` | The work itself; each also runs on its own as `python3 -m supply_crate.<module>`. |
 | The page | `editor/` | `index.html`, `style.css` and one JavaScript module per area, joined by `editor/build.py` into one file. |
@@ -91,10 +91,11 @@ sequenceDiagram
 
 ## Jobs: anything slow or risky
 
-Starting, stopping, restarting, backups, restores, world imports and removals can take minutes and must never run
+Starting, stopping, restarting, saving, backups, restores, world imports and removals can take minutes and must never run
 twice at once for a server. A handler hands them to `Jobs.launch()`, which runs a command (`scripts/stop.sh`, or a
 tool as `python3 -m supply_crate.backups ...`) as a separate process with its output in a log file, and answers 202
-straight away. Each server has one job at a time: a second one is refused with 409. The page follows the job with
+straight away. Each server has one job at a time: a second one is refused with 409, so nothing can stop a server
+while it saves. (The RCON console refuses `SaveWorld` for the same reason: every save is a job.) The page follows the job with
 `GET /api/jobs/{server}` and shows its log. The same tools work from a terminal.
 
 ## The scheduler and the bot

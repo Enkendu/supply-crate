@@ -1,9 +1,14 @@
 """Discord bot for Supply Crate (ARK server manager). Python 3 standard library only: nothing to install.
 
-The bot connects OUT to Discord (like a browser does) and listens for three slash commands:
+The bot connects OUT to Discord (like a browser does) and listens for these slash commands:
     /status                      which servers are up, and who is online
     /start  server [force]       start a server (checks free memory first; force skips that check)
     /stop   server [minutes]     safe stop: in-game warning, save, stop (asks for a confirm click first)
+    /restart server [minutes]    safe stop, then start again (asks for a confirm click first)
+    /save   server               save the world now, and say when the save has been written
+
+Each of these is the server's one job in the manager, as with the page's buttons: while a save, stop, restart or
+backup runs, the others are refused for that server, so a stop can never cut a save short.
 
 Nothing on this PC is opened to the internet: no port forwarding. The bot only talks to Discord and to the
 manager on this PC (http://127.0.0.1:<port>), using the same start/stop the manager's buttons use.
@@ -52,6 +57,8 @@ INTENTS = 1  # GUILDS only: tells us which Discord servers the bot is in. Nothin
 PERMISSIONS = 1024 | 2048  # View Channels + Send Messages: all the bot needs to post "server is up"
 EPHEMERAL = 64
 UP_TIMEOUT = 45 * 60  # how long to wait for a started server to answer before giving up
+JOB_TIMEOUT = 90 * 60  # stop following a stop or restart after this many seconds
+SAVE_TIMEOUT = 10 * 60  # stop following a save after this many seconds (the save job itself gives up after 5)
 NEED_RAM_GB = 12
 FATAL_CLOSE = {
     4004: "Discord refused the bot token. Paste a new token on the Discord bot page.",
@@ -101,6 +108,7 @@ class BotStatus(TypedDict):
 Interaction: TypeAlias = dict[str, Any]
 # One server of the manager's /api/servers answer: JSON.
 ServerInfo: TypeAlias = dict[str, Any]
+JobInfo: TypeAlias = dict[str, Any]  # a job as GET /api/jobs/{server} answers it (JSON)
 
 
 # ---------------------------------------------------------------- settings
@@ -668,6 +676,25 @@ class Bot:
             self.note("The bot isn't in any Discord server yet. Use the invite link on the manager page.")
 
     # ---------- slash commands
+    SERVER_OPTION: ClassVar[dict[str, Any]] = {
+        "type": 3,
+        "name": "server",
+        "description": "Which server",
+        "required": True,
+        "autocomplete": True,
+    }
+    MINUTES_OPTION: ClassVar[dict[str, Any]] = {
+        "type": 4,
+        "name": "minutes",
+        "description": "Minutes of in-game warning (default 5)",
+        "required": False,
+        "min_value": 0,
+        "max_value": 60,
+    }
+    CONFIRMED: ClassVar[dict[str, tuple[str, str]]] = {  # action -> (button word, what happens)
+        "stop": ("Stop", "Players are warned, the world is saved, then it stops."),
+        "restart": ("Restart", "Players are warned, the world is saved, then it stops and starts again."),
+    }
     COMMANDS: ClassVar[list[dict[str, Any]]] = [
         {"name": "status", "description": "Which ARK servers are up, and who is online", "type": 1},
         {
@@ -675,7 +702,7 @@ class Bot:
             "description": "Start an ARK server",
             "type": 1,
             "options": [
-                {"type": 3, "name": "server", "description": "Which server", "required": True, "autocomplete": True},
+                SERVER_OPTION,
                 {
                     "type": 5,
                     "name": "force",
@@ -688,17 +715,19 @@ class Bot:
             "name": "stop",
             "description": "Safely stop an ARK server (warns players and saves first)",
             "type": 1,
-            "options": [
-                {"type": 3, "name": "server", "description": "Which server", "required": True, "autocomplete": True},
-                {
-                    "type": 4,
-                    "name": "minutes",
-                    "description": "Minutes of in-game warning (default 5)",
-                    "required": False,
-                    "min_value": 0,
-                    "max_value": 60,
-                },
-            ],
+            "options": [SERVER_OPTION, MINUTES_OPTION],
+        },
+        {
+            "name": "restart",
+            "description": "Safely restart an ARK server (warns players and saves first)",
+            "type": 1,
+            "options": [SERVER_OPTION, MINUTES_OPTION],
+        },
+        {
+            "name": "save",
+            "description": "Save an ARK server's world now (says when the save has been written)",
+            "type": 1,
+            "options": [SERVER_OPTION],
         },
     ]
 
@@ -709,7 +738,8 @@ class Bot:
                 self.token, "PUT", f"/applications/{self.app_id}/guilds/{guild_id}/commands", self.COMMANDS
             )
             self.registered.add(guild_id)
-            self.note(f"Commands /status, /start, /stop ready in “{self.guilds.get(guild_id, guild_id)}”.")
+            names = ", ".join("/" + c["name"] for c in self.COMMANDS)
+            self.note(f"Commands {names} ready in “{self.guilds.get(guild_id, guild_id)}”.")
         except DiscordError as e:
             self.note(f"Couldn't add the commands to “{self.guilds.get(guild_id, guild_id)}”: {e}")
 
@@ -804,6 +834,7 @@ class Bot:
                 "restart": "restarting",
                 "stop": "stopping",
                 "forcestop": "stopping",
+                "save": "saving",
                 "import": "importing a world",
                 "remove": "being removed",
             }.get(action, action)
@@ -826,9 +857,14 @@ class Bot:
                 name: Any = (it.get("data") or {}).get("name")
                 uid, uname, _ = self.who(it)
                 self.note(f"{uname} ({uid}) used /{name} {json.dumps(self.opts(it)) if self.opts(it) else ''}".rstrip())
-                {"status": self.cmd_status, "start": self.cmd_start, "stop": self.cmd_stop}.get(name, self.cmd_unknown)(
-                    it
-                )
+                commands = {
+                    "status": self.cmd_status,
+                    "start": self.cmd_start,
+                    "stop": self.cmd_stop,
+                    "restart": self.cmd_restart,
+                    "save": self.cmd_save,
+                }
+                commands.get(name, self.cmd_unknown)(it)
             elif kind == InteractionType.MESSAGE_COMPONENT:
                 self.on_button(it)
         except DiscordError as e:
@@ -844,7 +880,7 @@ class Bot:
         self.respond(it, CallbackType.CHANNEL_MESSAGE, {"content": "Unknown command.", "flags": EPHEMERAL})
 
     def autocomplete(self, it: Interaction) -> None:
-        """Offer server names for the `server` option, likeliest first (stopped ones for /start)."""
+        """Offer server names for the `server` option, likeliest first (stopped ones for /start, else running)."""
         typed = ""
         for o in (it.get("data") or {}).get("options") or []:
             if o.get("focused"):
@@ -863,9 +899,7 @@ class Bot:
                 {
                     "name": f"{s['name']} ({lab})"[:100],
                     "value": s["id"][:100],
-                    "_rank": 0
-                    if (name == "start" and lab != "running") or (name == "stop" and lab == "running")
-                    else 1,
+                    "_rank": 0 if (lab != "running") == (name == "start") else 1,
                 }
             )
         choices.sort(key=lambda c: (c["_rank"], c["name"].lower()))
@@ -979,6 +1013,14 @@ class Bot:
 
     def cmd_stop(self, it: Interaction) -> None:
         """/stop: ask for confirmation with Stop / Cancel buttons."""
+        self.confirm(it, "stop")
+
+    def cmd_restart(self, it: Interaction) -> None:
+        """/restart: ask for confirmation with Restart / Cancel buttons."""
+        self.confirm(it, "restart")
+
+    def confirm(self, it: Interaction, action: str) -> None:
+        """/stop or /restart (ACTION): check the server, then ask with the action's button and Cancel (private)."""
         o = self.opts(it)
         try:
             servers = self.mgr.servers()
@@ -989,6 +1031,15 @@ class Bot:
             return self.respond(
                 it, 4, {"content": f"There's no server called “{o.get('server')}”.", "flags": EPHEMERAL}
             )
+        if s.get("job") and s["job"].get("running"):
+            return self.respond(
+                it,
+                4,
+                {
+                    "content": f"**{s['name']}** is busy ({self.label(s)}). Try again when that's done.",
+                    "flags": EPHEMERAL,
+                },
+            )
         if self.label(s) != "running":
             return self.respond(
                 it, 4, {"content": f"**{s['name']}** isn't running ({self.label(s)}).", "flags": EPHEMERAL}
@@ -996,12 +1047,13 @@ class Bot:
         mins = o.get("minutes")
         mins = 5 if mins is None else max(0, min(60, int(mins)))
         warn = f"with a {mins}-minute warning in game" if mins else "right away (no warning)"
+        word, what = self.CONFIRMED[action]
         self.respond(
             it,
             4,
             {
                 "flags": EPHEMERAL,
-                "content": f"Stop **{s['name']}** {warn}? Players are warned, the world is saved, then it stops.",
+                "content": f"{word} **{s['name']}** {warn}? {what}",
                 "components": [
                     {
                         "type": 1,
@@ -1009,8 +1061,8 @@ class Bot:
                             {
                                 "type": 2,
                                 "style": 4,
-                                "label": f"Stop {s['name']}"[:80],
-                                "custom_id": f"stop:{s['id']}:{mins}"[:100],
+                                "label": f"{word} {s['name']}"[:80],
+                                "custom_id": f"{action}:{s['id']}:{mins}"[:100],
                             },
                             {"type": 2, "style": 2, "label": "Cancel", "custom_id": "cancel"},
                         ],
@@ -1021,63 +1073,121 @@ class Bot:
         return None
 
     def on_button(self, it: Interaction) -> None:
-        """A Stop / Cancel button: stop the server and follow the stop."""
+        """A Stop / Restart / Cancel button: do it through the manager, then follow it."""
         cid = (it.get("data") or {}).get("custom_id") or ""
         if cid == "cancel":
             return self.respond(
                 it, CallbackType.UPDATE_MESSAGE, {"content": "Cancelled. Nothing was changed.", "components": []}
             )
-        m = re.fullmatch(r"stop:(.+):(\d+)", cid)
+        m = re.fullmatch(r"(stop|restart):(.+):(\d+)", cid)
         if not m:
             return self.respond(
                 it, CallbackType.UPDATE_MESSAGE, {"content": "That button has expired.", "components": []}
             )
-        sid, mins = m.group(1), int(m.group(2))
-        st, j = self.mgr.call(
-            "POST", f"/api/servers/{urllib.parse.quote(sid)}/stop", {"warnMinutes": mins, "by": self.who(it)[1]}
-        )
-        name = sid
-        try:
-            hit = self.find_server(self.mgr.servers(), sid)
-            name = hit["name"] if hit else sid
-        except RuntimeError:
-            pass
-        if st != HTTPStatus.ACCEPTED:
-            return self.respond(
-                it, 7, {"content": f"Couldn't stop **{name}**: {j.get('error') or st}", "components": []}
-            )
+        action, sid, mins = m.group(1), m.group(2), int(m.group(3))
         _, uname, _ = self.who(it)
-        self.respond(it, CallbackType.UPDATE_MESSAGE, {"content": f"Stopping **{name}**…", "components": []})
-        self.note(f"Stopping {sid} ({mins} min warning).")
+        st, j = self.mgr.call(
+            "POST", f"/api/servers/{urllib.parse.quote(sid)}/{action}", {"warnMinutes": mins, "by": uname}
+        )
+        name = self.server_name(sid)
+        if st != HTTPStatus.ACCEPTED:  # e.g. 409 while a save or backup runs: it is never cut short
+            return self.respond(
+                it,
+                CallbackType.UPDATE_MESSAGE,
+                {"content": f"Couldn't {action} **{name}**: {j.get('error') or st}", "components": []},
+            )
+        doing = "Stopping" if action == "stop" else "Restarting"
+        self.respond(it, CallbackType.UPDATE_MESSAGE, {"content": f"{doing} **{name}**…", "components": []})
+        self.note(f"{doing} {sid} ({mins} min warning).")
+        how = f": players get a {mins}-minute warning, then the world is saved" if mins else ": saving now"
         self.post(
             it.get("channel_id"),
-            f"⏹️ Stopping **{name}** (asked by {uname})"
-            + (f": players get a {mins}-minute warning, then the world is saved." if mins else ": saving now."),
+            f"{'⏹️' if action == 'stop' else '🔄'} {doing} **{name}** (asked by {uname}){how}"
+            + ("." if action == "stop" else ", then it starts again."),
             it,
         )
-        self.watch_stop(sid, name, it)
+        if action == "stop":
+            self.watch_stop(sid, name, it)
+        else:
+            self.watch_restart(sid, name, it)
         return None
 
-    def watch_stop(self, sid: str, name: str, it: Interaction) -> None:
-        """Post in the channel when the stop has finished or failed (gives up after 90 minutes)."""
+    def server_name(self, sid: str) -> str:
+        """The name of server SID (SID itself if the manager doesn't answer or doesn't know it)."""
+        try:
+            hit = self.find_server(self.mgr.servers(), sid)
+        except RuntimeError:
+            return sid
+        return hit["name"] if hit else sid
+
+    def wait_for_job(self, sid: str, timeout: float) -> JobInfo | None:
+        """Wait until server SID's job has finished and return it; None if the bot stops or TIMEOUT seconds pass."""
         q = urllib.parse.quote(sid)
         started = self.clock.time()
         while not self.stop_flag.wait(self.poll):
             st, j = self.mgr.call("GET", f"/api/jobs/{q}")
-            jb = j.get("job") if st == HTTPStatus.OK else None
+            jb: JobInfo | None = j.get("job") if st == HTTPStatus.OK else None
             if jb and not jb.get("running"):
-                if jb.get("exitCode") == 0:
-                    return self.post(it.get("channel_id"), f"⚫ **{name}** is stopped. The world was saved.", it)
-                tail = "\n".join((jb.get("log") or "").strip().splitlines()[-4:])
-                return self.post(
-                    it.get("channel_id"),
-                    f"🔴 Stopping **{name}** failed (exit code {jb.get('exitCode')}). "
-                    f"It may still be running; check the manager.\n```\n{tail[-1500:]}\n```",
-                    it,
-                )
-            if self.clock.time() - started > 90 * 60:
+                return jb
+            if self.clock.time() - started > timeout:
                 return None
         return None
+
+    @staticmethod
+    def job_failed(what: str, jb: JobInfo) -> str:
+        """A Discord message: WHAT failed, with the job's exit code and the end of its log."""
+        tail = "\n".join((jb.get("log") or "").strip().splitlines()[-4:])
+        return f"🔴 {what} failed (exit code {jb.get('exitCode')}).\n```\n{tail[-1500:]}\n```"
+
+    def watch_stop(self, sid: str, name: str, it: Interaction) -> None:
+        """Post in the channel when the stop has finished or failed (gives up after JOB_TIMEOUT)."""
+        jb = self.wait_for_job(sid, JOB_TIMEOUT)
+        if jb is None:
+            return None
+        if jb.get("exitCode") == 0:
+            return self.post(it.get("channel_id"), f"⚫ **{name}** is stopped. The world was saved.", it)
+        return self.post(
+            it.get("channel_id"),
+            self.job_failed(f"Stopping **{name}**", jb) + "\nIt may still be running; check the manager.",
+            it,
+        )
+
+    def watch_restart(self, sid: str, name: str, it: Interaction) -> None:
+        """Once the restart's stop and start have run, post when the server is up (or that the restart failed)."""
+        jb = self.wait_for_job(sid, JOB_TIMEOUT)
+        if jb is None:
+            return None
+        if jb.get("exitCode") != 0:
+            return self.post(
+                it.get("channel_id"),
+                self.job_failed(f"Restarting **{name}**", jb) + "\nCheck the server in the manager.",
+                it,
+            )
+        return self.watch_start({"id": sid, "name": name}, it)
+
+    def cmd_save(self, it: Interaction) -> None:
+        """/save: save the world as the server's job, then say when the save has been written."""
+        o = self.opts(it)
+        self.respond(it, CallbackType.DEFERRED_CHANNEL_MESSAGE)
+        s = self.find_server(self.mgr.servers(), o.get("server"))
+        if not s:
+            return self.edit_original(it, f"There's no server called “{o.get('server')}”. Pick one from the list.")
+        if s.get("job") and s["job"].get("running"):
+            return self.edit_original(it, f"**{s['name']}** is busy ({self.label(s)}). Try again when that's done.")
+        if self.label(s) != "running":
+            return self.edit_original(it, f"**{s['name']}** isn't running ({self.label(s)}): there's nothing to save.")
+        _, uname, _ = self.who(it)
+        st, j = self.mgr.call("POST", f"/api/servers/{urllib.parse.quote(s['id'])}/save", {"by": uname})
+        if st != HTTPStatus.ACCEPTED:  # 409: another job runs; 429: a save was just made
+            return self.edit_original(it, f"Not saving **{s['name']}**: {j.get('error') or st}")
+        self.note(f"Saving {s['id']}.")
+        self.edit_original(it, f"💾 Saving **{s['name']}** (asked by {uname})… I'll say here when it's written.")
+        jb = self.wait_for_job(s["id"], SAVE_TIMEOUT)
+        if jb is None:
+            return None
+        if jb.get("exitCode") == 0:
+            return self.edit_original(it, f"💾 **{s['name']}** is saved (asked by {uname}).")
+        return self.edit_original(it, self.job_failed(f"Saving **{s['name']}**", jb))
 
 
 # ---------------------------------------------------------------- running inside the manager

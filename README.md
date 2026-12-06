@@ -18,8 +18,8 @@ configure and back up all of them, from any PC on your network.
 - **Mods** with details and search from the Steam Workshop; **crafting costs**, **stack sizes**, **engrams**,
   **loot crates** and **dino spawns** editors that know the game's items and creatures.
 - **Players & RCON console**, live server log, the server's full launch line.
-- **Discord bot** (optional): `/status`, `/start` and `/stop` from Discord, and alerts for crashes, restarts,
-  updates, starts and stops.
+- **Discord bot** (optional): `/status`, `/start`, `/stop`, `/restart` and `/save` from Discord, and alerts for
+  crashes, restarts, updates, starts and stops.
 
 Python standard library only: nothing to install besides Docker. In use on a few private servers; issues and ideas
 are welcome.

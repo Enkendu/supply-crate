@@ -108,6 +108,8 @@ class PlayersTest(CheckCase):
         for bad in ("DoExit", "  quit now", "exit"):
             code, j = call(base, "api/servers/Test-Server/rcon", {"command": bad})
             self.check(f"console blocks {bad.strip()!r}", code == 400 and "Stop or Restart" in j["error"], j)
+        code, j = call(base, "api/servers/Test-Server/rcon", {"command": "SaveWorld"})
+        self.check("console blocks SaveWorld (only the Save job saves)", code == 400 and "Save button" in j["error"], j)
 
         code, j = call(base, "api/servers/Test-Server/kick", {"id": "76561198000000001", "name": "Rex Rider"})
         self.check("kick ok", code == 200 and "Kicked" in j["reply"], j)
@@ -123,7 +125,11 @@ class PlayersTest(CheckCase):
         self.check("unknown server 404", code == 404)
 
         sent = Path(os.path.join(tmp, "fake-rcon-commands.log")).read_text()
-        self.check("no DoExit ever reached the server", "doexit" not in sent.lower(), sent)
+        self.check(
+            "no DoExit or SaveWorld ever reached the server",
+            "doexit" not in sent.lower() and "saveworld" not in sent.lower(),
+            sent,
+        )
         log = Path(os.path.join(srv, "manager-admin.log")).read_text()
         self.check(
             "admin log records kick and ban",
