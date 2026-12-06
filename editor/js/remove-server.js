@@ -93,7 +93,9 @@ async function removeServer() {
     let j = null;
     try {
       j = (await apiRequest(`api/jobs/${encodeURIComponent(sid)}`)).job;
-    } catch {}
+    } catch {
+      // no answer this time: ask again on the next tick
+    }
     if (j) {
       removeState.log = j.log.trim();
     }
@@ -105,7 +107,9 @@ async function removeServer() {
           (removeState.log.match(/Moved the server folder to (.+?)\. Nothing was deleted/) || [])[1] || 'Archive/';
         try {
           state.servers = (await apiRequest('api/servers')).servers;
-        } catch {}
+        } catch {
+          // keep the old list; the next refresh fills it in
+        }
         removeState.sid = null;
         removeState.log = '';
         removeState.done = null;

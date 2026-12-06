@@ -1,7 +1,10 @@
 /* ---------- INI model: edits lines in place so comments, order and unknown keys survive ---------- */
 class IniFile {
   constructor(text) {
-    this.lines = text.replace(/^﻿/, '').replace(/\r\n?/g, '\n').split('\n');
+    this.lines = text
+      .replace(/^\uFEFF/, '')
+      .replace(/\r\n?/g, '\n')
+      .split('\n');
     if (this.lines.at(-1) === '') this.lines.pop();
     this.orig = this.text();
   }

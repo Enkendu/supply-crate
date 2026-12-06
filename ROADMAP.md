@@ -44,11 +44,17 @@ JavaScript, CSS, HTML or shell linting. No CHANGELOG, SECURITY.md, `.editorconfi
    _Done: coverage.py 7.18.0 in the tests workflow, also measuring the manager and commands that tests start as
    separate processes. The report goes on the run's summary page; the minimum is 82% (today: 82.2%; lowest are
    `rcon.py` 52% and `manager.py` 70%). How to run it is in CONTRIBUTING._
-4. **JavaScript, CSS, HTML and shell checks.** [ESLint](https://eslint.org/) (recommended rules),
+4. ✅ **JavaScript, CSS, HTML and shell checks.** [ESLint](https://eslint.org/) (recommended rules),
    [Stylelint](https://stylelint.io/) (standard config), [html-validate](https://html-validate.org/) for
    `editor/index.html`, [ShellCheck](https://www.shellcheck.net/) for `scripts/` and `templates/server/`; Prettier
    checked too. Versions pinned in `package.json` (development only), all run by the tests workflow. Fix what they
    find (shell: quoting, `set -euo pipefail` everywhere, usage text).
+   _Done: `package.json` pins the tools; `npm run lint` and ShellCheck run in the tests workflow. ESLint knows that
+   the editor files share one scope. Fixed: empty `catch` blocks explain themselves, needless escapes and
+   assignments, a hidden byte-order mark, duplicate and deprecated CSS, an inline style, buttons without a type.
+   One Stylelint rule (`no-descending-specificity`) stays off with the reason. All scripts use strict mode and print
+   their usage. Every page compared old vs new in a browser (layout and HTML the same); the scripts compared in 19
+   fake Docker/RCON situations (the same, except the `server.env` fix in the changelog)._
 5. **One command for all checks.** A `pre-commit` config (or `scripts/check.sh`) that runs every check from steps
    2–4 and the tests locally, the same as GitHub does.
 

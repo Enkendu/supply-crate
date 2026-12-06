@@ -235,7 +235,7 @@ async function addMod() {
   modsState.adding = true;
   rerenderModsPage();
   let items = {},
-    err = null;
+    err;
   try {
     const j = await apiRequest('api/workshop?ids=' + encodeURIComponent(ids.join(',')));
     items = j.items;

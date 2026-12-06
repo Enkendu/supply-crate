@@ -1,7 +1,12 @@
 #!/usr/bin/env bash
 # Start an ARK server.   Usage: start.sh <server-folder>
 set -euo pipefail
-source "$(dirname "${BASH_SOURCE[0]}")/common.sh" "${1:-}"
+if [ $# -lt 1 ] || [ "$1" = "-h" ] || [ "$1" = "--help" ]; then
+  echo "Usage: start.sh <server-folder>"
+  exit 2
+fi
+# shellcheck source=scripts/common.sh
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh" "$1"
 cd "$SERVER_DIR"
 # Refuse to start when the launch line can't load the saved world (e.g. a -newsaveformat world without the switch:
 # ARK would fail to load it, fall back to an older save and crash-loop). ARK_SKIP_LAUNCH_CHECK=1 skips this.

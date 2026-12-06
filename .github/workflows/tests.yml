@@ -21,6 +21,15 @@ jobs:
         run: |
           python3 -m pip install --quiet mypy==2.3.1
           mypy
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+      - name: JavaScript, CSS and HTML (ESLint, Stylelint, html-validate, Prettier; versions in package.json)
+        run: |
+          npm ci --no-fund --no-audit
+          npm run lint
+      - name: Shell scripts (ShellCheck)
+        run: shellcheck -x scripts/*.sh templates/server/*.sh
       - name: Settings editor is built from its source
         run: python3 editor/build.py --check
       - name: Tests (fake RCON, Docker, Discord and Steam; nothing real is contacted)

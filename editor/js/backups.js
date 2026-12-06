@@ -294,7 +294,9 @@ async function restoreBackup(it) {
     fc = await apiRequest(
       `api/servers/${encodeURIComponent(state.server)}/backups/format?id=${encodeURIComponent(it.id)}`,
     );
-  } catch {}
+  } catch {
+    // no answer: restore without the save-format warning
+  }
   if (fc && fc.match === false) {
     const fix = fc.format === 'new' ? 'add -newsaveformat to' : 'remove -newsaveformat from';
     if (

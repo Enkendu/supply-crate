@@ -11,7 +11,7 @@ const dsState = { q: '', open: null, pick: null, pickQ: '' };
 /* ---------- lines in Game.ini (parsed with parseUeValue from loot-crates.js) ---------- */
 function dsLines(key, idKey) {
   return (state.M?.getAll(GAME_SECTION, key) || []).map((raw, i) => {
-    let node = null;
+    let node;
     try {
       node = parseUeValue(raw);
     } catch {
@@ -542,7 +542,7 @@ function wireDinoPage() {
         ],
       });
     }
-    let v = raw.replace(/^.*[\/.]/, '');
+    let v = raw.replace(/^.*[/.]/, '');
     if (v && !/_C$/i.test(v)) v += '_C';
     if (!/^[A-Za-z0-9_]+_C$/i.test(v)) return toast('Type a creature class name first, like Rex_Character_BP_C.', true);
     pickDino(el.dataset.dspicknew, v);

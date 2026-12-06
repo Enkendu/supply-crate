@@ -10,13 +10,18 @@
 # like a crash and the server boots again. ARK's own shutdown also starts a second save, which
 # arkmanager kills after 20 s (leaving a partial <Map>.tmp). Our save is already verified
 # complete, so we switch auto-restart off and end the game process directly.
-set -uo pipefail
-source "$(dirname "${BASH_SOURCE[0]}")/common.sh" "${1:-}"
-shift || true
+set -euo pipefail
+if [ $# -lt 1 ] || [ "$1" = "-h" ] || [ "$1" = "--help" ]; then
+  echo "Usage: stop.sh <server-folder> [<warning minutes, default 5> | --force]"
+  exit 2
+fi
+# shellcheck source=scripts/common.sh
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh" "$1"
+shift
 
 if ! is_running; then
   # A crash-looping container can be between restarts: make sure Docker doesn't bring it back.
-  [ "${1:-}" = "--force" ] && docker update --restart no "$C" >/dev/null 2>&1
+  if [ "${1:-}" = "--force" ]; then docker update --restart no "$C" >/dev/null 2>&1 || true; fi
   echo "$C is not running."; exit 0
 fi
 
@@ -24,10 +29,10 @@ fi
 wait_for_save() {
   local tmp="$SAVE_DIR/$MAP.tmp" i age
   for i in $(seq 1 60); do
-    [ -n "$MAP" ] && [ -f "$tmp" ] || return 0
+    if [ -z "$MAP" ] || [ ! -f "$tmp" ]; then return 0; fi
     age=$(( $(date +%s) - $(stat -c %Y "$tmp" 2>/dev/null || echo 0) ))
-    [ "$age" -ge 10 ] && return 0
-    [ "$i" -eq 1 ] && echo "A save is being written; waiting for it to finish..."
+    if [ "$age" -ge 10 ]; then return 0; fi
+    if [ "$i" -eq 1 ]; then echo "A save is being written; waiting for it to finish..."; fi
     sleep 2
   done
 }
@@ -67,8 +72,8 @@ if ! out=$("${RCON[@]}" --check); then
 fi
 
 # Don't let Docker restart the container when the server exits below.
-docker update --restart no "$C" >/dev/null
-restore() { docker update --restart unless-stopped "$C" >/dev/null; }
+docker update --restart no "$C" >/dev/null || true
+restore() { docker update --restart unless-stopped "$C" >/dev/null || true; }
 
 if [ "$WARN_MIN" -gt 0 ] 2>/dev/null; then
   for m in $(seq "$WARN_MIN" -1 1); do

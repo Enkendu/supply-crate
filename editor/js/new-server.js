@@ -500,7 +500,9 @@ async function createServer(startAnyway) {
   try {
     const s = await apiRequest('api/servers');
     state.servers = s.servers;
-  } catch {}
+  } catch {
+    // keep the old list; the next refresh fills it in
+  }
   state.cat = 'Administration';
   state.server = null;
   fillServerDropdown(j.server);

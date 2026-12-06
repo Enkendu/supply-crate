@@ -4,7 +4,9 @@ async function apiRequest(path, opt = {}) {
   let j = {};
   try {
     j = await r.json();
-  } catch {}
+  } catch {
+    // not JSON (e.g. a proxy error page): the status code says what went wrong
+  }
   if (!r.ok) {
     const e = new Error(j.error || `HTTP ${r.status}`);
     e.code = j.code;
@@ -54,7 +56,9 @@ async function initServerMode() {
   let pick = null;
   try {
     pick = localStorage.getItem('arkServer');
-  } catch {}
+  } catch {
+    // storage blocked (private window): start with the first server
+  }
   if (!state.servers.some((s) => s.id === pick)) pick = state.servers[0]?.id;
   if (pick) {
     $('#serverSel').value = pick;
@@ -73,7 +77,9 @@ async function loadServer(id) {
     state.server = id;
     try {
       localStorage.setItem('arkServer', id);
-    } catch {}
+    } catch {
+      // storage blocked (private window): the choice just isn't remembered
+    }
     state.base = { ...j.files };
     state.names = j.names;
     state.warnings = j.warnings || [];

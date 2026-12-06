@@ -91,7 +91,7 @@ const ueValues = (list) => list.items.map((it) => it.v);
 /* ---------- overrides in Game.ini ---------- */
 function lootOverrides() {
   return (state.M?.getAll(GAME_SECTION, LOOT_KEY) || []).map((raw, i) => {
-    let node = null;
+    let node;
     try {
       node = parseUeValue(raw);
     } catch {
@@ -569,7 +569,7 @@ function wireLootPage() {
       .replace(/^["']|["']$/g, '');
     const bp = v.match(/([A-Za-z0-9_]+)\.\1(?:_C)?'?$/);
     if (bp) v = bp[1];
-    v = v.replace(/^.*[\/.]/, '');
+    v = v.replace(/^.*[/.]/, '');
     if (v && !/_C$/.test(v)) v += '_C';
     if (!/^[A-Za-z0-9_]+_C$/.test(v)) {
       toast('That doesn’t look like a crate class name (letters, numbers and _ ending in _C).', true);
@@ -658,7 +658,7 @@ function wireLootPage() {
     });
   on('[data-ltpickadd]', (el) => addItem(el.dataset.ltpickadd, el.dataset.cls));
   on('[data-ltpicknew]', (el) => {
-    let v = lootState.pickQ.trim().replace(/^.*[\/.]/, '');
+    let v = lootState.pickQ.trim().replace(/^.*[/.]/, '');
     if (v && !/_C$/.test(v)) v += '_C';
     if (!/^[A-Za-z0-9_]+_C$/.test(v)) {
       toast('Type an item class name first, like PrimalItemResource_Stone_C.', true);

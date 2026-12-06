@@ -508,7 +508,7 @@ function wireCraftingPage() {
       .replace(/^["']|["']$/g, '');
     const bp = v.match(/([A-Za-z0-9_]+)\.\1(?:_C)?'?$/);
     if (bp) v = bp[1]; // Blueprint'/Game/.../X.X'
-    v = v.replace(/^.*[\/.]/, '');
+    v = v.replace(/^.*[/.]/, '');
     if (v && !/_C$/.test(v)) v += '_C';
     if (!/^[A-Za-z0-9_]+_C$/.test(v)) {
       toast('That doesn’t look like an item class name (letters, numbers and _ ending in _C).', true);
@@ -577,7 +577,7 @@ function wireCraftingPage() {
         if (v === '__other') {
           v = (prompt('Class name of the resource (e.g. a mod resource):', 'PrimalItemResource_') || '')
             .trim()
-            .replace(/^.*[\/.]/, '');
+            .replace(/^.*[/.]/, '');
           if (v && !/_C$/.test(v)) v += '_C';
           if (!/^[A-Za-z0-9_]+_C$/.test(v)) {
             if (v) toast('That doesn’t look like a class name.', true);

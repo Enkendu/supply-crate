@@ -1,6 +1,7 @@
 # Contributing to Supply Crate
 
-Supply Crate needs only Python's standard library, Bash and Docker. The tools below (ruff, mypy, coverage.py, Prettier, pytest)
+Supply Crate needs only Python's standard library, Bash and Docker. The tools below (ruff, mypy, coverage.py, pytest, and Node.js for ESLint,
+Stylelint, html-validate and Prettier)
 are for development only. Please read [AGENTS.md](AGENTS.md) too: its rules apply to people as well.
 
 ## Code layout
@@ -77,6 +78,8 @@ ruff format . && ruff check .       # pipx install ruff
 mypy                                # pipx install mypy
 python3 -m unittest
 python3 editor/build.py --check
+npm ci && npm run lint              # web page checks; tool versions are pinned in package.json
+shellcheck -x scripts/*.sh templates/server/*.sh
 ```
 
 GitHub runs all of these on every push.

@@ -342,7 +342,7 @@ function wireEngramsPage() {
       .replace(/^["']|["']$/g, '');
     const bp = v.match(/([A-Za-z0-9_]+)\.\1(?:_C)?'?$/);
     if (bp) v = bp[1];
-    v = v.replace(/^.*[\/.]/, '');
+    v = v.replace(/^.*[/.]/, '');
     if (v && !/_C$/.test(v)) v += '_C';
     if (!/^[A-Za-z0-9_]+_C$/.test(v)) {
       toast('That doesn’t look like an engram class name (letters, numbers and _ ending in _C).', true);
