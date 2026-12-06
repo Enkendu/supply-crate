@@ -18,6 +18,8 @@ things work; the notes say so when it does.
 - `start.sh` no longer stops without a word when a server folder has no `server.env`: it says the file is missing
   (a server can't run without it).
 - `start.sh` and `stop.sh` print their usage for `--help` or a missing server folder.
+- The server log panel shows the log again, and its Clear button and the console's Clear button work (they
+  stopped working with the HTML helper above, before any release).
 
 ## [0.1.0] - 2026-12-05
 

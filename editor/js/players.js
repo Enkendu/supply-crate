@@ -210,7 +210,7 @@ function wirePlayersPage() {
   document.querySelectorAll('[data-quick]').forEach((b) => (b.onclick = () => runConsoleCommand(b.dataset.quick)));
   $('#conClear').onclick = () => {
     playersState.out = [];
-    setHtml($('#conOut'), '');
+    setHtml($('#conOut'), html``);
   };
 }
 export function togglePage(page) {

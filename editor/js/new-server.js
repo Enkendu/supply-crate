@@ -96,7 +96,7 @@ function newServerProblemsHtml() {
   if (!pr.length)
     return newServerState.plan
       ? html`<div class="note ok nwnote">Ready. Creates <code>${newServerState.def.root}/${newServerState.plan.folder}</code> with container <code>${newServerState.plan.container}</code>.</div>`
-      : '';
+      : html``;
   return html`<div class="note bad">${joinHtml(pr, html`<br>`)}</div>`;
 }
 function newServerPageHtml() {

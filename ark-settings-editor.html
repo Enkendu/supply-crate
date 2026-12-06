@@ -2307,7 +2307,7 @@ function wirePlayersPage() {
   document.querySelectorAll('[data-quick]').forEach((b) => (b.onclick = () => runConsoleCommand(b.dataset.quick)));
   $('#conClear').onclick = () => {
     playersState.out = [];
-    setHtml($('#conOut'), '');
+    setHtml($('#conOut'), html``);
   };
 }
 function togglePage(page) {
@@ -3129,7 +3129,7 @@ function connectServerLog() {
   if (serverLogState.es) serverLogState.es.close();
   serverLogState.srv = state.server;
   $('#logSrv').textContent = state.servers.find((s) => s.id === state.server)?.name || state.server;
-  setHtml($('#logBody'), '');
+  setHtml($('#logBody'), html``);
   serverLogState.held = [];
   setLogStatus('connecting…');
   const es = new EventSource(apiPath('servers', state.server, 'logs'));
@@ -3165,7 +3165,7 @@ function initServerLog() {
   $('#btnLog').onclick = () => ($('#logPanel').hidden ? openServerLog() : closeServerLog());
   $('#logClose').onclick = closeServerLog;
   $('#logClear').onclick = () => {
-    setHtml($('#logBody'), '');
+    setHtml($('#logBody'), html``);
   };
   $('#logPause').onclick = () => {
     serverLogState.paused = !serverLogState.paused;
@@ -3800,7 +3800,7 @@ function newServerProblemsHtml() {
   if (!pr.length)
     return newServerState.plan
       ? html`<div class="note ok nwnote">Ready. Creates <code>${newServerState.def.root}/${newServerState.plan.folder}</code> with container <code>${newServerState.plan.container}</code>.</div>`
-      : '';
+      : html``;
   return html`<div class="note bad">${joinHtml(pr, html`<br>`)}</div>`;
 }
 function newServerPageHtml() {

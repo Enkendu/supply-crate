@@ -1,6 +1,6 @@
 /* ---------- live server log ---------- */
 
-import { setHtml } from './html.js';
+import { html, setHtml } from './html.js';
 import { $, state } from './state.js';
 import { apiPath, apiPost } from './api.js';
 import { toast } from './settings-pages.js';
@@ -36,7 +36,7 @@ function connectServerLog() {
   if (serverLogState.es) serverLogState.es.close();
   serverLogState.srv = state.server;
   $('#logSrv').textContent = state.servers.find((s) => s.id === state.server)?.name || state.server;
-  setHtml($('#logBody'), '');
+  setHtml($('#logBody'), html``);
   serverLogState.held = [];
   setLogStatus('connecting…');
   const es = new EventSource(apiPath('servers', state.server, 'logs'));
@@ -72,7 +72,7 @@ export function initServerLog() {
   $('#btnLog').onclick = () => ($('#logPanel').hidden ? openServerLog() : closeServerLog());
   $('#logClose').onclick = closeServerLog;
   $('#logClear').onclick = () => {
-    setHtml($('#logBody'), '');
+    setHtml($('#logBody'), html``);
   };
   $('#logPause').onclick = () => {
     serverLogState.paused = !serverLogState.paused;
