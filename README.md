@@ -45,6 +45,9 @@ python3 ark-server-manager/ark-manager.py       # then open http://localhost:808
 
 - From other devices on your network: add `--lan --password 'pick-one'`.
 - To start it at boot, see the comments at the top of `ark-manager.service`.
+- Or run it in a Docker container instead (optional): `ark-server-manager/docker/manager.sh up`. It starts in the
+  background and again after a reboot; see [docs/docker.md](docs/docker.md). Running it in a terminal keeps
+  working the same way.
 
 ## Add a server
 

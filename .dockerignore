@@ -1,0 +1,14 @@
+# The manager's image needs only supply_crate/, scripts/, templates/, ark-manager.py and ark-settings-editor.html
+# (docker/Dockerfile copies just those); keep everything else out of the build.
+.git
+.github
+node_modules
+tests
+editor
+docs
+**/__pycache__
+**/*.pyc
+.venv
+venv
+*.env
+!*.env.example

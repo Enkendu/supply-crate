@@ -51,6 +51,7 @@ class SettingsTest(CheckCase):
         self.check("servers root", s.servers_root == Path("/srv/ark"))
         self.check("config folder", s.config_dir == Path("/tmp/cfg"))
         self.check("password", s.password == "pw")
+        self.check("empty password = none", load_settings({"ARK_MANAGER_PASSWORD": ""}).password is None)
         self.check(
             "fake Steam and Discord",
             (s.steam_api, s.discord_api, s.discord_gateway)

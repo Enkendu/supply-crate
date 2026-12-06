@@ -1,0 +1,35 @@
+# Supply Crate's manager in a container (optional; running it in a terminal works just the same).
+# Start it with docker/manager.sh, which fills in the values below for this PC (see docs/docker.md).
+name: supply-crate
+
+services:
+  manager:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: supply-crate-manager:latest
+    container_name: supply-crate-manager
+    restart: unless-stopped
+    # Reaps the finished jobs (start, stop, backup...) that the manager runs as child processes.
+    init: true
+    # The page stays on this PC (127.0.0.1, as in a terminal), the manager reaches each server's RCON port on
+    # localhost, and it sees which ports are in use.
+    network_mode: host
+    # It finds the game servers' processes (launch line, crash guard) like it does outside a container.
+    pid: host
+    # Files it writes (settings, backups, new servers) belong to you, and it may use Docker.
+    user: "${PUID:?run docker/manager.sh}:${PGID:?run docker/manager.sh}"
+    group_add:
+      - "${DOCKER_GID:?run docker/manager.sh}"
+    command: ["--root", "${ARK_SERVERS_ROOT:?run docker/manager.sh}", "--port", "${ARK_MANAGER_PORT:-8080}"]
+    environment:
+      ARK_MANAGER_PASSWORD: "${ARK_MANAGER_PASSWORD:-}"
+    volumes:
+      # The folder with the servers and Archive/, at the same path as on this PC: docker compose (run from inside
+      # the container) hands each server's ./data and ./config paths to Docker, which looks them up on this PC.
+      - "${ARK_HOME_DIR:?run docker/manager.sh}:${ARK_HOME_DIR}"
+      # The manager's own settings, shared with a manager run in a terminal.
+      - "${ARK_MANAGER_CONFIG_DIR:?run docker/manager.sh}:/config"
+      - /var/run/docker.sock:/var/run/docker.sock
+      # Schedules use this PC's time zone (the file itself, so the image needs no time zone database).
+      - /etc/localtime:/etc/localtime:ro

@@ -34,7 +34,8 @@ ark-server-manager/
     scripts/start.sh, stop.sh       safe start/stop for any server folder
     scripts/check.sh                every check and the tests, as GitHub runs them
     scripts/api_docs.py             writes docs/api.md from the route table
-    docs/                           architecture, the HTTP API, decision records, the screenshot
+    docs/                           architecture, the HTTP API, running in Docker, decision records, the screenshot
+    docker/                         the optional container for the manager (Dockerfile, compose.yaml, manager.sh)
     templates/server/               starting point for a new server folder
     tests/                          the tests, with fakes for Docker, RCON, Discord and Steam
 ```

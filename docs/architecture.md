@@ -4,10 +4,11 @@ Supply Crate is one Python program (the **manager**) and one web page (the **set
 on the PC that hosts the game servers, serves the page, and does everything the page asks: it reads and writes each
 server's files, runs Docker, talks to the game servers over RCON, and runs the schedules and the optional Discord
 bot. Each game server is a Docker container described by its own folder; the manager only works on those folders and
-containers, and a server folder also works on its own with its `start.sh` and `stop.sh`.
+containers, and a server folder also works on its own with its `start.sh` and `stop.sh`. The manager runs in a
+terminal, or optionally in a container of its own ([docker.md](docker.md)); both run the same code.
 
 The big choices behind this are in [decisions/](decisions/): the standard library only, nothing exposed to the
-internet, and a page that is one file. The requests the page makes are listed in [api.md](api.md).
+internet, a page that is one file, and Docker as an option for the manager. The requests the page makes are listed in [api.md](api.md).
 
 ## The parts
 

@@ -48,7 +48,7 @@ npm run --silent test
 step "Every page in a browser (skipped without Firefox or Chrome)"
 npm run --silent test:browser
 step "Shell scripts (ShellCheck)"
-shellcheck -x scripts/*.sh templates/server/*.sh
+shellcheck -x scripts/*.sh templates/server/*.sh docker/*.sh
 step "Tests"
 if python3 -c "import coverage" 2>/dev/null; then
   python3 -m coverage erase

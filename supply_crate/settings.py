@@ -83,7 +83,7 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
     return Settings(
         servers_root=Path(root) if root else default_servers_root(),
         config_dir=Path(config) if config else Path.home() / ".config" / "ark-server-manager",
-        password=env.get("ARK_MANAGER_PASSWORD"),
+        password=env.get("ARK_MANAGER_PASSWORD") or None,  # empty (as docker/compose.yaml passes it) = none
         steam_api=env.get("ARK_STEAM_API", "https://api.steampowered.com"),
         discord_api=env.get("ARK_DISCORD_API", "https://discord.com/api/v10"),
         discord_gateway=env.get("ARK_DISCORD_GATEWAY", ""),

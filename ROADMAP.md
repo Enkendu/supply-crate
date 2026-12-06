@@ -60,7 +60,12 @@ tests, all checks pass, checked on a real server, a CHANGELOG note, and marked â
    404 with 32-bit export sizes and offsets; the game's are 405 with 64-bit ones. Items are labelled with the mod's
    name from its mod.info; the status line names the mods read and those not downloaded yet. The scan runs again
    by itself when the mod list changes or a mod appears (CACHE_VERSION 9)._
-7. **The manager in Docker.** An optional image and compose file to run the manager itself in a container.
+7. âœ… **The manager in Docker.** An optional image and compose file to run the manager itself in a container.
+   _Done: docker/Dockerfile (python slim with bash, docker-cli and docker-compose from Debian), docker/compose.yaml
+   and docker/manager.sh (up, down, restart, logs, status, update), docs/docker.md, decision 0004. Host network
+   and host PID, runs as the user with the docker group, the folder holding the servers and Archive/ at the same
+   path, the terminal manager's settings folder, the PC's /etc/localtime. manager.sh refuses to start while
+   something answers on the port, so two managers never run. Running `python3 ark-manager.py` is unchanged._
 
 ## Code quality plan 2 (done)
 
