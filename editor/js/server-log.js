@@ -29,7 +29,7 @@ function connectServerLog() {
   setHtml($('#logBody'), '');
   serverLogState.held = [];
   setLogStatus('connecting…');
-  const es = new EventSource(`api/servers/${encodeURIComponent(state.server)}/logs`);
+  const es = new EventSource(apiPath('servers', state.server, 'logs'));
   serverLogState.es = es;
   es.onopen = () => setLogStatus(serverLogState.paused ? 'paused' : 'live', serverLogState.paused ? 'paused' : '');
   es.onmessage = (e) => {
@@ -81,10 +81,7 @@ $('#logShowS').onchange = (e) => $('#logBody').classList.toggle('hide-s', !e.tar
 $('#logShowM').onchange = (e) => $('#logBody').classList.toggle('hide-m', !e.target.checked);
 $('#logTerm').onclick = async () => {
   try {
-    const j = await apiRequest(`api/servers/${encodeURIComponent(state.server)}/terminal`, {
-      method: 'POST',
-      body: '{}',
-    });
+    const j = await apiPost(apiPath('servers', state.server, 'terminal'));
     toast(`Opened ${j.terminal} on the server PC.`);
   } catch (err) {
     toast(err.message, true);

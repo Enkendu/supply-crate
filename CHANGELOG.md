@@ -11,6 +11,7 @@ things work; the notes say so when it does.
 
 - The settings page builds all its HTML with a small helper that escapes every value, so text from a server or
   a file can never turn into markup.
+- A request to the manager that gets no answer stops after 2 minutes with a message, instead of waiting forever.
 
 ### Fixed
 

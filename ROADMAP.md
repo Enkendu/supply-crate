@@ -92,8 +92,12 @@ JavaScript, CSS, HTML or shell linting. No CHANGELOG, SECURITY.md, `.editorconfi
     _Done: `editor/js/pages.js` (`registerPage`, `renderNav`, `render`, `rerenderGameDataPage`); every page file ends
     with its `registerPage({...})`; the old page lists are gone. Tests in `tests/js/pages.test.mjs`. The menu, header
     buttons and every page behave as before._
-13. **API layer.** One module for all requests to the manager (errors, time-outs and JSON handled in one place)
+13. ✅ **API layer.** One module for all requests to the manager (errors, time-outs and JSON handled in one place)
     instead of `fetch` calls spread through the pages.
+    _Done: `editor/js/api.js`: `apiPath()` builds every URL (each part encoded), `apiGet` / `apiPost` / `apiPut` send
+    JSON, `ApiError` carries the manager's message and code, and a request stops after 2 minutes (long work runs
+    as a job, so this only happens if the manager hangs). Tests in `tests/js/api.test.mjs`; the page sends the same
+    requests as before._
 14. **ES modules.** `import`/`export` instead of shared globals: one module per page plus shared modules (api,
     html, dialog, ini files, ARK values, catalog, state). `build.py` still produces the single page, with no npm
     needed to run it.

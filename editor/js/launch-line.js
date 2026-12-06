@@ -17,7 +17,7 @@ async function loadLaunchLine() {
   launchLineState.busy = true;
   const srv = state.server;
   try {
-    const j = await apiRequest(`api/servers/${encodeURIComponent(srv)}/launch`);
+    const j = await apiGet(apiPath('servers', srv, 'launch'));
     if (srv !== state.server) return;
     launchLineState.data = j;
     launchLineState.err = null;

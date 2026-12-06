@@ -29,9 +29,8 @@ async function loadMods(refresh) {
   modsState.err = null;
   if (state.cat === MODS_PAGE && !modsState.data) rerenderModsPage();
   try {
-    const j = await apiRequest(
-      `api/servers/${encodeURIComponent(state.server)}/mods?ids=${encodeURIComponent(ids.join(','))}` +
-        `${refresh ? '&refresh=1' : ''}`,
+    const j = await apiGet(
+      apiPath('servers', state.server, 'mods', { ids: ids.join(','), refresh: refresh ? 1 : null }),
     );
     if (seq !== modsState.seq) return;
     modsState.data = j;
@@ -211,7 +210,7 @@ async function addMod() {
   let items = {},
     err;
   try {
-    const j = await apiRequest('api/workshop?ids=' + encodeURIComponent(ids.join(',')));
+    const j = await apiGet(apiPath('workshop', { ids: ids.join(',') }));
     items = j.items;
     err = j.error;
   } catch (e) {
@@ -296,7 +295,7 @@ async function openModSearch() {
 }
 async function loadSteamKeyStatus() {
   try {
-    modSearchState.key = await apiRequest('api/steamkey');
+    modSearchState.key = await apiGet(apiPath('steamkey'));
   } catch (e) {
     modSearchState.key = { hasKey: false };
   }
@@ -361,9 +360,12 @@ async function searchWorkshop(more) {
   }
   rerenderModsPage();
   try {
-    const j = await apiRequest(
-      `api/workshop/search?q=${encodeURIComponent(modSearchState.q)}&sort=${modSearchState.sort}` +
-        `&cursor=${encodeURIComponent(more ? modSearchState.next : '*')}`,
+    const j = await apiGet(
+      apiPath('workshop', 'search', {
+        q: modSearchState.q,
+        sort: modSearchState.sort,
+        cursor: more ? modSearchState.next : '*',
+      }),
     );
     if (seq !== modSearchState.seq) return;
     const seen = new Set(modSearchState.items.map((m) => m.id));
@@ -438,7 +440,7 @@ function wireModSearch() {
       if (!confirm('Remove your Steam Web API key from this PC? Searching stops working until you add a key again.'))
         return;
       try {
-        modSearchState.key = await apiRequest('api/steamkey', { method: 'PUT', body: JSON.stringify({ clear: true }) });
+        modSearchState.key = await apiPut(apiPath('steamkey'), { clear: true });
         modSearchState.items = [];
         modSearchState.searched = false;
         rerenderModsPage();
@@ -468,7 +470,7 @@ async function saveSteamKey() {
   modSearchState.keySaving = true;
   rerenderModsPage();
   try {
-    modSearchState.key = await apiRequest('api/steamkey', { method: 'PUT', body: JSON.stringify({ key }) });
+    modSearchState.key = await apiPut(apiPath('steamkey'), { key });
     modSearchState.keyInput = '';
     modSearchState.changeKey = false;
     modSearchState.err = null;

@@ -33,7 +33,7 @@ function blankNewServerForm(d) {
 async function loadNewServerDefaults() {
   newServerState.err = null;
   try {
-    newServerState.def = await apiRequest('api/new-server');
+    newServerState.def = await apiGet(apiPath('new-server'));
     if (!newServerState.f) newServerState.f = blankNewServerForm(newServerState.def);
   } catch (err) {
     newServerState.err = err.message;
@@ -203,7 +203,7 @@ function checkNewServer() {
     if (!newServerState.f || state.cat !== NEW_PAGE) return;
     const seq = ++newServerState.seq;
     try {
-      const j = await apiRequest('api/new-server', { method: 'POST', body: JSON.stringify(newServerRequest(true)) });
+      const j = await apiPost(apiPath('new-server'), newServerRequest(true));
       if (seq !== newServerState.seq) return;
       newServerState.problems = j.problems;
       newServerState.plan = j.plan;
@@ -285,7 +285,7 @@ function wireNewServerPage() {
   };
   $('#nwPorts').onclick = async () => {
     try {
-      const d = await apiRequest('api/new-server');
+      const d = await apiGet(apiPath('new-server'));
       newServerState.def.ports = d.ports;
       newServerState.def.preflight = d.preflight;
       Object.assign(newServerState.f, { game: d.ports.game, query: d.ports.query, rcon: d.ports.rcon });
@@ -370,7 +370,7 @@ function lookUpNewServerModNames() {
     let names = html``;
     if (ids.length) {
       try {
-        const j = await apiRequest('api/workshop?ids=' + ids.join(','));
+        const j = await apiGet(apiPath('workshop', { ids: ids.join(',') }));
         names = joinHtml(
           ids.map((id, i) => {
             const d = j.items[id];
@@ -425,7 +425,7 @@ async function createServer(startAnyway) {
   }
   let j;
   try {
-    j = await apiRequest('api/new-server', { method: 'POST', body: JSON.stringify(body) });
+    j = await apiPost(apiPath('new-server'), body);
   } catch (err) {
     newServerState.busy = false;
     if (err.code === 'preflight') {
@@ -454,7 +454,7 @@ async function createServer(startAnyway) {
   newServerState.plan = null;
   newServerState.problems = [];
   try {
-    const s = await apiRequest('api/servers');
+    const s = await apiGet(apiPath('servers'));
     state.servers = s.servers;
   } catch {
     // keep the old list; the next refresh fills it in

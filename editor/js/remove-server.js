@@ -55,7 +55,7 @@ async function removeServer() {
     return;
   const body = { confirm: $('#rmName').value.trim(), warnMinutes: Math.max(0, parseInt($('#rmWarn').value, 10) || 0) };
   try {
-    await apiRequest(`api/servers/${encodeURIComponent(sid)}/remove`, { method: 'POST', body: JSON.stringify(body) });
+    await apiPost(apiPath('servers', sid, 'remove'), body);
   } catch (err) {
     toast(err.message, true);
     return;
@@ -69,7 +69,7 @@ async function removeServer() {
   const poll = async () => {
     let j = null;
     try {
-      j = (await apiRequest(`api/jobs/${encodeURIComponent(sid)}`)).job;
+      j = (await apiGet(apiPath('jobs', sid))).job;
     } catch {
       // no answer this time: ask again on the next tick
     }
@@ -83,7 +83,7 @@ async function removeServer() {
         const where =
           (removeState.log.match(/Moved the server folder to (.+?)\. Nothing was deleted/) || [])[1] || 'Archive/';
         try {
-          state.servers = (await apiRequest('api/servers')).servers;
+          state.servers = (await apiGet(apiPath('servers'))).servers;
         } catch {
           // keep the old list; the next refresh fills it in
         }

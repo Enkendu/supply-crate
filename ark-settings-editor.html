@@ -2175,6 +2175,72 @@ function rerenderGameDataPage() {
   const page = findPage(state.cat);
   if (page?.needsGameData) rerenderPage(page.html, page.wire);
 }
+/* ---------- requests to the manager: one place for paths, JSON, errors and time-outs ---------- */
+
+/** How long a request may take. Long work (backups, restores, scans) runs as a job, so answers come quickly. */
+const API_TIMEOUT_MS = 120000;
+
+/** An answer from the manager that isn't OK: message is its error text, code and data come from its JSON. */
+class ApiError extends Error {
+  constructor(message, { status = 0, code, data = {} } = {}) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+    this.data = data;
+  }
+}
+
+/**
+ * A manager API path from its parts, each one encoded: apiPath('servers', id, 'files') is 'api/servers/<id>/files'.
+ * A last argument that is an object adds a query string; its null, undefined and false values are left out.
+ */
+function apiPath(...parts) {
+  const last = parts.at(-1);
+  const query = last !== null && typeof last === 'object' ? parts.pop() : {};
+  const pairs = Object.entries(query)
+    .filter(([, v]) => v !== null && v !== undefined && v !== false)
+    .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`);
+  return 'api/' + parts.map((p) => encodeURIComponent(p)).join('/') + (pairs.length ? '?' + pairs.join('&') : '');
+}
+
+/**
+ * Send a request to the manager and return its JSON answer. body (if given) is sent as JSON. Throws ApiError when
+ * the manager answers with an error or doesn't answer within timeoutMs.
+ */
+async function apiRequest(path, { method = 'GET', body, timeoutMs = API_TIMEOUT_MS } = {}) {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), timeoutMs);
+  try {
+    const r = await fetch(path, {
+      method,
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: abort.signal,
+    });
+    let j = {};
+    try {
+      j = await r.json();
+    } catch {
+      // not JSON (e.g. a proxy error page): the status code says what went wrong
+    }
+    if (!r.ok) throw new ApiError(j.error || `HTTP ${r.status}`, { status: r.status, code: j.code, data: j });
+    return j;
+  } catch (err) {
+    if (abort.signal.aborted)
+      throw new ApiError(`The manager didn’t answer within ${Math.round(timeoutMs / 1000)} seconds.`);
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+/** GET path from the manager. */
+const apiGet = (path) => apiRequest(path);
+/** POST body (an empty object if not given) to the manager. */
+const apiPost = (path, body = {}) => apiRequest(path, { method: 'POST', body });
+/** PUT body to the manager. */
+const apiPut = (path, body) => apiRequest(path, { method: 'PUT', body });
 /* ---------- rendering ---------- */
 function matchesSearch(c) {
   if (!state.q) return true;
@@ -2851,26 +2917,10 @@ $('#save').onclick = async () => {
   }
 };
 /* ---------- server mode (when opened through ark-manager.py) ---------- */
-async function apiRequest(path, opt = {}) {
-  const r = await fetch(path, { cache: 'no-store', headers: { 'Content-Type': 'application/json' }, ...opt });
-  let j = {};
-  try {
-    j = await r.json();
-  } catch {
-    // not JSON (e.g. a proxy error page): the status code says what went wrong
-  }
-  if (!r.ok) {
-    const e = new Error(j.error || `HTTP ${r.status}`);
-    e.code = j.code;
-    e.data = j;
-    throw e;
-  }
-  return j;
-}
 async function initServerMode() {
   let j;
   try {
-    j = await apiRequest('api/servers');
+    j = await apiGet(apiPath('servers'));
   } catch {
     return false;
   }
@@ -2925,7 +2975,7 @@ async function initServerMode() {
 }
 async function loadServer(id) {
   try {
-    const j = await apiRequest(`api/servers/${encodeURIComponent(id)}/files`);
+    const j = await apiGet(apiPath('servers', id, 'files'));
     state.server = id;
     try {
       localStorage.setItem('arkServer', id);
@@ -2973,10 +3023,7 @@ async function saveFilesToServer(files) {
   try {
     let j;
     try {
-      j = await apiRequest(`api/servers/${encodeURIComponent(state.server)}/files`, {
-        method: 'PUT',
-        body: JSON.stringify(body),
-      });
+      j = await apiPut(apiPath('servers', state.server, 'files'), body);
     } catch (err) {
       if (err.code !== 'newsaveformat') throw err;
       if (
@@ -2987,10 +3034,7 @@ async function saveFilesToServer(files) {
       )
         return;
       body.allowSaveFormat = true;
-      j = await apiRequest(`api/servers/${encodeURIComponent(state.server)}/files`, {
-        method: 'PUT',
-        body: JSON.stringify(body),
-      });
+      j = await apiPut(apiPath('servers', state.server, 'files'), body);
     }
     for (const f of files) {
       state.base[f] = body.files[f];
@@ -3011,7 +3055,7 @@ async function saveFilesToServer(files) {
 async function refreshServerStatus() {
   if (state.mode !== 'api') return;
   try {
-    const j = await apiRequest('api/servers');
+    const j = await apiGet(apiPath('servers'));
     state.servers = j.servers;
   } catch {
     return;
@@ -3158,10 +3202,7 @@ async function runServerAction(action) {
     body.warnMinutes = Math.max(0, parseInt(w, 10) || 0);
   }
   try {
-    const j = await apiRequest(`api/servers/${encodeURIComponent(state.server)}/${action}`, {
-      method: 'POST',
-      body: JSON.stringify(body),
-    });
+    const j = await apiPost(apiPath('servers', state.server, action), body);
     state._watch = state.server + j.job.started;
     if ($('#logPanel').hidden && action !== 'save') openServerLog();
     toast(
@@ -3252,7 +3293,7 @@ async function refreshPlayers() {
   playersState.busy = true;
   const srv = state.server;
   try {
-    const j = await apiRequest(`api/servers/${encodeURIComponent(srv)}/players`);
+    const j = await apiGet(apiPath('servers', srv, 'players'));
     if (srv === state.server) {
       playersState.data = j;
       paintPlayers();
@@ -3274,10 +3315,7 @@ async function kickOrBanPlayer(kind, p) {
       : `Kick ${p.name}?\n\nID: ${p.id}\n\nThey are removed from the server but can rejoin.`;
   if (!confirm(msg)) return;
   try {
-    const j = await apiRequest(`api/servers/${encodeURIComponent(state.server)}/${kind}`, {
-      method: 'POST',
-      body: JSON.stringify({ id: p.id, name: p.name }),
-    });
+    const j = await apiPost(apiPath('servers', state.server, kind), { id: p.id, name: p.name });
     appendConsoleOutput('c', '> ' + j.command);
     appendConsoleOutput('', j.reply || '(no reply)');
     toast(`${kind === 'ban' ? 'Banned' : 'Kicked'} ${p.name}.`);
@@ -3315,10 +3353,7 @@ async function runConsoleCommand(cmd) {
   const btn = $('#conRun');
   if (btn) btn.disabled = true;
   try {
-    const j = await apiRequest(`api/servers/${encodeURIComponent(state.server)}/rcon`, {
-      method: 'POST',
-      body: JSON.stringify({ command: cmd }),
-    });
+    const j = await apiPost(apiPath('servers', state.server, 'rcon'), { command: cmd });
     appendConsoleOutput('', j.reply || '(no reply)');
     if (/^\s*(kick|ban)/i.test(cmd)) setTimeout(refreshPlayers, 1500);
   } catch (err) {
@@ -3355,10 +3390,7 @@ function wirePlayersPage() {
     if (!confirm(`Send this to everyone on the server?\n\n${m}`)) return;
     $('#bcSend').disabled = true;
     try {
-      await apiRequest(`api/servers/${encodeURIComponent(state.server)}/broadcast`, {
-        method: 'POST',
-        body: JSON.stringify({ message: m }),
-      });
+      await apiPost(apiPath('servers', state.server, 'broadcast'), { message: m });
       toast('Message sent.');
       appendConsoleOutput('c', '> ServerChat ' + m);
       i.value = '';
@@ -3478,7 +3510,7 @@ function isServerBusy() {
 async function loadBackups() {
   const srv = state.server;
   try {
-    const j = await apiRequest(`api/servers/${encodeURIComponent(srv)}/backups`);
+    const j = await apiGet(apiPath('servers', srv, 'backups'));
     if (srv !== state.server) return;
     backupsState.data = j;
     backupsState.err = null;
@@ -3499,7 +3531,7 @@ function backupsTableHtml(kind) {
   let h = html`<table class="bk"><thead><tr><th>When</th><th class="w">What</th><th>Size</th><th></th></tr></thead><tbody>`;
   for (const it of rows) {
     const i = backupsState.data.items.indexOf(it);
-    h = html`${h}<tr class="${it.restorable ? '' : 'no'}"><td><div class="when">${formatBackupTime(it.time)}</div><div class="ago">${formatTimeAgo(it.time)}</div></td>\n      <td class="w">${it.note}<div class="nm">${it.name}</div></td><td class="sz">${formatBackupSize(it.size)}</td>\n      <td class="a"><a class="btn small" href="api/servers/${encodeURIComponent(state.server)}/backups/download?id=${encodeURIComponent(it.id)}" download title="Download a copy to this device">Download</a>\n      ${it.restorable ? html`<button class="btn small" data-restore="${i}">Restore</button>` : ''}${kind === 'aside' ? html` <button class="btn small danger" data-bkdel="${i}" title="Permanently delete this undo point">Delete</button>` : ''}</td></tr>`;
+    h = html`${h}<tr class="${it.restorable ? '' : 'no'}"><td><div class="when">${formatBackupTime(it.time)}</div><div class="ago">${formatTimeAgo(it.time)}</div></td>\n      <td class="w">${it.note}<div class="nm">${it.name}</div></td><td class="sz">${formatBackupSize(it.size)}</td>\n      <td class="a"><a class="btn small" href="${apiPath('servers', state.server, 'backups', 'download', { id: it.id })}" download title="Download a copy to this device">Download</a>\n      ${it.restorable ? html`<button class="btn small" data-restore="${i}">Restore</button>` : ''}${kind === 'aside' ? html` <button class="btn small danger" data-bkdel="${i}" title="Permanently delete this undo point">Delete</button>` : ''}</td></tr>`;
   }
   h = html`${h}</tbody></table>`;
   if (all.length > LIM)
@@ -3613,10 +3645,7 @@ function wireBackupsPage() {
 async function deleteBackups(items, msg) {
   if (!confirm(msg)) return;
   try {
-    const j = await apiRequest(`api/servers/${encodeURIComponent(state.server)}/backups/delete`, {
-      method: 'POST',
-      body: JSON.stringify({ ids: items.map((i) => i.id) }),
-    });
+    const j = await apiPost(apiPath('servers', state.server, 'backups', 'delete'), { ids: items.map((i) => i.id) });
     toast(
       `Deleted ${j.deleted.length} undo point${j.deleted.length === 1 ? '' : 's'}, freed ${formatBackupSize(j.freed)}.`,
     );
@@ -3629,10 +3658,7 @@ async function deleteBackups(items, msg) {
 }
 async function createBackup() {
   try {
-    const j = await apiRequest(`api/servers/${encodeURIComponent(state.server)}/backups/create`, {
-      method: 'POST',
-      body: '{}',
-    });
+    const j = await apiPost(apiPath('servers', state.server, 'backups', 'create'));
     state._watch = state.server + j.job.started;
     toast(backupsState.data.state === 'running' ? 'Saving the world, then backing up…' : 'Backing up…');
     refreshServerStatus();
@@ -3659,10 +3685,7 @@ async function restoreBackup(it) {
     )
       return;
     try {
-      const j = await apiRequest(`api/servers/${encodeURIComponent(state.server)}/backups/restore`, {
-        method: 'POST',
-        body: JSON.stringify({ id: it.id }),
-      });
+      const j = await apiPost(apiPath('servers', state.server, 'backups', 'restore'), { id: it.id });
       toast(`Restored ${j.settings.restored.join(', ')}. Previous versions: ${j.settings.previous}.`);
       await loadServer(state.server);
       loadBackups();
@@ -3676,9 +3699,7 @@ async function restoreBackup(it) {
     matchFormat = false;
   try {
     toast('Checking the backup’s save format…');
-    fc = await apiRequest(
-      `api/servers/${encodeURIComponent(state.server)}/backups/format?id=${encodeURIComponent(it.id)}`,
-    );
+    fc = await apiGet(apiPath('servers', state.server, 'backups', 'format', { id: it.id }));
   } catch {
     // no answer: restore without the save-format warning
   }
@@ -3718,10 +3739,7 @@ async function restoreBackup(it) {
     );
   } else body.startAfter = confirm('Start the server after restoring?\n\nOK = start it\nCancel = leave it stopped');
   try {
-    const j = await apiRequest(`api/servers/${encodeURIComponent(state.server)}/backups/restore`, {
-      method: 'POST',
-      body: JSON.stringify(body),
-    });
+    const j = await apiPost(apiPath('servers', state.server, 'backups', 'restore'), body);
     state._watch = state.server + j.job.started;
     if ($('#logPanel').hidden) openServerLog();
     toast(
@@ -3747,7 +3765,7 @@ async function loadWorlds(exclude, then) {
   let list = null,
     err = null;
   try {
-    list = (await apiRequest('api/worlds' + (exclude ? `?exclude=${encodeURIComponent(exclude)}` : ''))).sources;
+    list = (await apiGet(apiPath('worlds', { exclude: exclude || null }))).sources;
   } catch (e) {
     err = e.message;
   }
@@ -3893,10 +3911,7 @@ async function importWorld() {
   }
   body.startAfter = confirm('Start the server after importing?\n\nOK = start it\nCancel = leave it stopped');
   try {
-    const j = await apiRequest(`api/servers/${encodeURIComponent(state.server)}/import`, {
-      method: 'POST',
-      body: JSON.stringify(body),
-    });
+    const j = await apiPost(apiPath('servers', state.server, 'import'), body);
     state._watch = state.server + j.job.started;
     importState.open = false;
     worldsState.list = null;
@@ -3977,7 +3992,7 @@ async function removeServer() {
     return;
   const body = { confirm: $('#rmName').value.trim(), warnMinutes: Math.max(0, parseInt($('#rmWarn').value, 10) || 0) };
   try {
-    await apiRequest(`api/servers/${encodeURIComponent(sid)}/remove`, { method: 'POST', body: JSON.stringify(body) });
+    await apiPost(apiPath('servers', sid, 'remove'), body);
   } catch (err) {
     toast(err.message, true);
     return;
@@ -3991,7 +4006,7 @@ async function removeServer() {
   const poll = async () => {
     let j = null;
     try {
-      j = (await apiRequest(`api/jobs/${encodeURIComponent(sid)}`)).job;
+      j = (await apiGet(apiPath('jobs', sid))).job;
     } catch {
       // no answer this time: ask again on the next tick
     }
@@ -4005,7 +4020,7 @@ async function removeServer() {
         const where =
           (removeState.log.match(/Moved the server folder to (.+?)\. Nothing was deleted/) || [])[1] || 'Archive/';
         try {
-          state.servers = (await apiRequest('api/servers')).servers;
+          state.servers = (await apiGet(apiPath('servers'))).servers;
         } catch {
           // keep the old list; the next refresh fills it in
         }
@@ -4083,9 +4098,8 @@ async function loadMods(refresh) {
   modsState.err = null;
   if (state.cat === MODS_PAGE && !modsState.data) rerenderModsPage();
   try {
-    const j = await apiRequest(
-      `api/servers/${encodeURIComponent(state.server)}/mods?ids=${encodeURIComponent(ids.join(','))}` +
-        `${refresh ? '&refresh=1' : ''}`,
+    const j = await apiGet(
+      apiPath('servers', state.server, 'mods', { ids: ids.join(','), refresh: refresh ? 1 : null }),
     );
     if (seq !== modsState.seq) return;
     modsState.data = j;
@@ -4265,7 +4279,7 @@ async function addMod() {
   let items = {},
     err;
   try {
-    const j = await apiRequest('api/workshop?ids=' + encodeURIComponent(ids.join(',')));
+    const j = await apiGet(apiPath('workshop', { ids: ids.join(',') }));
     items = j.items;
     err = j.error;
   } catch (e) {
@@ -4350,7 +4364,7 @@ async function openModSearch() {
 }
 async function loadSteamKeyStatus() {
   try {
-    modSearchState.key = await apiRequest('api/steamkey');
+    modSearchState.key = await apiGet(apiPath('steamkey'));
   } catch (e) {
     modSearchState.key = { hasKey: false };
   }
@@ -4415,9 +4429,12 @@ async function searchWorkshop(more) {
   }
   rerenderModsPage();
   try {
-    const j = await apiRequest(
-      `api/workshop/search?q=${encodeURIComponent(modSearchState.q)}&sort=${modSearchState.sort}` +
-        `&cursor=${encodeURIComponent(more ? modSearchState.next : '*')}`,
+    const j = await apiGet(
+      apiPath('workshop', 'search', {
+        q: modSearchState.q,
+        sort: modSearchState.sort,
+        cursor: more ? modSearchState.next : '*',
+      }),
     );
     if (seq !== modSearchState.seq) return;
     const seen = new Set(modSearchState.items.map((m) => m.id));
@@ -4492,7 +4509,7 @@ function wireModSearch() {
       if (!confirm('Remove your Steam Web API key from this PC? Searching stops working until you add a key again.'))
         return;
       try {
-        modSearchState.key = await apiRequest('api/steamkey', { method: 'PUT', body: JSON.stringify({ clear: true }) });
+        modSearchState.key = await apiPut(apiPath('steamkey'), { clear: true });
         modSearchState.items = [];
         modSearchState.searched = false;
         rerenderModsPage();
@@ -4522,7 +4539,7 @@ async function saveSteamKey() {
   modSearchState.keySaving = true;
   rerenderModsPage();
   try {
-    modSearchState.key = await apiRequest('api/steamkey', { method: 'PUT', body: JSON.stringify({ key }) });
+    modSearchState.key = await apiPut(apiPath('steamkey'), { key });
     modSearchState.keyInput = '';
     modSearchState.changeKey = false;
     modSearchState.err = null;
@@ -4578,7 +4595,7 @@ async function loadLaunchLine() {
   launchLineState.busy = true;
   const srv = state.server;
   try {
-    const j = await apiRequest(`api/servers/${encodeURIComponent(srv)}/launch`);
+    const j = await apiGet(apiPath('servers', srv, 'launch'));
     if (srv !== state.server) return;
     launchLineState.data = j;
     launchLineState.err = null;
@@ -4802,7 +4819,7 @@ function blankNewServerForm(d) {
 async function loadNewServerDefaults() {
   newServerState.err = null;
   try {
-    newServerState.def = await apiRequest('api/new-server');
+    newServerState.def = await apiGet(apiPath('new-server'));
     if (!newServerState.f) newServerState.f = blankNewServerForm(newServerState.def);
   } catch (err) {
     newServerState.err = err.message;
@@ -4972,7 +4989,7 @@ function checkNewServer() {
     if (!newServerState.f || state.cat !== NEW_PAGE) return;
     const seq = ++newServerState.seq;
     try {
-      const j = await apiRequest('api/new-server', { method: 'POST', body: JSON.stringify(newServerRequest(true)) });
+      const j = await apiPost(apiPath('new-server'), newServerRequest(true));
       if (seq !== newServerState.seq) return;
       newServerState.problems = j.problems;
       newServerState.plan = j.plan;
@@ -5054,7 +5071,7 @@ function wireNewServerPage() {
   };
   $('#nwPorts').onclick = async () => {
     try {
-      const d = await apiRequest('api/new-server');
+      const d = await apiGet(apiPath('new-server'));
       newServerState.def.ports = d.ports;
       newServerState.def.preflight = d.preflight;
       Object.assign(newServerState.f, { game: d.ports.game, query: d.ports.query, rcon: d.ports.rcon });
@@ -5139,7 +5156,7 @@ function lookUpNewServerModNames() {
     let names = html``;
     if (ids.length) {
       try {
-        const j = await apiRequest('api/workshop?ids=' + ids.join(','));
+        const j = await apiGet(apiPath('workshop', { ids: ids.join(',') }));
         names = joinHtml(
           ids.map((id, i) => {
             const d = j.items[id];
@@ -5194,7 +5211,7 @@ async function createServer(startAnyway) {
   }
   let j;
   try {
-    j = await apiRequest('api/new-server', { method: 'POST', body: JSON.stringify(body) });
+    j = await apiPost(apiPath('new-server'), body);
   } catch (err) {
     newServerState.busy = false;
     if (err.code === 'preflight') {
@@ -5223,7 +5240,7 @@ async function createServer(startAnyway) {
   newServerState.plan = null;
   newServerState.problems = [];
   try {
-    const s = await apiRequest('api/servers');
+    const s = await apiGet(apiPath('servers'));
     state.servers = s.servers;
   } catch {
     // keep the old list; the next refresh fills it in
@@ -5301,7 +5318,7 @@ function setDiscordAutoRefresh(on) {
 }
 async function loadDiscordStatus(quiet) {
   try {
-    discordState.data = await apiRequest('api/discord');
+    discordState.data = await apiGet(apiPath('discord'));
     discordState.err = null;
   } catch (err) {
     discordState.err = err.message;
@@ -5466,7 +5483,7 @@ function wireDiscordPage() {
   if (ck)
     ck.onclick = async () => {
       try {
-        const j = await apiRequest('api/discord/test', { method: 'POST', body: '{}' });
+        const j = await apiPost(apiPath('discord', 'test'));
         toast(`The token works: the bot is called “${j.name}”.`);
       } catch (err) {
         toast(err.message, true);
@@ -5482,10 +5499,7 @@ function wireDiscordPage() {
       )
         return;
       try {
-        discordState.data = await apiRequest('api/discord', {
-          method: 'PUT',
-          body: JSON.stringify({ clearToken: true }),
-        });
+        discordState.data = await apiPut(apiPath('discord'), { clearToken: true });
         discordState.form = null;
         setHtml($('#main'), discordPageHtml());
         wireDiscordPage();
@@ -5525,7 +5539,7 @@ async function saveDiscordSettings() {
   };
   if (f.token.trim()) body.token = f.token.trim();
   try {
-    discordState.data = await apiRequest('api/discord', { method: 'PUT', body: JSON.stringify(body) });
+    discordState.data = await apiPut(apiPath('discord'), body);
     discordState.form = null;
     const noOne =
       discordState.data.access !== 'discord' &&
@@ -5600,7 +5614,7 @@ function setSchedulesAutoRefresh(on) {
 }
 async function loadSchedules(quiet) {
   try {
-    schedulesState.data = await apiRequest('api/schedules');
+    schedulesState.data = await apiGet(apiPath('schedules'));
     schedulesState.err = null;
   } catch (err) {
     schedulesState.err = err.message;
@@ -5814,7 +5828,7 @@ function scheduleAlertsHtml() {
 function wireScheduleAlerts() {
   const save = async (body) => {
     try {
-      schedulesState.data = await apiRequest('api/schedules/alerts', { method: 'PUT', body: JSON.stringify(body) });
+      schedulesState.data = await apiPut(apiPath('schedules', 'alerts'), body);
       toast('Saved.');
     } catch (err) {
       toast(err.message, true);
@@ -5839,7 +5853,7 @@ function wireScheduleAlerts() {
   if (tt)
     tt.onclick = async () => {
       try {
-        await apiRequest('api/schedules/alerts/test', { method: 'POST', body: '{}' });
+        await apiPost(apiPath('schedules', 'alerts', 'test'));
         toast('Test message sent. Check the channel in Discord.');
       } catch (err) {
         toast(err.message, true);
@@ -5875,10 +5889,7 @@ function schedulesPageHtml() {
 }
 async function saveSchedules(sid, body) {
   try {
-    schedulesState.data = await apiRequest(`api/schedules/${encodeURIComponent(sid)}`, {
-      method: 'PUT',
-      body: JSON.stringify(body),
-    });
+    schedulesState.data = await apiPut(apiPath('schedules', sid), body);
     toast('Saved.');
   } catch (err) {
     toast(err.message, true);
@@ -5925,10 +5936,7 @@ function wireSchedulesPage() {
     (b) =>
       (b.onclick = async () => {
         try {
-          await apiRequest(`api/schedules/${encodeURIComponent(b.dataset.check)}/check`, {
-            method: 'POST',
-            body: '{}',
-          });
+          await apiPost(apiPath('schedules', b.dataset.check, 'check'));
           toast('Checking for updates… This can take a minute.');
           setTimeout(() => loadSchedules(true), 1500);
         } catch (err) {
@@ -5941,10 +5949,7 @@ function wireSchedulesPage() {
       (b.onclick = async () => {
         if (!confirm('Cancel this restart? The server keeps running.')) return;
         try {
-          const j = await apiRequest(`api/schedules/${encodeURIComponent(b.dataset.cancel)}/cancel`, {
-            method: 'POST',
-            body: '{}',
-          });
+          const j = await apiPost(apiPath('schedules', b.dataset.cancel, 'cancel'));
           toast(j.result === 'cancelled' ? 'Restart cancelled.' : 'Cancelling the countdown…');
         } catch (err) {
           toast(err.message, true);
@@ -6023,7 +6028,7 @@ function loadGameData(rescan) {
   }
   if (gameData.loading) return;
   gameData.loading = true;
-  apiRequest(`api/servers/${encodeURIComponent(state.server)}/gamedata${rescan ? '?rescan=1' : ''}`)
+  apiGet(apiPath('servers', state.server, 'gamedata', { rescan: rescan ? 1 : null }))
     .then((j) => {
       if (gameData.sid !== state.server) return;
       gameData.data = j;
@@ -8274,7 +8279,7 @@ function connectServerLog() {
   setHtml($('#logBody'), '');
   serverLogState.held = [];
   setLogStatus('connecting…');
-  const es = new EventSource(`api/servers/${encodeURIComponent(state.server)}/logs`);
+  const es = new EventSource(apiPath('servers', state.server, 'logs'));
   serverLogState.es = es;
   es.onopen = () => setLogStatus(serverLogState.paused ? 'paused' : 'live', serverLogState.paused ? 'paused' : '');
   es.onmessage = (e) => {
@@ -8326,10 +8331,7 @@ $('#logShowS').onchange = (e) => $('#logBody').classList.toggle('hide-s', !e.tar
 $('#logShowM').onchange = (e) => $('#logBody').classList.toggle('hide-m', !e.target.checked);
 $('#logTerm').onclick = async () => {
   try {
-    const j = await apiRequest(`api/servers/${encodeURIComponent(state.server)}/terminal`, {
-      method: 'POST',
-      body: '{}',
-    });
+    const j = await apiPost(apiPath('servers', state.server, 'terminal'));
     toast(`Opened ${j.terminal} on the server PC.`);
   } catch (err) {
     toast(err.message, true);

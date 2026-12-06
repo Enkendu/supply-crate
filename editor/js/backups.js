@@ -52,7 +52,7 @@ function isServerBusy() {
 async function loadBackups() {
   const srv = state.server;
   try {
-    const j = await apiRequest(`api/servers/${encodeURIComponent(srv)}/backups`);
+    const j = await apiGet(apiPath('servers', srv, 'backups'));
     if (srv !== state.server) return;
     backupsState.data = j;
     backupsState.err = null;
@@ -73,7 +73,7 @@ function backupsTableHtml(kind) {
   let h = html`<table class="bk"><thead><tr><th>When</th><th class="w">What</th><th>Size</th><th></th></tr></thead><tbody>`;
   for (const it of rows) {
     const i = backupsState.data.items.indexOf(it);
-    h = html`${h}<tr class="${it.restorable ? '' : 'no'}"><td><div class="when">${formatBackupTime(it.time)}</div><div class="ago">${formatTimeAgo(it.time)}</div></td>\n      <td class="w">${it.note}<div class="nm">${it.name}</div></td><td class="sz">${formatBackupSize(it.size)}</td>\n      <td class="a"><a class="btn small" href="api/servers/${encodeURIComponent(state.server)}/backups/download?id=${encodeURIComponent(it.id)}" download title="Download a copy to this device">Download</a>\n      ${it.restorable ? html`<button class="btn small" data-restore="${i}">Restore</button>` : ''}${kind === 'aside' ? html` <button class="btn small danger" data-bkdel="${i}" title="Permanently delete this undo point">Delete</button>` : ''}</td></tr>`;
+    h = html`${h}<tr class="${it.restorable ? '' : 'no'}"><td><div class="when">${formatBackupTime(it.time)}</div><div class="ago">${formatTimeAgo(it.time)}</div></td>\n      <td class="w">${it.note}<div class="nm">${it.name}</div></td><td class="sz">${formatBackupSize(it.size)}</td>\n      <td class="a"><a class="btn small" href="${apiPath('servers', state.server, 'backups', 'download', { id: it.id })}" download title="Download a copy to this device">Download</a>\n      ${it.restorable ? html`<button class="btn small" data-restore="${i}">Restore</button>` : ''}${kind === 'aside' ? html` <button class="btn small danger" data-bkdel="${i}" title="Permanently delete this undo point">Delete</button>` : ''}</td></tr>`;
   }
   h = html`${h}</tbody></table>`;
   if (all.length > LIM)
@@ -187,10 +187,7 @@ function wireBackupsPage() {
 async function deleteBackups(items, msg) {
   if (!confirm(msg)) return;
   try {
-    const j = await apiRequest(`api/servers/${encodeURIComponent(state.server)}/backups/delete`, {
-      method: 'POST',
-      body: JSON.stringify({ ids: items.map((i) => i.id) }),
-    });
+    const j = await apiPost(apiPath('servers', state.server, 'backups', 'delete'), { ids: items.map((i) => i.id) });
     toast(
       `Deleted ${j.deleted.length} undo point${j.deleted.length === 1 ? '' : 's'}, freed ${formatBackupSize(j.freed)}.`,
     );
@@ -203,10 +200,7 @@ async function deleteBackups(items, msg) {
 }
 async function createBackup() {
   try {
-    const j = await apiRequest(`api/servers/${encodeURIComponent(state.server)}/backups/create`, {
-      method: 'POST',
-      body: '{}',
-    });
+    const j = await apiPost(apiPath('servers', state.server, 'backups', 'create'));
     state._watch = state.server + j.job.started;
     toast(backupsState.data.state === 'running' ? 'Saving the world, then backing up…' : 'Backing up…');
     refreshServerStatus();
@@ -233,10 +227,7 @@ async function restoreBackup(it) {
     )
       return;
     try {
-      const j = await apiRequest(`api/servers/${encodeURIComponent(state.server)}/backups/restore`, {
-        method: 'POST',
-        body: JSON.stringify({ id: it.id }),
-      });
+      const j = await apiPost(apiPath('servers', state.server, 'backups', 'restore'), { id: it.id });
       toast(`Restored ${j.settings.restored.join(', ')}. Previous versions: ${j.settings.previous}.`);
       await loadServer(state.server);
       loadBackups();
@@ -250,9 +241,7 @@ async function restoreBackup(it) {
     matchFormat = false;
   try {
     toast('Checking the backup’s save format…');
-    fc = await apiRequest(
-      `api/servers/${encodeURIComponent(state.server)}/backups/format?id=${encodeURIComponent(it.id)}`,
-    );
+    fc = await apiGet(apiPath('servers', state.server, 'backups', 'format', { id: it.id }));
   } catch {
     // no answer: restore without the save-format warning
   }
@@ -292,10 +281,7 @@ async function restoreBackup(it) {
     );
   } else body.startAfter = confirm('Start the server after restoring?\n\nOK = start it\nCancel = leave it stopped');
   try {
-    const j = await apiRequest(`api/servers/${encodeURIComponent(state.server)}/backups/restore`, {
-      method: 'POST',
-      body: JSON.stringify(body),
-    });
+    const j = await apiPost(apiPath('servers', state.server, 'backups', 'restore'), body);
     state._watch = state.server + j.job.started;
     if ($('#logPanel').hidden) openServerLog();
     toast(
@@ -321,7 +307,7 @@ async function loadWorlds(exclude, then) {
   let list = null,
     err = null;
   try {
-    list = (await apiRequest('api/worlds' + (exclude ? `?exclude=${encodeURIComponent(exclude)}` : ''))).sources;
+    list = (await apiGet(apiPath('worlds', { exclude: exclude || null }))).sources;
   } catch (e) {
     err = e.message;
   }
@@ -467,10 +453,7 @@ async function importWorld() {
   }
   body.startAfter = confirm('Start the server after importing?\n\nOK = start it\nCancel = leave it stopped');
   try {
-    const j = await apiRequest(`api/servers/${encodeURIComponent(state.server)}/import`, {
-      method: 'POST',
-      body: JSON.stringify(body),
-    });
+    const j = await apiPost(apiPath('servers', state.server, 'import'), body);
     state._watch = state.server + j.job.started;
     importState.open = false;
     worldsState.list = null;

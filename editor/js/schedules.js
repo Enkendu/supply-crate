@@ -35,7 +35,7 @@ function setSchedulesAutoRefresh(on) {
 }
 async function loadSchedules(quiet) {
   try {
-    schedulesState.data = await apiRequest('api/schedules');
+    schedulesState.data = await apiGet(apiPath('schedules'));
     schedulesState.err = null;
   } catch (err) {
     schedulesState.err = err.message;
@@ -249,7 +249,7 @@ function scheduleAlertsHtml() {
 function wireScheduleAlerts() {
   const save = async (body) => {
     try {
-      schedulesState.data = await apiRequest('api/schedules/alerts', { method: 'PUT', body: JSON.stringify(body) });
+      schedulesState.data = await apiPut(apiPath('schedules', 'alerts'), body);
       toast('Saved.');
     } catch (err) {
       toast(err.message, true);
@@ -274,7 +274,7 @@ function wireScheduleAlerts() {
   if (tt)
     tt.onclick = async () => {
       try {
-        await apiRequest('api/schedules/alerts/test', { method: 'POST', body: '{}' });
+        await apiPost(apiPath('schedules', 'alerts', 'test'));
         toast('Test message sent. Check the channel in Discord.');
       } catch (err) {
         toast(err.message, true);
@@ -310,10 +310,7 @@ function schedulesPageHtml() {
 }
 async function saveSchedules(sid, body) {
   try {
-    schedulesState.data = await apiRequest(`api/schedules/${encodeURIComponent(sid)}`, {
-      method: 'PUT',
-      body: JSON.stringify(body),
-    });
+    schedulesState.data = await apiPut(apiPath('schedules', sid), body);
     toast('Saved.');
   } catch (err) {
     toast(err.message, true);
@@ -360,10 +357,7 @@ function wireSchedulesPage() {
     (b) =>
       (b.onclick = async () => {
         try {
-          await apiRequest(`api/schedules/${encodeURIComponent(b.dataset.check)}/check`, {
-            method: 'POST',
-            body: '{}',
-          });
+          await apiPost(apiPath('schedules', b.dataset.check, 'check'));
           toast('Checking for updates… This can take a minute.');
           setTimeout(() => loadSchedules(true), 1500);
         } catch (err) {
@@ -376,10 +370,7 @@ function wireSchedulesPage() {
       (b.onclick = async () => {
         if (!confirm('Cancel this restart? The server keeps running.')) return;
         try {
-          const j = await apiRequest(`api/schedules/${encodeURIComponent(b.dataset.cancel)}/cancel`, {
-            method: 'POST',
-            body: '{}',
-          });
+          const j = await apiPost(apiPath('schedules', b.dataset.cancel, 'cancel'));
           toast(j.result === 'cancelled' ? 'Restart cancelled.' : 'Cancelling the countdown…');
         } catch (err) {
           toast(err.message, true);

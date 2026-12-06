@@ -1,24 +1,8 @@
 /* ---------- server mode (when opened through ark-manager.py) ---------- */
-async function apiRequest(path, opt = {}) {
-  const r = await fetch(path, { cache: 'no-store', headers: { 'Content-Type': 'application/json' }, ...opt });
-  let j = {};
-  try {
-    j = await r.json();
-  } catch {
-    // not JSON (e.g. a proxy error page): the status code says what went wrong
-  }
-  if (!r.ok) {
-    const e = new Error(j.error || `HTTP ${r.status}`);
-    e.code = j.code;
-    e.data = j;
-    throw e;
-  }
-  return j;
-}
 async function initServerMode() {
   let j;
   try {
-    j = await apiRequest('api/servers');
+    j = await apiGet(apiPath('servers'));
   } catch {
     return false;
   }
@@ -73,7 +57,7 @@ async function initServerMode() {
 }
 async function loadServer(id) {
   try {
-    const j = await apiRequest(`api/servers/${encodeURIComponent(id)}/files`);
+    const j = await apiGet(apiPath('servers', id, 'files'));
     state.server = id;
     try {
       localStorage.setItem('arkServer', id);
@@ -121,10 +105,7 @@ async function saveFilesToServer(files) {
   try {
     let j;
     try {
-      j = await apiRequest(`api/servers/${encodeURIComponent(state.server)}/files`, {
-        method: 'PUT',
-        body: JSON.stringify(body),
-      });
+      j = await apiPut(apiPath('servers', state.server, 'files'), body);
     } catch (err) {
       if (err.code !== 'newsaveformat') throw err;
       if (
@@ -135,10 +116,7 @@ async function saveFilesToServer(files) {
       )
         return;
       body.allowSaveFormat = true;
-      j = await apiRequest(`api/servers/${encodeURIComponent(state.server)}/files`, {
-        method: 'PUT',
-        body: JSON.stringify(body),
-      });
+      j = await apiPut(apiPath('servers', state.server, 'files'), body);
     }
     for (const f of files) {
       state.base[f] = body.files[f];
@@ -159,7 +137,7 @@ async function saveFilesToServer(files) {
 async function refreshServerStatus() {
   if (state.mode !== 'api') return;
   try {
-    const j = await apiRequest('api/servers');
+    const j = await apiGet(apiPath('servers'));
     state.servers = j.servers;
   } catch {
     return;
@@ -306,10 +284,7 @@ async function runServerAction(action) {
     body.warnMinutes = Math.max(0, parseInt(w, 10) || 0);
   }
   try {
-    const j = await apiRequest(`api/servers/${encodeURIComponent(state.server)}/${action}`, {
-      method: 'POST',
-      body: JSON.stringify(body),
-    });
+    const j = await apiPost(apiPath('servers', state.server, action), body);
     state._watch = state.server + j.job.started;
     if ($('#logPanel').hidden && action !== 'save') openServerLog();
     toast(

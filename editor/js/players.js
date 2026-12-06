@@ -65,7 +65,7 @@ async function refreshPlayers() {
   playersState.busy = true;
   const srv = state.server;
   try {
-    const j = await apiRequest(`api/servers/${encodeURIComponent(srv)}/players`);
+    const j = await apiGet(apiPath('servers', srv, 'players'));
     if (srv === state.server) {
       playersState.data = j;
       paintPlayers();
@@ -87,10 +87,7 @@ async function kickOrBanPlayer(kind, p) {
       : `Kick ${p.name}?\n\nID: ${p.id}\n\nThey are removed from the server but can rejoin.`;
   if (!confirm(msg)) return;
   try {
-    const j = await apiRequest(`api/servers/${encodeURIComponent(state.server)}/${kind}`, {
-      method: 'POST',
-      body: JSON.stringify({ id: p.id, name: p.name }),
-    });
+    const j = await apiPost(apiPath('servers', state.server, kind), { id: p.id, name: p.name });
     appendConsoleOutput('c', '> ' + j.command);
     appendConsoleOutput('', j.reply || '(no reply)');
     toast(`${kind === 'ban' ? 'Banned' : 'Kicked'} ${p.name}.`);
@@ -128,10 +125,7 @@ async function runConsoleCommand(cmd) {
   const btn = $('#conRun');
   if (btn) btn.disabled = true;
   try {
-    const j = await apiRequest(`api/servers/${encodeURIComponent(state.server)}/rcon`, {
-      method: 'POST',
-      body: JSON.stringify({ command: cmd }),
-    });
+    const j = await apiPost(apiPath('servers', state.server, 'rcon'), { command: cmd });
     appendConsoleOutput('', j.reply || '(no reply)');
     if (/^\s*(kick|ban)/i.test(cmd)) setTimeout(refreshPlayers, 1500);
   } catch (err) {
@@ -168,10 +162,7 @@ function wirePlayersPage() {
     if (!confirm(`Send this to everyone on the server?\n\n${m}`)) return;
     $('#bcSend').disabled = true;
     try {
-      await apiRequest(`api/servers/${encodeURIComponent(state.server)}/broadcast`, {
-        method: 'POST',
-        body: JSON.stringify({ message: m }),
-      });
+      await apiPost(apiPath('servers', state.server, 'broadcast'), { message: m });
       toast('Message sent.');
       appendConsoleOutput('c', '> ServerChat ' + m);
       i.value = '';

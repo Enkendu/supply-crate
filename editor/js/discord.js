@@ -34,7 +34,7 @@ function setDiscordAutoRefresh(on) {
 }
 async function loadDiscordStatus(quiet) {
   try {
-    discordState.data = await apiRequest('api/discord');
+    discordState.data = await apiGet(apiPath('discord'));
     discordState.err = null;
   } catch (err) {
     discordState.err = err.message;
@@ -199,7 +199,7 @@ function wireDiscordPage() {
   if (ck)
     ck.onclick = async () => {
       try {
-        const j = await apiRequest('api/discord/test', { method: 'POST', body: '{}' });
+        const j = await apiPost(apiPath('discord', 'test'));
         toast(`The token works: the bot is called “${j.name}”.`);
       } catch (err) {
         toast(err.message, true);
@@ -215,10 +215,7 @@ function wireDiscordPage() {
       )
         return;
       try {
-        discordState.data = await apiRequest('api/discord', {
-          method: 'PUT',
-          body: JSON.stringify({ clearToken: true }),
-        });
+        discordState.data = await apiPut(apiPath('discord'), { clearToken: true });
         discordState.form = null;
         setHtml($('#main'), discordPageHtml());
         wireDiscordPage();
@@ -258,7 +255,7 @@ async function saveDiscordSettings() {
   };
   if (f.token.trim()) body.token = f.token.trim();
   try {
-    discordState.data = await apiRequest('api/discord', { method: 'PUT', body: JSON.stringify(body) });
+    discordState.data = await apiPut(apiPath('discord'), body);
     discordState.form = null;
     const noOne =
       discordState.data.access !== 'discord' &&

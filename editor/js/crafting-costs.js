@@ -47,7 +47,7 @@ function loadGameData(rescan) {
   }
   if (gameData.loading) return;
   gameData.loading = true;
-  apiRequest(`api/servers/${encodeURIComponent(state.server)}/gamedata${rescan ? '?rescan=1' : ''}`)
+  apiGet(apiPath('servers', state.server, 'gamedata', { rescan: rescan ? 1 : null }))
     .then((j) => {
       if (gameData.sid !== state.server) return;
       gameData.data = j;

@@ -1,0 +1,66 @@
+/* ---------- requests to the manager: one place for paths, JSON, errors and time-outs ---------- */
+
+/** How long a request may take. Long work (backups, restores, scans) runs as a job, so answers come quickly. */
+const API_TIMEOUT_MS = 120000;
+
+/** An answer from the manager that isn't OK: message is its error text, code and data come from its JSON. */
+class ApiError extends Error {
+  constructor(message, { status = 0, code, data = {} } = {}) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+    this.data = data;
+  }
+}
+
+/**
+ * A manager API path from its parts, each one encoded: apiPath('servers', id, 'files') is 'api/servers/<id>/files'.
+ * A last argument that is an object adds a query string; its null, undefined and false values are left out.
+ */
+function apiPath(...parts) {
+  const last = parts.at(-1);
+  const query = last !== null && typeof last === 'object' ? parts.pop() : {};
+  const pairs = Object.entries(query)
+    .filter(([, v]) => v !== null && v !== undefined && v !== false)
+    .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`);
+  return 'api/' + parts.map((p) => encodeURIComponent(p)).join('/') + (pairs.length ? '?' + pairs.join('&') : '');
+}
+
+/**
+ * Send a request to the manager and return its JSON answer. body (if given) is sent as JSON. Throws ApiError when
+ * the manager answers with an error or doesn't answer within timeoutMs.
+ */
+async function apiRequest(path, { method = 'GET', body, timeoutMs = API_TIMEOUT_MS } = {}) {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), timeoutMs);
+  try {
+    const r = await fetch(path, {
+      method,
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: abort.signal,
+    });
+    let j = {};
+    try {
+      j = await r.json();
+    } catch {
+      // not JSON (e.g. a proxy error page): the status code says what went wrong
+    }
+    if (!r.ok) throw new ApiError(j.error || `HTTP ${r.status}`, { status: r.status, code: j.code, data: j });
+    return j;
+  } catch (err) {
+    if (abort.signal.aborted)
+      throw new ApiError(`The manager didn’t answer within ${Math.round(timeoutMs / 1000)} seconds.`);
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+/** GET path from the manager. */
+const apiGet = (path) => apiRequest(path);
+/** POST body (an empty object if not given) to the manager. */
+const apiPost = (path, body = {}) => apiRequest(path, { method: 'POST', body });
+/** PUT body to the manager. */
+const apiPut = (path, body) => apiRequest(path, { method: 'PUT', body });
