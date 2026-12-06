@@ -30,7 +30,7 @@ from typing import Any
 
 from . import StrPath, launchline
 
-API = os.environ.get("ARK_STEAM_API", "https://api.steampowered.com")  # tests point this at a fake
+API = os.environ.get("ARK_STEAM_API", "https://api.steampowered.com")  # the manager in the tests uses a fake
 ARK_APP = 346110  # ARK: Survival Evolved (Workshop items list it as consumer_app_id)
 MAX_AGE = 3600  # refresh cached details after an hour
 MODS_DIR = Path("data", "server", "ShooterGame", "Content", "Mods")
@@ -93,8 +93,8 @@ def _save_cache(c: dict[str, Any]) -> None:
 
 
 # ---------------------------------------------------------------- Steam
-def _fetch(ids: list[str]) -> dict[str, dict[str, Any]]:
-    """{id: details} from Steam for up to 100 ids per request. Raises OSError-ish errors on network trouble."""
+def _fetch(ids: list[str], api: str = API) -> dict[str, dict[str, Any]]:
+    """{id: details} from Steam (at api) for up to 100 ids per request. Raises OSError-ish errors on network trouble."""
     out = {}
     for i in range(0, len(ids), 100):
         chunk = ids[i : i + 100]
@@ -102,7 +102,7 @@ def _fetch(ids: list[str]) -> dict[str, dict[str, Any]]:
         for n, mid in enumerate(chunk):
             form[f"publishedfileids[{n}]"] = mid
         req = urllib.request.Request(  # noqa: S310  # Steam's fixed https URL
-            API + "/ISteamRemoteStorage/GetPublishedFileDetails/v1/",
+            api + "/ISteamRemoteStorage/GetPublishedFileDetails/v1/",
             data=urllib.parse.urlencode(form).encode(),
             method="POST",
             headers={"User-Agent": "ark-server-manager"},
@@ -130,11 +130,11 @@ def _fetch(ids: list[str]) -> dict[str, dict[str, Any]]:
 
 
 def details(
-    ids: Iterable[str], refresh: bool = False, max_age: float = MAX_AGE
+    ids: Iterable[str], refresh: bool = False, max_age: float = MAX_AGE, api: str = API
 ) -> tuple[dict[str, dict[str, Any]], str | None]:
     """Return ({id: details}, error or None).
 
-    Uses the cache; asks Steam for missing or old entries (all of them if refresh).
+    Uses the cache; asks Steam (at api) for missing or old entries (all of them if refresh).
     """
     ids = [str(i) for i in ids]
     with _lock:
@@ -144,7 +144,7 @@ def details(
         error = None
         if need:
             try:
-                got = _fetch(need)
+                got = _fetch(need, api)
                 cache.update(got)
                 for i in need:  # Steam didn't mention it at all: treat as not found
                     if i not in got:
@@ -198,16 +198,16 @@ def status(d: dict[str, Any] | None, inst: dict[str, Any] | None) -> tuple[str, 
     return ("ok", "Up to date")
 
 
-def server_mods(folder: StrPath, ids: list[str] | None = None, refresh: bool = False) -> dict[str, Any]:
+def server_mods(folder: StrPath, ids: list[str] | None = None, refresh: bool = False, api: str = API) -> dict[str, Any]:
     """Everything the Mods page needs for one server.
 
-    ids: the (maybe unsaved) list from the page; default: the list in server.env.
+    ids: the (maybe unsaved) list from the page; default: the list in server.env. api: Steam's address.
     """
     if ids is None:
         ids = parse_ids(launchline.read_env_file(Path(folder, "server.env")).get("GAME_MOD_IDS", ""))
     inst = installed(folder)
     extra = [i for i in sorted(inst, key=int) if i not in ids]
-    det, error = details(ids + extra, refresh=refresh)
+    det, error = details(ids + extra, refresh=refresh, api=api)
 
     def item(i: str, pos: int | None) -> dict[str, Any]:
         """One row of the Mods page; POS is its 1-based place in the list (None for extras)."""
@@ -286,10 +286,10 @@ def save_key(key: str) -> None:
     tmp.replace(key_path())
 
 
-def _query(key: str, params: dict[str, str]) -> dict[str, Any]:
-    """Call QueryFiles. Never puts the key in an error message."""
+def _query(key: str, params: dict[str, str], api: str = API) -> dict[str, Any]:
+    """Call QueryFiles (Steam at api). Never puts the key in an error message."""
     q = dict(params, key=key, appid=str(ARK_APP), creator_appid=str(ARK_APP))
-    url = API + "/IPublishedFileService/QueryFiles/v1/?" + urllib.parse.urlencode(q)
+    url = api + "/IPublishedFileService/QueryFiles/v1/?" + urllib.parse.urlencode(q)
     req = urllib.request.Request(url, headers={"User-Agent": "ark-server-manager"})  # noqa: S310  # Steam's fixed https URL
     try:
         with urllib.request.urlopen(req, timeout=20) as r:  # noqa: S310  # Steam's fixed https URL
@@ -308,15 +308,20 @@ def _query(key: str, params: dict[str, str]) -> dict[str, Any]:
         ) from e
 
 
-def check_key(key: str) -> None:
-    """Raises SearchError if Steam doesn't accept the key."""
-    _query(key, {"query_type": "9", "numperpage": "1", "totalonly": "true", "cursor": "*"})
+def check_key(key: str, api: str = API) -> None:
+    """Raises SearchError if Steam (at api) doesn't accept the key."""
+    _query(key, {"query_type": "9", "numperpage": "1", "totalonly": "true", "cursor": "*"}, api)
 
 
 def search(
-    text: str | None, sort: str = "relevance", cursor: str | None = "*", key: str | None = None, per_page: int = 20
+    text: str | None,
+    sort: str = "relevance",
+    cursor: str | None = "*",
+    key: str | None = None,
+    per_page: int = 20,
+    api: str = API,
 ) -> dict[str, Any]:
-    """{items, total, next, sort} for ARK: Survival Evolved Workshop items matching text."""
+    """{items, total, next, sort} for ARK: Survival Evolved Workshop items matching text (Steam at api)."""
     key = key or load_key()
     if not key:
         raise SearchError("Add your Steam Web API key first.", "nokey")
@@ -342,7 +347,7 @@ def search(
     if qt == TRENDING:
         params["days"] = "7"
         params["include_recent_votes_only"] = "true"
-    r = _query(key, params)
+    r = _query(key, params, api)
     items = []
     for d in r.get("publishedfiledetails") or []:
         if d.get("result", 1) != 1 or not d.get("publishedfileid"):
@@ -375,6 +380,37 @@ def search(
 def _fmt_time(t: float | None) -> str:
     """A Unix time as YYYY-MM-DD, or "?"."""
     return time.strftime("%Y-%m-%d", time.localtime(t)) if t else "?"
+
+
+class SteamWorkshop:
+    """The Steam Workshop at one address (see interfaces.Steam): its mod details, search and key check.
+
+    Args:
+        api: Steam's Web API address (API unless given).
+    """
+
+    def __init__(self, api: str | None = None) -> None:
+        self.api = API if api is None else api
+
+    def server_mods(self, folder: StrPath, ids: list[str] | None = None, refresh: bool = False) -> dict[str, Any]:
+        """The server's mods with their Workshop details (see server_mods)."""
+        return server_mods(folder, ids, refresh, self.api)
+
+    def details(
+        self, ids: Iterable[str], refresh: bool = False, max_age: float = MAX_AGE
+    ) -> tuple[dict[str, dict[str, Any]], str | None]:
+        """Details of the mods (see details)."""
+        return details(ids, refresh, max_age, self.api)
+
+    def check_key(self, key: str) -> None:
+        """Raises SearchError if Steam doesn't accept the key."""
+        check_key(key, self.api)
+
+    def search(
+        self, text: str | None, sort: str = "relevance", cursor: str | None = "*", key: str | None = None
+    ) -> dict[str, Any]:
+        """Workshop items matching text (see search)."""
+        return search(text, sort, cursor, key, api=self.api)
 
 
 def main(argv: list[str]) -> int:

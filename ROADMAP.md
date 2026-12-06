@@ -126,8 +126,14 @@ JavaScript, CSS, HTML or shell linting. No CHANGELOG, SECURITY.md, `.editorconfi
     job, player, RCON and save-time globals are gone. `tests/test_app.py` runs the web server in the test's own
     process on Apps with a fake scheduler and bot. The remaining patched attributes are the Discord, Steam and
     `/proc` addresses of library modules: D20 replaces them with interfaces. Same API, same answers._
-20. **Small interfaces.** `Protocol`s for Docker, RCON, the Discord API, Steam and the clock; the real classes and
+20. ✅ **Small interfaces.** `Protocol`s for Docker, RCON, the Discord API, Steam and the clock; the real classes and
     the test fakes both implement them; the scheduler and the bot depend only on the protocols.
+    _Done: `supply_crate/interfaces.py` (`Clock`, `Docker`, `Rcon`, `DiscordApi`, `Steam`); real classes
+    `SystemClock`, `schedules.DockerCli`, `rcon.RconConnector`, `discordbot.DiscordRest` (REST and Gateway),
+    `workshop.SteamWorkshop`. The `Scheduler`, the `Bot` and the manager's player list take them as arguments
+    (the real ones by default). The tests hand in fakes instead of patching `container_started`,
+    `check_game_update`, `rest`, `server_mods` and the Discord and Steam addresses. Still patched: the `/proc`
+    paths and limits of `newserver`, `launchline` and `gamedata`, for D24's settings object. Same behaviour._
 21. **Short functions (D4).** The 12 functions over 60 lines and the 8 most complex ones become named steps; ruff's
     complexity (`C90`) and length (`PLR0912`, `PLR0915`) limits switched on so they stay short.
 22. **Typed data.** Dataclasses or `TypedDict`s for the data passed around inside the code (game-data records,

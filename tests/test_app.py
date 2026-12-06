@@ -54,6 +54,29 @@ class FakeBot:
         self.applied.append(cfg or {})
 
 
+class FakeRcon:
+    """An RCON whose servers all have one player online; remembers the commands."""
+
+    def __init__(self) -> None:
+        self.commands: list[str] = []
+
+    def server_info(self, folder: object) -> tuple[int, str, Path]:
+        """Any server: port 1, password "pw"."""
+        return 1, "pw", Path(str(folder), "server.env")
+
+    def connect(self, port: int, password: str, timeout: float = 10) -> "FakeRcon":
+        """The connection is this object."""
+        return self
+
+    def cmd(self, command: str, timeout: float | None = None) -> str:
+        """ListPlayers answers one player; other commands just echo."""
+        self.commands.append(command)
+        return "0. Someone, 76561198000000001\n" if command == "ListPlayers" else command
+
+    def close(self) -> None:
+        """Nothing to close."""
+
+
 class QuietHandler(Handler):
     """The manager's handler without the request log on stderr."""
 
@@ -182,3 +205,14 @@ class AppTest(CheckCase):
         sched.bases["alpha"] = 123.0
         app = App(self.root, scheduler=cast(schedules.Scheduler, sched))
         self.check("scheduler's base", app.container_base("alpha") == 123.0)
+
+    def test_players_use_the_apps_rcon(self) -> None:
+        """The player list and the cache go through the App's RCON."""
+        make_server(self.root, "alpha", "")
+        rcon = FakeRcon()
+        url = self.serve(App(self.root, rcon=rcon))
+        status, res = self.call(url + "/api/servers/alpha/players")
+        self.check("players: 200", status == 200, res)
+        self.check("one player from the fake RCON", res["online"] and res["players"][0]["name"] == "Someone", res)
+        self.call(url + "/api/servers/alpha/players")
+        self.check("second ask answered from the cache", rcon.commands == ["ListPlayers"], rcon.commands)

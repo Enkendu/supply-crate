@@ -104,6 +104,18 @@ class Rcon:
             self.s.close()
 
 
+class RconConnector:
+    """The real RCON: reads a server's port and password and opens connections (see interfaces.Rcon)."""
+
+    def server_info(self, folder: StrPath) -> tuple[int, str, Path]:
+        """(RCON port, admin password, the file the port came from); see server_info."""
+        return server_info(folder)
+
+    def connect(self, port: int, password: str, timeout: float = 10) -> Rcon:
+        """Open a connection to this PC's server on port."""
+        return Rcon(port, password, timeout=timeout)
+
+
 def save_and_wait(folder: StrPath, timeout: float = 300, settle: float = 15) -> int:
     """Send SaveWorld, then wait until the .ark file is newer and has stopped changing for SETTLE seconds.
 

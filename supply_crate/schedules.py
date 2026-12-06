@@ -34,6 +34,7 @@ from typing import Any, Protocol
 
 from . import StrPath, discordbot, launchline, module_command, workshop
 from . import rcon as rconlib
+from .interfaces import Clock, DiscordApi, Docker, Rcon, Steam, SystemClock
 
 TICK = float(os.environ.get("ARK_SCHEDULE_TICK", "30"))  # seconds between looks at the servers
 MINUTE = float(os.environ.get("ARK_COUNTDOWN_MINUTE", "60"))  # tests make the in-game countdown fast
@@ -300,6 +301,18 @@ def check_game_update(ctr: str) -> tuple[bool | None, str]:
     return None, (last[-1][:200] if last else f"arkmanager exited with {r.returncode}")
 
 
+class DockerCli:
+    """The real Docker, asked with the docker command (see interfaces.Docker)."""
+
+    def container_started(self, ctr: str) -> tuple[float | None, int]:
+        """(container start time as epoch or None, Docker restart count)."""
+        return container_started(ctr)
+
+    def check_game_update(self, ctr: str) -> tuple[bool | None, str]:
+        """Whether a game update is out (see check_game_update)."""
+        return check_game_update(ctr)
+
+
 def update_on_start(d: StrPath) -> bool:
     """True when the container updates the game before every start (compose.yaml UPDATE_ON_START)."""
     try:
@@ -379,10 +392,24 @@ class Scheduler:
     Args:
         host: the manager's side (see SchedulerHost).
         log: where to write log lines (nowhere if None).
+        docker, discord, steam, clock: the outside world (see interfaces); the real ones unless given.
     """
 
-    def __init__(self, host: SchedulerHost, log: Callable[[str], object] | None = None) -> None:
+    def __init__(
+        self,
+        host: SchedulerHost,
+        log: Callable[[str], object] | None = None,
+        *,
+        docker: Docker | None = None,
+        discord: DiscordApi | None = None,
+        steam: Steam | None = None,
+        clock: Clock | None = None,
+    ) -> None:
         self.host = host
+        self.docker: Docker = docker or DockerCli()
+        self.discord: DiscordApi = discord or discordbot.DiscordRest()
+        self.steam: Steam = steam or workshop.SteamWorkshop()
+        self.clock: Clock = clock or SystemClock()
         self._log = log or (lambda *_: None)
         self.lock = threading.RLock()
         # server id -> container start time (epoch) last seen; the manager's crash signs use it too
@@ -416,7 +443,7 @@ class Scheduler:
                 ss.pop("lastDaily", None)
             elif ss.get("lastDaily") is None:
                 # Switched on (or time changed) after today's slot: don't fire for a slot that's already past.
-                now = time.time()
+                now = self.clock.time()
                 if next_daily(s["restart"], now) == now:
                     ss["lastDaily"] = str(datetime.date.fromtimestamp(now))
             self.save_state()
@@ -458,7 +485,7 @@ class Scheduler:
         name = self.host.name(sid) if sid else ""
         plain = text.replace("{name}", name)
         with self.lock:
-            self.st["events"].append({"t": time.time(), "sid": sid, "name": name, "kind": kind, "text": plain})
+            self.st["events"].append({"t": self.clock.time(), "sid": sid, "name": name, "kind": kind, "text": plain})
         self.save_state()
         self._log(f"{sid}: {plain}")
         if sid:
@@ -499,14 +526,14 @@ class Scheduler:
     def _post(self, token: str, ch: str, msg: str) -> None:
         """Thread body: post one alert in Discord; a failure becomes an event on the page."""
         try:
-            discordbot.rest(
+            self.discord.request(
                 token, "POST", f"/channels/{ch}/messages", {"content": msg[:2000], "allowed_mentions": {"parse": []}}
             )
         except discordbot.DiscordError as e:
             with self.lock:
                 self.st["events"].append(
                     {
-                        "t": time.time(),
+                        "t": self.clock.time(),
                         "sid": "",
                         "name": "",
                         "kind": "info",
@@ -522,7 +549,7 @@ class Scheduler:
             raise ValueError("Set up the Discord bot first (Discord bot page): alerts are posted by the bot.")
         if not ch:
             raise ValueError("Give the channel ID for alerts first.")
-        discordbot.rest(
+        self.discord.request(
             token,
             "POST",
             f"/channels/{ch}/messages",
@@ -550,7 +577,7 @@ class Scheduler:
 
     def tick(self, now: float | None = None) -> None:
         """Look at every server once."""
-        now = now or time.time()
+        now = now or self.clock.time()
         states = self.host.states()
         for sid in self.host.servers():
             try:
@@ -563,7 +590,7 @@ class Scheduler:
         """One server: follow jobs, crash guard, players-left waits, daily restart, update checks."""
         d, ctr = self.host.folder(sid), self.host.container(sid)
         s, ss = self.settings(sid), self.sst(sid)
-        base, restarts = container_started(ctr) if ctr and state in ("running", "restarting") else (None, 0)
+        base, restarts = self.docker.container_started(ctr) if ctr and state in ("running", "restarting") else (None, 0)
         self.bases[sid] = base
         job = self.host.job(sid)
         busy = bool(job and job.get("running"))
@@ -809,7 +836,7 @@ class Scheduler:
             )
             return
         ss["guardJob"] = {"started": job["started"], "force": force}
-        ss["crashStop"] = {"at": time.time(), "force": force, "why": why}
+        ss["crashStop"] = {"at": self.clock.time(), "force": force, "why": why}
         if force:
             when = f" Last save: {time.strftime('%Y-%m-%d %H:%M', time.localtime(last_save))}." if last_save else ""
             how = f"Stopping it without saving (a save could make things worse).{when}"
@@ -833,9 +860,9 @@ class Scheduler:
         """Thread body of check_now: check mods (Workshop) and game (arkmanager), maybe restart."""
         try:
             d, ctr = self.host.folder(sid), self.host.container(sid)
-            res: dict[str, Any] = {"at": time.time(), "game": None, "gameText": "", "mods": [], "error": None}
+            res: dict[str, Any] = {"at": self.clock.time(), "game": None, "gameText": "", "mods": [], "error": None}
             try:
-                mods = workshop.server_mods(d, refresh=True)
+                mods = self.steam.server_mods(d, refresh=True)
                 res["mods"] = [
                     {"id": m["id"], "title": m.get("title") or m["id"]} for m in mods["mods"] if m["status"] == "update"
                 ]
@@ -844,7 +871,7 @@ class Scheduler:
                 res["error"] = f"Couldn't check the mods: {e}"
             running = self.host.states().get(sid) == "running"
             if running and ctr:
-                res["game"], res["gameText"] = check_game_update(ctr)
+                res["game"], res["gameText"] = self.docker.check_game_update(ctr)
             else:
                 res["gameText"] = "The game can only be checked while the server is running."
             uos = update_on_start(d)
@@ -892,9 +919,9 @@ class Scheduler:
                     return
                 if ss.get("pending") or ss.get("active") or (self.host.job(sid) or {}).get("running"):
                     return
-                ss["lastUpdateKey"], ss["lastUpdateAt"] = key, time.time()
+                ss["lastUpdateKey"], ss["lastUpdateAt"] = key, self.clock.time()
             self.alert(sid, "update", "⬆️", f"Update for {{name}}: {what}.")
-            self.trigger(sid, "update", "for an update" if found_game else "for mod updates", time.time())
+            self.trigger(sid, "update", "for an update" if found_game else "for mod updates", self.clock.time())
             self.save_state()
         except Exception as e:
             self._log(f"{sid}: update check failed: {e!r}")
@@ -918,7 +945,7 @@ class Scheduler:
     # ---------- for the page
     def overview(self) -> dict[str, Any]:
         """Everything the Schedules page shows: per-server settings and state, alerts, recent events."""
-        now = time.time()
+        now = self.clock.time()
         token, ch = self.alert_target()
         dcfg = discordbot.load_config()
         out: dict[str, Any] = {
@@ -967,11 +994,12 @@ class Scheduler:
 
 
 # ---------------------------------------------------------------- the restart job (runs in the server folder)
-def count_players(folder: StrPath) -> int | None:
-    """Players online, or None when the server doesn't answer RCON."""
+def count_players(folder: StrPath, rcon: Rcon | None = None) -> int | None:
+    """Players online, or None when the server doesn't answer RCON (asked through rcon, the real one if None)."""
+    rcon = rcon or rconlib.RconConnector()
     try:
-        port, pw, _ = rconlib.server_info(folder)
-        r = rconlib.Rcon(port, pw, timeout=5)
+        port, pw, _ = rcon.server_info(folder)
+        r = rcon.connect(port, pw, timeout=5)
     except (OSError, SystemExit):
         return None
     try:
@@ -983,11 +1011,12 @@ def count_players(folder: StrPath) -> int | None:
     return sum(1 for line in txt.splitlines() if re.match(r"\s*\d+\.\s+.*,\s*[0-9A-Za-z]{5,40}\s*$", line))
 
 
-def chat(folder: StrPath, text: str) -> bool:
-    """Send an in-game chat message over RCON; False if the server doesn't answer."""
+def chat(folder: StrPath, text: str, rcon: Rcon | None = None) -> bool:
+    """Send an in-game chat message over RCON (rcon, the real one if None); False if the server doesn't answer."""
+    rcon = rcon or rconlib.RconConnector()
     try:
-        port, pw, _ = rconlib.server_info(folder)
-        r = rconlib.Rcon(port, pw, timeout=5)
+        port, pw, _ = rcon.server_info(folder)
+        r = rcon.connect(port, pw, timeout=5)
         try:
             r.cmd("ServerChat " + text, timeout=15)
         finally:

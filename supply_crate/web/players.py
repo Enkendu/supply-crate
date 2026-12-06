@@ -8,6 +8,7 @@ from typing import Any
 
 from .. import StrPath
 from .. import rcon as rconlib
+from ..interfaces import Rcon
 from .discovery import container_name, container_state
 from .jobs import Jobs
 
@@ -35,8 +36,9 @@ class Players:
     The cache is shared by every open browser tab.
     """
 
-    def __init__(self, jobs: Jobs) -> None:
+    def __init__(self, jobs: Jobs, rcon: Rcon | None = None) -> None:
         self.jobs = jobs
+        self.rcon: Rcon = rcon or rconlib.RconConnector()
         self._locks: dict[str, threading.Lock] = {}  # server id -> lock: one RCON connection per server at a time
         self._locks_guard = threading.Lock()
         self._cache: dict[str, tuple[float, dict[str, Any]]] = {}  # server id -> (time, result)
@@ -49,14 +51,14 @@ class Players:
     def run(self, sid: str, folder: StrPath, command: str, timeout: float = 15) -> str:
         """Run one RCON command; returns the reply text. Raises RuntimeError with a readable message."""
         try:
-            port, pw, _ = rconlib.server_info(folder)
+            port, pw, _ = self.rcon.server_info(folder)
         except SystemExit as e:  # ADMIN_PASSWORD missing
             raise RuntimeError(str(e)) from e
         except OSError as e:
             raise RuntimeError(f"Can't read server.env / compose.yaml: {e}") from e
         with self.lock(sid):
             try:
-                r = rconlib.Rcon(port, pw, timeout=5)
+                r = self.rcon.connect(port, pw, timeout=5)
             except PermissionError as e:
                 raise RuntimeError(str(e)) from e
             except OSError as e:

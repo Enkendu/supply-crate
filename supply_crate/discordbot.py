@@ -40,7 +40,9 @@ from http import HTTPStatus
 from pathlib import Path
 from typing import Any, ClassVar
 
-API = os.environ.get("ARK_DISCORD_API", "https://discord.com/api/v10")  # tests point these at a fake
+from .interfaces import Clock, DiscordApi, GatewaySocket, SystemClock
+
+API = os.environ.get("ARK_DISCORD_API", "https://discord.com/api/v10")  # the manager in the tests uses a fake
 GATEWAY = os.environ.get("ARK_DISCORD_GATEWAY", "")  # "" = ask Discord
 USER_AGENT = "DiscordBot (https://github.com/ark-server-manager, 1.0)"
 INTENTS = 1  # GUILDS only: tells us which Discord servers the bot is in. Nothing privileged.
@@ -178,46 +180,9 @@ class DiscordError(Exception):
         self.status = status
 
 
-def rest(token: str, method: str, path: str, body: object = None, tries: int = 4) -> Any:
-    """Call Discord's REST API; returns the JSON answer (None if empty).
-
-    Retries rate limits and network errors up to TRIES times; raises DiscordError.
-    """
-    url = API + path
-    data = json.dumps(body).encode() if body is not None else None
-    for attempt in range(tries):
-        req = urllib.request.Request(  # noqa: S310  # fixed http(s) URL, not user input
-            url,
-            data=data,
-            method=method,
-            headers={"Authorization": f"Bot {token}", "User-Agent": USER_AGENT, "Content-Type": "application/json"},
-        )
-        try:
-            with urllib.request.urlopen(req, timeout=20) as r:  # noqa: S310  # fixed http(s) URL, not user input
-                raw = r.read()
-                return json.loads(raw) if raw else None
-        except urllib.error.HTTPError as e:
-            raw = e.read()
-            try:
-                j = json.loads(raw or b"{}")
-            except ValueError:
-                j = {}
-            if e.code == HTTPStatus.TOO_MANY_REQUESTS and attempt < tries - 1:
-                time.sleep(min(float(j.get("retry_after") or 1), 30) + 0.1)
-                continue
-            msg = j.get("message") or raw.decode(errors="replace")[:200] or str(e)
-            raise DiscordError(e.code, f"Discord said {e.code}: {msg}") from e
-        except (urllib.error.URLError, OSError) as e:
-            if attempt < tries - 1:
-                time.sleep(1 + attempt * 2)
-                continue
-            raise DiscordError(0, f"Can't reach Discord: {getattr(e, 'reason', e)}") from e
-    return None
-
-
-def check_token(token: str) -> dict[str, Any]:
-    """{name, id, appId, invite} for a token, or raises DiscordError."""
-    me = rest(token, "GET", "/users/@me", tries=2)
+def check_token(token: str, discord: DiscordApi | None = None) -> dict[str, Any]:
+    """{name, id, appId, invite} for a token, or raises DiscordError. discord: the API to ask (the real one)."""
+    me = (discord or DiscordRest()).request(token, "GET", "/users/@me", tries=2)
     app_id = app_id_from_token(token) or me.get("id")
     return {
         "name": me.get("global_name") or me.get("username"),
@@ -348,6 +313,66 @@ class WebSocket:
 
 
 # ---------------------------------------------------------------- talking to the manager on this PC
+class DiscordRest:
+    """The real Discord: its REST API over HTTPS and its Gateway over a WebSocket (see interfaces.DiscordApi).
+
+    Args:
+        api: the REST API's address (API unless given).
+        gateway: the Gateway's address; "" asks Discord for it (GATEWAY unless given).
+    """
+
+    def __init__(self, api: str | None = None, gateway: str | None = None) -> None:
+        self.api = API if api is None else api
+        self.gateway = GATEWAY if gateway is None else gateway
+
+    def request(self, token: str, method: str, path: str, body: object = None, tries: int = 4) -> Any:
+        """Call Discord's REST API; returns the JSON answer (None if empty).
+
+        Retries rate limits and network errors up to TRIES times; raises DiscordError.
+        """
+        url = self.api + path
+        data = json.dumps(body).encode() if body is not None else None
+        for attempt in range(tries):
+            req = urllib.request.Request(  # noqa: S310  # fixed http(s) URL, not user input
+                url,
+                data=data,
+                method=method,
+                headers={"Authorization": f"Bot {token}", "User-Agent": USER_AGENT, "Content-Type": "application/json"},
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=20) as r:  # noqa: S310  # fixed http(s) URL, not user input
+                    raw = r.read()
+                    return json.loads(raw) if raw else None
+            except urllib.error.HTTPError as e:
+                raw = e.read()
+                try:
+                    j = json.loads(raw or b"{}")
+                except ValueError:
+                    j = {}
+                if e.code == HTTPStatus.TOO_MANY_REQUESTS and attempt < tries - 1:
+                    time.sleep(min(float(j.get("retry_after") or 1), 30) + 0.1)
+                    continue
+                msg = j.get("message") or raw.decode(errors="replace")[:200] or str(e)
+                raise DiscordError(e.code, f"Discord said {e.code}: {msg}") from e
+            except (urllib.error.URLError, OSError) as e:
+                if attempt < tries - 1:
+                    time.sleep(1 + attempt * 2)
+                    continue
+                raise DiscordError(0, f"Can't reach Discord: {getattr(e, 'reason', e)}") from e
+        return None
+
+    def gateway_url(self, token: str) -> str:
+        """The Gateway WebSocket URL (from Discord, unless gateway is set)."""
+        if self.gateway:
+            return self.gateway
+        url: str = self.request(token, "GET", "/gateway/bot")["url"]
+        return url.rstrip("/") + "/?v=10&encoding=json"
+
+    def connect(self, url: str) -> WebSocket:
+        """Open the Gateway WebSocket."""
+        return WebSocket(url)
+
+
 class Manager:
     """Client for the manager's own HTTP API on this PC (Basic auth when a password is set)."""
 
@@ -396,13 +421,22 @@ def ram_available_gb() -> float | None:
 class Bot:
     """The Discord bot: a Gateway connection plus the /status, /start and /stop commands."""
 
-    def __init__(self, cfg: dict[str, Any], manager: Manager, log: Callable[[str], object] | None = None) -> None:
+    def __init__(
+        self,
+        cfg: dict[str, Any],
+        manager: Manager,
+        log: Callable[[str], object] | None = None,
+        discord: DiscordApi | None = None,
+        clock: Clock | None = None,
+    ) -> None:
         self.cfg = cfg
+        self.discord: DiscordApi = discord or DiscordRest()
+        self.clock: Clock = clock or SystemClock()
         self.token = cfg["token"]
         self.mgr = manager
         self.app_id = app_id_from_token(self.token)
         self.stop_flag = threading.Event()
-        self.ws: WebSocket | None = None
+        self.ws: GatewaySocket | None = None
         self.seq: int | None = None
         self.session_id: str | None = None
         self.resume_url: str | None = None
@@ -425,7 +459,7 @@ class Bot:
 
     def set_state(self, state: str, message: str = "") -> None:
         """Set the connection state shown on the manager page."""
-        self.status.update(state=state, message=message, since=time.time())
+        self.status.update(state=state, message=message, since=self.clock.time())
 
     def info(self) -> dict[str, Any]:
         """Status for the manager page: state, Discord servers, invite link and recent events."""
@@ -438,18 +472,11 @@ class Bot:
         )
 
     # ---------- gateway
-    def gateway_url(self) -> str:
-        """The Gateway WebSocket URL (from Discord, unless GATEWAY is set)."""
-        if GATEWAY:
-            return GATEWAY
-        url: str = rest(self.token, "GET", "/gateway/bot")["url"]
-        return url.rstrip("/") + "/?v=10&encoding=json"
-
     def send(self, op: int, d: object) -> None:
         """Send one Gateway message."""
         self.ws.send(json.dumps({"op": op, "d": d}))  # type: ignore[union-attr]  # only called while connected
 
-    def _heartbeat(self, ws: WebSocket, interval: float) -> None:
+    def _heartbeat(self, ws: GatewaySocket, interval: float) -> None:
         """Thread body: send heartbeats every INTERVAL seconds; close WS when one goes unanswered."""
         time.sleep(interval * random.random())  # noqa: S311  # timing jitter, not security
         while not self.stop_flag.is_set() and self.ws is ws:
@@ -474,9 +501,9 @@ class Bot:
                 if self.session_id and self.resume_url:
                     url = self.resume_url + ("&" if "?" in self.resume_url else "/?") + "v=10&encoding=json"
                 else:
-                    url = self.gateway_url()
+                    url = self.discord.gateway_url(self.token)
                 self.set_state("connecting", "Connecting to Discord…")
-                self.ws = ws = WebSocket(url)
+                self.ws = ws = self.discord.connect(url)
                 hello = json.loads(ws.recv())
                 if hello.get("op") != GatewayOp.HELLO:
                     raise WebSocketClosedError(1002, "no hello")
@@ -614,7 +641,9 @@ class Bot:
     def register(self, guild_id: str) -> None:
         """Thread body: add the slash commands to one Discord server."""
         try:
-            rest(self.token, "PUT", f"/applications/{self.app_id}/guilds/{guild_id}/commands", self.COMMANDS)
+            self.discord.request(
+                self.token, "PUT", f"/applications/{self.app_id}/guilds/{guild_id}/commands", self.COMMANDS
+            )
             self.registered.add(guild_id)
             self.note(f"Commands /status, /start, /stop ready in “{self.guilds.get(guild_id, guild_id)}”.")
         except DiscordError as e:
@@ -625,19 +654,19 @@ class Bot:
         body: dict[str, Any] = {"type": kind}
         if data is not None:
             body["data"] = data
-        rest(self.token, "POST", f"/interactions/{it['id']}/{it['token']}/callback", body)
+        self.discord.request(self.token, "POST", f"/interactions/{it['id']}/{it['token']}/callback", body)
 
     def edit_original(self, it: dict[str, Any], content: str, components: list[Any] | None = None) -> None:
         """Change the original answer to an interaction."""
         body: dict[str, Any] = {"content": content[:2000]}
         if components is not None:
             body["components"] = components
-        rest(self.token, "PATCH", f"/webhooks/{self.app_id}/{it['token']}/messages/@original", body)
+        self.discord.request(self.token, "PATCH", f"/webhooks/{self.app_id}/{it['token']}/messages/@original", body)
 
     def post(self, channel_id: str | None, content: str, it: dict[str, Any] | None = None) -> None:
         """A new message in the channel (works after the 15-minute interaction window); falls back to a follow-up."""
         try:
-            rest(
+            self.discord.request(
                 self.token,
                 "POST",
                 f"/channels/{channel_id}/messages",
@@ -646,7 +675,7 @@ class Bot:
         except DiscordError as e:
             if it is not None:
                 try:
-                    rest(
+                    self.discord.request(
                         self.token,
                         "POST",
                         f"/webhooks/{self.app_id}/{it['token']}",
@@ -848,13 +877,13 @@ class Bot:
     def watch_start(self, s: dict[str, Any], it: dict[str, Any]) -> None:
         """Post in the channel when a started server is up, fails, crash-loops or times out."""
         sid = urllib.parse.quote(s["id"])
-        started = time.time()
+        started = self.clock.time()
         ch = it.get("channel_id")
         while not self.stop_flag.wait(POLL):
             st, p = self.mgr.call("GET", f"/api/servers/{sid}/players", timeout=20)
             if st == HTTPStatus.OK and p.get("online"):
                 n = len(p.get("players") or [])
-                mins = max(1, round((time.time() - started) / 60))
+                mins = max(1, round((self.clock.time() - started) / 60))
                 return self.post(
                     ch,
                     f"🟢 **{s['name']}** is up and accepting players (took about {mins} min)."
@@ -874,7 +903,7 @@ class Bot:
                 cur = None
             if cur and self.label(cur) == "crash loop?":
                 return self.post(ch, f"🔴 **{s['name']}** looks stuck in a crash loop. Check it in the manager.", it)
-            if time.time() - started > UP_TIMEOUT:
+            if self.clock.time() - started > UP_TIMEOUT:
                 return self.post(
                     ch,
                     f"🟡 **{s['name']}** still isn't answering after {UP_TIMEOUT // 60} minutes. "
@@ -967,7 +996,7 @@ class Bot:
     def watch_stop(self, sid: str, name: str, it: dict[str, Any]) -> None:
         """Post in the channel when the stop has finished or failed (gives up after 90 minutes)."""
         q = urllib.parse.quote(sid)
-        started = time.time()
+        started = self.clock.time()
         while not self.stop_flag.wait(POLL):
             st, j = self.mgr.call("GET", f"/api/jobs/{q}")
             jb = j.get("job") if st == HTTPStatus.OK else None
@@ -981,7 +1010,7 @@ class Bot:
                     f"It may still be running; check the manager.\n```\n{tail[-1500:]}\n```",
                     it,
                 )
-            if time.time() - started > 90 * 60:
+            if self.clock.time() - started > 90 * 60:
                 return None
         return None
 
@@ -991,9 +1020,14 @@ class Runner:
     """Starts/stops the bot thread when the settings change. Used by manager.py."""
 
     def __init__(
-        self, manager_url: str, password: str | None = None, log: Callable[[str], object] | None = None
+        self,
+        manager_url: str,
+        password: str | None = None,
+        log: Callable[[str], object] | None = None,
+        discord: DiscordApi | None = None,
     ) -> None:
         self.manager_url, self.password, self.log = manager_url, password, log
+        self.discord = discord  # the Discord the bot talks to (the real one if None)
         self.bot: Bot | None = None
         self.thread: threading.Thread | None = None
         self.lock = threading.Lock()
@@ -1008,7 +1042,7 @@ class Runner:
                     self.thread.join(timeout=5)
                 self.bot = self.thread = None
             if cfg["enabled"] and cfg["token"]:
-                self.bot = Bot(cfg, Manager(self.manager_url, self.password), log=self.log)
+                self.bot = Bot(cfg, Manager(self.manager_url, self.password), log=self.log, discord=self.discord)
                 self.thread = threading.Thread(target=self.bot.run, daemon=True, name="discord-bot")
                 self.thread.start()
 

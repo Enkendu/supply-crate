@@ -142,10 +142,11 @@ steam: ThreadingHTTPServer
 root: str  # the servers folder
 srv: str  # a server with installed mods
 mods: str  # its mods folder
+ws: workshop.SteamWorkshop  # Steam calls in this process go to the fake Steam
 
 
 def setUpModule():
-    global sandbox, tmp, steam, root, srv, mods
+    global sandbox, tmp, steam, root, srv, mods, ws
     sandbox = Sandbox()
     os.environ["PYTHONPATH"] = REPO  # the module command lines below run `python3 -m supply_crate.…`
     tmp = tempfile.mkdtemp()
@@ -154,7 +155,7 @@ def setUpModule():
     threading.Thread(target=steam.serve_forever, daemon=True).start()
     os.environ["ARK_STEAM_API"] = f"http://127.0.0.1:{sport}"
     os.environ["ARK_MANAGER_CONFIG"] = os.path.join(tmp, "cfg")
-    sandbox.setattr(workshop, "API", os.environ["ARK_STEAM_API"])  # read when workshop.py is first imported
+    ws = workshop.SteamWorkshop(os.environ["ARK_STEAM_API"])  # the fake Steam, for the calls in this process
     root = os.path.join(tmp, "Servers")
     os.makedirs(root)
     srv = os.path.join(root, "Srv")
@@ -206,7 +207,7 @@ class WorkshopTest(CheckCase):
             self.check("parse: junk refused", "isn't a Steam Workshop mod ID" in str(e))
 
     def test_2_details_and_cache(self):
-        d, err = workshop.details(["731604991", "9999999"])
+        d, err = ws.details(["731604991", "9999999"])
         self.check(
             "details from Steam",
             err is None
@@ -221,15 +222,15 @@ class WorkshopTest(CheckCase):
             CALLS and CALLS[-1][0] == "/ISteamRemoteStorage/GetPublishedFileDetails/v1/",
         )
         n = len(CALLS)
-        d, err = workshop.details(["731604991"])
+        d, err = ws.details(["731604991"])
         self.check(
             "second ask comes from the cache (no request)",
             len(CALLS) == n and d["731604991"]["title"] == "Structures Plus (S+)",
         )
-        d, err = workshop.details(["731604991"], refresh=True)
+        d, err = ws.details(["731604991"], refresh=True)
         self.check("refresh asks Steam again", len(CALLS) == n + 1)
         STEAM_DOWN[0] = True
-        d, err = workshop.details(["731604991", "1404697612"], refresh=True)
+        d, err = ws.details(["731604991", "1404697612"], refresh=True)
         self.check(
             "Steam down: cached details still shown, with a note",
             d.get("731604991", {}).get("title") == "Structures Plus (S+)"
@@ -240,7 +241,7 @@ class WorkshopTest(CheckCase):
         STEAM_DOWN[0] = False
         ids = [str(4000000000 + i) for i in range(150)]
         CALLS.clear()
-        workshop.details(ids)
+        ws.details(ids)
         self.check(
             "more than 100 mods are asked in batches of 100",
             [len(c[1]) for c in CALLS] == [100, 50],
@@ -248,7 +249,7 @@ class WorkshopTest(CheckCase):
         )
 
     def test_3_server_mods(self):
-        r = workshop.server_mods(srv)
+        r = ws.server_mods(srv)
         st = {m["id"]: m["status"] for m in r["mods"]}
         self.check(
             "statuses",
@@ -286,14 +287,14 @@ class WorkshopTest(CheckCase):
         os.utime(os.path.join(mods, "1999447172.mod"), (NOW, NOW))
         self.check(
             "no version file: .mod time is used (newer than Workshop -> up to date)",
-            {m["id"]: m["status"] for m in workshop.server_mods(srv)["mods"]}["1999447172"] == "ok",
+            {m["id"]: m["status"] for m in ws.server_mods(srv)["mods"]}["1999447172"] == "ok",
         )
-        r = workshop.server_mods(srv, ids=["609380111"])
+        r = ws.server_mods(srv, ids=["609380111"])
         self.check(
             "unsaved list from the page is used",
             [m["id"] for m in r["mods"]] == ["609380111"] and "731604991" in [m["id"] for m in r["extra"]],
         )
-        r = workshop.server_mods(srv, ids=[])
+        r = ws.server_mods(srv, ids=[])
         self.check("empty list from the page", r["mods"] == [] and len(r["extra"]) == 4)
         p = subprocess.run(
             [sys.executable, "-m", "supply_crate.workshop", "show", srv],
@@ -310,23 +311,23 @@ class WorkshopTest(CheckCase):
 
     def test_5_search(self):
         try:
-            workshop.search("dino")
+            ws.search("dino")
             self.check("search without a key refused", False)
         except workshop.SearchError as e:
             self.check("search without a key refused", e.code == "nokey")
         try:
-            workshop.check_key("F" * 32)
+            ws.check_key("F" * 32)
             self.check("wrong key refused by Steam", False)
         except workshop.SearchError as e:
             self.check(
                 "wrong key refused by Steam (message has no key in it)", e.code == "badkey" and "F" * 32 not in str(e)
             )
-        workshop.check_key(KEY)
+        ws.check_key(KEY)
         self.check(
             "key check uses a tiny query",
             SEARCHES[-1][1].get("totalonly") == "true" and SEARCHES[-1][1].get("numperpage") == "1",
         )
-        r = workshop.search("dino storage", "relevance", key=KEY)
+        r = ws.search("dino storage", "relevance", key=KEY)
         q = SEARCHES[-1][1]
         self.check(
             "search asks for ARK mods (appid 346110), text, best match",
@@ -353,13 +354,13 @@ class WorkshopTest(CheckCase):
             r["items"][0]["description"],
         )
         self.check("last page has no 'more'", r["next"] is None)
-        r = workshop.search("", "relevance", key=KEY)
+        r = ws.search("", "relevance", key=KEY)
         self.check(
             "no words + best match -> most subscribed",
             r["sort"] == "popular" and SEARCHES[-1][1]["query_type"] == "9" and "search_text" not in SEARCHES[-1][1],
         )
-        r1 = workshop.search("", "popular", key=KEY)
-        r2 = workshop.search("", "popular", cursor=r1["next"], key=KEY)
+        r1 = ws.search("", "popular", key=KEY)
+        r2 = ws.search("", "popular", cursor=r1["next"], key=KEY)
         self.check(
             "paging with Steam's cursor",
             r1["next"] == "c20"
@@ -368,13 +369,13 @@ class WorkshopTest(CheckCase):
             and r2["next"] is None
             and not {m["id"] for m in r1["items"]} & {m["id"] for m in r2["items"]},
         )
-        workshop.search("x", "trending", key=KEY)
+        ws.search("x", "trending", key=KEY)
         self.check("trending asks for 7 days", SEARCHES[-1][1]["query_type"] == "3" and SEARCHES[-1][1]["days"] == "7")
-        workshop.search("x", "nonsense", key=KEY)
+        ws.search("x", "nonsense", key=KEY)
         self.check("unknown sort -> best match", SEARCHES[-1][1]["query_type"] == "12")
         STEAM_DOWN[0] = True
         try:
-            workshop.search("x", key=KEY)
+            ws.search("x", key=KEY)
             self.check("Steam down -> clear message", False)
         except workshop.SearchError as e:
             self.check("Steam down -> clear message", e.code in ("offline", "steam"), str(e))

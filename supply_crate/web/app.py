@@ -5,6 +5,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from .. import StrPath, discordbot, gamedata, schedules
+from ..interfaces import Rcon
 from .jobs import Jobs
 from .players import Players
 
@@ -18,6 +19,7 @@ class App:
         game_data: the game-data scanner (a fresh one if not given).
         bot: the Discord bot, if there is one.
         scheduler: the scheduler, if there is one.
+        rcon: how RCON connections are opened (the real RCON unless given).
 
     main() sets bot and scheduler once the web server exists (the bot needs its address, the scheduler a Host
     on this App). Tests build an App with fakes for any of them.
@@ -31,6 +33,7 @@ class App:
         game_data: gamedata.Scanner | None = None,
         bot: discordbot.Runner | None = None,
         scheduler: schedules.Scheduler | None = None,
+        rcon: Rcon | None = None,
     ) -> None:
         self.root = Path(root)
         self.password = password
@@ -38,7 +41,7 @@ class App:
         self.bot = bot
         self.scheduler = scheduler
         self.jobs = Jobs(on_action_done=self.action_done)
-        self.players = Players(self.jobs)
+        self.players = Players(self.jobs, rcon)
         self.new_server_lock = threading.Lock()  # one server created at a time (ports and names checked, then written)
 
     def action_done(self, sid: str, action: str, rc: int, by: str) -> None:

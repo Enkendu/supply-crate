@@ -246,11 +246,12 @@ STATE: str  # the fake docker's container states
 SERVERS: dict[str, dict[str, Any]] = {}
 ALPHA, BETA = "Alpha-Island", "Beta-Center"
 proc: subprocess.Popen[bytes] | None = None
+discord: discordbot.DiscordRest
 base: str
 
 
 def setUpModule():
-    global sandbox, tmp, rest, gw_port, GW_URL, MEM, STATE, proc, base
+    global sandbox, tmp, rest, gw_port, GW_URL, MEM, STATE, proc, base, discord
     sandbox = Sandbox()
     tmp = tempfile.mkdtemp()
     rest_port = free_port()
@@ -267,11 +268,8 @@ def setUpModule():
     MEM = os.path.join(tmp, "meminfo")
     Path(MEM).write_text("MemAvailable:   20000000 kB\n")
     os.environ["ARK_MEMINFO"] = MEM
-    # discordbot.py reads these when it is first imported
-    sandbox.setattr(discordbot, "API", os.environ["ARK_DISCORD_API"])
-    sandbox.setattr(discordbot, "GATEWAY", GW_URL)
-    sandbox.setattr(discordbot, "POLL", 0.3)
-    sandbox.setattr(discordbot, "MEMINFO", MEM)
+    # the bot and the token checks in this process talk to the fake Discord
+    discord = discordbot.DiscordRest(os.environ["ARK_DISCORD_API"], GW_URL)
     # servers + fake docker + fake start/stop
     root = os.path.join(tmp, "ArkServers", "Servers")
     os.makedirs(root)
@@ -389,10 +387,10 @@ class DiscordBotTest(CheckCase):
             discordbot.invite_url(APP)
             == f"https://discord.com/oauth2/authorize?client_id={APP}&scope=bot%20applications.commands&permissions=3072",
         )
-        r = discordbot.check_token(GOOD)
+        r = discordbot.check_token(GOOD, discord)
         self.check("check_token: good", r["name"] == "ArkBot" and r["appId"] == APP)
         try:
-            discordbot.check_token(BAD)
+            discordbot.check_token(BAD, discord)
             self.check("check_token: bad token refused", False)
         except discordbot.DiscordError as e:
             self.check("check_token: bad token refused", e.status == 401)
@@ -709,7 +707,7 @@ class DiscordBotTest(CheckCase):
         discordbot.save_config(
             {"enabled": True, "token": BAD, "allowedUsers": [ME], "allowedRoles": [], "channelId": ""}
         )
-        b = discordbot.Bot(discordbot.load_config(), discordbot.Manager(base))
+        b = discordbot.Bot(discordbot.load_config(), discordbot.Manager(base), discord=discord)
         t = threading.Thread(target=b.run, daemon=True)
         t.start()
         t.join(10)

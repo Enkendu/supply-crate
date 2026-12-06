@@ -20,7 +20,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from supply_crate import discordbot, schedules, workshop
+from supply_crate import discordbot, schedules
 
 from . import fake_rcon
 from .support import REPO, CheckCase, Sandbox, free_port
@@ -38,8 +38,6 @@ def setUpModule():
     os.environ["ARK_MANAGER_CONFIG"] = os.path.join(TMP, "cfg")
     os.environ["ARK_COUNTDOWN_MINUTE"] = "0.3"
     ROOT = os.path.join(TMP, "root")
-    sandbox.setattr(schedules, "container_started", lambda ctr: (BASE.get(ctr), 0))
-    sandbox.setattr(discordbot, "rest", fake_rest)
 
 
 def tearDownModule():
@@ -175,9 +173,39 @@ BASE: dict[str, float] = {}
 posted: list[tuple[str, str]] = []
 
 
-def fake_rest(token, method, path, body=None, tries=4):
-    posted.append((path, body["content"]))
-    return {}
+mods_reply: dict[str, object] = {"mods": [], "error": None}
+game = [False, "game is up to date"]
+
+
+class FakeDocker:
+    """Container start times from BASE; the game-update answer from game."""
+
+    def container_started(self, ctr):
+        return BASE.get(ctr), 0
+
+    def check_game_update(self, ctr):
+        return tuple(game)
+
+
+class FakeDiscord:
+    """Records the messages posted (path, text) in posted."""
+
+    def request(self, token, method, path, body=None, tries=4):
+        posted.append((path, body["content"]))
+        return {}
+
+    def gateway_url(self, token):
+        raise AssertionError("the scheduler never connects to the Gateway")
+
+    def connect(self, url):
+        raise AssertionError("the scheduler never connects to the Gateway")
+
+
+class FakeSteam:
+    """The Workshop answer from mods_reply."""
+
+    def server_mods(self, folder, ids=None, refresh=False):
+        return mods_reply
 
 
 def fresh(*sids):
@@ -188,7 +216,7 @@ def fresh(*sids):
     h = Host()
     for sid in sids:
         h.state[sid] = "running"
-    return h, schedules.Scheduler(h)
+    return h, schedules.Scheduler(h, docker=FakeDocker(), discord=FakeDiscord(), steam=FakeSteam())
 
 
 def events(sc):
@@ -478,10 +506,6 @@ class CrashGuardTest(CheckCase):
         self.check("crash_signals without a start time: old rule (3 starts) still works", c["loop"] is False)
 
 
-mods_reply: dict[str, object]
-game = [False, "game is up to date"]
-
-
 def wait_check(sc, sid):
     for _ in range(100):
         if sid not in sc.checking:
@@ -502,8 +526,6 @@ class UpdateChecksTest(CheckCase):
             ],
             "error": None,
         }
-        sandbox.setattr(workshop, "server_mods", lambda d, ids=None, refresh=False: mods_reply)
-        sandbox.setattr(schedules, "check_game_update", lambda ctr: tuple(game))
 
     def test_1_mod_and_game_updates(self):
         global mods_reply
@@ -577,6 +599,57 @@ class UpdateChecksTest(CheckCase):
             "check now with updates off: reports only, no restart",
             h.launched == [] and sc.sst("y")["lastCheckResult"]["game"] is True,
         )
+
+
+class FakeClock:
+    """A clock that stands still at T."""
+
+    def __init__(self, t):
+        self.t = t
+
+    def time(self):
+        return self.t
+
+
+class FakeRconTest(CheckCase):
+    """The restart job's player count and chat go through the RCON they are given."""
+
+    def test_count_and_chat(self):
+        sent = []
+
+        class Session:
+            def cmd(self, command, timeout=None):
+                sent.append(command)
+                return "0. A, 76561198000000001\n1. B, 76561198000000002\n" if command == "ListPlayers" else ""
+
+            def close(self):
+                pass
+
+        class Rcon:
+            def server_info(self, folder):
+                return 1, "pw", Path(folder)
+
+            def connect(self, port, password, timeout=10):
+                return Session()
+
+        class Down(Rcon):
+            def connect(self, port, password, timeout=10):
+                raise ConnectionRefusedError("down")
+
+        self.check("two players", schedules.count_players(TMP, Rcon()) == 2)
+        self.check("chat sent", schedules.chat(TMP, "hello", Rcon()) and sent[-1] == "ServerChat hello", sent)
+        self.check("no answer: None", schedules.count_players(TMP, Down()) is None)
+        self.check("no answer: chat False", schedules.chat(TMP, "hello", Down()) is False)
+
+
+class ClockTest(CheckCase):
+    """The scheduler takes the time from its clock."""
+
+    def test_event_time(self):
+        _, sc = fresh("t1")
+        sc.clock = FakeClock(1234.5)
+        sc.alert("t1", "info", "", "{name} note")
+        self.check("event at the clock's time", sc.st["events"][-1]["t"] == 1234.5, sc.st["events"][-1])
 
 
 class AlertsTest(CheckCase):
