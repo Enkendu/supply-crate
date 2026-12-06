@@ -9,8 +9,8 @@ things work; the notes say so when it does.
 
 ### Fixed
 
-- `start.sh` no longer stops without a word when a server folder has no `server.env`; the session name falls back
-  to the container name, as `stop.sh` already did.
+- `start.sh` no longer stops without a word when a server folder has no `server.env`: it says the file is missing
+  (a server can't run without it).
 - `start.sh` and `stop.sh` print their usage for `--help` or a missing server folder.
 
 ## [0.1.0] - 2026-12-05

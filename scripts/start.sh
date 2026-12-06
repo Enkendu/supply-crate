@@ -8,6 +8,11 @@ fi
 # shellcheck source=scripts/common.sh
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh" "$1"
 cd "$SERVER_DIR"
+# compose.yaml reads server.env (env_file), and the manager needs its ADMIN_PASSWORD for RCON.
+if [ ! -f server.env ]; then
+  echo "Not started: there is no server.env in $SERVER_DIR. Copy server.env.example from the repo's templates/server/ and fill it in."
+  exit 1
+fi
 # Refuse to start when the launch line can't load the saved world (e.g. a -newsaveformat world without the switch:
 # ARK would fail to load it, fall back to an older save and crash-loop). ARK_SKIP_LAUNCH_CHECK=1 skips this.
 if [ "${ARK_SKIP_LAUNCH_CHECK:-0}" != 1 ] && command -v python3 >/dev/null 2>&1; then

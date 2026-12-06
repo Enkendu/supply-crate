@@ -329,6 +329,19 @@ arkopt_StructureDestructionTag=DestroySwampSnowStructures
             r.returncode == 0 and "compose up" in Path(os.environ["DOCKER_LOG"]).read_text(),
             r.stdout + r.stderr,
         )
+        env_file = Path(os.path.join(new, "server.env"))
+        kept = env_file.read_text()
+        env_file.unlink()
+        open(os.environ["DOCKER_LOG"], "w").close()
+        r = subprocess.run(["bash", os.path.join(new, "start.sh")], check=False, capture_output=True, text=True)
+        env_file.write_text(kept)
+        self.check(
+            "start.sh says so when server.env is missing",
+            r.returncode == 1
+            and "no server.env" in r.stdout
+            and "compose" not in Path(os.environ["DOCKER_LOG"]).read_text(),
+            r.stdout + r.stderr,
+        )
 
     def test_8_manager_api(self):
         global port
