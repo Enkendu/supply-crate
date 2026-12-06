@@ -24,4 +24,11 @@ jobs:
       - name: Settings editor is built from its source
         run: python3 editor/build.py --check
       - name: Tests (fake RCON, Docker, Discord and Steam; nothing real is contacted)
-        run: python3 -m unittest -v
+        run: |
+          python3 -m pip install --quiet coverage==7.18.0
+          python3 -m coverage run -m unittest -v
+      - name: Test coverage (minimum in pyproject.toml)
+        run: |
+          python3 -m coverage combine
+          python3 -m coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY"
+          python3 -m coverage report

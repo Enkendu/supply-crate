@@ -1,6 +1,6 @@
 # Contributing to Supply Crate
 
-Supply Crate needs only Python's standard library, Bash and Docker. The tools below (ruff, mypy, Prettier, pytest)
+Supply Crate needs only Python's standard library, Bash and Docker. The tools below (ruff, mypy, coverage.py, Prettier, pytest)
 are for development only. Please read [AGENTS.md](AGENTS.md) too: its rules apply to people as well.
 
 ## Code layout
@@ -60,6 +60,15 @@ python3 -m unittest -v tests.test_backups    # one file
 
 A failure names the check that failed and the test carries on, so one run shows every failed check.
 `python3 -m pytest` runs the same tests.
+
+Test coverage ([coverage.py](https://coverage.readthedocs.io/), `pipx install coverage`; settings in
+`pyproject.toml`) also counts the code that tests run as a separate Python process, such as the manager:
+
+```bash
+coverage run -m unittest && coverage combine && coverage report    # coverage html: a page per file in htmlcov/
+```
+
+GitHub fails the run when the total drops below the minimum in `pyproject.toml` (`fail_under`).
 
 ## Before committing
 

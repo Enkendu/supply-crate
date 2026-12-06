@@ -39,8 +39,11 @@ JavaScript, CSS, HTML or shell linting. No CHANGELOG, SECURITY.md, `.editorconfi
    `pyproject.toml` for the complexity limits (until D4), commands run without a shell, and the tests (fixtures
    keep `os.path`, fake passwords and fixed values). Error classes end in `Error`, magic numbers are named
    constants, and the package uses `pathlib`._
-3. **Test coverage.** [coverage.py](https://coverage.readthedocs.io/) in the tests workflow with a report and a
+3. ✅ **Test coverage.** [coverage.py](https://coverage.readthedocs.io/) in the tests workflow with a report and a
    minimum (today's figure, raised as steps add tests).
+   _Done: coverage.py 7.18.0 in the tests workflow, also measuring the manager and commands that tests start as
+   separate processes. The report goes on the run's summary page; the minimum is 82% (today: 82.2%; lowest are
+   `rcon.py` 52% and `manager.py` 70%). How to run it is in CONTRIBUTING._
 4. **JavaScript, CSS, HTML and shell checks.** [ESLint](https://eslint.org/) (recommended rules),
    [Stylelint](https://stylelint.io/) (standard config), [html-validate](https://html-validate.org/) for
    `editor/index.html`, [ShellCheck](https://www.shellcheck.net/) for `scripts/` and `templates/server/`; Prettier
