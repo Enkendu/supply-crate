@@ -33,6 +33,14 @@
 </div>
 <input type="file" id="filePick" multiple accept=".ini,.env" hidden>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<dialog class="ask" id="ask" aria-labelledby="askText">
+  <p id="askText"></p>
+  <input type="text" id="askInput" aria-labelledby="askText" spellcheck="false" hidden>
+  <div class="askb">
+    <button type="button" class="btn" id="askCancel">Cancel</button>
+    <button type="button" class="btn primary" id="askOk">OK</button>
+  </div>
+</dialog>
 <div class="logp" id="logPanel" hidden>
   <div class="logh">
     <b>Server log</b><span class="key" id="logSrv"></span><span class="live" id="logLive">connecting…</span>

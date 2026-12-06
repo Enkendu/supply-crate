@@ -16,6 +16,9 @@ things work; the notes say so when it does.
   control that has the keyboard shows an outline, every control has a name a screen reader can read out, and
   messages at the bottom of the page are announced. Settings left at the game default are shown in a muted colour
   instead of faded, which was hard to read.
+- Questions such as "Discard unsaved changes?" or "Warn players how many minutes…" open in the page's own
+  dialog instead of the browser's pop-up. Enter answers OK and Escape Cancel; where a choice has two outcomes, the
+  buttons say what they do (for example "Start it" and "Leave it stopped").
 
 ### Fixed
 

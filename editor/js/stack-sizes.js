@@ -7,6 +7,7 @@ import { addPickerHtml, rerenderPage, wireAddPicker, wirePageLinks, wireSearchBo
 import { registerPage } from './pages.js';
 import { gameDataList, gameDataStatusHtml, normalStackSize, wireRescanLink } from './game-data.js';
 import { itemKind, itemName } from './crafting-costs.js';
+import { askToConfirm } from './dialog.js';
 import { toast, updateSaveButton } from './settings-pages.js';
 
 const STACK_SIZE_KEY = 'ConfigOverrideItemMaxQuantity';
@@ -221,15 +222,15 @@ function wireStackSizesPage() {
   );
   $$('[data-stdel]').forEach(
     (b) =>
-      (b.onclick = () => {
+      (b.onclick = async () => {
         const i = Number(b.dataset.stdel),
           list = stackOverrides(),
           e = list[i];
         if (
-          !confirm(
+          !(await askToConfirm(
             `Remove the stack size override for ${e.it ? itemName(e.it.cls) : 'this entry'}?\n\nThe item ` +
               `goes back to its normal stack size (after Save and a restart).`,
-          )
+          ))
         )
           return;
         writeStackOverrides(list.filter((x) => x.i !== i).map((x) => x.raw));
@@ -255,7 +256,7 @@ function wireStackSizesPage() {
       rerenderStackSizesPage();
       toast(`Removed ${gone} exact cop${gone === 1 ? 'y' : 'ies'}. Click Save to keep it.`);
     };
-  const bulk = (how) => {
+  const bulk = async (how) => {
     const f = Number($('#stBulk').value);
     if (!isFinite(f) || f <= 0) {
       toast('Give a number greater than 0.', true);
@@ -266,12 +267,12 @@ function wireStackSizesPage() {
       hit = list.filter((e) => e.it && matchesStackSearch(e, q));
     if (!hit.length) return;
     if (
-      !confirm(
+      !(await askToConfirm(
         how === 'set'
           ? `Set the stack size of ${hit.length} item${hit.length === 1 ? '' : 's'} ` +
               `to ${formatInteger(Math.max(1, Math.round(f)))}?`
           : `Multiply the stack size of ${hit.length} item${hit.length === 1 ? '' : 's'} by ${f}?`,
-      )
+      ))
     )
       return;
     const raws = list.map((x) => x.raw);

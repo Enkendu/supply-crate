@@ -21,6 +21,7 @@ import {
   wireRescanLink,
 } from './game-data.js';
 import { itemName } from './crafting-costs.js';
+import { askToConfirm } from './dialog.js';
 import { toast, updateSaveButton } from './settings-pages.js';
 
 const LOOT_KEY = 'ConfigOverrideSupplyCrateItems';
@@ -565,9 +566,11 @@ function wireLootPage() {
   if (!cls) return;
   on('[data-ltcopy]', () => addLootOverride(cls, false));
   on('[data-ltappend]', () => addLootOverride(cls, true));
-  on('[data-ltreset]', () => {
+  on('[data-ltreset]', async () => {
     if (
-      !confirm(`Undo all changes to ${crateLabel(cls)}?\n\nIt goes back to its normal loot (after Save and a restart).`)
+      !(await askToConfirm(
+        `Undo all changes to ${crateLabel(cls)}?\n\nIt goes back to its normal loot (after Save and a restart).`,
+      ))
     )
       return;
     writeLootOverrides(
@@ -583,8 +586,8 @@ function wireLootPage() {
   on('[data-ltaddset]', () =>
     editLootOverride(cls, (n) => ueList(n, 'ItemSets').items.push({ k: null, v: lootSetNode(null) })),
   );
-  on('[data-ltdelset]', (el) => {
-    if (!confirm('Remove this set and all its entries?')) return;
+  on('[data-ltdelset]', async (el) => {
+    if (!(await askToConfirm('Remove this set and all its entries?'))) return;
     editLootOverride(cls, (n) => ueList(n, 'ItemSets').items.splice(Number(el.dataset.ltdelset), 1));
   });
   on('[data-ltaddent]', (el) =>

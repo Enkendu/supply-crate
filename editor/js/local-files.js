@@ -3,6 +3,7 @@
 import { EnvFile, IniFile } from './ini-files.js';
 import { $, state } from './state.js';
 import { render } from './pages.js';
+import { askToConfirm } from './dialog.js';
 import { saveFilesToServer } from './server-api.js';
 import { changedFiles, toast, updateSaveButton } from './settings-pages.js';
 
@@ -40,7 +41,7 @@ export function initLocalFiles() {
       toast('This browser can’t open folders. Use “Open files…” instead, or use Chrome/Edge.', true);
       return;
     }
-    if (changedFiles().length && !confirm('Discard unsaved changes?')) return;
+    if (changedFiles().length && !(await askToConfirm('Discard unsaved changes?'))) return;
     try {
       const root = await pickerWindow.showDirectoryPicker({ mode: 'readwrite', id: 'arkserver' });
       let cfg = root;
@@ -78,8 +79,8 @@ export function initLocalFiles() {
       if (err.name !== 'AbortError') toast('Could not open folder: ' + err.message, true);
     }
   };
-  $('#openFiles').onclick = () => {
-    if (changedFiles().length && !confirm('Discard unsaved changes?')) return;
+  $('#openFiles').onclick = async () => {
+    if (changedFiles().length && !(await askToConfirm('Discard unsaved changes?'))) return;
     $('#filePick').click();
   };
   $('#filePick').onchange = async (ev) => {

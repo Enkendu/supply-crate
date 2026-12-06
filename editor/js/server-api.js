@@ -6,11 +6,13 @@ import { $, BACKUPS_PAGE, DISCORD_PAGE, NEW_PAGE, state } from './state.js';
 import { findPage, isPageIn, render, tellPagesServerOpened } from './pages.js';
 import { apiGet, apiPath, apiPost, apiPut } from './api.js';
 import { loadBackups } from './backups.js';
+import { askForText, askToConfirm } from './dialog.js';
 import { leaveManagerPage, openDiscordPage } from './discord.js';
 import { loadLaunchLine } from './launch-line.js';
 import { openNewServerPage } from './new-server.js';
 import { followServerLog, openServerLog } from './server-log.js';
 import { changedFiles, toast, updateSaveButton } from './settings-pages.js';
+
 /** @import { FileId, Job } from './state.js' */
 
 /**
@@ -46,7 +48,7 @@ export async function initServerMode() {
   $('#serverSel').onchange = async (e) => {
     const sel = /** @type {HTMLSelectElement} */ (e.target);
     if (sel.value === '__new') return openNewServerPage();
-    if (changedFiles().length && !confirm('Discard unsaved changes?')) {
+    if (changedFiles().length && !(await askToConfirm('Discard unsaved changes?'))) {
       fillServerDropdown();
       return;
     }
@@ -138,10 +140,10 @@ export async function saveFilesToServer(files) {
     } catch (err) {
       if (err.code !== 'newsaveformat') throw err;
       if (
-        !confirm(
+        !(await askToConfirm(
           `Warning: ${err.message}\n\nIf you start the server like this it will fail to load the world and ` +
             `crash-loop (start.sh refuses to start it).\n\nSave anyway?`,
-        )
+        ))
       )
         return;
       body.allowSaveFormat = true;
@@ -289,7 +291,7 @@ function describeCrashLoop(s) {
  * Ask before a force stop (no warning, no save), then run it.
  * @param {string} [reason]  why it is suggested (a crash loop when not given)
  */
-export function confirmForceStop(reason) {
+export async function confirmForceStop(reason) {
   const s = state.servers.find((x) => x.id === state.server);
   if (!s) return;
   const ls = s.crash?.lastSave,
@@ -300,11 +302,11 @@ export function confirmForceStop(reason) {
     : 'No saved world found.';
   const why = reason || describeCrashLoop(s) || '';
   if (
-    !confirm(
+    !(await askToConfirm(
       `Force stop ${s.name}?\n\n${why ? why + '\n\n' : ''}No in-game warning and NO save. Use this ` +
         `when the server can’t answer RCON, for example when it is stuck in a crash loop. Otherwise use ` +
         `Stop.\n\n${last}`,
-    )
+    ))
   )
     return;
   runServerAction('forcestop');
@@ -316,12 +318,12 @@ export function confirmForceStop(reason) {
  */
 export async function runServerAction(action) {
   if (changedFiles().length && action !== 'save' && action !== 'forcestop') {
-    if (action !== 'stop' && confirm('You have unsaved changes. Save them first so the server uses them?'))
+    if (action !== 'stop' && (await askToConfirm('You have unsaved changes. Save them first so the server uses them?')))
       await saveFilesToServer(changedFiles());
   }
   let body = {};
   if (action === 'stop' || action === 'restart') {
-    const w = prompt('Warn players how many minutes before shutting down? (0 = no warning)', '5');
+    const w = await askForText('Warn players how many minutes before shutting down? (0 = no warning)', '5');
     if (w === null) return;
     body.warnMinutes = Math.max(0, parseInt(w, 10) || 0);
   }

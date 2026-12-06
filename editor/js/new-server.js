@@ -4,6 +4,7 @@ import { html, joinHtml, setHtml } from './html.js';
 import { $, $$, NEW_PAGE, state } from './state.js';
 import { isPageIn, pageToReturnTo, registerPage, rememberPageToReturnTo, render } from './pages.js';
 import { apiGet, apiPath, apiPost } from './api.js';
+import { askToConfirm } from './dialog.js';
 import { fillServerDropdown, loadServer, refreshServerStatus, watchJob } from './server-api.js';
 import { openServerLog } from './server-log.js';
 import { changedFiles, toast } from './settings-pages.js';
@@ -275,13 +276,13 @@ function wireNewServerPage() {
     }
     setNewServerField('map', newServerState.f.map, true);
   };
-  $('#nwCopy').onchange = (e) => {
+  $('#nwCopy').onchange = async (e) => {
     const v = /** @type {HTMLSelectElement} */ (e.target).value,
       src = newServerState.def.servers.find((s) => s.id === v);
     if (
       !newServerState.touched.mods ||
       !newServerState.f.mods.trim() ||
-      confirm('Replace the mod list with ' + (src ? src.name + '’s mods' : 'no mods') + '?')
+      (await askToConfirm('Replace the mod list with ' + (src ? src.name + '’s mods' : 'no mods') + '?'))
     ) {
       newServerState.f.mods = (src?.mods || '').split(',').filter(Boolean).join('\n');
       newServerState.touched.mods = false;
@@ -326,7 +327,7 @@ function wireNewServerPage() {
   );
   const ww = $('#nwWorld');
   if (ww)
-    ww.onchange = () => {
+    ww.onchange = async () => {
       const src = findWorld(ww.value);
       newServerState.f.world = ww.value;
       if (src) {
@@ -340,7 +341,7 @@ function wireNewServerPage() {
         if (
           !newServerState.touched.mods ||
           !newServerState.f.mods.trim() ||
-          confirm('Replace the mod list with the mods this world was played with?')
+          (await askToConfirm('Replace the mod list with the mods this world was played with?'))
         ) {
           newServerState.f.mods = (src.mods || []).join('\n');
           newServerState.touched.mods = false;
@@ -348,8 +349,8 @@ function wireNewServerPage() {
       }
       setNewServerField('world', ww.value, true);
     };
-  $('#nwReset').onclick = () => {
-    if (!confirm('Clear the form and start over?')) return;
+  $('#nwReset').onclick = async () => {
+    if (!(await askToConfirm('Clear the form and start over?'))) return;
     newServerState.f = null;
     newServerState.touched = {};
     newServerState.def = null;
@@ -418,10 +419,10 @@ async function createServer(startAnyway) {
   if (newServerState.busy) return;
   if (
     changedFiles().length &&
-    !confirm(
+    !(await askToConfirm(
       `You have unsaved settings changes for ${state.servers.find((s) => s.id === state.server)?.name || state.server}` +
         `. Creating the new server switches to it and drops those changes.\n\nContinue?`,
-    )
+    ))
   )
     return;
   const body = newServerRequest(false);
@@ -442,9 +443,10 @@ async function createServer(startAnyway) {
         .filter((c) => c.level !== 'ok')
         .map((c) => '• ' + c.text)
         .join('\n');
-      const choice = confirm(
-        `Starting a new server now may not be safe:\n\n${why}\n\nOK = create it and start it ` +
-          `anyway\nCancel = go back (you can untick “Start it now” to only create it)`,
+      const choice = await askToConfirm(
+        `Starting a new server now may not be safe:\n\n${why}\n\nCreate it and start it anyway? (To only ` +
+          `create it, go back and untick “Start it now”.)`,
+        { ok: 'Create and start anyway', cancel: 'Go back' },
       );
       if (choice) return createServer(true);
     } else toast('Not created: ' + err.message, true);

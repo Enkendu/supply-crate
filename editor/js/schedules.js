@@ -4,8 +4,10 @@ import { html, joinHtml, setHtml } from './html.js';
 import { $, $$, DISCORD_PAGE, SCHEDULES_PAGE, state } from './state.js';
 import { registerPage, rememberPageToReturnTo, render, renderNav } from './pages.js';
 import { apiGet, apiPath, apiPost, apiPut } from './api.js';
+import { askToConfirm } from './dialog.js';
 import { openDiscordPage } from './discord.js';
 import { toast } from './settings-pages.js';
+
 /** @import { Html } from './html.js' */
 
 const schedulesState = { data: null, err: null, timer: null };
@@ -390,7 +392,7 @@ function wireSchedulesPage() {
   $$('[data-cancel]').forEach(
     (b) =>
       (b.onclick = async () => {
-        if (!confirm('Cancel this restart? The server keeps running.')) return;
+        if (!(await askToConfirm('Cancel this restart? The server keeps running.'))) return;
         try {
           const j = await apiPost(apiPath('schedules', b.dataset.cancel, 'cancel'));
           toast(j.result === 'cancelled' ? 'Restart cancelled.' : 'Cancelling the countdown…');

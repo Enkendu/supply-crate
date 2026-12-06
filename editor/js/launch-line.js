@@ -6,8 +6,10 @@ import { $, $$, LAUNCH_PAGE, state } from './state.js';
 import { wirePageLinks } from './components.js';
 import { registerPage, renderNav } from './pages.js';
 import { apiGet, apiPath } from './api.js';
+import { showTextToCopy } from './dialog.js';
 import { togglePage } from './players.js';
 import { launchOptionTokens, toast } from './settings-pages.js';
+
 /** @import { Html } from './html.js' */
 
 const launchLineState = { srv: null, data: null, err: null, busy: false, timer: null, sig: '' };
@@ -205,7 +207,7 @@ function wireLaunchPage() {
           await navigator.clipboard.writeText(t);
           toast('Copied (passwords hidden).');
         } catch {
-          prompt('Launch line (passwords hidden):', t);
+          await showTextToCopy('Launch line (passwords hidden):', t);
         }
       }),
   );

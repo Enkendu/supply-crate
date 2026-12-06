@@ -13,6 +13,7 @@ import {
   normalRecipe,
   wireRescanLink,
 } from './game-data.js';
+import { askForText, askToConfirm } from './dialog.js';
 import { toast, updateSaveButton } from './settings-pages.js';
 
 const CRAFTING_COSTS_KEY = 'ConfigOverrideItemCraftingCosts';
@@ -354,15 +355,15 @@ function wireCraftingPage() {
   );
   $$('[data-crdel]').forEach(
     (b) =>
-      (b.onclick = () => {
+      (b.onclick = async () => {
         const i = Number(b.dataset.crdel),
           list = craftingOverrides(),
           e = list[i];
         if (
-          !confirm(
+          !(await askToConfirm(
             `Remove the crafting cost override for ${e.it ? itemName(e.it.cls) : 'this entry'}?\n\nThe item ` +
               `goes back to its normal recipe (after Save and a restart).`,
-          )
+          ))
         )
           return;
         writeCraftingOverrides(list.filter((x) => x.i !== i).map((x) => x.raw));
@@ -372,11 +373,11 @@ function wireCraftingPage() {
   );
   $$('[data-crres]').forEach(
     (s) =>
-      (s.onchange = () => {
+      (s.onchange = async () => {
         const [i, ri] = ix(s.dataset.crres);
         let v = s.value;
         if (v === '__other') {
-          v = (prompt('Class name of the resource (e.g. a mod resource):', 'PrimalItemResource_') || '')
+          v = ((await askForText('Class name of the resource (e.g. a mod resource):', 'PrimalItemResource_')) || '')
             .trim()
             .replace(/^.*[/.]/, '');
           if (v && !/_C$/.test(v)) v += '_C';
@@ -436,7 +437,7 @@ function wireCraftingPage() {
   );
   const mg = $('#crMulGo');
   if (mg)
-    mg.onclick = () => {
+    mg.onclick = async () => {
       const f = Number($('#crMul').value);
       if (!isFinite(f) || f < 0) {
         toast('Give a number like 0.5 or 2.', true);
@@ -453,7 +454,8 @@ function wireCraftingPage() {
               .includes(q)),
       );
       if (!hit.length) return;
-      if (!confirm(`Multiply the costs of ${hit.length} item${hit.length === 1 ? '' : 's'} by ${f}?`)) return;
+      if (!(await askToConfirm(`Multiply the costs of ${hit.length} item${hit.length === 1 ? '' : 's'} by ${f}?`)))
+        return;
       const raws = list.map((x) => x.raw);
       for (const e of hit) {
         e.it.res.forEach((r) => {

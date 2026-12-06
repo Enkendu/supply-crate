@@ -77,8 +77,13 @@ JavaScript, CSS, HTML or shell linting. No CHANGELOG, SECURITY.md, `.editorconfi
    open page marked `aria-current`); a visible focus outline; the toast is a `role="status"` live region; values
    left at the game default are shown in the muted colour instead of faded (faded text was too low in contrast).
    Otherwise every page renders and behaves the same._
-8. **One dialog instead of browser pop-ups.** A `<dialog>`-based confirm/notice helper (keyboard and screen-reader
+8. ✅ **One dialog instead of browser pop-ups.** A `<dialog>`-based confirm/notice helper (keyboard and screen-reader
    friendly, matches the page) replaces the 48 `confirm()` / `alert()` calls.
+   _Done: `editor/js/dialog.js` (`askToConfirm`, `askForText`, `showTextToCopy`) on one modal `<dialog>` in
+   `index.html`: Enter = OK, Escape = Cancel, one question at a time. It replaces all 48 calls (40 `confirm()`,
+   8 `prompt()`; there were no `alert()`s), with the same wording; where the old text explained "OK = … /
+   Cancel = …", the buttons now carry those words. ESLint refuses `alert`/`confirm`/`prompt` (`no-alert`). The
+   browser test checks Escape, OK and Enter, and runs axe-core with the dialog open. Every page renders the same._
 9. **CSS.** The 142 inline styles become named classes; colours, spacing and radii come from custom properties
    (CSS variables) only; no `!important`; one naming pattern for classes.
 10. **Security headers from the manager.** Content-Security-Policy (the built page's script allowed by its hash),

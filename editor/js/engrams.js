@@ -6,6 +6,7 @@ import { $, $$, ENGRAMS_PAGE, isTruthy, state } from './state.js';
 import { addPickerHtml, rerenderPage, wireAddPicker, wirePageLinks, wireSearchBox } from './components.js';
 import { registerPage } from './pages.js';
 import { gameDataList, gameDataStatusHtml, normalEngram, wireRescanLink } from './game-data.js';
+import { askToConfirm } from './dialog.js';
 import { toast, updateSaveButton } from './settings-pages.js';
 
 const ENGRAM_KEY = 'OverrideNamedEngramEntries';
@@ -282,14 +283,14 @@ function wireEngramsPage() {
   );
   $$('[data-endel]').forEach(
     (b) =>
-      (b.onclick = () => {
+      (b.onclick = async () => {
         const cls = b.dataset.endel,
           mine = (x) => !(x.cls && x.cls.toLowerCase() === cls.toLowerCase());
         if (
-          !confirm(
+          !(await askToConfirm(
             `Remove the changes to ${engramName(cls)}?\n\nIt goes back to its normal level and cost ` +
               `(after Save and a restart).`,
-          )
+          ))
         )
           return;
         writeEngramList(

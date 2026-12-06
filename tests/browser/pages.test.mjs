@@ -81,6 +81,18 @@ function firstOfEach(problems) {
   return [...seen].map(([key, page]) => `${page}: ${key}`);
 }
 
+/** Click the element (CSS selector), wait for the page's dialog to open and return its question. */
+async function openDialogWith(page, selector) {
+  await page.evaluate((sel) => document.querySelector(sel).click(), selector);
+  await page.waitForFunction(() => document.querySelector('#ask').open);
+  return page.evaluate(() => document.querySelector('#askText').textContent);
+}
+
+/** Wait until the page's dialog has closed. */
+async function dialogClosed(page) {
+  await page.waitForFunction(() => !document.querySelector('#ask').open);
+}
+
 /**
  * Click every page in the menu, in menu order (the menu can change on the way); returns the pages shown. Adds what
  * axe-core finds on each page to problems.
@@ -120,6 +132,23 @@ test('every page opens without errors through the manager', { skip }, async () =
 
     await page.evaluate(() => document.querySelector('#btnLog').click());
     await page.waitForFunction(() => document.querySelector('#logBody').textContent.includes('Server started'));
+
+    // The page's own dialog in place of confirm(): Escape answers Cancel, OK goes ahead.
+    await page.evaluate(() => document.querySelector('#nav a[data-cat="New server"]').click());
+    await settle(fake, page);
+    assert.equal(await openDialogWith(page, '#nwReset'), 'Clear the form and start over?');
+    for (const p of await accessibilityProblems(page)) problems.push(`dialog: ${p}`);
+    let seen = fake.requests.length;
+    await page.keyboard.press('Escape');
+    await dialogClosed(page);
+    await settle(fake, page);
+    assert.ok(!fake.requests.slice(seen).includes('GET /api/new-server'), 'Cancel cleared the form');
+    await openDialogWith(page, '#nwReset');
+    seen = fake.requests.length;
+    await page.evaluate(() => document.querySelector('#askOk').click());
+    await dialogClosed(page);
+    await settle(fake, page);
+    assert.ok(fake.requests.slice(seen).includes('GET /api/new-server'), 'OK did not clear the form');
     await page.close();
   } finally {
     await fake.close();
@@ -150,6 +179,22 @@ test('every page opens without errors with files from this PC', { skip }, async 
     const shown = await visitEveryPage(page, fake, problems);
     assert.ok(shown.includes('Raw files') && shown.includes('Administration'), shown.join(', '));
     assert.ok(!shown.includes('Players & console'), 'server pages need the manager');
+
+    // The page's own dialog in place of prompt(): Enter answers OK with the text, Escape Cancel.
+    await page.evaluate(() => document.querySelector('#nav a[data-cat="Administration"]').click());
+    const modIds = () => page.evaluate(() => [...document.querySelectorAll('[data-mod]')].map((i) => i.value));
+    const before = await modIds();
+    assert.equal(await openDialogWith(page, '[data-modadd]'), 'Steam Workshop mod ID');
+    for (const p of await accessibilityProblems(page)) problems.push(`dialog: ${p}`);
+    await page.keyboard.press('Escape');
+    await dialogClosed(page);
+    assert.deepEqual(await modIds(), before);
+    await openDialogWith(page, '[data-modadd]');
+    await page.keyboard.type('333333333');
+    await page.keyboard.press('Enter');
+    await dialogClosed(page);
+    await page.waitForFunction((n) => document.querySelectorAll('[data-mod]').length > n, {}, before.length);
+    assert.deepEqual(await modIds(), [...before, '333333333']);
     await page.close();
   } finally {
     await fake.close();

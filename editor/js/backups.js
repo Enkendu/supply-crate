@@ -5,6 +5,7 @@ import { $, $$, BACKUPS_PAGE, REMOVE_PAGE, state } from './state.js';
 import { goToPage } from './components.js';
 import { registerPage, renderNav } from './pages.js';
 import { apiGet, apiPath, apiPost } from './api.js';
+import { askForText, askToConfirm } from './dialog.js';
 import { loadServer, refreshServerStatus, watchJob } from './server-api.js';
 import { openServerLog } from './server-log.js';
 import { changedFiles, toast } from './settings-pages.js';
@@ -229,7 +230,7 @@ function wireBackupsPage() {
   if (rm) rm.onclick = () => goToPage(REMOVE_PAGE);
 }
 async function deleteBackups(items, msg) {
-  if (!confirm(msg)) return;
+  if (!(await askToConfirm(msg))) return;
   try {
     const j = await apiPost(apiPath('servers', state.server, 'backups', 'delete'), { ids: items.map((i) => i.id) });
     toast(
@@ -258,16 +259,19 @@ async function restoreBackup(it) {
   const when = formatBackupTime(it.time),
     running = backupsState.data.state === 'running';
   if (it.scope === 'settings') {
-    if (changedFiles().length && !confirm('You have unsaved changes in the editor. They will be lost. Continue?'))
+    if (
+      changedFiles().length &&
+      !(await askToConfirm('You have unsaved changes in the editor. They will be lost. Continue?'))
+    )
       return;
     if (
-      !confirm(
+      !(await askToConfirm(
         `Restore settings from ${when}?\n\nReplaces: ${it.note}\nThe current files are kept in ` +
           `config-backups/ first.\n\n` +
           (running
             ? 'The server keeps running; the restored settings apply the next time it starts (use Restart).'
             : 'They apply the next time the server starts.'),
-      )
+      ))
     )
       return;
     try {
@@ -292,10 +296,11 @@ async function restoreBackup(it) {
   if (fc && fc.match === false) {
     const fix = fc.format === 'new' ? 'add -newsaveformat to' : 'remove -newsaveformat from';
     if (
-      !confirm(
-        `⚠ Save format doesn’t match\n\n${fc.text}\n\nOK = restore it and ${fix} the launch options so ` +
-          `they fit this world (the current server.env is kept in config-backups/)\nCancel = don’t restore`,
-      )
+      !(await askToConfirm(
+        `⚠ Save format doesn’t match\n\n${fc.text}\n\nRestore it and ${fix} the launch options so ` +
+          `they fit this world? (The current server.env is kept in config-backups/.)`,
+        { ok: 'Restore and change the launch options', cancel: 'Don’t restore' },
+      ))
     )
       return;
     matchFormat = true;
@@ -314,16 +319,21 @@ async function restoreBackup(it) {
   msg +=
     `Your current world is moved to saves-set-aside/ (nothing is deleted) and listed under “Undo ` +
     `points”, so you can go back.`;
-  if (!confirm(msg)) return;
+  if (!(await askToConfirm(msg))) return;
   const body = { id: it.id, warnMinutes: 0, startAfter: false, matchFormat };
   if (running) {
-    const w = prompt('Warn players how many minutes before shutting down? (0 = no warning)', '5');
+    const w = await askForText('Warn players how many minutes before shutting down? (0 = no warning)', '5');
     if (w === null) return;
     body.warnMinutes = Math.max(0, parseInt(w, 10) || 0);
-    body.startAfter = confirm(
-      'Start the server again after restoring?\n\nOK = start it again\nCancel = leave it stopped',
-    );
-  } else body.startAfter = confirm('Start the server after restoring?\n\nOK = start it\nCancel = leave it stopped');
+    body.startAfter = await askToConfirm('Start the server again after restoring?', {
+      ok: 'Start it again',
+      cancel: 'Leave it stopped',
+    });
+  } else
+    body.startAfter = await askToConfirm('Start the server after restoring?', {
+      ok: 'Start it',
+      cancel: 'Leave it stopped',
+    });
   try {
     const j = await apiPost(apiPath('servers', state.server, 'backups', 'restore'), body);
     watchJob(state.server, j.job);
@@ -417,9 +427,9 @@ async function importWorld() {
     name = state.servers.find((x) => x.id === state.server)?.name || state.server;
   if (
     changedFiles().length &&
-    !confirm(
+    !(await askToConfirm(
       'You have unsaved changes in the editor. The import may change server.env (launch options, mods). Save or discard your changes first.\n\nContinue anyway (your unsaved changes will be lost)?',
-    )
+    ))
   )
     return;
   let msg =
@@ -431,14 +441,17 @@ async function importWorld() {
     'Your current world is moved to saves-set-aside/ (nothing is deleted) and listed under “Undo points”, so you can go back.';
   if (src.format === 'new' || src.format === 'classic')
     msg += `\n\nThis world uses the ${saveFormatLabel(src.format)}; the launch options are set to match.`;
-  if (!confirm(msg)) return;
+  if (!(await askToConfirm(msg))) return;
   const body = { source: src.id, warnMinutes: 0, startAfter: false, copyMods: importState.mods };
   if (running) {
-    const w = prompt('Warn players how many minutes before shutting down? (0 = no warning)', '5');
+    const w = await askForText('Warn players how many minutes before shutting down? (0 = no warning)', '5');
     if (w === null) return;
     body.warnMinutes = Math.max(0, parseInt(w, 10) || 0);
   }
-  body.startAfter = confirm('Start the server after importing?\n\nOK = start it\nCancel = leave it stopped');
+  body.startAfter = await askToConfirm('Start the server after importing?', {
+    ok: 'Start it',
+    cancel: 'Leave it stopped',
+  });
   try {
     const j = await apiPost(apiPath('servers', state.server, 'import'), body);
     watchJob(state.server, j.job);

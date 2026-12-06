@@ -613,6 +613,42 @@ textarea {
   border-left-color: var(--bad);
 }
 
+/* The page's dialog (dialog.js), in place of the browser's confirm() and prompt(). */
+.ask {
+  width: min(560px, calc(100% - 40px));
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 8px 30px #0008;
+}
+
+.ask::backdrop {
+  background: #000a;
+}
+
+.ask p {
+  margin: 0 0 14px;
+  line-height: 1.45;
+  white-space: pre-line;
+}
+
+.ask input {
+  width: 100%;
+  margin-bottom: 14px;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--panel2);
+}
+
+.askb {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 .mdlist {
   display: flex;
   flex-direction: column;

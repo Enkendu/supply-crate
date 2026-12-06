@@ -4,6 +4,7 @@ import { html } from './html.js';
 import { $, NEW_PAGE, REMOVE_PAGE, state } from './state.js';
 import { registerPage, render } from './pages.js';
 import { apiGet, apiPath, apiPost } from './api.js';
+import { askToConfirm } from './dialog.js';
 import { fillServerDropdown, loadServer, refreshServerStatus } from './server-api.js';
 import { changedFiles, toast } from './settings-pages.js';
 
@@ -56,10 +57,14 @@ async function removeServer() {
     s = state.servers.find((x) => x.id === sid);
   if (
     changedFiles().length &&
-    !confirm('You have unsaved settings changes for this server. They will be lost. Continue?')
+    !(await askToConfirm('You have unsaved settings changes for this server. They will be lost. Continue?'))
   )
     return;
-  if (!confirm(`Remove ${s?.name || sid} from the manager?\n\nNothing is deleted: the folder is moved to Archive/.`))
+  if (
+    !(await askToConfirm(
+      `Remove ${s?.name || sid} from the manager?\n\nNothing is deleted: the folder is moved to Archive/.`,
+    ))
+  )
     return;
   const body = { confirm: $('#rmName').value.trim(), warnMinutes: Math.max(0, parseInt($('#rmWarn').value, 10) || 0) };
   try {

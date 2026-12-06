@@ -12,6 +12,7 @@ import './api.js';
 import './game-data.js';
 import { initBackups } from './backups.js';
 import { initCraftingCosts } from './crafting-costs.js';
+import './dialog.js';
 import { initDinoSpawns } from './dino-spawns.js';
 import { initDiscord } from './discord.js';
 import { initEngrams } from './engrams.js';

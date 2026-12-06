@@ -35,6 +35,8 @@ export default [
     rules: {
       'no-unused-vars': ['error', { args: 'after-used', caughtErrors: 'none' }],
       'no-restricted-syntax': ['error', ...PAGE_RULES],
+      // The page asks with its own dialog (dialog.js: askToConfirm, askForText, showTextToCopy).
+      'no-alert': 'error',
     },
   },
   {

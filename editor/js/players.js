@@ -4,6 +4,7 @@ import { html, setHtml } from './html.js';
 import { $, $$, PLAYERS_PAGE, state } from './state.js';
 import { pageToReturnTo, registerPage, rememberPageToReturnTo, render } from './pages.js';
 import { apiGet, apiPath, apiPost } from './api.js';
+import { askToConfirm, showTextToCopy } from './dialog.js';
 import { toast } from './settings-pages.js';
 
 const playersState = { srv: null, data: null, out: [], hist: [], hi: -1, timer: null, busy: false };
@@ -54,7 +55,7 @@ function paintPlayers() {
           await navigator.clipboard.writeText(id);
           toast('Copied ' + id);
         } catch {
-          prompt('Player ID:', id);
+          await showTextToCopy('Player ID:', id);
         }
       }),
   );
@@ -92,7 +93,7 @@ async function kickOrBanPlayer(kind, p) {
       ? `Ban ${p.name}?\n\nID: ${p.id}\n\nThey are kicked now and can’t rejoin until unbanned (console: ` +
         `UnbanPlayer ${p.id}).`
       : `Kick ${p.name}?\n\nID: ${p.id}\n\nThey are removed from the server but can rejoin.`;
-  if (!confirm(msg)) return;
+  if (!(await askToConfirm(msg))) return;
   try {
     const j = await apiPost(apiPath('servers', state.server, kind), { id: p.id, name: p.name });
     appendConsoleOutput('c', '> ' + j.command);
@@ -120,10 +121,10 @@ async function runConsoleCommand(cmd) {
   if (!cmd) return;
   if (
     RISKY_COMMAND.test(cmd) &&
-    !confirm(
+    !(await askToConfirm(
       `Run this command on ${state.servers.find((s) => s.id === state.server)?.name || state.server}` +
         `?\n\n${cmd}\n\nThis can change or remove things in the game.`,
-    )
+    ))
   )
     return;
   if (playersState.hist.at(-1) !== cmd) playersState.hist.push(cmd);
@@ -166,7 +167,7 @@ function wirePlayersPage() {
     const i = $('#bcMsg'),
       m = i.value.trim();
     if (!m) return;
-    if (!confirm(`Send this to everyone on the server?\n\n${m}`)) return;
+    if (!(await askToConfirm(`Send this to everyone on the server?\n\n${m}`))) return;
     $('#bcSend').disabled = true;
     try {
       await apiPost(apiPath('servers', state.server, 'broadcast'), { message: m });

@@ -620,6 +620,42 @@ textarea {
   border-left-color: var(--bad);
 }
 
+/* The page's dialog (dialog.js), in place of the browser's confirm() and prompt(). */
+.ask {
+  width: min(560px, calc(100% - 40px));
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 8px 30px #0008;
+}
+
+.ask::backdrop {
+  background: #000a;
+}
+
+.ask p {
+  margin: 0 0 14px;
+  line-height: 1.45;
+  white-space: pre-line;
+}
+
+.ask input {
+  width: 100%;
+  margin-bottom: 14px;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--panel2);
+}
+
+.askb {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 .mdlist {
   display: flex;
   flex-direction: column;
@@ -1511,6 +1547,14 @@ header .btn.phone {
 </div>
 <input type="file" id="filePick" multiple accept=".ini,.env" hidden>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<dialog class="ask" id="ask" aria-labelledby="askText">
+  <p id="askText"></p>
+  <input type="text" id="askInput" aria-labelledby="askText" spellcheck="false" hidden>
+  <div class="askb">
+    <button type="button" class="btn" id="askCancel">Cancel</button>
+    <button type="button" class="btn primary" id="askOk">OK</button>
+  </div>
+</dialog>
 <div class="logp" id="logPanel" hidden>
   <div class="logh">
     <b>Server log</b><span class="key" id="logSrv"></span><span class="live" id="logLive">connecting…</span>
@@ -2537,6 +2581,93 @@ function wireRescanLink() {
       loadGameData(true);
     };
 }
+/* ---------- the page's own dialog, in place of the browser's confirm() and prompt(): a modal <dialog> that
+   matches the page, works with the keyboard (Enter = OK, Escape = Cancel) and is read out by screen readers.
+   One question at a time: a second one waits until the first is answered. ---------- */
+
+
+/** The questions asked so far, in order: each new one starts when the one before is answered. */
+let queue = Promise.resolve();
+
+/**
+ * @typedef {object} Question
+ * @property {string} message What to ask; line breaks are kept.
+ * @property {string | null} value The text box's starting text, or null for no text box.
+ * @property {boolean} readOnly The text is there to copy, not to change.
+ * @property {string} ok The OK button's label.
+ * @property {string | null} cancel The Cancel button's label, or null for no Cancel button.
+ */
+
+/**
+ * Show one question and wait for the answer.
+ * @param {Question} q
+ * @returns {Promise<{ ok: boolean, text: string }>}
+ */
+function ask(q) {
+  const show = () =>
+    new Promise((resolve) => {
+      const dialog = /** @type {HTMLDialogElement} */ (/** @type {unknown} */ ($('#ask')));
+      const input = $('#askInput'),
+        okButton = $('#askOk'),
+        cancelButton = $('#askCancel');
+      $('#askText').textContent = q.message;
+      input.hidden = q.value === null;
+      input.readOnly = q.readOnly;
+      input.value = q.value ?? '';
+      okButton.textContent = q.ok;
+      cancelButton.hidden = q.cancel === null;
+      cancelButton.textContent = q.cancel ?? '';
+      okButton.onclick = () => dialog.close('ok');
+      cancelButton.onclick = () => dialog.close('cancel');
+      input.onkeydown = (e) => {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        dialog.close('ok');
+      };
+      dialog.onclose = () => resolve({ ok: dialog.returnValue === 'ok', text: input.value });
+      dialog.returnValue = '';
+      dialog.showModal();
+      if (q.value === null) okButton.focus();
+      else {
+        input.focus();
+        input.select();
+      }
+    });
+  const answer = queue.then(show);
+  queue = answer.then(() => undefined);
+  return answer;
+}
+
+/**
+ * Ask a yes/no question (the page's confirm()). Escape answers Cancel.
+ * @param {string} message
+ * @param {{ ok?: string, cancel?: string }} [labels] The two buttons' labels, OK and Cancel unless given.
+ * @returns {Promise<boolean>} true for OK
+ */
+async function askToConfirm(message, { ok = 'OK', cancel = 'Cancel' } = {}) {
+  return (await ask({ message, value: null, readOnly: false, ok, cancel })).ok;
+}
+
+/**
+ * Ask for a line of text (the page's prompt()). Enter answers OK, Escape Cancel.
+ * @param {string} message
+ * @param {string} [value] The text box's starting text.
+ * @returns {Promise<string | null>} the text, or null for Cancel
+ */
+async function askForText(message, value = '') {
+  const a = await ask({ message, value, readOnly: false, ok: 'OK', cancel: 'Cancel' });
+  return a.ok ? a.text : null;
+}
+
+/**
+ * Show text to copy by hand, selected (where the clipboard can't be used).
+ * @param {string} message
+ * @param {string} text
+ * @returns {Promise<void>}
+ */
+async function showTextToCopy(message, text) {
+  await ask({ message, value: text, readOnly: true, ok: 'Close', cancel: null });
+}
 /* ---------- players & admin console ---------- */
 
 
@@ -2588,7 +2719,7 @@ function paintPlayers() {
           await navigator.clipboard.writeText(id);
           toast('Copied ' + id);
         } catch {
-          prompt('Player ID:', id);
+          await showTextToCopy('Player ID:', id);
         }
       }),
   );
@@ -2626,7 +2757,7 @@ async function kickOrBanPlayer(kind, p) {
       ? `Ban ${p.name}?\n\nID: ${p.id}\n\nThey are kicked now and can’t rejoin until unbanned (console: ` +
         `UnbanPlayer ${p.id}).`
       : `Kick ${p.name}?\n\nID: ${p.id}\n\nThey are removed from the server but can rejoin.`;
-  if (!confirm(msg)) return;
+  if (!(await askToConfirm(msg))) return;
   try {
     const j = await apiPost(apiPath('servers', state.server, kind), { id: p.id, name: p.name });
     appendConsoleOutput('c', '> ' + j.command);
@@ -2654,10 +2785,10 @@ async function runConsoleCommand(cmd) {
   if (!cmd) return;
   if (
     RISKY_COMMAND.test(cmd) &&
-    !confirm(
+    !(await askToConfirm(
       `Run this command on ${state.servers.find((s) => s.id === state.server)?.name || state.server}` +
         `?\n\n${cmd}\n\nThis can change or remove things in the game.`,
-    )
+    ))
   )
     return;
   if (playersState.hist.at(-1) !== cmd) playersState.hist.push(cmd);
@@ -2700,7 +2831,7 @@ function wirePlayersPage() {
     const i = $('#bcMsg'),
       m = i.value.trim();
     if (!m) return;
-    if (!confirm(`Send this to everyone on the server?\n\n${m}`)) return;
+    if (!(await askToConfirm(`Send this to everyone on the server?\n\n${m}`))) return;
     $('#bcSend').disabled = true;
     try {
       await apiPost(apiPath('servers', state.server, 'broadcast'), { message: m });
@@ -2787,6 +2918,7 @@ function initPlayers() {
   });
 }
 /* ---------- launch line ---------- */
+
 
 /** @import { Html } from './html.js' */
 
@@ -2985,7 +3117,7 @@ function wireLaunchPage() {
           await navigator.clipboard.writeText(t);
           toast('Copied (passwords hidden).');
         } catch {
-          prompt('Launch line (passwords hidden):', t);
+          await showTextToCopy('Launch line (passwords hidden):', t);
         }
       }),
   );
@@ -3024,6 +3156,7 @@ function initLaunchLine() {
   });
 }
 /* ---------- Mods page (Steam Workshop details) ---------- */
+
 
 /** @import { Html } from './html.js' */
 
@@ -3200,16 +3333,16 @@ function wireModsPage() {
   $$('[data-mddown]').forEach((b) => (b.onclick = () => move(+b.dataset.mddown, +b.dataset.mddown + 1)));
   $$('[data-mddel]').forEach(
     (b) =>
-      (b.onclick = () => {
+      (b.onclick = async () => {
         const l = getModIds(),
           i = +b.dataset.mddel,
           m = modsState.data?.mods.find((x) => x.id === l[i]);
         if (
-          !confirm(
+          !(await askToConfirm(
             `Remove “${m?.title || l[i]}” from the list?\n\nIf the world uses it, everything from this mod ` +
               `(items, dinos, structures) disappears the next time the server starts. You can still undo this ` +
               `before you click Save.`,
-          )
+          ))
         )
           return;
         l.splice(i, 1);
@@ -3267,7 +3400,12 @@ async function addMod() {
       skipped.push(`${id} isn’t on the Workshop`);
       continue;
     }
-    if (d && d.app && d.app !== 346110 && !confirm(`“${d.title}” isn’t an ARK: Survival Evolved mod. Add it anyway?`)) {
+    if (
+      d &&
+      d.app &&
+      d.app !== 346110 &&
+      !(await askToConfirm(`“${d.title}” isn’t an ARK: Survival Evolved mod. Add it anyway?`))
+    ) {
       skipped.push(d.title);
       continue;
     }
@@ -3478,7 +3616,11 @@ function wireModSearch() {
   if (rm)
     rm.onclick = async (e) => {
       e.preventDefault();
-      if (!confirm('Remove your Steam Web API key from this PC? Searching stops working until you add a key again.'))
+      if (
+        !(await askToConfirm(
+          'Remove your Steam Web API key from this PC? Searching stops working until you add a key again.',
+        ))
+      )
         return;
       try {
         modSearchState.key = await apiPut(apiPath('steamkey'), { clear: true });
@@ -4009,7 +4151,7 @@ function wireBackupsPage() {
   if (rm) rm.onclick = () => goToPage(REMOVE_PAGE);
 }
 async function deleteBackups(items, msg) {
-  if (!confirm(msg)) return;
+  if (!(await askToConfirm(msg))) return;
   try {
     const j = await apiPost(apiPath('servers', state.server, 'backups', 'delete'), { ids: items.map((i) => i.id) });
     toast(
@@ -4038,16 +4180,19 @@ async function restoreBackup(it) {
   const when = formatBackupTime(it.time),
     running = backupsState.data.state === 'running';
   if (it.scope === 'settings') {
-    if (changedFiles().length && !confirm('You have unsaved changes in the editor. They will be lost. Continue?'))
+    if (
+      changedFiles().length &&
+      !(await askToConfirm('You have unsaved changes in the editor. They will be lost. Continue?'))
+    )
       return;
     if (
-      !confirm(
+      !(await askToConfirm(
         `Restore settings from ${when}?\n\nReplaces: ${it.note}\nThe current files are kept in ` +
           `config-backups/ first.\n\n` +
           (running
             ? 'The server keeps running; the restored settings apply the next time it starts (use Restart).'
             : 'They apply the next time the server starts.'),
-      )
+      ))
     )
       return;
     try {
@@ -4072,10 +4217,11 @@ async function restoreBackup(it) {
   if (fc && fc.match === false) {
     const fix = fc.format === 'new' ? 'add -newsaveformat to' : 'remove -newsaveformat from';
     if (
-      !confirm(
-        `⚠ Save format doesn’t match\n\n${fc.text}\n\nOK = restore it and ${fix} the launch options so ` +
-          `they fit this world (the current server.env is kept in config-backups/)\nCancel = don’t restore`,
-      )
+      !(await askToConfirm(
+        `⚠ Save format doesn’t match\n\n${fc.text}\n\nRestore it and ${fix} the launch options so ` +
+          `they fit this world? (The current server.env is kept in config-backups/.)`,
+        { ok: 'Restore and change the launch options', cancel: 'Don’t restore' },
+      ))
     )
       return;
     matchFormat = true;
@@ -4094,16 +4240,21 @@ async function restoreBackup(it) {
   msg +=
     `Your current world is moved to saves-set-aside/ (nothing is deleted) and listed under “Undo ` +
     `points”, so you can go back.`;
-  if (!confirm(msg)) return;
+  if (!(await askToConfirm(msg))) return;
   const body = { id: it.id, warnMinutes: 0, startAfter: false, matchFormat };
   if (running) {
-    const w = prompt('Warn players how many minutes before shutting down? (0 = no warning)', '5');
+    const w = await askForText('Warn players how many minutes before shutting down? (0 = no warning)', '5');
     if (w === null) return;
     body.warnMinutes = Math.max(0, parseInt(w, 10) || 0);
-    body.startAfter = confirm(
-      'Start the server again after restoring?\n\nOK = start it again\nCancel = leave it stopped',
-    );
-  } else body.startAfter = confirm('Start the server after restoring?\n\nOK = start it\nCancel = leave it stopped');
+    body.startAfter = await askToConfirm('Start the server again after restoring?', {
+      ok: 'Start it again',
+      cancel: 'Leave it stopped',
+    });
+  } else
+    body.startAfter = await askToConfirm('Start the server after restoring?', {
+      ok: 'Start it',
+      cancel: 'Leave it stopped',
+    });
   try {
     const j = await apiPost(apiPath('servers', state.server, 'backups', 'restore'), body);
     watchJob(state.server, j.job);
@@ -4197,9 +4348,9 @@ async function importWorld() {
     name = state.servers.find((x) => x.id === state.server)?.name || state.server;
   if (
     changedFiles().length &&
-    !confirm(
+    !(await askToConfirm(
       'You have unsaved changes in the editor. The import may change server.env (launch options, mods). Save or discard your changes first.\n\nContinue anyway (your unsaved changes will be lost)?',
-    )
+    ))
   )
     return;
   let msg =
@@ -4211,14 +4362,17 @@ async function importWorld() {
     'Your current world is moved to saves-set-aside/ (nothing is deleted) and listed under “Undo points”, so you can go back.';
   if (src.format === 'new' || src.format === 'classic')
     msg += `\n\nThis world uses the ${saveFormatLabel(src.format)}; the launch options are set to match.`;
-  if (!confirm(msg)) return;
+  if (!(await askToConfirm(msg))) return;
   const body = { source: src.id, warnMinutes: 0, startAfter: false, copyMods: importState.mods };
   if (running) {
-    const w = prompt('Warn players how many minutes before shutting down? (0 = no warning)', '5');
+    const w = await askForText('Warn players how many minutes before shutting down? (0 = no warning)', '5');
     if (w === null) return;
     body.warnMinutes = Math.max(0, parseInt(w, 10) || 0);
   }
-  body.startAfter = confirm('Start the server after importing?\n\nOK = start it\nCancel = leave it stopped');
+  body.startAfter = await askToConfirm('Start the server after importing?', {
+    ok: 'Start it',
+    cancel: 'Leave it stopped',
+  });
   try {
     const j = await apiPost(apiPath('servers', state.server, 'import'), body);
     watchJob(state.server, j.job);
@@ -4526,13 +4680,13 @@ function wireNewServerPage() {
     }
     setNewServerField('map', newServerState.f.map, true);
   };
-  $('#nwCopy').onchange = (e) => {
+  $('#nwCopy').onchange = async (e) => {
     const v = /** @type {HTMLSelectElement} */ (e.target).value,
       src = newServerState.def.servers.find((s) => s.id === v);
     if (
       !newServerState.touched.mods ||
       !newServerState.f.mods.trim() ||
-      confirm('Replace the mod list with ' + (src ? src.name + '’s mods' : 'no mods') + '?')
+      (await askToConfirm('Replace the mod list with ' + (src ? src.name + '’s mods' : 'no mods') + '?'))
     ) {
       newServerState.f.mods = (src?.mods || '').split(',').filter(Boolean).join('\n');
       newServerState.touched.mods = false;
@@ -4577,7 +4731,7 @@ function wireNewServerPage() {
   );
   const ww = $('#nwWorld');
   if (ww)
-    ww.onchange = () => {
+    ww.onchange = async () => {
       const src = findWorld(ww.value);
       newServerState.f.world = ww.value;
       if (src) {
@@ -4591,7 +4745,7 @@ function wireNewServerPage() {
         if (
           !newServerState.touched.mods ||
           !newServerState.f.mods.trim() ||
-          confirm('Replace the mod list with the mods this world was played with?')
+          (await askToConfirm('Replace the mod list with the mods this world was played with?'))
         ) {
           newServerState.f.mods = (src.mods || []).join('\n');
           newServerState.touched.mods = false;
@@ -4599,8 +4753,8 @@ function wireNewServerPage() {
       }
       setNewServerField('world', ww.value, true);
     };
-  $('#nwReset').onclick = () => {
-    if (!confirm('Clear the form and start over?')) return;
+  $('#nwReset').onclick = async () => {
+    if (!(await askToConfirm('Clear the form and start over?'))) return;
     newServerState.f = null;
     newServerState.touched = {};
     newServerState.def = null;
@@ -4669,10 +4823,10 @@ async function createServer(startAnyway) {
   if (newServerState.busy) return;
   if (
     changedFiles().length &&
-    !confirm(
+    !(await askToConfirm(
       `You have unsaved settings changes for ${state.servers.find((s) => s.id === state.server)?.name || state.server}` +
         `. Creating the new server switches to it and drops those changes.\n\nContinue?`,
-    )
+    ))
   )
     return;
   const body = newServerRequest(false);
@@ -4693,9 +4847,10 @@ async function createServer(startAnyway) {
         .filter((c) => c.level !== 'ok')
         .map((c) => '• ' + c.text)
         .join('\n');
-      const choice = confirm(
-        `Starting a new server now may not be safe:\n\n${why}\n\nOK = create it and start it ` +
-          `anyway\nCancel = go back (you can untick “Start it now” to only create it)`,
+      const choice = await askToConfirm(
+        `Starting a new server now may not be safe:\n\n${why}\n\nCreate it and start it anyway? (To only ` +
+          `create it, go back and untick “Start it now”.)`,
+        { ok: 'Create and start anyway', cancel: 'Go back' },
       );
       if (choice) return createServer(true);
     } else toast('Not created: ' + err.message, true);
@@ -4761,6 +4916,7 @@ function initNewServer() {
 }
 /* ---------- server mode (when opened through ark-manager.py) ---------- */
 
+
 /** @import { FileId, Job } from './state.js' */
 
 /**
@@ -4796,7 +4952,7 @@ async function initServerMode() {
   $('#serverSel').onchange = async (e) => {
     const sel = /** @type {HTMLSelectElement} */ (e.target);
     if (sel.value === '__new') return openNewServerPage();
-    if (changedFiles().length && !confirm('Discard unsaved changes?')) {
+    if (changedFiles().length && !(await askToConfirm('Discard unsaved changes?'))) {
       fillServerDropdown();
       return;
     }
@@ -4888,10 +5044,10 @@ async function saveFilesToServer(files) {
     } catch (err) {
       if (err.code !== 'newsaveformat') throw err;
       if (
-        !confirm(
+        !(await askToConfirm(
           `Warning: ${err.message}\n\nIf you start the server like this it will fail to load the world and ` +
             `crash-loop (start.sh refuses to start it).\n\nSave anyway?`,
-        )
+        ))
       )
         return;
       body.allowSaveFormat = true;
@@ -5039,7 +5195,7 @@ function describeCrashLoop(s) {
  * Ask before a force stop (no warning, no save), then run it.
  * @param {string} [reason]  why it is suggested (a crash loop when not given)
  */
-function confirmForceStop(reason) {
+async function confirmForceStop(reason) {
   const s = state.servers.find((x) => x.id === state.server);
   if (!s) return;
   const ls = s.crash?.lastSave,
@@ -5050,11 +5206,11 @@ function confirmForceStop(reason) {
     : 'No saved world found.';
   const why = reason || describeCrashLoop(s) || '';
   if (
-    !confirm(
+    !(await askToConfirm(
       `Force stop ${s.name}?\n\n${why ? why + '\n\n' : ''}No in-game warning and NO save. Use this ` +
         `when the server can’t answer RCON, for example when it is stuck in a crash loop. Otherwise use ` +
         `Stop.\n\n${last}`,
-    )
+    ))
   )
     return;
   runServerAction('forcestop');
@@ -5066,12 +5222,12 @@ function confirmForceStop(reason) {
  */
 async function runServerAction(action) {
   if (changedFiles().length && action !== 'save' && action !== 'forcestop') {
-    if (action !== 'stop' && confirm('You have unsaved changes. Save them first so the server uses them?'))
+    if (action !== 'stop' && (await askToConfirm('You have unsaved changes. Save them first so the server uses them?')))
       await saveFilesToServer(changedFiles());
   }
   let body = {};
   if (action === 'stop' || action === 'restart') {
-    const w = prompt('Warn players how many minutes before shutting down? (0 = no warning)', '5');
+    const w = await askForText('Warn players how many minutes before shutting down? (0 = no warning)', '5');
     if (w === null) return;
     body.warnMinutes = Math.max(0, parseInt(w, 10) || 0);
   }
@@ -5322,9 +5478,9 @@ function wireDiscordPage() {
   if (cl)
     cl.onclick = async () => {
       if (
-        !confirm(
+        !(await askToConfirm(
           'Remove the saved bot token? The bot disconnects and the Discord commands stop working until you paste a token again.',
-        )
+        ))
       )
         return;
       try {
@@ -5348,9 +5504,9 @@ async function saveDiscordSettings() {
   if (
     f.access === 'discord' &&
     !f.channel.trim() &&
-    !confirm(
+    !(await askToConfirm(
       'With “Let Discord decide” and no channel set, everyone in your Discord server who can see a channel with the bot can start and stop your servers, unless you limit the commands in Discord (Server Settings → Integrations).\n\nSave anyway?',
-    )
+    ))
   )
     return;
   discordState.busy = true;
@@ -5410,6 +5566,7 @@ function initDiscord() {
   });
 }
 /* ---------- Schedules page (daily restart, restart for updates, crash guard, alerts) ---------- */
+
 
 /** @import { Html } from './html.js' */
 
@@ -5795,7 +5952,7 @@ function wireSchedulesPage() {
   $$('[data-cancel]').forEach(
     (b) =>
       (b.onclick = async () => {
-        if (!confirm('Cancel this restart? The server keeps running.')) return;
+        if (!(await askToConfirm('Cancel this restart? The server keeps running.'))) return;
         try {
           const j = await apiPost(apiPath('schedules', b.dataset.cancel, 'cancel'));
           toast(j.result === 'cancelled' ? 'Restart cancelled.' : 'Cancelling the countdown…');
@@ -5831,6 +5988,7 @@ function initSchedules() {
   });
 }
 /* ---------- rendering ---------- */
+
 
 /** @import { FileId } from './state.js' */
 /** @import { Html } from './html.js' */
@@ -6197,10 +6355,13 @@ function wireSettingsPage() {
   );
   $$('[data-famdel]', main).forEach(
     (b) =>
-      (b.onclick = () => {
+      (b.onclick = async () => {
         const k = b.dataset.famdel,
           n = state.M.getAll(GAME_SECTION, k).length;
-        if (n && !confirm(`Delete all ${n} entries in “${LIST_FAMILIES[k]}”? (You can still undo by not saving.)`))
+        if (
+          n &&
+          !(await askToConfirm(`Delete all ${n} entries in “${LIST_FAMILIES[k]}”? (You can still undo by not saving.)`))
+        )
           return;
         state.M.setAll(GAME_SECTION, k, []);
         state.extraFams.delete(k);
@@ -6275,7 +6436,7 @@ function wireSettingsPage() {
     cw.onchange = () => {
       $('#cfSec').hidden = !cw.value.endsWith('|');
     };
-    $('#cfAdd').onclick = () => {
+    $('#cfAdd').onclick = async () => {
       const [f, secFixed] = cw.value.split('|');
       const sec = secFixed || $('#cfSec').value.trim();
       const key = $('#cfKey').value.trim();
@@ -6289,7 +6450,11 @@ function wireSettingsPage() {
         return;
       }
       const known = CATALOG.find((c) => c.k.toLowerCase() === key.toLowerCase());
-      if (state[f].get(sec, key) !== undefined && !confirm(`${key} already exists there. Replace its value?`)) return;
+      if (
+        state[f].get(sec, key) !== undefined &&
+        !(await askToConfirm(`${key} already exists there. Replace its value?`))
+      )
+        return;
       state[f].set(sec, key, val);
       updateSaveButton();
       toast(
@@ -6345,8 +6510,8 @@ function wireSettingsPage() {
   );
   const ma = $('[data-modadd]', main);
   if (ma)
-    ma.onclick = () => {
-      const id = prompt('Steam Workshop mod ID');
+    ma.onclick = async () => {
+      const id = await askForText('Steam Workshop mod ID');
       if (id && /^\d+$/.test(id.trim())) {
         const a = modsGet();
         a.push(id.trim());
@@ -7165,15 +7330,15 @@ function wireCraftingPage() {
   );
   $$('[data-crdel]').forEach(
     (b) =>
-      (b.onclick = () => {
+      (b.onclick = async () => {
         const i = Number(b.dataset.crdel),
           list = craftingOverrides(),
           e = list[i];
         if (
-          !confirm(
+          !(await askToConfirm(
             `Remove the crafting cost override for ${e.it ? itemName(e.it.cls) : 'this entry'}?\n\nThe item ` +
               `goes back to its normal recipe (after Save and a restart).`,
-          )
+          ))
         )
           return;
         writeCraftingOverrides(list.filter((x) => x.i !== i).map((x) => x.raw));
@@ -7183,11 +7348,11 @@ function wireCraftingPage() {
   );
   $$('[data-crres]').forEach(
     (s) =>
-      (s.onchange = () => {
+      (s.onchange = async () => {
         const [i, ri] = ix(s.dataset.crres);
         let v = s.value;
         if (v === '__other') {
-          v = (prompt('Class name of the resource (e.g. a mod resource):', 'PrimalItemResource_') || '')
+          v = ((await askForText('Class name of the resource (e.g. a mod resource):', 'PrimalItemResource_')) || '')
             .trim()
             .replace(/^.*[/.]/, '');
           if (v && !/_C$/.test(v)) v += '_C';
@@ -7247,7 +7412,7 @@ function wireCraftingPage() {
   );
   const mg = $('#crMulGo');
   if (mg)
-    mg.onclick = () => {
+    mg.onclick = async () => {
       const f = Number($('#crMul').value);
       if (!isFinite(f) || f < 0) {
         toast('Give a number like 0.5 or 2.', true);
@@ -7264,7 +7429,8 @@ function wireCraftingPage() {
               .includes(q)),
       );
       if (!hit.length) return;
-      if (!confirm(`Multiply the costs of ${hit.length} item${hit.length === 1 ? '' : 's'} by ${f}?`)) return;
+      if (!(await askToConfirm(`Multiply the costs of ${hit.length} item${hit.length === 1 ? '' : 's'} by ${f}?`)))
+        return;
       const raws = list.map((x) => x.raw);
       for (const e of hit) {
         e.it.res.forEach((r) => {
@@ -7837,9 +8003,11 @@ function wireLootPage() {
   if (!cls) return;
   on('[data-ltcopy]', () => addLootOverride(cls, false));
   on('[data-ltappend]', () => addLootOverride(cls, true));
-  on('[data-ltreset]', () => {
+  on('[data-ltreset]', async () => {
     if (
-      !confirm(`Undo all changes to ${crateLabel(cls)}?\n\nIt goes back to its normal loot (after Save and a restart).`)
+      !(await askToConfirm(
+        `Undo all changes to ${crateLabel(cls)}?\n\nIt goes back to its normal loot (after Save and a restart).`,
+      ))
     )
       return;
     writeLootOverrides(
@@ -7855,8 +8023,8 @@ function wireLootPage() {
   on('[data-ltaddset]', () =>
     editLootOverride(cls, (n) => ueList(n, 'ItemSets').items.push({ k: null, v: lootSetNode(null) })),
   );
-  on('[data-ltdelset]', (el) => {
-    if (!confirm('Remove this set and all its entries?')) return;
+  on('[data-ltdelset]', async (el) => {
+    if (!(await askToConfirm('Remove this set and all its entries?'))) return;
     editLootOverride(cls, (n) => ueList(n, 'ItemSets').items.splice(Number(el.dataset.ltdelset), 1));
   });
   on('[data-ltaddent]', (el) =>
@@ -8792,14 +8960,14 @@ function wireEngramsPage() {
   );
   $$('[data-endel]').forEach(
     (b) =>
-      (b.onclick = () => {
+      (b.onclick = async () => {
         const cls = b.dataset.endel,
           mine = (x) => !(x.cls && x.cls.toLowerCase() === cls.toLowerCase());
         if (
-          !confirm(
+          !(await askToConfirm(
             `Remove the changes to ${engramName(cls)}?\n\nIt goes back to its normal level and cost ` +
               `(after Save and a restart).`,
-          )
+          ))
         )
           return;
         writeEngramList(
@@ -8870,7 +9038,7 @@ function initLocalFiles() {
       toast('This browser can’t open folders. Use “Open files…” instead, or use Chrome/Edge.', true);
       return;
     }
-    if (changedFiles().length && !confirm('Discard unsaved changes?')) return;
+    if (changedFiles().length && !(await askToConfirm('Discard unsaved changes?'))) return;
     try {
       const root = await pickerWindow.showDirectoryPicker({ mode: 'readwrite', id: 'arkserver' });
       let cfg = root;
@@ -8908,8 +9076,8 @@ function initLocalFiles() {
       if (err.name !== 'AbortError') toast('Could not open folder: ' + err.message, true);
     }
   };
-  $('#openFiles').onclick = () => {
-    if (changedFiles().length && !confirm('Discard unsaved changes?')) return;
+  $('#openFiles').onclick = async () => {
+    if (changedFiles().length && !(await askToConfirm('Discard unsaved changes?'))) return;
     $('#filePick').click();
   };
   $('#filePick').onchange = async (ev) => {
@@ -9027,10 +9195,14 @@ async function removeServer() {
     s = state.servers.find((x) => x.id === sid);
   if (
     changedFiles().length &&
-    !confirm('You have unsaved settings changes for this server. They will be lost. Continue?')
+    !(await askToConfirm('You have unsaved settings changes for this server. They will be lost. Continue?'))
   )
     return;
-  if (!confirm(`Remove ${s?.name || sid} from the manager?\n\nNothing is deleted: the folder is moved to Archive/.`))
+  if (
+    !(await askToConfirm(
+      `Remove ${s?.name || sid} from the manager?\n\nNothing is deleted: the folder is moved to Archive/.`,
+    ))
+  )
     return;
   const body = { confirm: $('#rmName').value.trim(), warnMinutes: Math.max(0, parseInt($('#rmWarn').value, 10) || 0) };
   try {
@@ -9328,15 +9500,15 @@ function wireStackSizesPage() {
   );
   $$('[data-stdel]').forEach(
     (b) =>
-      (b.onclick = () => {
+      (b.onclick = async () => {
         const i = Number(b.dataset.stdel),
           list = stackOverrides(),
           e = list[i];
         if (
-          !confirm(
+          !(await askToConfirm(
             `Remove the stack size override for ${e.it ? itemName(e.it.cls) : 'this entry'}?\n\nThe item ` +
               `goes back to its normal stack size (after Save and a restart).`,
-          )
+          ))
         )
           return;
         writeStackOverrides(list.filter((x) => x.i !== i).map((x) => x.raw));
@@ -9362,7 +9534,7 @@ function wireStackSizesPage() {
       rerenderStackSizesPage();
       toast(`Removed ${gone} exact cop${gone === 1 ? 'y' : 'ies'}. Click Save to keep it.`);
     };
-  const bulk = (how) => {
+  const bulk = async (how) => {
     const f = Number($('#stBulk').value);
     if (!isFinite(f) || f <= 0) {
       toast('Give a number greater than 0.', true);
@@ -9373,12 +9545,12 @@ function wireStackSizesPage() {
       hit = list.filter((e) => e.it && matchesStackSearch(e, q));
     if (!hit.length) return;
     if (
-      !confirm(
+      !(await askToConfirm(
         how === 'set'
           ? `Set the stack size of ${hit.length} item${hit.length === 1 ? '' : 's'} ` +
               `to ${formatInteger(Math.max(1, Math.round(f)))}?`
           : `Multiply the stack size of ${hit.length} item${hit.length === 1 ? '' : 's'} by ${f}?`,
-      )
+      ))
     )
       return;
     const raws = list.map((x) => x.raw);

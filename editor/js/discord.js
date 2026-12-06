@@ -4,6 +4,7 @@ import { html, setHtml } from './html.js';
 import { $, $$, DISCORD_PAGE, NEW_PAGE, state } from './state.js';
 import { isPageIn, pageToReturnTo, registerPage, rememberPageToReturnTo, render } from './pages.js';
 import { apiGet, apiPath, apiPost, apiPut } from './api.js';
+import { askToConfirm } from './dialog.js';
 import { loadSchedulesIfNeeded, scheduleAlertsHtml, wireScheduleAlerts } from './schedules.js';
 import { fillServerDropdown } from './server-api.js';
 import { toast } from './settings-pages.js';
@@ -223,9 +224,9 @@ function wireDiscordPage() {
   if (cl)
     cl.onclick = async () => {
       if (
-        !confirm(
+        !(await askToConfirm(
           'Remove the saved bot token? The bot disconnects and the Discord commands stop working until you paste a token again.',
-        )
+        ))
       )
         return;
       try {
@@ -249,9 +250,9 @@ async function saveDiscordSettings() {
   if (
     f.access === 'discord' &&
     !f.channel.trim() &&
-    !confirm(
+    !(await askToConfirm(
       'With “Let Discord decide” and no channel set, everyone in your Discord server who can see a channel with the bot can start and stop your servers, unless you limit the commands in Discord (Server Settings → Integrations).\n\nSave anyway?',
-    )
+    ))
   )
     return;
   discordState.busy = true;

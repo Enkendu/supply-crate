@@ -4,7 +4,9 @@ import { html, setHtml } from './html.js';
 import { $, $$, MODS_PAGE, state } from './state.js';
 import { registerPage, renderNav } from './pages.js';
 import { apiGet, apiPath, apiPut } from './api.js';
+import { askToConfirm } from './dialog.js';
 import { changedFiles, toast, updateSaveButton } from './settings-pages.js';
+
 /** @import { Html } from './html.js' */
 
 const modsState = {
@@ -180,16 +182,16 @@ function wireModsPage() {
   $$('[data-mddown]').forEach((b) => (b.onclick = () => move(+b.dataset.mddown, +b.dataset.mddown + 1)));
   $$('[data-mddel]').forEach(
     (b) =>
-      (b.onclick = () => {
+      (b.onclick = async () => {
         const l = getModIds(),
           i = +b.dataset.mddel,
           m = modsState.data?.mods.find((x) => x.id === l[i]);
         if (
-          !confirm(
+          !(await askToConfirm(
             `Remove “${m?.title || l[i]}” from the list?\n\nIf the world uses it, everything from this mod ` +
               `(items, dinos, structures) disappears the next time the server starts. You can still undo this ` +
               `before you click Save.`,
-          )
+          ))
         )
           return;
         l.splice(i, 1);
@@ -247,7 +249,12 @@ async function addMod() {
       skipped.push(`${id} isn’t on the Workshop`);
       continue;
     }
-    if (d && d.app && d.app !== 346110 && !confirm(`“${d.title}” isn’t an ARK: Survival Evolved mod. Add it anyway?`)) {
+    if (
+      d &&
+      d.app &&
+      d.app !== 346110 &&
+      !(await askToConfirm(`“${d.title}” isn’t an ARK: Survival Evolved mod. Add it anyway?`))
+    ) {
       skipped.push(d.title);
       continue;
     }
@@ -458,7 +465,11 @@ function wireModSearch() {
   if (rm)
     rm.onclick = async (e) => {
       e.preventDefault();
-      if (!confirm('Remove your Steam Web API key from this PC? Searching stops working until you add a key again.'))
+      if (
+        !(await askToConfirm(
+          'Remove your Steam Web API key from this PC? Searching stops working until you add a key again.',
+        ))
+      )
         return;
       try {
         modSearchState.key = await apiPut(apiPath('steamkey'), { clear: true });

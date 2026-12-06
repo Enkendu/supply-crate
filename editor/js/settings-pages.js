@@ -37,9 +37,11 @@ import {
 } from './state.js';
 import { goToPage, wirePageLinks } from './components.js';
 import { PAGES, registerPage, render, renderNav } from './pages.js';
+import { askForText, askToConfirm } from './dialog.js';
 import { launchLineAdminNotes, launchLineLiveNote } from './launch-line.js';
 import { loadModsIfNeeded, modsSummaryHtml } from './mods.js';
 import { openSchedulesPage, schedulesAdminRowHtml } from './schedules.js';
+
 /** @import { FileId } from './state.js' */
 /** @import { Html } from './html.js' */
 
@@ -405,10 +407,13 @@ export function wireSettingsPage() {
   );
   $$('[data-famdel]', main).forEach(
     (b) =>
-      (b.onclick = () => {
+      (b.onclick = async () => {
         const k = b.dataset.famdel,
           n = state.M.getAll(GAME_SECTION, k).length;
-        if (n && !confirm(`Delete all ${n} entries in “${LIST_FAMILIES[k]}”? (You can still undo by not saving.)`))
+        if (
+          n &&
+          !(await askToConfirm(`Delete all ${n} entries in “${LIST_FAMILIES[k]}”? (You can still undo by not saving.)`))
+        )
           return;
         state.M.setAll(GAME_SECTION, k, []);
         state.extraFams.delete(k);
@@ -483,7 +488,7 @@ export function wireSettingsPage() {
     cw.onchange = () => {
       $('#cfSec').hidden = !cw.value.endsWith('|');
     };
-    $('#cfAdd').onclick = () => {
+    $('#cfAdd').onclick = async () => {
       const [f, secFixed] = cw.value.split('|');
       const sec = secFixed || $('#cfSec').value.trim();
       const key = $('#cfKey').value.trim();
@@ -497,7 +502,11 @@ export function wireSettingsPage() {
         return;
       }
       const known = CATALOG.find((c) => c.k.toLowerCase() === key.toLowerCase());
-      if (state[f].get(sec, key) !== undefined && !confirm(`${key} already exists there. Replace its value?`)) return;
+      if (
+        state[f].get(sec, key) !== undefined &&
+        !(await askToConfirm(`${key} already exists there. Replace its value?`))
+      )
+        return;
       state[f].set(sec, key, val);
       updateSaveButton();
       toast(
@@ -553,8 +562,8 @@ export function wireSettingsPage() {
   );
   const ma = $('[data-modadd]', main);
   if (ma)
-    ma.onclick = () => {
-      const id = prompt('Steam Workshop mod ID');
+    ma.onclick = async () => {
+      const id = await askForText('Steam Workshop mod ID');
       if (id && /^\d+$/.test(id.trim())) {
         const a = modsGet();
         a.push(id.trim());
