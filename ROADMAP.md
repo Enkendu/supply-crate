@@ -55,8 +55,10 @@ JavaScript, CSS, HTML or shell linting. No CHANGELOG, SECURITY.md, `.editorconfi
    One Stylelint rule (`no-descending-specificity`) stays off with the reason. All scripts use strict mode and print
    their usage. Every page compared old vs new in a browser (layout and HTML the same); the scripts compared in 19
    fake Docker/RCON situations (the same, except the `server.env` fix in the changelog)._
-5. **One command for all checks.** A `pre-commit` config (or `scripts/check.sh`) that runs every check from steps
+5. ✅ **One command for all checks.** A `pre-commit` config (or `scripts/check.sh`) that runs every check from steps
    2–4 and the tests locally, the same as GitHub does.
+   _Done: `scripts/check.sh` (`--fix` formats first); the tests workflow runs the same script, and the tests also
+   on Python 3.10 and 3.14, after a quoted type alias broke the tests on Python 3.12._
 
 ### B. The page: safe, valid, accessible HTML and clean CSS
 6. **Safe HTML by default.** A small `html` tagged-template helper that escapes every value automatically, with an

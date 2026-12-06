@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Run every check GitHub runs, and the tests, from the repo folder.   Usage: scripts/check.sh [--fix]
+#   --fix   format the Python, JavaScript and CSS first (ruff format, ruff check --fix, prettier --write)
+# Needs ruff, mypy, Node.js (npm ci once) and ShellCheck; coverage.py is used for the tests when it is installed.
+set -euo pipefail
+case "${1:-}" in
+  "") fix=0 ;;
+  --fix) fix=1 ;;
+  *)
+    echo "Usage: scripts/check.sh [--fix]"
+    exit 2
+    ;;
+esac
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+for tool in ruff mypy npm shellcheck; do
+  command -v "$tool" >/dev/null || { echo "Missing: $tool (see CONTRIBUTING.md)"; exit 1; }
+done
+[ -d node_modules ] || { echo "Missing: node_modules (run: npm ci)"; exit 1; }
+
+step() { echo; echo "== $*"; }
+
+if [ "$fix" = 1 ]; then
+  step "Formatting"
+  ruff format .
+  ruff check --fix .
+  npx prettier --write --log-level warn editor/
+  python3 editor/build.py
+fi
+
+step "Python style (ruff)"
+ruff format --check .
+ruff check .
+step "Python types (mypy)"
+mypy
+step "Settings editor is built from its source"
+python3 editor/build.py --check
+step "JavaScript, CSS and HTML (ESLint, Stylelint, html-validate, Prettier)"
+npm run --silent lint
+step "Shell scripts (ShellCheck)"
+shellcheck -x scripts/*.sh templates/server/*.sh
+step "Tests"
+if python3 -c "import coverage" 2>/dev/null; then
+  python3 -m coverage erase
+  python3 -m coverage run -m unittest
+  python3 -m coverage combine --quiet
+  python3 -m coverage report
+else
+  echo "(coverage.py not installed: running the tests without the coverage minimum)"
+  python3 -m unittest
+fi
+echo
+echo "All checks passed."

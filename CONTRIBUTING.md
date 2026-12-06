@@ -74,15 +74,13 @@ GitHub fails the run when the total drops below the minimum in `pyproject.toml` 
 ## Before committing
 
 ```bash
-ruff format . && ruff check .       # pipx install ruff
-mypy                                # pipx install mypy
-python3 -m unittest
-python3 editor/build.py --check
-npm ci && npm run lint              # web page checks; tool versions are pinned in package.json
-shellcheck -x scripts/*.sh templates/server/*.sh
+scripts/check.sh          # every check and the tests, exactly as GitHub runs them
+scripts/check.sh --fix    # format the Python, JavaScript and CSS first
 ```
 
-GitHub runs all of these on every push.
+It needs ruff, mypy and coverage.py (`pipx install ruff mypy coverage`), Node.js (run `npm ci` once; tool versions
+are pinned in `package.json`) and ShellCheck (from your package manager). GitHub runs the same script on every
+push, and the tests also on the oldest and newest supported Python versions.
 
 ## Versions and releases
 

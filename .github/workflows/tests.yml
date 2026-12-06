@@ -11,33 +11,31 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
-      - name: Code style (ruff; settings in pyproject.toml)
-        run: |
-          python3 -m pip install --quiet ruff==0.17.6
-          ruff format --check --diff .
-          ruff check --output-format=github .
-      - name: Types (mypy; settings in pyproject.toml)
-        run: |
-          python3 -m pip install --quiet mypy==2.3.1
-          mypy
+          python-version: '3.12'
       - uses: actions/setup-node@v4
         with:
-          node-version: "26"
-      - name: JavaScript, CSS and HTML (ESLint, Stylelint, html-validate, Prettier; versions in package.json)
+          node-version: '26'
+      - name: Install the checkers (versions pinned here and in package.json)
         run: |
+          python3 -m pip install --quiet ruff==0.17.6 mypy==2.3.1 coverage==7.18.0
           npm ci --no-fund --no-audit
-          npm run lint
-      - name: Shell scripts (ShellCheck)
-        run: shellcheck -x scripts/*.sh templates/server/*.sh
-      - name: Settings editor is built from its source
-        run: python3 editor/build.py --check
-      - name: Tests (fake RCON, Docker, Discord and Steam; nothing real is contacted)
-        run: |
-          python3 -m pip install --quiet coverage==7.18.0
-          python3 -m coverage run -m unittest -v
-      - name: Test coverage (minimum in pyproject.toml)
-        run: |
-          python3 -m coverage combine
-          python3 -m coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY"
-          python3 -m coverage report
+      # The same script contributors run locally (ShellCheck comes with the runner).
+      - name: All checks and the tests (fake RCON, Docker, Discord and Steam; nothing real is contacted)
+        run: scripts/check.sh
+      - name: Coverage summary
+        if: always()
+        run: python3 -m coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY" || true
+
+  # The oldest and newest Python versions Supply Crate supports (pyproject.toml: requires-python).
+  other-pythons:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ['3.10', '3.14']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Tests
+        run: python3 -m unittest
