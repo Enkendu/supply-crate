@@ -4,7 +4,6 @@ import re
 import shutil
 import sys
 import tarfile
-import time
 from pathlib import Path
 from typing import Any
 
@@ -12,7 +11,6 @@ from ... import backups as backuplib
 from ... import module, module_command
 from ..base import SERVER, HandlerBase, Route, warn_minutes
 from ..discovery import admin_log, container_name, container_state
-from ..jobs import LAST_SAVE, job_info
 
 
 class BackupHandlers(HandlerBase):
@@ -31,7 +29,7 @@ class BackupHandlers(HandlerBase):
                 "current": backuplib.current_world(d),
                 "items": items,
                 "state": container_state(ctr) if ctr else None,
-                "job": job_info(sid),
+                "job": self.app.jobs.info(sid),
             },
         )
 
@@ -89,7 +87,7 @@ class BackupHandlers(HandlerBase):
 
     def delete_undo_points(self, sid: str, d: Path, data: dict[str, Any]) -> None:
         """Undo points only; never while a restore/import may be writing one."""
-        job = job_info(sid)
+        job = self.app.jobs.info(sid)
         if job and job["running"]:
             return self.send_json(409, {"error": f"Wait until the {job['action']} has finished."})
         ids = data.get("ids") or []
@@ -141,7 +139,7 @@ class BackupHandlers(HandlerBase):
         if (container_state(ctr) if ctr else None) == "running":
             script = 'set -e; "$1" -m "$2" . --save-and-wait; "$1" -m "$3" create .'
             cmd = ["bash", "-c", script, "backup", sys.executable, rcon, bpy]
-            LAST_SAVE[sid] = time.time()
+            self.app.jobs.saved_now(sid)
         else:
             cmd = module_command("backups", "create", ".")
         return self.start_job(sid, d, "backup", cmd)

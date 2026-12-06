@@ -53,9 +53,6 @@ EVERY_CHOICES = (30, 60, 120, 240)
 WARN_POINTS = {60, 45, 30, 20, 15, 10, 5, 4, 3, 2, 1}
 ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
 
-# server id -> container start time (epoch) seen by the scheduler; ark-manager's crash_info uses it
-BASES: dict[str, float | None] = {}
-
 
 # ---------------------------------------------------------------- settings and state files
 def config_path() -> Path:
@@ -388,6 +385,8 @@ class Scheduler:
         self.host = host
         self._log = log or (lambda *_: None)
         self.lock = threading.RLock()
+        # server id -> container start time (epoch) last seen; the manager's crash signs use it too
+        self.bases: dict[str, float | None] = {}
         self.cfg = load()
         st = _read_json(state_path())
         self.st: dict[str, Any] = {
@@ -565,7 +564,7 @@ class Scheduler:
         d, ctr = self.host.folder(sid), self.host.container(sid)
         s, ss = self.settings(sid), self.sst(sid)
         base, restarts = container_started(ctr) if ctr and state in ("running", "restarting") else (None, 0)
-        BASES[sid] = base
+        self.bases[sid] = base
         job = self.host.job(sid)
         busy = bool(job and job.get("running"))
         self.watch_jobs(sid, ss, job, state, now)
@@ -878,7 +877,7 @@ class Scheduler:
             what = "; ".join(what)
             with self.lock:
                 ss = self.sst(sid)
-                base = BASES.get(sid)
+                base = self.bases.get(sid)
                 if key == ss.get("lastUpdateKey"):
                     if base and base > ss.get("lastUpdateAt", 0) and ss.get("stuckKey") != key:
                         ss["stuckKey"] = key

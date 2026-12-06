@@ -1,7 +1,6 @@
 """Schedules and crash alerts: overview, saving settings, check now, cancel, test alert."""
 
 from ... import discordbot
-from .. import context
 from ..base import HandlerBase, Route
 from ..discovery import servers
 
@@ -11,35 +10,35 @@ class ScheduleHandlers(HandlerBase):
 
     def schedules_overview(self) -> None:
         """GET /api/schedules: the Schedules page."""
-        if not context.SCHED:
+        if not self.app.scheduler:
             return self.send_json(503, {"error": "Schedules aren't running."})
-        return self.send_json(200, context.SCHED.overview())
+        return self.send_json(200, self.app.scheduler.overview())
 
     def schedules_save(self, what: str) -> None:
         """PUT /api/schedules/<server id or "alerts">: save schedule or alert settings."""
-        if not context.SCHED:
+        if not self.app.scheduler:
             return self.send_json(503, {"error": "Schedules aren't running."})
         data = self.request_json()
         try:
             if what == "alerts":
-                context.SCHED.set_alerts(data)
+                self.app.scheduler.set_alerts(data)
             else:
                 if what not in servers(self.root):
                     return self.send_json(404, {"error": "Unknown server"})
-                context.SCHED.set_settings(what, data)
+                self.app.scheduler.set_settings(what, data)
         except ValueError as e:
             return self.send_json(400, {"error": str(e)})
         except OSError as e:
             return self.send_json(500, {"error": f"Couldn't save the schedule: {e}"})
-        return self.send_json(200, context.SCHED.overview())
+        return self.send_json(200, self.app.scheduler.overview())
 
     def schedules_post(self, sid: str, action: str) -> None:
         """POST /api/schedules/<id>/check|cancel|test: check for updates, cancel, test alert."""
-        if not context.SCHED:
+        if not self.app.scheduler:
             return self.send_json(503, {"error": "Schedules aren't running."})
         if sid == "alerts" and action == "test":
             try:
-                context.SCHED.test_alert()
+                self.app.scheduler.test_alert()
             except ValueError as e:
                 return self.send_json(400, {"error": str(e)})
             except discordbot.DiscordError as e:
@@ -49,10 +48,10 @@ class ScheduleHandlers(HandlerBase):
         if sid not in servers(self.root):
             return self.send_json(404, {"error": "Unknown server"})
         if action == "check":
-            started = context.SCHED.check_now(sid, auto=False)
+            started = self.app.scheduler.check_now(sid, auto=False)
             return self.send_json(202, {"checking": True, "already": not started})
         if action == "cancel":
-            r = context.SCHED.cancel(sid)
+            r = self.app.scheduler.cancel(sid)
             if not r:
                 return self.send_json(
                     409, {"error": "There's no scheduled restart to cancel (stopping may already have begun)."}

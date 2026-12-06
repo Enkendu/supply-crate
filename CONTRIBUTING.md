@@ -11,8 +11,9 @@ ark-server-manager/
     ark-manager.py                  starts the manager (same as python3 -m supply_crate)
     supply_crate/                   the Python code
         manager.py                  starts the web server (command line, Discord bot, scheduler)
-        web/                        the web server: base.py (HTTP, routing, the page), jobs.py (each server's
-                                    job), discovery.py (server folders, containers), players.py (RCON),
+        web/                        the web server: app.py (the App: what the handlers share, made once at
+                                    start), base.py (HTTP, routing, the page), jobs.py (each server's job),
+                                    discovery.py (server folders, containers), players.py (RCON),
                                     logstream.py (live log), host.py (what the scheduler uses)
             handlers/               the JSON API, one module per area (servers, files, backups, mods, ...)
         rcon.py                     talks to a server over RCON

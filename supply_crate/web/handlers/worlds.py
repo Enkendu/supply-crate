@@ -1,12 +1,8 @@
 """Worlds, new servers and removing servers."""
 
-import datetime
 import re
-import subprocess
 import sys
 import tempfile
-import threading
-import time
 from pathlib import Path
 from typing import Any
 
@@ -14,10 +10,6 @@ from ... import module, worlds
 from ... import newserver as newsrv
 from ..base import SERVER, HandlerBase, Route, warn_minutes
 from ..discovery import admin_log, read_env
-from ..jobs import JOBS, JOBS_LOCK, job_info
-
-NEW_SERVER_LOCK = threading.Lock()  # one server created at a time (ports and names are checked, then written)
-
 
 # What the new-server wizard shows back about the server it planned or created.
 NEW_SERVER_SUMMARY = (
@@ -72,7 +64,7 @@ class WorldHandlers(HandlerBase):
             sys.executable,
             module("worlds"),
             src,
-            self.root,
+            str(self.root),
             "--mods" if data.get("copyMods") else "",
             "1" if data.get("startAfter") else "0",
         ]
@@ -91,7 +83,7 @@ class WorldHandlers(HandlerBase):
         data = self.request_json()
         if not isinstance(data, dict):
             return self.send_json(400, {"error": "Bad request"})
-        with NEW_SERVER_LOCK:
+        with self.app.new_server_lock:
             try:
                 p, problems = newsrv.plan(self.root, data)
             except OSError as e:
@@ -145,7 +137,7 @@ class WorldHandlers(HandlerBase):
                 sys.executable,
                 module("worlds"),
                 p["world"],
-                self.root,
+                str(self.root),
                 "1" if start else "0",
             ]
             first_line = f"import requested: {p['world']}" + (" (then first start)" if start else "")
@@ -156,21 +148,7 @@ class WorldHandlers(HandlerBase):
             action = "start"
         else:
             return None
-        with JOBS_LOCK:
-            log = Path(p["path"], "manager-last-action.log")
-            with log.open("w", encoding="utf-8") as lf:
-                lf.write(f"[{datetime.datetime.now():%Y-%m-%d %H:%M:%S}] {first_line}\n")
-                lf.flush()
-                proc = subprocess.Popen(
-                    cmd,
-                    cwd=p["path"],
-                    stdout=lf,
-                    stderr=subprocess.STDOUT,
-                    stdin=subprocess.DEVNULL,
-                    start_new_session=True,
-                )
-            JOBS[sid] = {"action": action, "started": time.time(), "proc": proc, "log": log}
-        return job_info(sid)
+        return self.app.jobs.launch(sid, Path(p["path"]), action, cmd, first_line=first_line)
 
     def remove_server(self, sid: str, d: Path) -> None:
         """Stop (with warning) -> remove the stopped container -> move the folder to Archive/. Nothing deleted."""
@@ -183,7 +161,7 @@ class WorldHandlers(HandlerBase):
         warn = warn_minutes(data)
         log = Path(tempfile.gettempdir(), f"ark-manager-remove-{re.sub(r'[^A-Za-z0-9._-]', '_', sid)}.log")
         script = 'set -e; bash ./stop.sh "$1"; "$2" -m "$3" remove "$4" --server "$5"'
-        cmd = ["bash", "-c", script, "remove", warn, sys.executable, module("newserver"), self.root, sid]
+        cmd = ["bash", "-c", script, "remove", warn, sys.executable, module("newserver"), str(self.root), sid]
         admin_log(d, self.client_address[0], "removed this server (moved to Archive)")
         return self.start_job(sid, d, "remove", cmd, log=log)
 

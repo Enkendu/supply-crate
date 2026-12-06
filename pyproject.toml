@@ -69,7 +69,7 @@ allow-magic-value-types = ["int", "str", "bytes"]
     "S105", "S106", "S108",  # fake passwords and temporary paths in fixtures
     "PLR2004", # expected values are the point of a test
     "ARG",     # fakes keep the signature of what they replace
-    "PLW0603", # fakes keep module-level state; tests build an App with fakes after ROADMAP step D19
+    "PLW0603", # setUpModule shares its fixtures (temp folders, fake servers) with the tests
     "S310",    # tests only open http://127.0.0.1 URLs of the manager or a fake under test
     "S103",    # fake programs (docker, start.sh) must be executable
     "PTH",     # fixtures build fake server folders with os.path; the shipped code uses pathlib

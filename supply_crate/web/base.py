@@ -10,12 +10,13 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
-from typing import Any, ClassVar
+from typing import Any, ClassVar, cast
 from urllib.parse import parse_qs, urlparse
 
 from .. import REPO_DIR, StrPath
+from .app import App, ManagerServer
 from .discovery import servers
-from .jobs import JobBusyError, launch_job
+from .jobs import JobBusyError
 
 MAX_BODY = 5 * 1024 * 1024
 
@@ -71,9 +72,17 @@ class HandlerBase(BaseHTTPRequestHandler):
     """
 
     server_version = "ArkManager/1"
-    root = "."
-    password: str | None = None
     routes: ClassVar[list["Route"]] = []  # set by handlers.Handler
+
+    @property
+    def app(self) -> App:
+        """The running manager's shared parts (see app.App), from the web server (app.ManagerServer)."""
+        return cast(ManagerServer, self.server).app
+
+    @property
+    def root(self) -> Path:
+        """The folder that holds the server folders."""
+        return self.app.root
 
     # ---------- helpers ----------
     def log_message(self, fmt: str, *args: Any) -> None:
@@ -92,14 +101,15 @@ class HandlerBase(BaseHTTPRequestHandler):
 
     def authed(self) -> bool:
         """True if no password is set or the request has it; otherwise answer 401 and return False."""
-        if not self.password:
+        password = self.app.password
+        if not password:
             return True
         h = self.headers.get("Authorization", "")
         if h.startswith("Basic "):
             # A malformed header (bad base64, not UTF-8, non-ASCII password) is a wrong password.
             with contextlib.suppress(ValueError, TypeError):
                 _user, _, pw = base64.b64decode(h[6:]).decode().partition(":")
-                if hmac.compare_digest(pw, self.password):
+                if hmac.compare_digest(pw, password):
                     return True
         self.send_response(401)
         self.send_header("WWW-Authenticate", 'Basic realm="Supply Crate"')
@@ -121,7 +131,7 @@ class HandlerBase(BaseHTTPRequestHandler):
         if sid not in servers(self.root):
             self.send_json(404, {"error": "Unknown server"})
             return None
-        return Path(self.root, sid)
+        return self.root / sid
 
     def body_json(self) -> Any:
         """The request body parsed as JSON ({} when empty). Raises ValueError if too large or not JSON."""
@@ -150,7 +160,7 @@ class HandlerBase(BaseHTTPRequestHandler):
     ) -> None:
         """Start a job and answer 202 with it, or 409 if the server is busy."""
         try:
-            return self.send_json(202, {"job": launch_job(sid, d, action, cmd, note=note, log=log)})
+            return self.send_json(202, {"job": self.app.jobs.launch(sid, d, action, cmd, note=note, log=log)})
         except JobBusyError as e:
             return self.send_json(409, {"error": str(e)})
 

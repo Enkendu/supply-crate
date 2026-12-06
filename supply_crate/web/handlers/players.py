@@ -4,7 +4,7 @@ from pathlib import Path
 
 from ..base import SERVER, HandlerBase, Route
 from ..discovery import admin_log
-from ..players import BLOCKED_COMMANDS, MAX_BROADCAST, MAX_COMMAND, PLAYER_ID, PLAYERS_CACHE, get_players, rcon_run
+from ..players import BLOCKED_COMMANDS, MAX_BROADCAST, MAX_COMMAND, PLAYER_ID
 
 
 class PlayerHandlers(HandlerBase):
@@ -12,7 +12,7 @@ class PlayerHandlers(HandlerBase):
 
     def player_list(self, sid: str, d: Path) -> None:
         """GET …/players: who is online."""
-        return self.send_json(200, get_players(sid, d))
+        return self.send_json(200, self.app.players.get(sid, d))
 
     def admin_action(self, sid: str, d: Path, kind: str) -> None:
         """POST …/rcon|broadcast|kick|ban|unban: one admin command over RCON, logged."""
@@ -49,13 +49,13 @@ class PlayerHandlers(HandlerBase):
             command = {"kick": "KickPlayer", "ban": "BanPlayer", "unban": "UnbanPlayer"}[kind] + " " + pid
             log_text = f"{kind}: {pid}" + (f" ({name})" if name else "")
         try:
-            reply = rcon_run(sid, d, command, timeout=30)
+            reply = self.app.players.run(sid, d, command, timeout=30)
         except RuntimeError as e:
             admin_log(d, who, f"{log_text}  -> FAILED: {e}")
             return self.send_json(502, {"error": str(e)})
         admin_log(d, who, log_text)
         if kind in ("kick", "ban"):
-            PLAYERS_CACHE.pop(sid, None)
+            self.app.players.forget(sid)
         return self.send_json(200, {"reply": reply, "command": command})
 
 

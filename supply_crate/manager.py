@@ -1,7 +1,8 @@
 """Supply Crate - ARK server manager for Linux: tiny local web server for the settings editor.
 
-This module starts it (main); the web server itself is in web/: base.py (HTTP and routing), handlers/ (the API,
-one module per area), jobs.py, discovery.py, players.py, logstream.py and host.py.
+This module starts it (main); the web server itself is in web/: app.py (the shared parts, made once here),
+base.py (HTTP and routing), handlers/ (the API, one module per area), jobs.py, discovery.py, players.py,
+logstream.py and host.py.
 
 Serves ark-settings-editor.html and lets it read/write each server's
 config/GameUserSettings.ini, config/Game.ini and server.env directly, plus
@@ -26,11 +27,10 @@ A server is any folder containing compose.yaml and a config/ folder.
 import argparse
 import os
 import sys
-from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 from . import discordbot, export_pythonpath, schedules
-from .web import context
+from .web.app import App, ManagerServer
 from .web.discovery import default_root, servers
 from .web.handlers import Handler
 from .web.host import Host
@@ -54,18 +54,17 @@ def main() -> None:
         sys.exit(
             "--lan needs --password (or ARK_MANAGER_PASSWORD) so others on your network can't change your servers."
         )
-    Handler.root = str(Path(a.root).absolute())
-    Handler.password = a.password
+    app = App(Path(a.root).absolute(), a.password)
     export_pythonpath()  # jobs run the package's command-line tools as `python3 -m supply_crate.…`
     host = "0.0.0.0" if a.lan else "127.0.0.1"  # noqa: S104  # --lan asks for this and needs a password
-    found = servers(Handler.root)
-    print(f"Supply Crate: {len(found)} server(s) in {Handler.root}: {', '.join(found) or '-'}")
+    found = servers(app.root)
+    print(f"Supply Crate: {len(found)} server(s) in {app.root}: {', '.join(found) or '-'}")
     print(f"Open http://{'<this-pc-ip>' if a.lan else 'localhost'}:{a.port}   (Ctrl+C to quit)")
-    httpd = ThreadingHTTPServer((host, a.port), Handler)
-    context.BOT = discordbot.Runner(
+    httpd = ManagerServer((host, a.port), Handler, app)
+    app.bot = discordbot.Runner(
         f"http://127.0.0.1:{a.port}", a.password, log=lambda msg: print("discord: " + msg, flush=True)
     )
-    context.BOT.apply()  # starts the bot if it's set up and switched on
-    context.SCHED = schedules.Scheduler(Host(Handler.root), log=lambda msg: print("schedules: " + msg, flush=True))
-    context.SCHED.start()
+    app.bot.apply()  # starts the bot if it's set up and switched on
+    app.scheduler = schedules.Scheduler(Host(app), log=lambda msg: print("schedules: " + msg, flush=True))
+    app.scheduler.start()
     httpd.serve_forever()

@@ -4,12 +4,11 @@ import re
 from typing import Any
 
 from ... import discordbot
-from .. import context
 from ..base import HandlerBase, Route
 
 
-def discord_info() -> dict[str, Any]:
-    """The Discord bot settings and status for the page (the token itself is never sent)."""
+def discord_info(bot: discordbot.Runner | None) -> dict[str, Any]:
+    """The Discord bot settings and the running bot's status (if any) for the page (the token is never sent)."""
     cfg = discordbot.load_config()
     app = discordbot.app_id_from_token(cfg["token"]) if cfg["token"] else ""
     return {
@@ -23,7 +22,7 @@ def discord_info() -> dict[str, Any]:
         "appId": app,
         "invite": discordbot.invite_url(app),
         "configFile": str(discordbot.config_path()),
-        "status": context.BOT.info() if context.BOT else {"state": "off", "message": "", "events": []},
+        "status": bot.info() if bot else {"state": "off", "message": "", "events": []},
     }
 
 
@@ -50,7 +49,7 @@ class DiscordHandlers(HandlerBase):
 
     def discord_settings(self) -> None:
         """GET /api/discord: bot settings and status."""
-        return self.send_json(200, discord_info())
+        return self.send_json(200, discord_info(self.app.bot))
 
     def discord_save(self) -> None:
         """PUT /api/discord: check and save bot settings, then restart the bot."""
@@ -89,9 +88,9 @@ class DiscordHandlers(HandlerBase):
             discordbot.save_config(cfg)
         except OSError as e:
             return self.send_json(500, {"error": f"Couldn't save the Discord settings: {e}"})
-        if context.BOT:
-            context.BOT.apply(cfg)
-        out = discord_info()
+        if self.app.bot:
+            self.app.bot.apply(cfg)
+        out = discord_info(self.app.bot)
         out["warning"] = warning
         return self.send_json(200, out)
 

@@ -3,17 +3,16 @@
 from pathlib import Path
 from typing import Any
 
-from .. import StrPath
+from .app import App
 from .discovery import admin_log, container_name, docker_states, read_env, servers
-from .jobs import cancel_scheduled, job_info, launch_job
-from .players import PLAYERS_CACHE, get_players
 
 
 class Host:
-    """What the scheduler needs from the manager."""
+    """What the scheduler needs from the manager: the App's servers, jobs and players."""
 
-    def __init__(self, root: StrPath) -> None:
-        self.root = Path(root)
+    def __init__(self, app: App) -> None:
+        self.app = app
+        self.root = app.root
 
     def servers(self) -> list[str]:
         """The server ids (folder names)."""
@@ -41,24 +40,24 @@ class Host:
         return out
 
     def job(self, sid: str) -> dict[str, Any] | None:
-        """The server's job (see job_info)."""
-        return job_info(sid)
+        """The server's job (see Jobs.info)."""
+        return self.app.jobs.info(sid)
 
     def launch(
         self, sid: str, action: str, cmd: list[str], note: str = "", extra: dict[str, Any] | None = None
     ) -> dict[str, Any]:
-        """Start a job for the server (see launch_job); raises JobBusyError."""
-        return launch_job(sid, self.folder(sid), action, cmd, note=note, extra=extra)
+        """Start a job for the server (see Jobs.launch); raises JobBusyError."""
+        return self.app.jobs.launch(sid, self.folder(sid), action, cmd, note=note, extra=extra)
 
     def players(self, sid: str) -> tuple[bool, int]:
         """(answers RCON, players online), asked fresh."""
-        PLAYERS_CACHE.pop(sid, None)
-        res = get_players(sid, self.folder(sid))
+        self.app.players.forget(sid)
+        res = self.app.players.get(sid, self.folder(sid))
         return bool(res.get("online")), len(res.get("players") or [])
 
     def cancel(self, sid: str) -> bool:
-        """Cancel a scheduled restart's countdown (see cancel_scheduled)."""
-        return cancel_scheduled(sid)
+        """Cancel a scheduled restart's countdown (see Jobs.cancel_scheduled)."""
+        return self.app.jobs.cancel_scheduled(sid)
 
     def admin_log(self, sid: str, text: str) -> None:
         """Add a line to the server's admin log, as "schedules"."""

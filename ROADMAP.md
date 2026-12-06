@@ -118,8 +118,14 @@ JavaScript, CSS, HTML or shell linting. No CHANGELOG, SECURITY.md, `.editorconfi
     data, mods, Discord, schedules; each with its routes), `jobs.py`, `discovery.py`, `players.py`,
     `logstream.py`, `host.py`; `context.py` holds the bot, scheduler and game data until D19. Same API,
     same answers._
-19. **No module globals (dependency inversion).** One `App` object (settings, scheduler, bot, jobs) is made at start
+19. ✅ **No module globals (dependency inversion).** One `App` object (settings, scheduler, bot, jobs) is made at start
     and handed to the handlers; tests build an `App` with fakes instead of patching module attributes.
+    _Done: `web/app.py`: `App` (server folders, password, `Jobs`, `Players`, game data, bot, scheduler, new-server
+    lock) and `ManagerServer`, which hands it to every request (`self.app`). `main()` makes the App; the
+    scheduler's `Host` works on it; the scheduler keeps the container start times itself. `context.py` and the
+    job, player, RCON and save-time globals are gone. `tests/test_app.py` runs the web server in the test's own
+    process on Apps with a fake scheduler and bot. The remaining patched attributes are the Discord, Steam and
+    `/proc` addresses of library modules: D20 replaces them with interfaces. Same API, same answers._
 20. **Small interfaces.** `Protocol`s for Docker, RCON, the Discord API, Steam and the clock; the real classes and
     the test fakes both implement them; the scheduler and the bot depend only on the protocols.
 21. **Short functions (D4).** The 12 functions over 60 lines and the 8 most complex ones become named steps; ruff's
