@@ -3,7 +3,7 @@
 // Chrome/Chromium (found on its own, or set SUPPLY_CRATE_TEST_BROWSER to its program); without one the test is
 // skipped. Run with: npm run test:browser
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
@@ -11,7 +11,8 @@ import { after, before, test } from 'node:test';
 import puppeteer from 'puppeteer-core';
 import { FIXTURE_FILES, startFakeManager } from './fake-manager.mjs';
 
-const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
+// axe-core's source: run in the page by the test driver, which the page's security policy doesn't apply to.
+const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 /** The WCAG 2.1 A and AA rules of axe-core. */
 const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 
@@ -43,12 +44,18 @@ after(() => browser?.close());
 async function openPage(url, errors) {
   const page = await browser.newPage();
   await page.setViewport({ width: 1400, height: 900 });
+  // Anything the Content-Security-Policy blocks counts as an error.
+  await page.evaluateOnNewDocument(() =>
+    document.addEventListener('securitypolicyviolation', (e) =>
+      console.error(`blocked by the security policy: ${e.violatedDirective} ${e.blockedURI}`),
+    ),
+  );
   page.on('pageerror', (err) => errors.push(`page error: ${err.message}`));
   page.on('console', (msg) => {
     if (msg.type() === 'error') errors.push(`console: ${msg.text()}`);
   });
   await page.goto(url);
-  await page.addScriptTag({ path: AXE });
+  await page.evaluate(AXE);
   return page;
 }
 

@@ -20,6 +20,13 @@ things work; the notes say so when it does.
   dialog instead of the browser's pop-up. Enter answers OK and Escape Cancel; where a choice has two outcomes, the
   buttons say what they do (for example "Start it" and "Leave it stopped").
 
+### Security
+
+- The manager's answers carry security headers: the page may run only its own script and style
+  (Content-Security-Policy), may not be shown inside another site, and answers are never guessed as another file
+  type or tell other sites where you came from. A change request that a browser marks as coming from another site
+  is refused even when it has no Origin header.
+
 ### Fixed
 
 - `start.sh` no longer stops without a word when a server folder has no `server.env`: it says the file is missing

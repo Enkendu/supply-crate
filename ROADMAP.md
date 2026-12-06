@@ -94,9 +94,17 @@ JavaScript, CSS, HTML or shell linting. No CHANGELOG, SECURITY.md, `.editorconfi
    element stays hidden). Class names are kebab-case. Stylelint refuses hex colours outside `:root`, raw sizes in
    margin/padding/gap/border-radius and `!important`; ESLint refuses `style=` in the pages' HTML. Screenshots of all
    52 page views are pixel-identical to before, and the page compare finds every box and colour the same._
-10. **Security headers from the manager.** Content-Security-Policy (the built page's script allowed by its hash),
+10. ✅ **Security headers from the manager.** Content-Security-Policy (the built page's script allowed by its hash),
     `X-Content-Type-Options`, `Referrer-Policy`, `frame-ancestors 'none'`; POST requests only accepted from the
     manager's own page (same-origin check). Tests for each.
+    _Done: `supply_crate/web/security.py`. Every answer gets `X-Content-Type-Options: nosniff`,
+    `Referrer-Policy: no-referrer` and a Content-Security-Policy (`HandlerBase.end_headers`): the page's allows its
+    inline script and style by SHA-256 hash, pictures from the manager and https (Workshop previews), requests to
+    the manager only, no `<base>`, forms or framing; every other answer allows nothing. POST and PUT are refused
+    (403) when Origin names another site, or, without Origin, when `Sec-Fetch-Site` says cross-site or same-site;
+    requests with neither header (programs such as curl) still need the password. `tests/test_security.py` tests
+    the rules and the running manager; the browser test serves the page with the real policy and fails on anything
+    it blocks. Checked on the real servers: all 29 pages, the log stream and the Workshop pictures, nothing blocked._
 
 ### C. The page's JavaScript: modules and SOLID
 11. ✅ **Shared components (don't repeat yourself).** One search box that keeps focus while typing, one picker (items,

@@ -1,7 +1,8 @@
-"""The HTTP server's base: request checks, JSON, routing and the page."""
+"""The HTTP server's base: request checks, security headers, JSON, routing and the page."""
 
 import base64
 import contextlib
+import functools
 import hmac
 import json
 import re
@@ -17,6 +18,7 @@ from .. import REPO_DIR, StrPath
 from .app import App, ManagerServer
 from .discovery import servers
 from .jobs import JobBusyError
+from .security import COMMON_HEADERS, DATA_POLICY, is_same_origin, page_policy
 
 MAX_BODY = 5 * 1024 * 1024
 
@@ -73,6 +75,7 @@ class HandlerBase(BaseHTTPRequestHandler):
 
     server_version = "ArkManager/1"
     routes: ClassVar[list["Route"]] = []  # set by handlers.Handler
+    policy: str | None = None  # this answer's Content-Security-Policy, when it isn't DATA_POLICY (the page sets it)
 
     @property
     def app(self) -> App:
@@ -85,6 +88,14 @@ class HandlerBase(BaseHTTPRequestHandler):
         return self.app.root
 
     # ---------- helpers ----------
+    def end_headers(self) -> None:
+        """Add the security headers every answer carries (see security.py), then end the headers."""
+        for name, value in COMMON_HEADERS:
+            self.send_header(name, value)
+        self.send_header("Content-Security-Policy", self.policy or DATA_POLICY)
+        self.policy = None
+        super().end_headers()
+
     def log_message(self, fmt: str, *args: Any) -> None:
         """Log each request to stderr (the journal when run as a service)."""
         sys.stderr.write(f"{self.address_string()} {fmt % args}\n")
@@ -118,13 +129,10 @@ class HandlerBase(BaseHTTPRequestHandler):
         return False
 
     def same_origin(self) -> bool:
-        """False when the request comes from another website's page (cross-origin)."""
-        # Block other websites from posting to this server from your browser.
-        origin = self.headers.get("Origin")
-        if not origin:
-            return True
-        host = self.headers.get("Host", "")
-        return urlparse(origin).netloc == host
+        """False when the request comes from another website's page (cross-origin): see security.py."""
+        return is_same_origin(
+            self.headers.get("Origin"), self.headers.get("Host", ""), self.headers.get("Sec-Fetch-Site")
+        )
 
     def server_dir(self, sid: str) -> Path | None:
         """The server's folder, or None after answering 404 for an unknown server."""
@@ -221,9 +229,16 @@ class HandlerBase(BaseHTTPRequestHandler):
         except OSError:
             return self.send_json(500, {"error": "ark-settings-editor.html not found in the repo folder"})
         self.send_response(200)
+        self.policy = _page_policy(body)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
         return None
+
+
+@functools.lru_cache(maxsize=2)
+def _page_policy(page: bytes) -> str:
+    """security.page_policy, worked out once for each version of the page."""
+    return page_policy(page)

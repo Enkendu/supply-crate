@@ -89,6 +89,8 @@ The tools in `supply_crate/` also run from a terminal in the repo folder (`rcon`
   only connects out to Discord.
 - Away from home? Connect to your home network with a VPN (for example WireGuard) and open the manager as usual.
   Supply Crate has no internet-facing mode, on purpose.
+- Other websites open in the same browser can't use the manager: it refuses changes that come from another site's
+  page, and its page runs only its own script (a Content-Security-Policy) and can't be shown inside another site.
 - Found a security problem? Please report it privately: see [SECURITY.md](SECURITY.md).
 
 ## Development

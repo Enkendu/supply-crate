@@ -1,9 +1,13 @@
 // A fake Supply Crate manager for the browser test: serves the built page and answers the API with made-up data
-// (two servers, a little game data), so every page has something to show. Nothing here is a real server.
+// (two servers, a little game data), so every page has something to show. Nothing here is a real server. The page
+// gets the real manager's Content-Security-Policy (worked out by supply_crate/web/security.py), so a script or style
+// the policy would block fails the test here too.
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 
 const PAGE = new URL('../../ark-settings-editor.html', import.meta.url);
+const REPO = new URL('../../', import.meta.url);
 const NOW = 1_800_000_000;
 const SERVER = 'test-island';
 
@@ -334,8 +338,16 @@ const POST = {
   }),
 };
 
-function send(res, status, body, type = 'application/json') {
-  res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store' });
+/** The manager's Content-Security-Policy for the built page. */
+function pagePolicy() {
+  const code =
+    'from supply_crate.web.security import page_policy; ' +
+    "print(page_policy(open('ark-settings-editor.html', 'rb').read()), end='')";
+  return execFileSync(process.env.PYTHON || 'python3', ['-c', code], { cwd: REPO, encoding: 'utf8' });
+}
+
+function send(res, status, body, type = 'application/json', headers = {}) {
+  res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store', ...headers });
   res.end(type === 'application/json' ? JSON.stringify(body) : body);
 }
 
@@ -344,11 +356,15 @@ function send(res, status, body, type = 'application/json') {
  * Returns { url, requests, close() }; requests lists every request as "METHOD path".
  */
 export async function startFakeManager({ api = true } = {}) {
-  const requests = [];
+  const requests = [],
+    policy = pagePolicy();
   const server = createServer((req, res) => {
     const url = new URL(req.url, 'http://localhost');
     requests.push(`${req.method} ${url.pathname}`);
-    if (url.pathname === '/') return send(res, 200, readFileSync(PAGE, 'utf8'), 'text/html; charset=utf-8');
+    if (url.pathname === '/')
+      return send(res, 200, readFileSync(PAGE, 'utf8'), 'text/html; charset=utf-8', {
+        'Content-Security-Policy': policy,
+      });
     if (!api || !url.pathname.startsWith('/api/')) return send(res, 404, { error: 'not found' });
     const path = url.pathname.slice('/api/'.length);
     if (path === `servers/${SERVER}/logs`) {
