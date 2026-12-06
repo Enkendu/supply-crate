@@ -36,9 +36,10 @@ import {
 } from './state.js';
 import { goToPage, wirePageLinks } from './components.js';
 import { PAGES, registerPage, render, renderNav } from './pages.js';
-import { loadMods, modsState, modsSummaryHtml } from './mods.js';
 import { launchLineAdminNotes, launchLineLiveNote } from './launch-line.js';
+import { loadModsIfNeeded, modsSummaryHtml } from './mods.js';
 import { openSchedulesPage, schedulesAdminRowHtml } from './schedules.js';
+
 function matchesSearch(c) {
   if (!state.q) return true;
   const q = state.q.toLowerCase();
@@ -130,7 +131,7 @@ function serverEnvHtml() {
     const v = state.env.get(k) ?? '';
     if (t === 'mods' && state.mode === 'api') {
       h = html`${h}<div class="row"><div><div class="lab">${l}</div><div class="key">${k}</div><div class="help">Names, pictures and updates from the Steam Workshop are on the Mods page.</div></div><div class="ctl" style="flex-direction:column;align-items:flex-start;gap:8px"><div id="modSummary">${modsSummaryHtml()}</div><button class="btn small" data-mdgo>Manage mods…</button></div><div></div></div>`;
-      if (modsState.sid !== state.server && !modsState.loading) setTimeout(() => loadMods(), 0);
+      loadModsIfNeeded();
     } else if (t === 'mods') {
       const ids = v
         .split(',')

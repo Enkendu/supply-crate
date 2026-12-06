@@ -107,8 +107,15 @@ JavaScript, CSS, HTML or shell linting. No CHANGELOG, SECURITY.md, `.editorconfi
     the modules into one `<script type="module">`, refusing missing files or exports, unused modules and clashing
     names (`tests/test_build.py`). ESLint checks the modules as modules; the JS tests load them with
     `tests/js/editor-source.mjs`. Every page compared old vs new: same HTML, layout and requests._
-15. **State.** The ten page state objects and the shared `state`/`gameData` get clear owners: each page keeps its
+15. ✅ **State.** The ten page state objects and the shared `state`/`gameData` get clear owners: each page keeps its
     own state; shared data (open server, INI files, game data) lives in one store with a small, documented API.
+    _Done: every page's state object is private to its module. Shared data has one owner each: `game-data.js`
+    (the game data, with lookups such as `gameDataList`, `normalRecipe`, `dinoInfo`), `worlds.js` (worlds to
+    import), and `state` in `state.js` (open server, INI files, page, settings search), documented field by field
+    with who changes it. Pages hear about a newly opened server through the registry (`serverOpened`,
+    `closesOnServer`) instead of other modules resetting their state; the job watch, the page to return to and
+    the local folder handles moved to the modules that use them. Tests for the game data and worlds modules. Every
+    page compared old vs new._
 16. **Type-checked JavaScript.** JSDoc types and `// @ts-check`, checked by the TypeScript compiler
     (`tsc --noEmit`) in the tests workflow; the code stays plain JavaScript.
 17. **JavaScript tests.** Unit tests with Node's built-in test runner for the pure modules (INI files, ARK value

@@ -6,8 +6,7 @@ import { html, joinHtml } from './html.js';
 import { $, DINO_PAGE, formatNumber, state } from './state.js';
 import { pickerHits, pickerHtml, pickerRowHtml, rerenderPage, wireSearchBox } from './components.js';
 import { registerPage } from './pages.js';
-import { toast, updateSaveButton } from './settings-pages.js';
-import { gameData, gameDataStatusHtml, wireRescanLink } from './crafting-costs.js';
+import { currentGameData, dinoInfo, gameDataStatusHtml, wireRescanLink } from './game-data.js';
 import {
   formatUe,
   parseUeValue,
@@ -23,6 +22,8 @@ import {
   ueText,
   ueValues,
 } from './loot-crates.js';
+import { toast, updateSaveButton } from './settings-pages.js';
+
 const MULT_KEY = 'DinoSpawnWeightMultipliers';
 const REPL_KEY = 'NPCReplacements';
 const ADD_KEY = 'ConfigAddNPCSpawnEntriesContainer';
@@ -70,18 +71,6 @@ function dsAreaLine(key, cls) {
 }
 
 /* ---------- names ---------- */
-function dsData() {
-  return gameData.sid === state.server && !gameData.data?.scanning ? gameData.data : null;
-}
-function dinoInfo(cls) {
-  const d = dsData();
-  if (!d) return null;
-  if (!gameData.dinoBy || gameData.dinoByOf !== d) {
-    gameData.dinoBy = Object.fromEntries((d.dinos || []).map((x) => [x.cls.toLowerCase(), x]));
-    gameData.dinoByOf = d;
-  }
-  return gameData.dinoBy[String(cls).toLowerCase()] || null;
-}
 function dinoName(cls) {
   if (!cls) return 'Nothing';
   const d = dinoInfo(cls);
@@ -96,7 +85,9 @@ function dinoName(cls) {
 function tagNames(tag) {
   const names = [
     ...new Set(
-      (dsData()?.dinos || []).filter((x) => x.tag.toLowerCase() === String(tag).toLowerCase()).map((x) => x.name),
+      (currentGameData()?.dinos || [])
+        .filter((x) => x.tag.toLowerCase() === String(tag).toLowerCase())
+        .map((x) => x.name),
     ),
   ];
   return names;
@@ -115,7 +106,7 @@ function areaLabel(cls) {
   );
 }
 function normalArea(cls) {
-  return (dsData()?.spawns || []).find((x) => sameCls(x.cls, cls)) || null;
+  return (currentGameData()?.spawns || []).find((x) => sameCls(x.cls, cls)) || null;
 }
 const pct = (v) => (v >= 10 ? Math.round(v) : Math.round(v * 10) / 10) + '%';
 
@@ -158,7 +149,7 @@ function areaState(cls) {
 
 /* ---------- creature picker ---------- */
 function dsPickerHtml(target, extra = '') {
-  const all = dsData()?.dinos || [];
+  const all = currentGameData()?.dinos || [];
   return html`<div class="mssec" style="margin:6px 0 10px">${extra}${pickerHtml({
     id: 'dsPickQ',
     query: dsState.pickQ,
@@ -215,7 +206,7 @@ function replRowsHtml() {
   return h;
 }
 function areaListHtml() {
-  const d = dsData(),
+  const d = currentGameData(),
     areas = new Map();
   for (const s of d?.spawns || []) areas.set(s.cls.toLowerCase(), { cls: s.cls, n: s });
   for (const key of [ADD_KEY, SUB_KEY, OVR_KEY])
@@ -269,7 +260,7 @@ function areaViewHtml(cls) {
   if (ovr)
     h = html`${h}<div class="note warn">An override line replaces this area’s normal spawns (<code>${OVR_KEY}</code>). What’s shown as normal below may not apply. It is kept as it is; edit it on the Lists &amp; overrides page.</div>`;
   if (!a.n)
-    h = html`${h}<div class="note">This area isn’t in the game files${dsData() ? '' : ' (they haven’t been read yet)'}, so its normal creatures can’t be shown. You can still add creatures.</div>`;
+    h = html`${h}<div class="note">This area isn’t in the game files${currentGameData() ? '' : ' (they haven’t been read yet)'}, so its normal creatures can’t be shown. You can still add creatures.</div>`;
   else {
     h = html`${h}<h2>Normal creatures</h2><div class="help" style="margin-bottom:8px">Share = how often a spawn here is this creature (or a group with it). “Now” includes your changes.</div><div class="crl">`;
     for (const p of a.per.sort((x, y) => y.before - x.before)) {

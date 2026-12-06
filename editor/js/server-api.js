@@ -2,17 +2,16 @@
 
 import { html, setHtml } from './html.js';
 import { EnvFile, IniFile } from './ini-files.js';
-import { $, BACKUPS_PAGE, DISCORD_PAGE, NEW_PAGE, REMOVE_PAGE, state } from './state.js';
-import { isPageIn, render } from './pages.js';
+import { $, BACKUPS_PAGE, DISCORD_PAGE, NEW_PAGE, state } from './state.js';
+import { findPage, isPageIn, render, tellPagesServerOpened } from './pages.js';
 import { apiGet, apiPath, apiPost, apiPut } from './api.js';
-import { changedFiles, toast, updateSaveButton } from './settings-pages.js';
-import { playersState } from './players.js';
-import { backupsState, loadBackups } from './backups.js';
-import { removeState } from './remove-server.js';
-import { launchLineState, loadLaunchLine } from './launch-line.js';
-import { openNewServerPage } from './new-server.js';
+import { loadBackups } from './backups.js';
 import { leaveManagerPage, openDiscordPage } from './discord.js';
-import { connectServerLog, openServerLog, serverLogState } from './server-log.js';
+import { loadLaunchLine } from './launch-line.js';
+import { openNewServerPage } from './new-server.js';
+import { followServerLog, openServerLog } from './server-log.js';
+import { changedFiles, toast, updateSaveButton } from './settings-pages.js';
+
 export async function initServerMode() {
   let j;
   try {
@@ -69,6 +68,15 @@ export async function initServerMode() {
   refreshServerStatus();
   return true;
 }
+/** The open server's files as the manager last sent or saved them: saving sends them along, so the manager can
+    tell when a file was changed somewhere else in the meantime. */
+const serverFiles = { base: {} };
+/** The job this page started last (server id + start time): its end is announced by refreshServerStatus. */
+const watchedJob = { key: null };
+/** Announce the end of job (just started on server sid) when the status shows it has finished. */
+export function watchJob(sid, job) {
+  watchedJob.key = sid + job.started;
+}
 export async function loadServer(id) {
   try {
     const j = await apiGet(apiPath('servers', id, 'files'));
@@ -78,34 +86,20 @@ export async function loadServer(id) {
     } catch {
       // storage blocked (private window): the choice just isn't remembered
     }
-    state.base = { ...j.files };
+    serverFiles.base = { ...j.files };
     state.names = j.names;
     state.warnings = j.warnings || [];
     state.G = new IniFile(j.files.G ?? '[ServerSettings]\n');
     state.M = new IniFile(j.files.M ?? '[/script/shootergame.shootergamemode]\n');
     state.env = j.files.env != null ? new EnvFile(j.files.env) : null;
     $('#where').textContent = id;
-    if (state.server !== playersState.srv) {
-      playersState.srv = state.server;
-      playersState.data = null;
-      playersState.out = [];
-    }
-    if (!isPageIn(['advanced', 'settings', 'server'], state.cat)) state.cat = 'Administration';
-    if (state.cat === REMOVE_PAGE && removeState.sid !== id) state.cat = 'Administration';
-    if (state.server !== backupsState.srv) {
-      backupsState.srv = state.server;
-      backupsState.data = null;
-      backupsState.showAll = {};
-    }
-    if (state.server !== launchLineState.srv) {
-      launchLineState.srv = state.server;
-      launchLineState.data = null;
-      launchLineState.err = null;
-    }
+    if (!isPageIn(['advanced', 'settings', 'server'], state.cat) || findPage(state.cat)?.closesOnServer?.(id))
+      state.cat = 'Administration';
+    tellPagesServerOpened(id);
     render();
     refreshServerStatus();
     loadLaunchLine();
-    if (!$('#logPanel').hidden && serverLogState.srv !== id) connectServerLog();
+    followServerLog(id);
   } catch (err) {
     toast('Could not load server: ' + err.message, true);
   }
@@ -114,7 +108,7 @@ export async function saveFilesToServer(files) {
   const body = { files: {}, base: {} };
   for (const f of files) {
     body.files[f] = state[f].text();
-    body.base[f] = state.base[f];
+    body.base[f] = serverFiles.base[f];
   }
   try {
     let j;
@@ -133,7 +127,7 @@ export async function saveFilesToServer(files) {
       j = await apiPut(apiPath('servers', state.server, 'files'), body);
     }
     for (const f of files) {
-      state.base[f] = body.files[f];
+      serverFiles.base[f] = body.files[f];
       state[f].orig = body.files[f];
     }
     updateSaveButton();
@@ -213,8 +207,8 @@ export async function refreshServerStatus() {
   const sw = $('#btnSaveWorld');
   sw.disabled = busy || (!unk && s.state !== 'running') || s.saveCooldown > 0;
   sw.textContent = s.saveCooldown > 0 && !busy ? `Save world (${s.saveCooldown}s)` : 'Save world';
-  if (s.job && !s.job.running && state._watch === state.server + s.job.started) {
-    state._watch = null;
+  if (s.job && !s.job.running && watchedJob.key === state.server + s.job.started) {
+    watchedJob.key = null;
     const label =
       {
         start: 'Start',
@@ -299,7 +293,7 @@ export async function runServerAction(action) {
   }
   try {
     const j = await apiPost(apiPath('servers', state.server, action), body);
-    state._watch = state.server + j.job.started;
+    watchJob(state.server, j.job);
     if ($('#logPanel').hidden && action !== 'save') openServerLog();
     toast(
       {

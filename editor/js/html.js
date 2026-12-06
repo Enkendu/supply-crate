@@ -1,4 +1,5 @@
 /* ---------- safe HTML: html`<b>${value}</b>` escapes every value; raw() marks trusted HTML ---------- */
+
 class SafeHtml {
   constructor(text) {
     this.text = text;

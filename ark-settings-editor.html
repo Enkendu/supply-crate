@@ -1616,6 +1616,7 @@ const ENV_OVERRIDES = {
   activemods: 'GAME_MOD_IDS',
 };
 /* ---------- safe HTML: html`<b>${value}</b>` escapes every value; raw() marks trusted HTML ---------- */
+
 class SafeHtml {
   constructor(text) {
     this.text = text;
@@ -1647,6 +1648,7 @@ function setHtml(el, content, property = 'innerHTML') {
   el[property] = content.text;
 }
 /* ---------- INI model: edits lines in place so comments, order and unknown keys survive ---------- */
+
 class IniFile {
   constructor(text) {
     this.lines = text
@@ -1790,24 +1792,35 @@ class EnvFile {
     else this.lines[i] = `${k}=${v}`;
   }
 }
-/* ---------- state ---------- */
+/* ---------- the shared state, and reading and writing settings in the open files ---------- */
 
+
+/**
+ * The page's shared data: what is open and what is shown. Page modules keep their own data to themselves; only
+ * what several modules need is here.
+ *
+ * Who changes what:
+ *   mode, servers, server   server-api.js (connecting to the manager, opening a server), new-server.js and
+ *                           remove-server.js (a server added or removed)
+ *   G, M, env, names, warnings   the open INI files and server.env (IniFile/EnvFile), their file names and the
+ *                           manager's warnings about them: set when files are opened (server-api.js,
+ *                           local-files.js), edited by the settings pages
+ *   cat                     the open page's name: pages.js and the pages that open other pages
+ *   q, onlyChanged, extraFams   the settings pages' search box, filter and extra list families
+ */
 const state = {
-  mode: null,
-  base: {},
-  servers: [],
-  server: null,
-  extraFams: new Set(),
-  G: null,
-  M: null,
-  env: null,
-  root: null,
-  cfgDir: null,
-  names: {},
+  mode: null, // 'api' when opened through the manager; null with files from this PC (or none)
+  servers: [], // the manager's servers: [{id, name, state, ...}]
+  server: null, // the open server's id
+  G: null, // GameUserSettings.ini
+  M: null, // Game.ini
+  env: null, // server.env (null when there is none)
+  names: {}, // file names: {G, M, env}
+  warnings: [], // the manager's warnings about the open server's files
   cat: 'Administration',
   q: '',
   onlyChanged: false,
-  fsAccess: false,
+  extraFams: new Set(),
 };
 const $ = (s) => document.querySelector(s);
 const CATEGORY_ORDER = [...new Set(CATALOG.map((c) => c.c))];
@@ -1979,7 +1992,584 @@ const apiGet = (path) => apiRequest(path);
 const apiPost = (path, body = {}) => apiRequest(path, { method: 'POST', body });
 /** PUT body to the manager. */
 const apiPut = (path, body) => apiRequest(path, { method: 'PUT', body });
+/* ---------- the open server's game data: item names, normal recipes, stack sizes, engrams, crates and creatures
+   read from its game files by the manager. This module owns it; pages read it through the functions below ---------- */
+
+
+const gameData = { sid: null, data: null, timer: null, loading: false };
+
+/** Ask the manager for the open server's game data (read again from the files if rescan); redraws when it comes. */
+function loadGameData(rescan) {
+  if (state.mode !== 'api' || !state.server) return;
+  if (gameData.sid !== state.server) {
+    gameData.sid = state.server;
+    gameData.data = null;
+  }
+  if (gameData.loading) return;
+  gameData.loading = true;
+  apiGet(apiPath('servers', state.server, 'gamedata', { rescan: rescan ? 1 : null }))
+    .then((j) => {
+      if (gameData.sid !== state.server) return;
+      gameData.data = j;
+      clearTimeout(gameData.timer);
+      if (j.scanning) gameData.timer = setTimeout(() => loadGameData(), 1500);
+      else {
+        gameData.byCls = Object.fromEntries((j.items || []).map((i) => [i.cls, i]));
+        gameData.stackBy = Object.fromEntries((j.stacks || []).map((i) => [i.cls, i]));
+        gameData.engramBy = Object.fromEntries((j.engrams || []).map((i) => [i.cls, i]));
+        gameData.crateBy = Object.fromEntries((j.crates || []).map((i) => [i.cls, i]));
+      }
+      rerenderGameDataPage();
+    })
+    .catch((err) => {
+      gameData.data = { error: err.message, items: [], names: {} };
+      rerenderGameDataPage();
+    })
+    .finally(() => {
+      gameData.loading = false;
+    });
+}
+/** Whether the open server's game data hasn't been asked for yet. */
+function needsGameData() {
+  return gameData.sid !== state.server || !gameData.data;
+}
+/** The open server's game data once it has been read (null while it is being read, or for another server). */
+function currentGameData() {
+  return gameData.sid === state.server && !gameData.data?.scanning ? gameData.data : null;
+}
+/** Whether game data (for any server) has arrived and isn't being read any more. */
+function gameDataArrived() {
+  return Boolean(gameData.data && !gameData.data.scanning);
+}
+/** One list from the open server's game data (items, stacks, engrams…), empty while it is being read. */
+function gameDataList(key) {
+  return currentGameData()?.[key] || [];
+}
+/** Whether the open server's item list has been read and has items. */
+function isGameDataReady() {
+  return gameData.sid === state.server && gameData.data && !gameData.data.scanning && gameData.data.items?.length;
+}
+/** The game's name for an item class, or null. */
+function gameDataItemName(cls) {
+  return (gameData.sid === state.server && gameData.data?.names?.[cls]) || null;
+}
+/** An item's normal recipe from the game files, or null. */
+function normalRecipe(cls) {
+  return isGameDataReady() ? gameData.byCls?.[cls] || null : null;
+}
+/** An item's normal stack size entry from the game files, or null. */
+function normalStackSize(cls) {
+  return gameData.sid === state.server && gameData.stackBy ? gameData.stackBy[cls] || null : null;
+}
+/** An engram's entry from the game files, or null. */
+function normalEngram(cls) {
+  return gameData.sid === state.server && gameData.engramBy ? gameData.engramBy[cls] || null : null;
+}
+/** A supply crate's normal loot from the game files, or null. */
+function normalCrate(cls) {
+  return gameData.sid === state.server && gameData.crateBy ? gameData.crateBy[cls] || null : null;
+}
+/** A creature's entry from the game files (class name in any case), or null. */
+function dinoInfo(cls) {
+  const d = currentGameData();
+  if (!d) return null;
+  if (!gameData.dinoBy || gameData.dinoByOf !== d) {
+    gameData.dinoBy = Object.fromEntries((d.dinos || []).map((x) => [x.cls.toLowerCase(), x]));
+    gameData.dinoByOf = d;
+  }
+  return gameData.dinoBy[String(cls).toLowerCase()] || null;
+}
+/** The line above the game-data pages: still reading, couldn't read, or what was read (with a rescan link). */
+function gameDataStatusHtml() {
+  if (state.mode !== 'api') return html``;
+  const d = gameData.sid === state.server ? gameData.data : null;
+  if (!d)
+    return html`<div class="help" style="margin-bottom:10px">Reading the item list from this server’s game files…</div>`;
+  if (d.scanning)
+    return html`<div class="note">Reading the item list from this server’s game files… ${d.total ? `${d.done} of ${d.total} files` : ''} The first time takes a minute; after that it’s quick.</div>`;
+  if (d.error && !d.items?.length)
+    return html`<div class="note warn">Couldn’t read the item list from the game files: ${d.error} You can still add items by class name.</div>`;
+  return html`<div class="help" style="margin-bottom:10px">Item names, normal recipes and stack sizes come from this server’s game files (${(d.stacks || []).length} items, ${(d.items || []).length} craftable${d.errors ? `, ${d.errors} files unreadable` : ''}). <a href="#" id="gdRescan">Read them again</a> after a game update.</div>`;
+}
+/** The "Read them again" link of gameDataStatusHtml. */
+function wireRescanLink() {
+  const rs = $('#gdRescan');
+  if (rs)
+    rs.onclick = (e) => {
+      e.preventDefault();
+      loadGameData(true);
+    };
+}
+/* ---------- players & admin console ---------- */
+
+
+const playersState = { srv: null, data: null, out: [], hist: [], hi: -1, timer: null, busy: false };
+const RISKY_COMMAND = /^\s*(destroy|kill|ban|kick|clear|wipe|forcetame|settimeofday|slomo|giveexp)/i;
+function setPlayersAutoRefresh(on) {
+  if (on && !playersState.timer) {
+    playersState.timer = setInterval(() => {
+      if (!document.hidden) refreshPlayers();
+    }, 15000);
+  }
+  if (!on && playersState.timer) {
+    clearInterval(playersState.timer);
+    playersState.timer = null;
+  }
+}
+function formatSecondsAgo(t) {
+  const s = Math.max(0, Math.round(Date.now() / 1000 - t));
+  return s < 5 ? 'just now' : s < 60 ? `${s} s ago` : `${Math.round(s / 60)} min ago`;
+}
+function playersTableHtml() {
+  const d = playersState.data;
+  if (!d) return html`<div class="empty">Checking who’s online…</div>`;
+  if (!d.online) return html`<div class="note warn">${d.message || 'The server isn’t answering RCON.'}</div>`;
+  if (!d.players.length) return html`<div class="empty">Nobody is online right now.</div>`;
+  return html`<table class="pl"><thead><tr><th>#</th><th>Name</th><th>Player ID</th><th></th></tr></thead><tbody>${d.players.map(
+    (p, i) =>
+      html`<tr><td>${p.n}</td><td>${p.name}</td><td><span class="key">${p.id}</span> <button class="btn small" data-copy="${i}" title="Copy ID">Copy</button></td>\n      <td class="a"><button class="btn small" data-kick="${i}">Kick</button> <button class="btn small danger" data-ban="${i}">Ban</button></td></tr>`,
+  )}</tbody></table>`;
+}
+function playersCountText() {
+  const d = playersState.data;
+  return !d ? '' : !d.online ? '(offline)' : `(${d.players.length})`;
+}
+function paintPlayers() {
+  if (state.cat !== PLAYERS_PAGE) return;
+  const l = $('#plist');
+  if (!l) return;
+  setHtml(l, playersTableHtml());
+  $('#plCount').textContent = playersCountText();
+  $('#plChecked').textContent = playersState.data?.checked
+    ? `Updated ${formatSecondsAgo(playersState.data.checked)} · refreshes every 15 s`
+    : '';
+  l.querySelectorAll('[data-copy]').forEach(
+    (b) =>
+      (b.onclick = async () => {
+        const id = playersState.data.players[b.dataset.copy].id;
+        try {
+          await navigator.clipboard.writeText(id);
+          toast('Copied ' + id);
+        } catch {
+          prompt('Player ID:', id);
+        }
+      }),
+  );
+  l.querySelectorAll('[data-kick]').forEach(
+    (b) => (b.onclick = () => kickOrBanPlayer('kick', playersState.data.players[b.dataset.kick])),
+  );
+  l.querySelectorAll('[data-ban]').forEach(
+    (b) => (b.onclick = () => kickOrBanPlayer('ban', playersState.data.players[b.dataset.ban])),
+  );
+  const a = $('#nav a[data-cat="' + PLAYERS_PAGE + '"] .n');
+  if (a) a.textContent = playersState.data?.online ? playersState.data.players.length + ' online' : '';
+}
+async function refreshPlayers() {
+  if (state.mode !== 'api' || !state.server || playersState.busy) return;
+  playersState.busy = true;
+  const srv = state.server;
+  try {
+    const j = await apiGet(apiPath('servers', srv, 'players'));
+    if (srv === state.server) {
+      playersState.data = j;
+      paintPlayers();
+    }
+  } catch (err) {
+    if (srv === state.server) {
+      playersState.data = { online: false, players: [], message: err.message, checked: Date.now() / 1000 };
+      paintPlayers();
+    }
+  } finally {
+    playersState.busy = false;
+  }
+}
+async function kickOrBanPlayer(kind, p) {
+  const msg =
+    kind === 'ban'
+      ? `Ban ${p.name}?\n\nID: ${p.id}\n\nThey are kicked now and can’t rejoin until unbanned (console: ` +
+        `UnbanPlayer ${p.id}).`
+      : `Kick ${p.name}?\n\nID: ${p.id}\n\nThey are removed from the server but can rejoin.`;
+  if (!confirm(msg)) return;
+  try {
+    const j = await apiPost(apiPath('servers', state.server, kind), { id: p.id, name: p.name });
+    appendConsoleOutput('c', '> ' + j.command);
+    appendConsoleOutput('', j.reply || '(no reply)');
+    toast(`${kind === 'ban' ? 'Banned' : 'Kicked'} ${p.name}.`);
+    setTimeout(refreshPlayers, 1500);
+  } catch (err) {
+    toast(err.message, true);
+    appendConsoleOutput('e', err.message);
+  }
+}
+function appendConsoleOutput(cls, text) {
+  playersState.out.push({ cls, text, t: new Date() });
+  if (playersState.out.length > 500) playersState.out.shift();
+  const c = $('#conOut');
+  if (!c) return;
+  const d = document.createElement('div');
+  d.className = cls;
+  d.textContent = text;
+  c.appendChild(d);
+  c.scrollTop = c.scrollHeight;
+}
+async function runConsoleCommand(cmd) {
+  cmd = (cmd || '').trim();
+  if (!cmd) return;
+  if (
+    RISKY_COMMAND.test(cmd) &&
+    !confirm(
+      `Run this command on ${state.servers.find((s) => s.id === state.server)?.name || state.server}` +
+        `?\n\n${cmd}\n\nThis can change or remove things in the game.`,
+    )
+  )
+    return;
+  if (playersState.hist.at(-1) !== cmd) playersState.hist.push(cmd);
+  playersState.hi = -1;
+  appendConsoleOutput('c', '> ' + cmd);
+  const btn = $('#conRun');
+  if (btn) btn.disabled = true;
+  try {
+    const j = await apiPost(apiPath('servers', state.server, 'rcon'), { command: cmd });
+    appendConsoleOutput('', j.reply || '(no reply)');
+    if (/^\s*(kick|ban)/i.test(cmd)) setTimeout(refreshPlayers, 1500);
+  } catch (err) {
+    appendConsoleOutput('e', err.message);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+function playersPageHtml() {
+  const name = state.servers.find((s) => s.id === state.server)?.name || state.server;
+  const quick = ['ListPlayers', 'GetChat', 'GetGameLog'].map(
+    (c) => html`<button class="btn small" data-quick="${c}">${c}</button>`,
+  );
+  return html`<h2 style="margin-top:4px">Players online <span id="plCount">${playersCountText()}</span></h2>\n  <div class="toolbar"><span class="help" id="plChecked"></span><span style="flex:1"></span><button class="btn small" id="plRefresh">Refresh now</button></div>\n  <div id="plist">${playersTableHtml()}</div>\n  <h2>Message everyone</h2>\n  <div class="toolbar"><input class="tin" id="bcMsg" maxlength="400" placeholder="Shows in game chat for everyone on ${name}"><button class="btn primary" id="bcSend">Send</button></div>\n  <h2>Admin console</h2>\n  <div class="note">Runs any ARK admin command over RCON and shows the reply, for example <code>GetChat</code>, <code>SetMessageOfTheDay Welcome!</code> or <code>UnbanPlayer &lt;ID&gt;</code>. Commands that change or remove things ask first. Shutdown commands are blocked: use Stop or Restart so the world is saved safely. Actions are recorded in <code>manager-admin.log</code> in the server folder.</div>\n  <div class="con" id="conOut"></div>\n  <div class="toolbar"><input class="tin" id="conCmd" placeholder="Type a command, then Enter (↑/↓ for history)" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn primary" id="conRun">Run</button></div>\n  <div class="toolbar"><span class="help">Quick:</span>${quick}<button class="btn small" id="conClear">Clear output</button></div>`;
+}
+function wirePlayersPage() {
+  const c = $('#conOut');
+  for (const o of playersState.out) {
+    const d = document.createElement('div');
+    d.className = o.cls;
+    d.textContent = o.text;
+    c.appendChild(d);
+  }
+  c.scrollTop = c.scrollHeight;
+  paintPlayers();
+  refreshPlayers();
+  $('#plRefresh').onclick = () => {
+    refreshPlayers();
+  };
+  const send = async () => {
+    const i = $('#bcMsg'),
+      m = i.value.trim();
+    if (!m) return;
+    if (!confirm(`Send this to everyone on the server?\n\n${m}`)) return;
+    $('#bcSend').disabled = true;
+    try {
+      await apiPost(apiPath('servers', state.server, 'broadcast'), { message: m });
+      toast('Message sent.');
+      appendConsoleOutput('c', '> ServerChat ' + m);
+      i.value = '';
+    } catch (err) {
+      toast(err.message, true);
+    } finally {
+      $('#bcSend').disabled = false;
+    }
+  };
+  $('#bcSend').onclick = send;
+  $('#bcMsg').onkeydown = (e) => {
+    if (e.key === 'Enter') send();
+  };
+  const ci = $('#conCmd');
+  $('#conRun').onclick = () => {
+    const v = ci.value;
+    ci.value = '';
+    runConsoleCommand(v);
+    ci.focus();
+  };
+  ci.onkeydown = (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      $('#conRun').click();
+    } else if (e.key === 'ArrowUp' && playersState.hist.length) {
+      e.preventDefault();
+      playersState.hi = playersState.hi < 0 ? playersState.hist.length - 1 : Math.max(0, playersState.hi - 1);
+      ci.value = playersState.hist[playersState.hi];
+    } else if (e.key === 'ArrowDown' && playersState.hi >= 0) {
+      e.preventDefault();
+      playersState.hi++;
+      if (playersState.hi >= playersState.hist.length) {
+        playersState.hi = -1;
+        ci.value = '';
+      } else ci.value = playersState.hist[playersState.hi];
+    }
+  };
+  document.querySelectorAll('[data-quick]').forEach((b) => (b.onclick = () => runConsoleCommand(b.dataset.quick)));
+  $('#conClear').onclick = () => {
+    playersState.out = [];
+    setHtml($('#conOut'), '');
+  };
+}
+function togglePage(page) {
+  if (state.cat === page) state.cat = pageToReturnTo() || 'Administration';
+  else {
+    rememberPageToReturnTo(['server']);
+    state.cat = page;
+  }
+  render();
+  $('#main').scrollTop = 0;
+}
+
+/** Another server was opened: drop what this page showed for the last one. */
+function forgetPlayersOfOtherServer(id) {
+  if (playersState.srv !== id) {
+    playersState.srv = id;
+    playersState.data = null;
+    playersState.out = [];
+  }
+}
+
+/** Register this module's page. Called once by startup.js. */
+function initPlayers() {
+  registerPage({
+    name: PLAYERS_PAGE,
+    serverOpened: forgetPlayersOfOtherServer,
+    group: 'server',
+    order: 1,
+    available: () => state.mode === 'api' && state.server,
+    html: playersPageHtml,
+    wire: wirePlayersPage,
+    badge: () =>
+      html`<span class="n">${playersState.data?.online ? playersState.data.players.length + ' online' : ''}</span>`,
+    autoRefresh: setPlayersAutoRefresh,
+    headerButton: ['#btnPlayers', 'Players'],
+  });
+}
+/* ---------- launch line ---------- */
+
+
+const launchLineState = { srv: null, data: null, err: null, busy: false, timer: null, sig: '' };
+const CHECK_LEVEL_CLASS = { danger: 'bad', warn: 'warn', ok: 'ok', info: '' };
+function setLaunchLineAutoRefresh(on) {
+  if (on && !launchLineState.timer) {
+    launchLineState.timer = setInterval(() => {
+      if (!document.hidden) loadLaunchLine();
+    }, 20000);
+  }
+  if (!on && launchLineState.timer) {
+    clearInterval(launchLineState.timer);
+    launchLineState.timer = null;
+  }
+}
+async function loadLaunchLine() {
+  if (state.mode !== 'api' || !state.server || launchLineState.busy) return;
+  launchLineState.busy = true;
+  const srv = state.server;
+  try {
+    const j = await apiGet(apiPath('servers', srv, 'launch'));
+    if (srv !== state.server) return;
+    launchLineState.data = j;
+    launchLineState.err = null;
+  } catch (err) {
+    if (srv !== state.server) return;
+    launchLineState.err = err.message;
+  } finally {
+    launchLineState.busy = false;
+  }
+  const sig = JSON.stringify([launchLineState.data, launchLineState.err]);
+  if (sig === launchLineState.sig) return;
+  launchLineState.sig = sig;
+  if (state.cat === LAUNCH_PAGE) {
+    const y = $('#main').scrollTop;
+    setHtml($('#main'), launchPageHtml());
+    wireLaunchPage();
+    $('#main').scrollTop = y;
+  } else if (state.cat === 'Administration' && !state.q && $('#llAdmin')) {
+    setHtml($('#llAdmin'), launchLineAdminNotes(), 'outerHTML');
+    const n = $('#llLive');
+    if (n) setHtml(n, launchLineLiveNote());
+  }
+  renderNav();
+}
+function launchLineDangers() {
+  return (launchLineState.data?.checks || []).filter((c) => c.level === 'danger');
+}
+function launchLineNavBadge() {
+  if (!launchLineState.data) return html``;
+  if (launchLineDangers().length) return html`<span class="n bad" title="Problem: open Launch line">⚠ check</span>`;
+  if (launchLineState.data.pending?.length)
+    return html`<span class="n" title="Saved launch settings differ from what is running">restart to apply</span>`;
+  return html``;
+}
+function launchLineAdminNotes() {
+  const hasNow = launchOptionTokens().some((t) => t.split('=')[0].toLowerCase() === '-newsaveformat');
+  const bad = launchLineDangers().filter((c) => !(c.id === 'newsave-missing' && hasNow)); // already fixed in the editor, not saved yet
+  return html`<div id="llAdmin">${bad.map((c) => html`<div class="note bad">${c.text} <a href="#" data-golaunch>Open Launch line</a></div>`)}</div>`;
+}
+// Warns while you edit, before saving: the world needs -newsaveformat but the switch is gone (or was just added to a classic world).
+function launchLineLiveNote() {
+  const w = launchLineState.data?.world;
+  if (!w?.exists || !state.env) return html``;
+  const has = launchOptionTokens().some((t) => t.split('=')[0].toLowerCase() === '-newsaveformat');
+  if (w.format === 'new' && !has)
+    return html`<div class="note bad"><b>${w.file} needs -newsaveformat.</b> It was saved in the new save format (version ${w.version}). Without the switch the server can’t load it and crash-loops. Keep <code>-newsaveformat</code> in Other launch options.</div>`;
+  if (w.format === 'classic' && has)
+    return html`<div class="note warn"><b>-newsaveformat converts this world.</b> ${w.file} is in the classic format (version ${w.version}). ARK switches it to the new format at its next save, and after that it only loads with -newsaveformat. Back up first.</div>`;
+  return html``;
+}
+function commandLineHtml(v) {
+  if (!v) return html``;
+  const part = (a) =>
+    a.startsWith('-') ? html`<span class="o">${a}</span>` : html`<span class="u">${/\s/.test(a) ? `"${a}"` : a}</span>`;
+  return html`<div class="ll">${joinHtml(v.args.map(part), ' ')}</div>`;
+}
+function formatCheckTime(t) {
+  return new Date(t * 1000).toLocaleString([], {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+function launchOptionMeaning(tok) {
+  const k = tok.split('=')[0].toLowerCase(),
+    f = launchLineState.data.flags || {};
+  const l = LAUNCH_FLAGS.find(([fl]) => fl.toLowerCase() === k);
+  return f[k] || (l ? l[1] : '');
+}
+const QUERY_OPTION_LABELS = {
+  sessionname: 'Server name',
+  port: 'Game port',
+  queryport: 'Query (server list) port',
+  rconport: 'RCON port',
+  rconenabled: 'RCON on',
+  serverpassword: 'Join password',
+  serveradminpassword: 'Admin password',
+  maxplayers: 'Max players',
+  gamemodids: 'Mods (load order)',
+  listen: 'Accept players',
+  mapmodid: 'Map mod',
+};
+function launchLinePartsHtml(v) {
+  const p = v.parsed;
+  let h = html`<table class="lt parts"><thead><tr><th>Part</th><th>Value</th><th>Meaning</th></tr></thead><tbody>`;
+  h = html`${h}<tr><td class="k">Map</td><td class="v">${p.map}</td><td class="help">SERVER_MAP in compose.yaml</td></tr>`;
+  for (const [k, val] of p.query) {
+    const shown =
+      val === null ? html`<span class="help">(on)</span>` : val === '' ? html`<span class="help">(empty)</span>` : val;
+    h = html`${h}<tr><td class="k">?${k}</td><td class="v">${shown}</td><td class="help">${QUERY_OPTION_LABELS[k.toLowerCase()] || ''}</td></tr>`;
+  }
+  for (const o of p.opts) {
+    const [k, ...r] = o.split('=');
+    h = html`${h}<tr><td class="k">${k}</td><td class="v">${r.length ? r.join('=') : html`<span class="help">(on)</span>`}</td><td class="help">${launchOptionMeaning(o)}</td></tr>`;
+  }
+  return html`${h}</tbody></table>`;
+}
+function launchPageHtml() {
+  if (launchLineState.err && !launchLineState.data)
+    return html`<div class="note warn">Couldn’t load the launch line: ${launchLineState.err}</div><div class="toolbar"><button class="btn" id="llReload">Try again</button></div>`;
+  if (!launchLineState.data) return html`<div class="empty">Reading the launch line…</div>`;
+  const d = launchLineState.data,
+    w = d.world,
+    running = d.state === 'running';
+  let h = html`<h2 style="margin-top:4px">Save format</h2><div class="cur">`;
+  if (w.exists) {
+    const fmt =
+      w.format === 'new'
+        ? html`<span class="chip new">New save format · v${w.version}</span>`
+        : w.format === 'classic'
+          ? html`<span class="chip">Classic save format · v${w.version}</span>`
+          : html`<span class="chip">Unknown format · v${w.version}</span>`;
+    h = html`${h}<b>${w.file}</b>${fmt}<span class="help">last saved ${formatCheckTime(w.time)}</span>`;
+  } else h = html`${h}<b>No saved world yet</b><span class="help">${w.file} appears after the first save.</span>`;
+  h = html`${h}<span style="flex:1"></span><span class="chip ${running ? 'run' : 'off'}">${running ? 'Running' : 'Stopped'}</span></div>`;
+  for (const c of d.checks) h = html`${h}<div class="note ${CHECK_LEVEL_CLASS[c.level] ?? ''}">${c.text}</div>`;
+  h = html`${h}<div class="toolbar"><span class="help">The save version is the first number in the world file: 9 or lower = classic, 11 = written with <code>-newsaveformat</code>.</span><span style="flex:1"></span><button class="btn small" id="llReload">Refresh</button></div>`;
+
+  if (d.running) {
+    h = html`${h}<div class="llh"><h2>Running now</h2><span class="help">read from the live server process</span><span style="flex:1"></span><button class="btn small" data-llcopy="running">Copy</button></div>${commandLineHtml(d.running)}`;
+  } else if (d.logged) {
+    const gap = d.logged.newer
+      ? ` ${d.logged.newer} newer log${d.logged.newer > 1 ? 's don’t' : ' doesn’t'} have it (ARK writes ` +
+        `its log in 4 KB blocks, so a run that was stopped early may never record its command line).`
+      : '';
+    h = html`${h}<div class="llh"><h2>Last logged</h2><span class="help">server started ${formatCheckTime(d.logged.time)} · ${d.logged.file}</span><span style="flex:1"></span><button class="btn small" data-llcopy="logged">Copy</button></div>\n      <div class="help" style="margin-bottom:6px">${running ? 'The game process isn’t up yet, so this is' : 'The server is stopped. This is'} the newest command line ARK wrote to its own log.${gap}</div>${commandLineHtml(d.logged)}`;
+  }
+  h = html`${h}<div class="llh"><h2>Next start</h2><span class="help">built from server.env and compose.yaml, the way the container builds it</span><span style="flex:1"></span><button class="btn small" data-llcopy="next">Copy</button></div>${commandLineHtml(d.next)}`;
+  if (d.pending.length) {
+    h = html`${h}<h2>Changes at the next restart</h2><table class="lt"><thead><tr><th>Part</th><th>Running now</th><th>Next start</th></tr></thead><tbody>`;
+    for (const x of d.pending) {
+      const from = x.from == null ? html`<span class="help">—</span>` : html`<span class="del">${x.from}</span>`;
+      const to = x.to == null ? html`<span class="help">removed</span>` : html`<span class="add">${x.to}</span>`;
+      h = html`${h}<tr><td class="k">${x.what}</td><td class="v">${from}</td><td class="v">${to}</td></tr>`;
+    }
+    h = html`${h}</tbody></table>`;
+  }
+  h = html`${h}<h2>What’s in the ${d.running ? 'running' : 'next'} line</h2>${launchLinePartsHtml(d.running || d.next)}`;
+  h = html`${h}<div class="note" style="margin-top:18px">Passwords are hidden here and in copied text. Change these in <a href="#" data-goadmin>Administration</a>: server name, passwords, max players and mods at the top, switches under <b>Launch options</b>; ports and map are in compose.yaml. Values on this line win over the same settings in GameUserSettings.ini.</div>`;
+  return h;
+}
+function wireLaunchPage() {
+  if (!launchLineState.data && !launchLineState.err) {
+    loadLaunchLine();
+    return;
+  }
+  const r = $('#llReload');
+  if (r)
+    r.onclick = () => {
+      launchLineState.sig = '';
+      loadLaunchLine();
+      toast('Refreshing…');
+    };
+  document.querySelectorAll('[data-llcopy]').forEach(
+    (b) =>
+      (b.onclick = async () => {
+        const t = launchLineState.data[b.dataset.llcopy]?.text || '';
+        try {
+          await navigator.clipboard.writeText(t);
+          toast('Copied (passwords hidden).');
+        } catch {
+          prompt('Launch line (passwords hidden):', t);
+        }
+      }),
+  );
+  wirePageLinks('[data-goadmin]', 'Administration');
+}
+/** Another server was opened: drop what this page showed for the last one. */
+function forgetLaunchLineOfOtherServer(id) {
+  if (launchLineState.srv !== id) {
+    launchLineState.srv = id;
+    launchLineState.data = null;
+    launchLineState.err = null;
+  }
+}
+
+/** Register the Launch line page and close its copy menus on a click elsewhere. Called once by startup.js. */
+function initLaunchLine() {
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-golaunch]');
+    if (a) {
+      e.preventDefault();
+      if (state.cat !== LAUNCH_PAGE) togglePage(LAUNCH_PAGE);
+    }
+  });
+
+  registerPage({
+    name: LAUNCH_PAGE,
+    serverOpened: forgetLaunchLineOfOtherServer,
+    group: 'server',
+    order: 5,
+    available: () => state.mode === 'api' && state.server,
+    html: launchPageHtml,
+    wire: wireLaunchPage,
+    badge: launchLineNavBadge,
+    autoRefresh: (isOpen) => setLaunchLineAutoRefresh(isOpen && state.mode === 'api'),
+    headerButton: ['#btnLaunch', 'Launch line'],
+  });
+}
 /* ---------- Mods page (Steam Workshop details) ---------- */
+
 
 const modsState = {
   data: null,
@@ -2011,6 +2601,10 @@ function formatModSize(b) {
 }
 function formatModDate(t) {
   return t ? new Date(t * 1000).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '';
+}
+/** Load the open server's mods in the background, unless they are loaded or on their way. */
+function loadModsIfNeeded() {
+  if (modsState.sid !== state.server && !modsState.loading) setTimeout(() => loadMods(), 0);
 }
 async function loadMods(refresh) {
   if (!state.server || !state.env) return;
@@ -2501,453 +3095,8 @@ function initMods() {
     },
   });
 }
-/* ---------- players & admin console ---------- */
-
-const playersState = { srv: null, data: null, out: [], hist: [], hi: -1, timer: null, busy: false };
-const RISKY_COMMAND = /^\s*(destroy|kill|ban|kick|clear|wipe|forcetame|settimeofday|slomo|giveexp)/i;
-function setPlayersAutoRefresh(on) {
-  if (on && !playersState.timer) {
-    playersState.timer = setInterval(() => {
-      if (!document.hidden) refreshPlayers();
-    }, 15000);
-  }
-  if (!on && playersState.timer) {
-    clearInterval(playersState.timer);
-    playersState.timer = null;
-  }
-}
-function formatSecondsAgo(t) {
-  const s = Math.max(0, Math.round(Date.now() / 1000 - t));
-  return s < 5 ? 'just now' : s < 60 ? `${s} s ago` : `${Math.round(s / 60)} min ago`;
-}
-function playersTableHtml() {
-  const d = playersState.data;
-  if (!d) return html`<div class="empty">Checking who’s online…</div>`;
-  if (!d.online) return html`<div class="note warn">${d.message || 'The server isn’t answering RCON.'}</div>`;
-  if (!d.players.length) return html`<div class="empty">Nobody is online right now.</div>`;
-  return html`<table class="pl"><thead><tr><th>#</th><th>Name</th><th>Player ID</th><th></th></tr></thead><tbody>${d.players.map(
-    (p, i) =>
-      html`<tr><td>${p.n}</td><td>${p.name}</td><td><span class="key">${p.id}</span> <button class="btn small" data-copy="${i}" title="Copy ID">Copy</button></td>\n      <td class="a"><button class="btn small" data-kick="${i}">Kick</button> <button class="btn small danger" data-ban="${i}">Ban</button></td></tr>`,
-  )}</tbody></table>`;
-}
-function playersCountText() {
-  const d = playersState.data;
-  return !d ? '' : !d.online ? '(offline)' : `(${d.players.length})`;
-}
-function paintPlayers() {
-  if (state.cat !== PLAYERS_PAGE) return;
-  const l = $('#plist');
-  if (!l) return;
-  setHtml(l, playersTableHtml());
-  $('#plCount').textContent = playersCountText();
-  $('#plChecked').textContent = playersState.data?.checked
-    ? `Updated ${formatSecondsAgo(playersState.data.checked)} · refreshes every 15 s`
-    : '';
-  l.querySelectorAll('[data-copy]').forEach(
-    (b) =>
-      (b.onclick = async () => {
-        const id = playersState.data.players[b.dataset.copy].id;
-        try {
-          await navigator.clipboard.writeText(id);
-          toast('Copied ' + id);
-        } catch {
-          prompt('Player ID:', id);
-        }
-      }),
-  );
-  l.querySelectorAll('[data-kick]').forEach(
-    (b) => (b.onclick = () => kickOrBanPlayer('kick', playersState.data.players[b.dataset.kick])),
-  );
-  l.querySelectorAll('[data-ban]').forEach(
-    (b) => (b.onclick = () => kickOrBanPlayer('ban', playersState.data.players[b.dataset.ban])),
-  );
-  const a = $('#nav a[data-cat="' + PLAYERS_PAGE + '"] .n');
-  if (a) a.textContent = playersState.data?.online ? playersState.data.players.length + ' online' : '';
-}
-async function refreshPlayers() {
-  if (state.mode !== 'api' || !state.server || playersState.busy) return;
-  playersState.busy = true;
-  const srv = state.server;
-  try {
-    const j = await apiGet(apiPath('servers', srv, 'players'));
-    if (srv === state.server) {
-      playersState.data = j;
-      paintPlayers();
-    }
-  } catch (err) {
-    if (srv === state.server) {
-      playersState.data = { online: false, players: [], message: err.message, checked: Date.now() / 1000 };
-      paintPlayers();
-    }
-  } finally {
-    playersState.busy = false;
-  }
-}
-async function kickOrBanPlayer(kind, p) {
-  const msg =
-    kind === 'ban'
-      ? `Ban ${p.name}?\n\nID: ${p.id}\n\nThey are kicked now and can’t rejoin until unbanned (console: ` +
-        `UnbanPlayer ${p.id}).`
-      : `Kick ${p.name}?\n\nID: ${p.id}\n\nThey are removed from the server but can rejoin.`;
-  if (!confirm(msg)) return;
-  try {
-    const j = await apiPost(apiPath('servers', state.server, kind), { id: p.id, name: p.name });
-    appendConsoleOutput('c', '> ' + j.command);
-    appendConsoleOutput('', j.reply || '(no reply)');
-    toast(`${kind === 'ban' ? 'Banned' : 'Kicked'} ${p.name}.`);
-    setTimeout(refreshPlayers, 1500);
-  } catch (err) {
-    toast(err.message, true);
-    appendConsoleOutput('e', err.message);
-  }
-}
-function appendConsoleOutput(cls, text) {
-  playersState.out.push({ cls, text, t: new Date() });
-  if (playersState.out.length > 500) playersState.out.shift();
-  const c = $('#conOut');
-  if (!c) return;
-  const d = document.createElement('div');
-  d.className = cls;
-  d.textContent = text;
-  c.appendChild(d);
-  c.scrollTop = c.scrollHeight;
-}
-async function runConsoleCommand(cmd) {
-  cmd = (cmd || '').trim();
-  if (!cmd) return;
-  if (
-    RISKY_COMMAND.test(cmd) &&
-    !confirm(
-      `Run this command on ${state.servers.find((s) => s.id === state.server)?.name || state.server}` +
-        `?\n\n${cmd}\n\nThis can change or remove things in the game.`,
-    )
-  )
-    return;
-  if (playersState.hist.at(-1) !== cmd) playersState.hist.push(cmd);
-  playersState.hi = -1;
-  appendConsoleOutput('c', '> ' + cmd);
-  const btn = $('#conRun');
-  if (btn) btn.disabled = true;
-  try {
-    const j = await apiPost(apiPath('servers', state.server, 'rcon'), { command: cmd });
-    appendConsoleOutput('', j.reply || '(no reply)');
-    if (/^\s*(kick|ban)/i.test(cmd)) setTimeout(refreshPlayers, 1500);
-  } catch (err) {
-    appendConsoleOutput('e', err.message);
-  } finally {
-    if (btn) btn.disabled = false;
-  }
-}
-function playersPageHtml() {
-  const name = state.servers.find((s) => s.id === state.server)?.name || state.server;
-  const quick = ['ListPlayers', 'GetChat', 'GetGameLog'].map(
-    (c) => html`<button class="btn small" data-quick="${c}">${c}</button>`,
-  );
-  return html`<h2 style="margin-top:4px">Players online <span id="plCount">${playersCountText()}</span></h2>\n  <div class="toolbar"><span class="help" id="plChecked"></span><span style="flex:1"></span><button class="btn small" id="plRefresh">Refresh now</button></div>\n  <div id="plist">${playersTableHtml()}</div>\n  <h2>Message everyone</h2>\n  <div class="toolbar"><input class="tin" id="bcMsg" maxlength="400" placeholder="Shows in game chat for everyone on ${name}"><button class="btn primary" id="bcSend">Send</button></div>\n  <h2>Admin console</h2>\n  <div class="note">Runs any ARK admin command over RCON and shows the reply, for example <code>GetChat</code>, <code>SetMessageOfTheDay Welcome!</code> or <code>UnbanPlayer &lt;ID&gt;</code>. Commands that change or remove things ask first. Shutdown commands are blocked: use Stop or Restart so the world is saved safely. Actions are recorded in <code>manager-admin.log</code> in the server folder.</div>\n  <div class="con" id="conOut"></div>\n  <div class="toolbar"><input class="tin" id="conCmd" placeholder="Type a command, then Enter (↑/↓ for history)" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn primary" id="conRun">Run</button></div>\n  <div class="toolbar"><span class="help">Quick:</span>${quick}<button class="btn small" id="conClear">Clear output</button></div>`;
-}
-function wirePlayersPage() {
-  const c = $('#conOut');
-  for (const o of playersState.out) {
-    const d = document.createElement('div');
-    d.className = o.cls;
-    d.textContent = o.text;
-    c.appendChild(d);
-  }
-  c.scrollTop = c.scrollHeight;
-  paintPlayers();
-  refreshPlayers();
-  $('#plRefresh').onclick = () => {
-    refreshPlayers();
-  };
-  const send = async () => {
-    const i = $('#bcMsg'),
-      m = i.value.trim();
-    if (!m) return;
-    if (!confirm(`Send this to everyone on the server?\n\n${m}`)) return;
-    $('#bcSend').disabled = true;
-    try {
-      await apiPost(apiPath('servers', state.server, 'broadcast'), { message: m });
-      toast('Message sent.');
-      appendConsoleOutput('c', '> ServerChat ' + m);
-      i.value = '';
-    } catch (err) {
-      toast(err.message, true);
-    } finally {
-      $('#bcSend').disabled = false;
-    }
-  };
-  $('#bcSend').onclick = send;
-  $('#bcMsg').onkeydown = (e) => {
-    if (e.key === 'Enter') send();
-  };
-  const ci = $('#conCmd');
-  $('#conRun').onclick = () => {
-    const v = ci.value;
-    ci.value = '';
-    runConsoleCommand(v);
-    ci.focus();
-  };
-  ci.onkeydown = (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      $('#conRun').click();
-    } else if (e.key === 'ArrowUp' && playersState.hist.length) {
-      e.preventDefault();
-      playersState.hi = playersState.hi < 0 ? playersState.hist.length - 1 : Math.max(0, playersState.hi - 1);
-      ci.value = playersState.hist[playersState.hi];
-    } else if (e.key === 'ArrowDown' && playersState.hi >= 0) {
-      e.preventDefault();
-      playersState.hi++;
-      if (playersState.hi >= playersState.hist.length) {
-        playersState.hi = -1;
-        ci.value = '';
-      } else ci.value = playersState.hist[playersState.hi];
-    }
-  };
-  document.querySelectorAll('[data-quick]').forEach((b) => (b.onclick = () => runConsoleCommand(b.dataset.quick)));
-  $('#conClear').onclick = () => {
-    playersState.out = [];
-    setHtml($('#conOut'), '');
-  };
-}
-function togglePage(page) {
-  if (state.cat === page) state.cat = state.prevCat || 'Administration';
-  else {
-    if (!isPageIn(['server'], state.cat)) state.prevCat = state.cat;
-    state.cat = page;
-  }
-  render();
-  $('#main').scrollTop = 0;
-}
-
-/** Register this module's page. Called once by startup.js. */
-function initPlayers() {
-  registerPage({
-    name: PLAYERS_PAGE,
-    group: 'server',
-    order: 1,
-    available: () => state.mode === 'api' && state.server,
-    html: playersPageHtml,
-    wire: wirePlayersPage,
-    badge: () =>
-      html`<span class="n">${playersState.data?.online ? playersState.data.players.length + ' online' : ''}</span>`,
-    autoRefresh: setPlayersAutoRefresh,
-    headerButton: ['#btnPlayers', 'Players'],
-  });
-}
-/* ---------- launch line ---------- */
-
-const launchLineState = { srv: null, data: null, err: null, busy: false, timer: null, sig: '' };
-const CHECK_LEVEL_CLASS = { danger: 'bad', warn: 'warn', ok: 'ok', info: '' };
-function setLaunchLineAutoRefresh(on) {
-  if (on && !launchLineState.timer) {
-    launchLineState.timer = setInterval(() => {
-      if (!document.hidden) loadLaunchLine();
-    }, 20000);
-  }
-  if (!on && launchLineState.timer) {
-    clearInterval(launchLineState.timer);
-    launchLineState.timer = null;
-  }
-}
-async function loadLaunchLine() {
-  if (state.mode !== 'api' || !state.server || launchLineState.busy) return;
-  launchLineState.busy = true;
-  const srv = state.server;
-  try {
-    const j = await apiGet(apiPath('servers', srv, 'launch'));
-    if (srv !== state.server) return;
-    launchLineState.data = j;
-    launchLineState.err = null;
-  } catch (err) {
-    if (srv !== state.server) return;
-    launchLineState.err = err.message;
-  } finally {
-    launchLineState.busy = false;
-  }
-  const sig = JSON.stringify([launchLineState.data, launchLineState.err]);
-  if (sig === launchLineState.sig) return;
-  launchLineState.sig = sig;
-  if (state.cat === LAUNCH_PAGE) {
-    const y = $('#main').scrollTop;
-    setHtml($('#main'), launchPageHtml());
-    wireLaunchPage();
-    $('#main').scrollTop = y;
-  } else if (state.cat === 'Administration' && !state.q && $('#llAdmin')) {
-    setHtml($('#llAdmin'), launchLineAdminNotes(), 'outerHTML');
-    const n = $('#llLive');
-    if (n) setHtml(n, launchLineLiveNote());
-  }
-  renderNav();
-}
-function launchLineDangers() {
-  return (launchLineState.data?.checks || []).filter((c) => c.level === 'danger');
-}
-function launchLineNavBadge() {
-  if (!launchLineState.data) return html``;
-  if (launchLineDangers().length) return html`<span class="n bad" title="Problem: open Launch line">⚠ check</span>`;
-  if (launchLineState.data.pending?.length)
-    return html`<span class="n" title="Saved launch settings differ from what is running">restart to apply</span>`;
-  return html``;
-}
-function launchLineAdminNotes() {
-  const hasNow = launchOptionTokens().some((t) => t.split('=')[0].toLowerCase() === '-newsaveformat');
-  const bad = launchLineDangers().filter((c) => !(c.id === 'newsave-missing' && hasNow)); // already fixed in the editor, not saved yet
-  return html`<div id="llAdmin">${bad.map((c) => html`<div class="note bad">${c.text} <a href="#" data-golaunch>Open Launch line</a></div>`)}</div>`;
-}
-// Warns while you edit, before saving: the world needs -newsaveformat but the switch is gone (or was just added to a classic world).
-function launchLineLiveNote() {
-  const w = launchLineState.data?.world;
-  if (!w?.exists || !state.env) return html``;
-  const has = launchOptionTokens().some((t) => t.split('=')[0].toLowerCase() === '-newsaveformat');
-  if (w.format === 'new' && !has)
-    return html`<div class="note bad"><b>${w.file} needs -newsaveformat.</b> It was saved in the new save format (version ${w.version}). Without the switch the server can’t load it and crash-loops. Keep <code>-newsaveformat</code> in Other launch options.</div>`;
-  if (w.format === 'classic' && has)
-    return html`<div class="note warn"><b>-newsaveformat converts this world.</b> ${w.file} is in the classic format (version ${w.version}). ARK switches it to the new format at its next save, and after that it only loads with -newsaveformat. Back up first.</div>`;
-  return html``;
-}
-function commandLineHtml(v) {
-  if (!v) return html``;
-  const part = (a) =>
-    a.startsWith('-') ? html`<span class="o">${a}</span>` : html`<span class="u">${/\s/.test(a) ? `"${a}"` : a}</span>`;
-  return html`<div class="ll">${joinHtml(v.args.map(part), ' ')}</div>`;
-}
-function formatCheckTime(t) {
-  return new Date(t * 1000).toLocaleString([], {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
-function launchOptionMeaning(tok) {
-  const k = tok.split('=')[0].toLowerCase(),
-    f = launchLineState.data.flags || {};
-  const l = LAUNCH_FLAGS.find(([fl]) => fl.toLowerCase() === k);
-  return f[k] || (l ? l[1] : '');
-}
-const QUERY_OPTION_LABELS = {
-  sessionname: 'Server name',
-  port: 'Game port',
-  queryport: 'Query (server list) port',
-  rconport: 'RCON port',
-  rconenabled: 'RCON on',
-  serverpassword: 'Join password',
-  serveradminpassword: 'Admin password',
-  maxplayers: 'Max players',
-  gamemodids: 'Mods (load order)',
-  listen: 'Accept players',
-  mapmodid: 'Map mod',
-};
-function launchLinePartsHtml(v) {
-  const p = v.parsed;
-  let h = html`<table class="lt parts"><thead><tr><th>Part</th><th>Value</th><th>Meaning</th></tr></thead><tbody>`;
-  h = html`${h}<tr><td class="k">Map</td><td class="v">${p.map}</td><td class="help">SERVER_MAP in compose.yaml</td></tr>`;
-  for (const [k, val] of p.query) {
-    const shown =
-      val === null ? html`<span class="help">(on)</span>` : val === '' ? html`<span class="help">(empty)</span>` : val;
-    h = html`${h}<tr><td class="k">?${k}</td><td class="v">${shown}</td><td class="help">${QUERY_OPTION_LABELS[k.toLowerCase()] || ''}</td></tr>`;
-  }
-  for (const o of p.opts) {
-    const [k, ...r] = o.split('=');
-    h = html`${h}<tr><td class="k">${k}</td><td class="v">${r.length ? r.join('=') : html`<span class="help">(on)</span>`}</td><td class="help">${launchOptionMeaning(o)}</td></tr>`;
-  }
-  return html`${h}</tbody></table>`;
-}
-function launchPageHtml() {
-  if (launchLineState.err && !launchLineState.data)
-    return html`<div class="note warn">Couldn’t load the launch line: ${launchLineState.err}</div><div class="toolbar"><button class="btn" id="llReload">Try again</button></div>`;
-  if (!launchLineState.data) return html`<div class="empty">Reading the launch line…</div>`;
-  const d = launchLineState.data,
-    w = d.world,
-    running = d.state === 'running';
-  let h = html`<h2 style="margin-top:4px">Save format</h2><div class="cur">`;
-  if (w.exists) {
-    const fmt =
-      w.format === 'new'
-        ? html`<span class="chip new">New save format · v${w.version}</span>`
-        : w.format === 'classic'
-          ? html`<span class="chip">Classic save format · v${w.version}</span>`
-          : html`<span class="chip">Unknown format · v${w.version}</span>`;
-    h = html`${h}<b>${w.file}</b>${fmt}<span class="help">last saved ${formatCheckTime(w.time)}</span>`;
-  } else h = html`${h}<b>No saved world yet</b><span class="help">${w.file} appears after the first save.</span>`;
-  h = html`${h}<span style="flex:1"></span><span class="chip ${running ? 'run' : 'off'}">${running ? 'Running' : 'Stopped'}</span></div>`;
-  for (const c of d.checks) h = html`${h}<div class="note ${CHECK_LEVEL_CLASS[c.level] ?? ''}">${c.text}</div>`;
-  h = html`${h}<div class="toolbar"><span class="help">The save version is the first number in the world file: 9 or lower = classic, 11 = written with <code>-newsaveformat</code>.</span><span style="flex:1"></span><button class="btn small" id="llReload">Refresh</button></div>`;
-
-  if (d.running) {
-    h = html`${h}<div class="llh"><h2>Running now</h2><span class="help">read from the live server process</span><span style="flex:1"></span><button class="btn small" data-llcopy="running">Copy</button></div>${commandLineHtml(d.running)}`;
-  } else if (d.logged) {
-    const gap = d.logged.newer
-      ? ` ${d.logged.newer} newer log${d.logged.newer > 1 ? 's don’t' : ' doesn’t'} have it (ARK writes ` +
-        `its log in 4 KB blocks, so a run that was stopped early may never record its command line).`
-      : '';
-    h = html`${h}<div class="llh"><h2>Last logged</h2><span class="help">server started ${formatCheckTime(d.logged.time)} · ${d.logged.file}</span><span style="flex:1"></span><button class="btn small" data-llcopy="logged">Copy</button></div>\n      <div class="help" style="margin-bottom:6px">${running ? 'The game process isn’t up yet, so this is' : 'The server is stopped. This is'} the newest command line ARK wrote to its own log.${gap}</div>${commandLineHtml(d.logged)}`;
-  }
-  h = html`${h}<div class="llh"><h2>Next start</h2><span class="help">built from server.env and compose.yaml, the way the container builds it</span><span style="flex:1"></span><button class="btn small" data-llcopy="next">Copy</button></div>${commandLineHtml(d.next)}`;
-  if (d.pending.length) {
-    h = html`${h}<h2>Changes at the next restart</h2><table class="lt"><thead><tr><th>Part</th><th>Running now</th><th>Next start</th></tr></thead><tbody>`;
-    for (const x of d.pending) {
-      const from = x.from == null ? html`<span class="help">—</span>` : html`<span class="del">${x.from}</span>`;
-      const to = x.to == null ? html`<span class="help">removed</span>` : html`<span class="add">${x.to}</span>`;
-      h = html`${h}<tr><td class="k">${x.what}</td><td class="v">${from}</td><td class="v">${to}</td></tr>`;
-    }
-    h = html`${h}</tbody></table>`;
-  }
-  h = html`${h}<h2>What’s in the ${d.running ? 'running' : 'next'} line</h2>${launchLinePartsHtml(d.running || d.next)}`;
-  h = html`${h}<div class="note" style="margin-top:18px">Passwords are hidden here and in copied text. Change these in <a href="#" data-goadmin>Administration</a>: server name, passwords, max players and mods at the top, switches under <b>Launch options</b>; ports and map are in compose.yaml. Values on this line win over the same settings in GameUserSettings.ini.</div>`;
-  return h;
-}
-function wireLaunchPage() {
-  if (!launchLineState.data && !launchLineState.err) {
-    loadLaunchLine();
-    return;
-  }
-  const r = $('#llReload');
-  if (r)
-    r.onclick = () => {
-      launchLineState.sig = '';
-      loadLaunchLine();
-      toast('Refreshing…');
-    };
-  document.querySelectorAll('[data-llcopy]').forEach(
-    (b) =>
-      (b.onclick = async () => {
-        const t = launchLineState.data[b.dataset.llcopy]?.text || '';
-        try {
-          await navigator.clipboard.writeText(t);
-          toast('Copied (passwords hidden).');
-        } catch {
-          prompt('Launch line (passwords hidden):', t);
-        }
-      }),
-  );
-  wirePageLinks('[data-goadmin]', 'Administration');
-}
-/** Register the Launch line page and close its copy menus on a click elsewhere. Called once by startup.js. */
-function initLaunchLine() {
-  document.addEventListener('click', (e) => {
-    const a = e.target.closest('[data-golaunch]');
-    if (a) {
-      e.preventDefault();
-      if (state.cat !== LAUNCH_PAGE) togglePage(LAUNCH_PAGE);
-    }
-  });
-
-  registerPage({
-    name: LAUNCH_PAGE,
-    group: 'server',
-    order: 5,
-    available: () => state.mode === 'api' && state.server,
-    html: launchPageHtml,
-    wire: wireLaunchPage,
-    badge: launchLineNavBadge,
-    autoRefresh: (isOpen) => setLaunchLineAutoRefresh(isOpen && state.mode === 'api'),
-    headerButton: ['#btnLaunch', 'Launch line'],
-  });
-}
 /* ---------- live server log ---------- */
+
 
 const serverLogState = { es: null, paused: false, held: [], srv: null };
 function setLogStatus(text, cls) {
@@ -2971,6 +3120,10 @@ function appendLogLines(items) {
   body.appendChild(frag);
   while (body.childElementCount > 5000) body.firstElementChild.remove();
   if (atBottom) body.scrollTop = body.scrollHeight;
+}
+/** Follow the server id in the log panel, if the panel is open and shows another server. */
+function followServerLog(id) {
+  if (!$('#logPanel').hidden && serverLogState.srv !== id) connectServerLog();
 }
 function connectServerLog() {
   if (serverLogState.es) serverLogState.es.close();
@@ -3044,7 +3197,84 @@ function initServerLog() {
     if (e.key === 'Escape' && !$('#logPanel').hidden) closeServerLog();
   });
 }
+/* ---------- worlds to import, shared by the new-server wizard and the Backups page. This module owns the list;
+   the pages read it through the functions below ---------- */
+
+
+const worldsState = { list: null, err: null, loading: null, exclude: undefined, waiters: [] };
+/** Ask the manager for the worlds that can be imported (leaving out the server exclude); then() runs when they come. */
+async function loadWorlds(exclude, then) {
+  if (then) worldsState.waiters.push(then);
+  if (worldsState.loading !== null && worldsState.loading === (exclude || '')) return; // the same list is already on its way
+  const key = exclude || '';
+  worldsState.loading = key;
+  worldsState.err = null;
+  let list = null,
+    err = null;
+  try {
+    list = (await apiGet(apiPath('worlds', { exclude: exclude || null }))).sources;
+  } catch (e) {
+    err = e.message;
+  }
+  if (worldsState.loading !== key) return; // a newer request replaced this one
+  worldsState.list = list;
+  worldsState.err = err;
+  worldsState.exclude = exclude;
+  worldsState.loading = null;
+  const w = worldsState.waiters;
+  worldsState.waiters = [];
+  w.forEach((f) => f());
+}
+/** Whether the list has come, asked for with the same exclude. */
+function worldsListedFor(exclude) {
+  return Boolean(worldsState.list) && worldsState.exclude === exclude;
+}
+/** Why the last list couldn't be had, or null. */
+function worldsError() {
+  return worldsState.err;
+}
+/** The worlds found (empty before the list has come). */
+function worldsList() {
+  return worldsState.list || [];
+}
+/** Drop the list, so it is asked for again (after an import changed what there is). */
+function forgetWorlds() {
+  worldsState.list = null;
+}
+function saveFormatLabel(f) {
+  return f === 'new' ? 'new save format (-newsaveformat)' : f === 'classic' ? 'classic save format' : '';
+}
+function worldInfoHtml(src) {
+  if (!src) return html``;
+  const bits = [html`Map <b>${src.map}</b>`];
+  if (src.time) bits.push('saved ' + formatBackupTime(src.time));
+  if (src.size) bits.push(formatBackupSize(src.size));
+  if (src.players != null)
+    bits.push(`${src.players} player${src.players == 1 ? '' : 's'}, ${src.tribes} tribe${src.tribes == 1 ? '' : 's'}`);
+  if (!src.full) bits.push(html`<b>world only</b>: no players or tribes in it`);
+  if (saveFormatLabel(src.format)) bits.push(saveFormatLabel(src.format));
+  bits.push(src.mods?.length ? `${src.mods.length} mod${src.mods.length == 1 ? '' : 's'}` : 'no mods');
+  return joinHtml(bits, ' · ');
+}
+function worldSelectHtml(id, value, map) {
+  // map: only worlds for this map can be picked (others shown, disabled)
+  if (!worldsState.list) return html``;
+  const groups = {};
+  for (const s of worldsState.list) (groups[s.group] = groups[s.group] || []).push(s);
+  let h = html`<select class="btn" id="${id}"><option value="">Choose a world…</option>`;
+  for (const [g, items] of Object.entries(groups)) {
+    h = html`${h}<optgroup label="${g}">`;
+    for (const s of items) {
+      const off = map && s.map !== map;
+      h = html`${h}<option value="${s.id}" ${s.id === value ? 'selected' : ''} ${off ? 'disabled' : ''}>${s.label}${map && !off ? '' : ` (${s.map})`}</option>`;
+    }
+    h = html`${h}</optgroup>`;
+  }
+  return html`${h}</select>`;
+}
+const findWorld = (id) => (worldsState.list || []).find((s) => s.id === id);
 /* ---------- backups ---------- */
+
 
 const backupsState = { srv: null, data: null, err: null, showAll: {}, busy: false };
 const BK_SECTIONS = [
@@ -3223,7 +3453,7 @@ function wireBackupsPage() {
         importState.src = '';
         importState.mods = false;
         rerenderBackupsPage();
-        if (!worldsState.list || worldsState.exclude !== state.server) loadWorlds(state.server, rerenderBackupsPage);
+        if (!worldsListedFor(state.server)) loadWorlds(state.server, rerenderBackupsPage);
       }
       const h = [...document.querySelectorAll('#main h2')].find((x) => x.textContent.startsWith('Import a world'));
       if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -3248,7 +3478,7 @@ async function deleteBackups(items, msg) {
 async function createBackup() {
   try {
     const j = await apiPost(apiPath('servers', state.server, 'backups', 'create'));
-    state._watch = state.server + j.job.started;
+    watchJob(state.server, j.job);
     toast(backupsState.data.state === 'running' ? 'Saving the world, then backing up…' : 'Backing up…');
     refreshServerStatus();
     setHtml($('#main'), backupsPageHtml());
@@ -3329,7 +3559,7 @@ async function restoreBackup(it) {
   } else body.startAfter = confirm('Start the server after restoring?\n\nOK = start it\nCancel = leave it stopped');
   try {
     const j = await apiPost(apiPath('servers', state.server, 'backups', 'restore'), body);
-    state._watch = state.server + j.job.started;
+    watchJob(state.server, j.job);
     if ($('#logPanel').hidden) openServerLog();
     toast(
       running
@@ -3343,63 +3573,6 @@ async function restoreBackup(it) {
     toast(err.message, true);
   }
 }
-/* ---------- worlds to import (shared by the wizard and the Backups page) ---------- */
-const worldsState = { list: null, err: null, loading: null, exclude: undefined, waiters: [] };
-async function loadWorlds(exclude, then) {
-  if (then) worldsState.waiters.push(then);
-  if (worldsState.loading !== null && worldsState.loading === (exclude || '')) return; // the same list is already on its way
-  const key = exclude || '';
-  worldsState.loading = key;
-  worldsState.err = null;
-  let list = null,
-    err = null;
-  try {
-    list = (await apiGet(apiPath('worlds', { exclude: exclude || null }))).sources;
-  } catch (e) {
-    err = e.message;
-  }
-  if (worldsState.loading !== key) return; // a newer request replaced this one
-  worldsState.list = list;
-  worldsState.err = err;
-  worldsState.exclude = exclude;
-  worldsState.loading = null;
-  const w = worldsState.waiters;
-  worldsState.waiters = [];
-  w.forEach((f) => f());
-}
-function saveFormatLabel(f) {
-  return f === 'new' ? 'new save format (-newsaveformat)' : f === 'classic' ? 'classic save format' : '';
-}
-function worldInfoHtml(src) {
-  if (!src) return html``;
-  const bits = [html`Map <b>${src.map}</b>`];
-  if (src.time) bits.push('saved ' + formatBackupTime(src.time));
-  if (src.size) bits.push(formatBackupSize(src.size));
-  if (src.players != null)
-    bits.push(`${src.players} player${src.players == 1 ? '' : 's'}, ${src.tribes} tribe${src.tribes == 1 ? '' : 's'}`);
-  if (!src.full) bits.push(html`<b>world only</b>: no players or tribes in it`);
-  if (saveFormatLabel(src.format)) bits.push(saveFormatLabel(src.format));
-  bits.push(src.mods?.length ? `${src.mods.length} mod${src.mods.length == 1 ? '' : 's'}` : 'no mods');
-  return joinHtml(bits, ' · ');
-}
-function worldSelectHtml(id, value, map) {
-  // map: only worlds for this map can be picked (others shown, disabled)
-  if (!worldsState.list) return html``;
-  const groups = {};
-  for (const s of worldsState.list) (groups[s.group] = groups[s.group] || []).push(s);
-  let h = html`<select class="btn" id="${id}"><option value="">Choose a world…</option>`;
-  for (const [g, items] of Object.entries(groups)) {
-    h = html`${h}<optgroup label="${g}">`;
-    for (const s of items) {
-      const off = map && s.map !== map;
-      h = html`${h}<option value="${s.id}" ${s.id === value ? 'selected' : ''} ${off ? 'disabled' : ''}>${s.label}${map && !off ? '' : ` (${s.map})`}</option>`;
-    }
-    h = html`${h}</optgroup>`;
-  }
-  return html`${h}</select>`;
-}
-const findWorld = (id) => (worldsState.list || []).find((s) => s.id === id);
-
 /* ---------- import a world into this server (Backups page) ---------- */
 const importState = { open: false, src: '', mods: false };
 function importSectionHtml() {
@@ -3409,11 +3582,11 @@ function importSectionHtml() {
   let h = html`<h2>Import a world <span class="help">Bring in a world from another server, any server’s backup, or an old install in Archive/.</span></h2>`;
   if (!importState.open)
     return html`${h}<div class="toolbar"><button class="btn" id="imOpen" ${busy ? 'disabled' : ''}>Import a world…</button><span class="help">Only worlds for ${mp} can go into this server.</span></div>`;
-  if (worldsState.err)
-    return html`${h}<div class="note warn">Couldn’t look for worlds: ${worldsState.err}</div><div class="toolbar"><button class="btn" id="imRetry">Try again</button></div>`;
-  if (!worldsState.list || worldsState.exclude !== state.server)
+  if (worldsError())
+    return html`${h}<div class="note warn">Couldn’t look for worlds: ${worldsError()}</div><div class="toolbar"><button class="btn" id="imRetry">Try again</button></div>`;
+  if (!worldsListedFor(state.server))
     return html`${h}<div class="empty" style="padding:16px 0">Looking for worlds…</div>`;
-  const n = worldsState.list.filter((s) => s.map === mp).length,
+  const n = worldsList().filter((s) => s.map === mp).length,
     src = findWorld(importState.src);
   const found = n ? `${n} world${n == 1 ? '' : 's'} for ${mp} found.` : `No other worlds for ${mp} found.`;
   h = html`${h}<div class="row"><div><div class="lab">World</div><div class="help">${found}</div></div><div class="ctl nwctl">${worldSelectHtml('imSrc', importState.src, mp)}</div><div></div></div>`;
@@ -3433,7 +3606,7 @@ function wireImportSection() {
       importState.src = '';
       importState.mods = false;
       rerenderBackupsPage();
-      if (!worldsState.list || worldsState.exclude !== state.server) loadWorlds(state.server, rerenderBackupsPage);
+      if (!worldsListedFor(state.server)) loadWorlds(state.server, rerenderBackupsPage);
     };
   const r = $('#imRetry');
   if (r)
@@ -3501,9 +3674,9 @@ async function importWorld() {
   body.startAfter = confirm('Start the server after importing?\n\nOK = start it\nCancel = leave it stopped');
   try {
     const j = await apiPost(apiPath('servers', state.server, 'import'), body);
-    state._watch = state.server + j.job.started;
+    watchJob(state.server, j.job);
     importState.open = false;
-    worldsState.list = null;
+    forgetWorlds();
     if ($('#logPanel').hidden) openServerLog();
     toast('Importing… follow along in the Server log.');
     refreshServerStatus();
@@ -3513,10 +3686,20 @@ async function importWorld() {
   }
 }
 
+/** Another server was opened: drop what this page showed for the last one. */
+function forgetBackupsOfOtherServer(id) {
+  if (backupsState.srv !== id) {
+    backupsState.srv = id;
+    backupsState.data = null;
+    backupsState.showAll = {};
+  }
+}
+
 /** Register this module's page. Called once by startup.js. */
 function initBackups() {
   registerPage({
     name: BACKUPS_PAGE,
+    serverOpened: forgetBackupsOfOtherServer,
     group: 'server',
     order: 4,
     available: () => state.mode === 'api' && state.server,
@@ -3527,143 +3710,8 @@ function initBackups() {
     headerButton: ['#btnBackups', 'Backups'],
   });
 }
-/* ---------- remove a server ---------- */
-
-const removeState = { busy: false, log: '', done: null, sid: null };
-function removePageHtml() {
-  const s = state.servers.find((x) => x.id === state.server);
-  if (removeState.sid && removeState.sid !== state.server && !removeState.busy) {
-    removeState.log = '';
-    removeState.done = null;
-    removeState.sid = null;
-  }
-  if (!s && !removeState.sid) return html`<div class="empty">No server selected.</div>`;
-  const name = s?.name || removeState.sid,
-    running = s?.state === 'running' || s?.state === 'restarting',
-    busy = !!s?.job?.running && s.job.action !== 'remove';
-  let h = html`<h2 style="margin-top:4px">Remove ${name}</h2>\n  <div class="note">Takes this server out of the manager <b>without deleting anything</b>: ${running ? 'it warns players, saves and stops, then ' : ''}its stopped Docker container is removed and the whole folder (world, backups, settings and the ~20 GB of game files) is moved to <code>Archive/${state.server || removeState.sid}-removed-&lt;date&gt;/</code>.\n  To bring it back, move that folder back into the servers folder and run <code>./start.sh</code>. To free the disk space, delete the folder in Archive/ yourself.</div>`;
-  if (s?.state === 'restarting' || (s?.state === 'running' && s?.crash?.loop))
-    h = html`${h}<div class="note warn">This server looks stuck in a crash loop. A normal stop may fail; use <b>Force stop</b> first, then remove it.</div>`;
-  if (removeState.sid === state.server && (removeState.busy || removeState.done)) {
-    h = html`${h}<h2>${removeState.busy ? 'Removing…' : removeState.done.ok ? 'Removed' : 'Not removed'}</h2><pre class="rmlog">${removeState.log || '…'}</pre>`;
-    if (removeState.done && !removeState.done.ok)
-      h = html`${h}<div class="toolbar"><button class="btn" id="rmAgain">Back</button></div>`;
-    return h;
-  }
-  h = html`${h}<div class="row"><div><div class="lab">Warn players</div><div class="help">Minutes of in-game warning before the server stops. ${running ? '' : '(It’s stopped, so this isn’t used.)'}</div></div><div class="ctl"><input type="number" id="rmWarn" min="0" max="60" value="5" style="width:90px" ${running ? '' : 'disabled'}></div><div></div></div>\n  <div class="row"><div><div class="lab">Confirm</div><div class="help">Type the server’s name: <b>${name}</b></div></div><div class="ctl"><input type="text" id="rmName" autocomplete="off" spellcheck="false" placeholder="${name}"></div><div></div></div>\n  <div class="toolbar"><button class="btn danger" id="rmGo" disabled>Remove server</button>${busy ? html`<span class="help">Busy (${s.job.action}); wait for it to finish.</span>` : ''}</div>`;
-  return h;
-}
-function wireRemovePage() {
-  const s = state.servers.find((x) => x.id === state.server);
-  const a = $('#rmAgain');
-  if (a)
-    a.onclick = () => {
-      removeState.done = null;
-      removeState.log = '';
-      removeState.sid = null;
-      render();
-    };
-  const n = $('#rmName'),
-    g = $('#rmGo');
-  if (!n || !g) return;
-  const name = s?.name || state.server,
-    busy = !!s?.job?.running;
-  n.oninput = () => {
-    g.disabled = busy || (n.value.trim() !== name && n.value.trim() !== state.server);
-  };
-  g.onclick = removeServer;
-}
-async function removeServer() {
-  const sid = state.server,
-    s = state.servers.find((x) => x.id === sid);
-  if (
-    changedFiles().length &&
-    !confirm('You have unsaved settings changes for this server. They will be lost. Continue?')
-  )
-    return;
-  if (!confirm(`Remove ${s?.name || sid} from the manager?\n\nNothing is deleted: the folder is moved to Archive/.`))
-    return;
-  const body = { confirm: $('#rmName').value.trim(), warnMinutes: Math.max(0, parseInt($('#rmWarn').value, 10) || 0) };
-  try {
-    await apiPost(apiPath('servers', sid, 'remove'), body);
-  } catch (err) {
-    toast(err.message, true);
-    return;
-  }
-  removeState.busy = true;
-  removeState.sid = sid;
-  removeState.log = '';
-  removeState.done = null;
-  render();
-  refreshServerStatus();
-  const poll = async () => {
-    let j = null;
-    try {
-      j = (await apiGet(apiPath('jobs', sid))).job;
-    } catch {
-      // no answer this time: ask again on the next tick
-    }
-    if (j) {
-      removeState.log = j.log.trim();
-    }
-    if (j && !j.running) {
-      removeState.busy = false;
-      removeState.done = { ok: j.exitCode === 0 };
-      if (j.exitCode === 0) {
-        const where =
-          (removeState.log.match(/Moved the server folder to (.+?)\. Nothing was deleted/) || [])[1] || 'Archive/';
-        try {
-          state.servers = (await apiGet(apiPath('servers'))).servers;
-        } catch {
-          // keep the old list; the next refresh fills it in
-        }
-        removeState.sid = null;
-        removeState.log = '';
-        removeState.done = null;
-        state.server = null;
-        if (state.servers.length) {
-          state.cat = 'Administration';
-          fillServerDropdown(state.servers[0].id);
-          await loadServer(state.servers[0].id);
-        } else {
-          state.cat = NEW_PAGE;
-          fillServerDropdown();
-          render();
-        }
-        toast(`Removed ${s?.name || sid}. The folder was moved to ${where}. Nothing was deleted.`);
-        return;
-      }
-      toast('Remove stopped: ' + removeState.log.split('\n').slice(-2).join('\n'), true);
-      if (state.cat === REMOVE_PAGE && state.server === sid) render();
-      refreshServerStatus();
-      return;
-    }
-    if (state.cat === REMOVE_PAGE && state.server === sid) {
-      const p = document.querySelector('.rmlog');
-      if (p) {
-        p.textContent = removeState.log || '…';
-        p.scrollTop = p.scrollHeight;
-      }
-    }
-    setTimeout(poll, 1500);
-  };
-  setTimeout(poll, 1000);
-}
-
-/** Register this module's page. Called once by startup.js. */
-function initRemoveServer() {
-  registerPage({
-    name: REMOVE_PAGE,
-    group: 'server',
-    order: 6,
-    label: `${REMOVE_PAGE}…`,
-    navClass: 'rmnav',
-    available: () => state.mode === 'api' && (state.server || removeState.sid),
-    html: removePageHtml,
-    wire: wireRemovePage,
-  });
-}
 /* ---------- new server wizard ---------- */
+
 
 const newServerState = {
   def: null,
@@ -3712,7 +3760,7 @@ async function loadNewServerDefaults() {
 }
 function openNewServerPage() {
   if (state.cat !== NEW_PAGE) {
-    if (!isPageIn(['server'], state.cat)) state.prevCat = state.cat;
+    rememberPageToReturnTo(['server']);
     state.cat = NEW_PAGE;
   }
   fillServerDropdown();
@@ -3782,9 +3830,9 @@ function newServerPageHtml() {
   if (imp) wctl = html`${wctl}<div style="flex-basis:100%;height:0"></div>`;
   if (f.worldMode === 'import')
     wctl = html`${wctl}${
-      worldsState.err
-        ? html`<span class="help">Couldn’t look for worlds: ${worldsState.err}</span>`
-        : worldsState.list && worldsState.exclude === undefined
+      worldsError()
+        ? html`<span class="help">Couldn’t look for worlds: ${worldsError()}</span>`
+        : worldsListedFor(undefined)
           ? worldSelectHtml('nwWorld', f.world)
           : html`<span class="help">Looking for worlds…</span>`
     }`;
@@ -3972,7 +4020,7 @@ function wireNewServerPage() {
         if (v === newServerState.f.worldMode) return;
         newServerState.f.worldMode = v;
         if (!v) newServerState.f.world = '';
-        if (v === 'import' && (!worldsState.list || worldsState.exclude !== undefined))
+        if (v === 'import' && !worldsListedFor(undefined))
           loadWorlds(undefined, () => {
             if (state.cat === NEW_PAGE) setNewServerField('world', newServerState.f.world, true);
           });
@@ -4012,10 +4060,8 @@ function wireNewServerPage() {
     loadNewServerDefaults();
   };
   $('#nwCancel').onclick = () => {
-    state.cat =
-      state.prevCat && !isPageIn(['server'], state.prevCat) && state.prevCat !== NEW_PAGE
-        ? state.prevCat
-        : 'Administration';
+    const back = pageToReturnTo();
+    state.cat = back && !isPageIn(['server'], back) && back !== NEW_PAGE ? back : 'Administration';
     fillServerDropdown();
     render();
   };
@@ -4130,7 +4176,7 @@ async function createServer(startAnyway) {
   fillServerDropdown(j.server);
   await loadServer(j.server);
   if (j.job) {
-    state._watch = j.server + j.job.started;
+    watchJob(j.server, j.job);
     openServerLog();
     refreshServerStatus();
   }
@@ -4166,6 +4212,7 @@ function initNewServer() {
   });
 }
 /* ---------- server mode (when opened through ark-manager.py) ---------- */
+
 
 async function initServerMode() {
   let j;
@@ -4223,6 +4270,15 @@ async function initServerMode() {
   refreshServerStatus();
   return true;
 }
+/** The open server's files as the manager last sent or saved them: saving sends them along, so the manager can
+    tell when a file was changed somewhere else in the meantime. */
+const serverFiles = { base: {} };
+/** The job this page started last (server id + start time): its end is announced by refreshServerStatus. */
+const watchedJob = { key: null };
+/** Announce the end of job (just started on server sid) when the status shows it has finished. */
+function watchJob(sid, job) {
+  watchedJob.key = sid + job.started;
+}
 async function loadServer(id) {
   try {
     const j = await apiGet(apiPath('servers', id, 'files'));
@@ -4232,34 +4288,20 @@ async function loadServer(id) {
     } catch {
       // storage blocked (private window): the choice just isn't remembered
     }
-    state.base = { ...j.files };
+    serverFiles.base = { ...j.files };
     state.names = j.names;
     state.warnings = j.warnings || [];
     state.G = new IniFile(j.files.G ?? '[ServerSettings]\n');
     state.M = new IniFile(j.files.M ?? '[/script/shootergame.shootergamemode]\n');
     state.env = j.files.env != null ? new EnvFile(j.files.env) : null;
     $('#where').textContent = id;
-    if (state.server !== playersState.srv) {
-      playersState.srv = state.server;
-      playersState.data = null;
-      playersState.out = [];
-    }
-    if (!isPageIn(['advanced', 'settings', 'server'], state.cat)) state.cat = 'Administration';
-    if (state.cat === REMOVE_PAGE && removeState.sid !== id) state.cat = 'Administration';
-    if (state.server !== backupsState.srv) {
-      backupsState.srv = state.server;
-      backupsState.data = null;
-      backupsState.showAll = {};
-    }
-    if (state.server !== launchLineState.srv) {
-      launchLineState.srv = state.server;
-      launchLineState.data = null;
-      launchLineState.err = null;
-    }
+    if (!isPageIn(['advanced', 'settings', 'server'], state.cat) || findPage(state.cat)?.closesOnServer?.(id))
+      state.cat = 'Administration';
+    tellPagesServerOpened(id);
     render();
     refreshServerStatus();
     loadLaunchLine();
-    if (!$('#logPanel').hidden && serverLogState.srv !== id) connectServerLog();
+    followServerLog(id);
   } catch (err) {
     toast('Could not load server: ' + err.message, true);
   }
@@ -4268,7 +4310,7 @@ async function saveFilesToServer(files) {
   const body = { files: {}, base: {} };
   for (const f of files) {
     body.files[f] = state[f].text();
-    body.base[f] = state.base[f];
+    body.base[f] = serverFiles.base[f];
   }
   try {
     let j;
@@ -4287,7 +4329,7 @@ async function saveFilesToServer(files) {
       j = await apiPut(apiPath('servers', state.server, 'files'), body);
     }
     for (const f of files) {
-      state.base[f] = body.files[f];
+      serverFiles.base[f] = body.files[f];
       state[f].orig = body.files[f];
     }
     updateSaveButton();
@@ -4367,8 +4409,8 @@ async function refreshServerStatus() {
   const sw = $('#btnSaveWorld');
   sw.disabled = busy || (!unk && s.state !== 'running') || s.saveCooldown > 0;
   sw.textContent = s.saveCooldown > 0 && !busy ? `Save world (${s.saveCooldown}s)` : 'Save world';
-  if (s.job && !s.job.running && state._watch === state.server + s.job.started) {
-    state._watch = null;
+  if (s.job && !s.job.running && watchedJob.key === state.server + s.job.started) {
+    watchedJob.key = null;
     const label =
       {
         start: 'Start',
@@ -4453,7 +4495,7 @@ async function runServerAction(action) {
   }
   try {
     const j = await apiPost(apiPath('servers', state.server, action), body);
-    state._watch = state.server + j.job.started;
+    watchJob(state.server, j.job);
     if ($('#logPanel').hidden && action !== 'save') openServerLog();
     toast(
       {
@@ -4478,10 +4520,11 @@ function fillServerDropdown(pick) {
 }
 /* ---------- Discord bot page ---------- */
 
+
 const discordState = { data: null, err: null, timer: null, busy: false, form: null };
 function openDiscordPage() {
   if (state.cat !== DISCORD_PAGE) {
-    if (!isPageIn(['server', 'manager'], state.cat)) state.prevCat = state.cat;
+    rememberPageToReturnTo(['server', 'manager']);
     state.cat = DISCORD_PAGE;
   }
   discordState.form = null;
@@ -4497,7 +4540,8 @@ function leaveManagerPage() {
     render();
     return;
   }
-  state.cat = state.prevCat && !isPageIn(['server', 'manager'], state.prevCat) ? state.prevCat : 'Administration';
+  const back = pageToReturnTo();
+  state.cat = back && !isPageIn(['server', 'manager'], back) ? back : 'Administration';
   render();
   $('#main').scrollTop = 0;
 }
@@ -4637,7 +4681,7 @@ function wireDiscordPage() {
   const bb = $('#dcBackBtn');
   if (bb) bb.onclick = leaveManagerPage;
   wireScheduleAlerts();
-  if (!schedulesState.data && !schedulesState.err) setTimeout(() => loadSchedules(true), 0);
+  loadSchedulesIfNeeded();
   const f = discordState.form;
   if (!f) return;
   const inp = (id, k) => {
@@ -4777,11 +4821,12 @@ function initDiscord() {
 }
 /* ---------- Schedules page (daily restart, restart for updates, crash guard, alerts) ---------- */
 
+
 const schedulesState = { data: null, err: null, timer: null };
 const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 function openSchedulesPage() {
   if (state.cat !== SCHEDULES_PAGE) {
-    if (!isPageIn(['server', 'manager'], state.cat)) state.prevCat = state.cat;
+    rememberPageToReturnTo(['server', 'manager']);
     state.cat = SCHEDULES_PAGE;
   }
   render();
@@ -4810,6 +4855,10 @@ function setSchedulesAutoRefresh(on) {
     clearInterval(schedulesState.timer);
     schedulesState.timer = null;
   }
+}
+/** Load the schedules once, if they haven't been loaded (or failed) yet; quietly, in the background. */
+function loadSchedulesIfNeeded() {
+  if (!schedulesState.data && !schedulesState.err) setTimeout(() => loadSchedules(true), 0);
 }
 async function loadSchedules(quiet) {
   try {
@@ -5183,6 +5232,7 @@ function initSchedules() {
 }
 /* ---------- rendering ---------- */
 
+
 function matchesSearch(c) {
   if (!state.q) return true;
   const q = state.q.toLowerCase();
@@ -5274,7 +5324,7 @@ function serverEnvHtml() {
     const v = state.env.get(k) ?? '';
     if (t === 'mods' && state.mode === 'api') {
       h = html`${h}<div class="row"><div><div class="lab">${l}</div><div class="key">${k}</div><div class="help">Names, pictures and updates from the Steam Workshop are on the Mods page.</div></div><div class="ctl" style="flex-direction:column;align-items:flex-start;gap:8px"><div id="modSummary">${modsSummaryHtml()}</div><button class="btn small" data-mdgo>Manage mods…</button></div><div></div></div>`;
-      if (modsState.sid !== state.server && !modsState.loading) setTimeout(() => loadMods(), 0);
+      loadModsIfNeeded();
     } else if (t === 'mods') {
       const ids = v
         .split(',')
@@ -5736,7 +5786,293 @@ function initSettingsPages() {
   ])
     registerPage({ name, group: 'advanced', order, needsFiles: true, settingsLinks: true, html: pageHtml });
 }
+/* ---------- page registry: every page registers itself once; the menu, page switching, game-data refresh
+   and links to pages come from here, so adding a page means adding one file ---------- */
+
+
+/**
+ * The registered pages. Each one is an object with:
+ *   name           the page's name, shown in the menu and kept in state.cat
+ *   group          the menu group (MENU_GROUPS); order sorts the pages inside it
+ *   label          menu text if not the name; navClass an extra class; badge() HTML after the label
+ *   html()         the page's HTML; wire() its event handlers; load() runs after it is shown (fetch data)
+ *   available()    for pages that need the manager: whether they can show now (else the settings show)
+ *   needsFiles     shown only once INI files are open (else the welcome page)
+ *   needsGameData  reads the game data, which is loaded first and redraws the page when it arrives
+ *   settingsLinks  the page has setting rows and links like the settings pages (wireSettingsPage)
+ *   link           data-<link> attribute of links to this page on the settings pages
+ *   open()         what a menu click does, if not just going to the page
+ *   autoRefresh(isOpen)  starts or stops the page's own refresh timer
+ *   headerButton   [selector, label] of a header button that says "Settings" while the page is open
+ *   serverOpened(id)     another server was opened: drop what the page loaded for the last one
+ *   closesOnServer(id)   whether the page closes (back to the settings) when server id is opened
+ */
+const PAGES = [];
+/** Menu groups in menu order: [group, heading, shown now?]. */
+const MENU_GROUPS = [
+  ['manager', 'Servers', () => state.mode === 'api'],
+  ['server', 'Server', () => state.mode === 'api' && state.server],
+  ['settings', 'Settings', () => true],
+  ['advanced', 'Advanced', () => true],
+];
+
+/** Add a page (see PAGES). */
+function registerPage(page) {
+  PAGES.push({ order: PAGES.length, ...page });
+}
+/** The page called name, or undefined. */
+function findPage(name) {
+  return PAGES.find((p) => p.name === name);
+}
+/** The pages of a menu group, in menu order. */
+function pagesIn(group) {
+  return PAGES.filter((p) => p.group === group).sort((a, b) => a.order - b.order);
+}
+/** Whether the page called name is in one of the menu groups. */
+function isPageIn(groups, name) {
+  return groups.includes(findPage(name)?.group);
+}
+
+/** The page to go back to when a manager or server page is closed (see rememberPageToReturnTo). */
+const returnTo = { page: null };
+/** Remember the open page to come back to later, unless it is in one of the menu groups skipGroups. */
+function rememberPageToReturnTo(skipGroups) {
+  if (!isPageIn(skipGroups, state.cat)) returnTo.page = state.cat;
+}
+/** The page remembered by rememberPageToReturnTo, or null. */
+function pageToReturnTo() {
+  return returnTo.page;
+}
+
+/** Tell every page that server id is now the open server. */
+function tellPagesServerOpened(id) {
+  for (const p of PAGES) p.serverOpened?.(id);
+}
+
+/** The left-hand menu: every group that shows now, with its pages. */
+function renderNav() {
+  let h = html``;
+  for (const [group, heading, shown] of MENU_GROUPS) {
+    if (!shown()) continue;
+    h = html`${h}<h3>${heading}</h3>`;
+    for (const p of pagesIn(group)) {
+      const on = state.cat === p.name ? 'on' : '';
+      h = html`${h}<a class="${p.navClass ? `${p.navClass} ${on}` : on}" data-cat="${p.name}"><span>${p.label ?? p.name}</span>${p.badge ? p.badge() : ''}</a>`;
+    }
+  }
+  setHtml($('#nav'), h);
+  $('#nav')
+    .querySelectorAll('a')
+    .forEach((a) => (a.onclick = () => (findPage(a.dataset.cat)?.open ?? (() => goToPage(a.dataset.cat)))()));
+}
+
+/** Show a page in #main: its HTML, then its handlers, then its data. */
+function showPage(page) {
+  if (page.needsGameData && state.mode === 'api' && needsGameData()) loadGameData();
+  setHtml($('#main'), page.html());
+  if (page.settingsLinks) wireSettingsPage();
+  page.wire?.();
+  page.load?.();
+  updateSaveButton();
+}
+
+/** Draw the menu and the open page (state.cat). */
+function render() {
+  renderNav();
+  for (const p of PAGES) p.autoRefresh?.(state.cat === p.name);
+  for (const p of PAGES)
+    if (p.headerButton) $(p.headerButton[0]).textContent = state.cat === p.name ? 'Settings' : p.headerButton[1];
+  if (state.mode === 'api') {
+    const sel = $('#serverSel');
+    const v = state.cat === NEW_PAGE ? '__new' : state.server || '__new';
+    if (sel.value !== v) sel.value = v;
+  }
+  const page = findPage(state.cat);
+  if (page?.available?.()) return showPage(page);
+  if (!(state.G || state.M)) {
+    setHtml($('#main'), welcomeHtml());
+    updateSaveButton();
+    return;
+  }
+  // a page that can't show now, or an unknown name, shows as an (empty) settings page
+  showPage(page?.needsFiles ? page : { html: settingsPageHtml, settingsLinks: true });
+}
+
+/** Redraw the open page if it uses the game data (called when the game data arrives). */
+function rerenderGameDataPage() {
+  const page = findPage(state.cat);
+  if (page?.needsGameData) rerenderPage(page.html, page.wire);
+}
+/* ---------- shared page parts: re-render, page links, search boxes, pickers ---------- */
+
+
+/** Draw the open page again from its state (pageHtml, then wirePage), keeping the scroll position. */
+function rerenderPage(pageHtml, wirePage) {
+  const m = $('#main'),
+    y = m.scrollTop;
+  setHtml(m, pageHtml());
+  wireSettingsPage();
+  wirePage();
+  m.scrollTop = y;
+}
+
+/** Open another page at its top. */
+function goToPage(name) {
+  state.cat = name;
+  render();
+  $('#main').scrollTop = 0;
+}
+
+/** Every link matching selector opens the page called name. */
+function wirePageLinks(selector, name) {
+  document.querySelectorAll(selector).forEach(
+    (a) =>
+      (a.onclick = (e) => {
+        e.preventDefault();
+        goToPage(name);
+      }),
+  );
+}
+
+/** A search box that redraws the page on every key, and keeps its focus and cursor while it does. */
+function wireSearchBox(selector, setValue, rerender) {
+  const el = $(selector);
+  if (!el) return;
+  el.oninput = () => {
+    setValue(el.value);
+    const pos = el.selectionStart;
+    rerender();
+    const n = $(selector);
+    n.focus();
+    n.setSelectionRange(pos, pos);
+  };
+}
+
+/** The first `limit` entries of list whose text (name, class and DLC unless given) contains the query. */
+function pickerHits(list, query, limit, text = (i) => i.name + ' ' + i.cls + ' ' + (i.dlc || '')) {
+  const q = query.trim().toLowerCase();
+  return q ? list.filter((i) => text(i).toLowerCase().includes(q)).slice(0, limit) : [];
+}
+
+/** One row of a picker: name, DLC, a detail line (left out when not given), class name and an action button. */
+function pickerRowHtml(item, action, detail) {
+  const dlc = item.dlc ? html`<span class="chip">${item.dlc}</span>` : '';
+  const main =
+    detail === undefined
+      ? html`<b>${item.name}</b>${dlc ? html` ${dlc}` : ''}`
+      : html`<div class="crname"><b>${item.name}</b>${dlc}</div><div class="help">${detail}</div>`;
+  return html`<div class="crprow"><div class="crmain">${main}<div class="key">${item.cls}</div></div><div class="crbtns">${action}</div></div>`;
+}
+
+/**
+ * The picker used for items, engrams and creatures: a search box with buttons, then the matching rows (and
+ * `more` under them), or noMatch when the search finds nothing, or hint while the box is empty.
+ */
+function pickerHtml({ id, query, placeholder, style, buttons, hits, row, noMatch, more = '', hint = '' }) {
+  const box = html`<div class="toolbar" style="${style}"><input type="search" id="${id}" placeholder="${placeholder}" value="${query}" spellcheck="false">${buttons}</div>`;
+  if (hits.length) return html`${box}<div class="crpick">${hits.map(row)}</div>${more}`;
+  return html`${box}${query.trim() ? noMatch : hint}`;
+}
+
+/** A class name from what was typed or pasted (also a blueprint path), or '' if it isn't one. */
+function classNameFromText(text) {
+  let v = text.trim().replace(/^["']|["']$/g, '');
+  const bp = v.match(/([A-Za-z0-9_]+)\.\1(?:_C)?'?$/);
+  if (bp) v = bp[1]; // Blueprint'/Game/.../X.X'
+  v = v.replace(/^.*[/.]/, '');
+  if (v && !/_C$/.test(v)) v += '_C';
+  return /^[A-Za-z0-9_]+_C$/.test(v) ? v : '';
+}
+
+/**
+ * The "add by class name" box (#<prefix>New and its Add button): calls add(className) when it is one, and
+ * onEscape (if given) when Escape is pressed in it.
+ */
+function wireClassNameInput(prefix, kind, add, onEscape) {
+  const addTyped = () => {
+    const v = classNameFromText($(`#${prefix}New`).value);
+    if (!v) {
+      toast(`That doesn’t look like ${kind} class name (letters, numbers and _ ending in _C).`, true);
+      return;
+    }
+    add(v);
+  };
+  const ok = $(`#${prefix}NewOk`);
+  if (ok) ok.onclick = addTyped;
+  const nw = $(`#${prefix}New`);
+  if (nw)
+    nw.onkeydown = (e) => {
+      if (e.key === 'Enter') addTyped();
+      if (e.key === 'Escape') onEscape?.();
+    };
+}
+
+/**
+ * The "Add an item" box of Crafting costs, Stack sizes and Engrams: search the game's list (ids start with
+ * prefix), or type a class name, which always works (mods). noun is "item" or "engram"; classHelp is the line
+ * above the class name field.
+ */
+function addPickerHtml(opts) {
+  const { prefix, noun, matchNoun = noun, list, have, query, placeholder, addedWith, detail } = opts;
+  const listed = (cls) => have.has(cls.toLowerCase());
+  const action = (cls) =>
+    listed(cls)
+      ? html`<span class="help">Already listed</span>`
+      : html`<button class="btn small primary" ${raw(`data-${prefix}pickadd`)}="${cls}">Add</button>`;
+  let h = html`<div class="mssec"><b>Add an ${noun}</b>`;
+  if (list.length) {
+    const hits = pickerHits(list, query, 40);
+    h = html`${h}${pickerHtml({
+      id: `${prefix}Pick`,
+      query,
+      placeholder,
+      style: 'margin:6px 0 8px',
+      buttons: html`<button class="btn" id="${prefix}NewCancel">Close</button>`,
+      hits,
+      row: (i) => pickerRowHtml(i, action(i.cls), detail(i)),
+      noMatch: html`<div class="help">No ${matchNoun} matches “${query}”.</div>`,
+      more: hits.length === 40 ? html`<div class="help">Showing the first 40. Type more to narrow it down.</div>` : '',
+      hint: html`<div class="help">Type part of the ${noun}’s name. It’s added with its ${addedWith}, ready to change.</div>`,
+    })}`;
+    h = html`${h}<details style="margin-top:10px"><summary class="help" style="cursor:pointer">Mod ${noun}, or not in this list? Add it by class name</summary>`;
+  } else
+    h = html`${h}<div class="help" style="margin:6px 0 8px">${
+      state.mode === 'api'
+        ? `The ${noun} list isn’t ready yet, but you can add an ${noun} by its class name:`
+        : `Add an ${noun} by its class name:`
+    }</div><div>`;
+  const cancel = list.length ? '' : html`<button class="btn" id="${prefix}NewCancel">Cancel</button>`;
+  return html`${h}<div class="help" style="margin:6px 0 8px">${opts.classHelp}</div>\n    <div class="toolbar" style="margin:0"><input type="text" id="${prefix}New" placeholder="${opts.classPlaceholder}" spellcheck="false"><button class="btn primary" id="${prefix}NewOk">Add</button>${cancel}</div>${list.length ? html`</details>` : html`</div>`}</div>`;
+}
+
+/**
+ * Wires the add box of addPickerHtml: the search (pageState.pick), Escape / Close / Cancel, the #<prefix>Add
+ * button that opens it (pageState.adding), and adding by class name.
+ */
+function wireAddPicker({ prefix, pageState, rerender, kind, addClassName, onClassEscape }) {
+  wireSearchBox(`#${prefix}Pick`, (v) => (pageState.pick = v), rerender);
+  const close = () => {
+    pageState.adding = false;
+    pageState.pick = '';
+    rerender();
+  };
+  const pk = $(`#${prefix}Pick`);
+  if (pk)
+    pk.onkeydown = (e) => {
+      if (e.key === 'Escape') close();
+    };
+  document.querySelectorAll(`#${prefix}NewCancel`).forEach((b) => (b.onclick = close));
+  const add = $(`#${prefix}Add`);
+  if (add)
+    add.onclick = () => {
+      pageState.adding = true;
+      rerender();
+      ($(`#${prefix}Pick`) || $(`#${prefix}New`))?.focus();
+    };
+  wireClassNameInput(prefix, kind, addClassName, onClassEscape);
+}
 /* ---------- Crafting costs page (ConfigOverrideItemCraftingCosts in Game.ini) ---------- */
+
 
 const CRAFTING_COSTS_KEY = 'ConfigOverrideItemCraftingCosts';
 // Common resources (class names are the game's own identifiers). Anything else (mod resources) is typed in.
@@ -5777,59 +6113,6 @@ const RESOURCES = [
 ].sort((a, b) => a[1].localeCompare(b[1]));
 const RESOURCE_NAMES = Object.fromEntries(RESOURCES);
 const craftingState = { q: '', open: new Set(), adding: false, pick: '' };
-const gameData = { sid: null, data: null, timer: null, loading: false }; // item names + normal recipes from the server's game files
-function loadGameData(rescan) {
-  if (state.mode !== 'api' || !state.server) return;
-  if (gameData.sid !== state.server) {
-    gameData.sid = state.server;
-    gameData.data = null;
-  }
-  if (gameData.loading) return;
-  gameData.loading = true;
-  apiGet(apiPath('servers', state.server, 'gamedata', { rescan: rescan ? 1 : null }))
-    .then((j) => {
-      if (gameData.sid !== state.server) return;
-      gameData.data = j;
-      clearTimeout(gameData.timer);
-      if (j.scanning) gameData.timer = setTimeout(() => loadGameData(), 1500);
-      else {
-        gameData.byCls = Object.fromEntries((j.items || []).map((i) => [i.cls, i]));
-        gameData.stackBy = Object.fromEntries((j.stacks || []).map((i) => [i.cls, i]));
-        gameData.engramBy = Object.fromEntries((j.engrams || []).map((i) => [i.cls, i]));
-        gameData.crateBy = Object.fromEntries((j.crates || []).map((i) => [i.cls, i]));
-      }
-      rerenderGameDataPage();
-    })
-    .catch((err) => {
-      gameData.data = { error: err.message, items: [], names: {} };
-      rerenderGameDataPage();
-    })
-    .finally(() => {
-      gameData.loading = false;
-    });
-}
-/** One list from the open server's game data (items, stacks, engrams…), empty while it is being read. */
-function gameDataList(key) {
-  return gameData.sid === state.server && !gameData.data?.scanning ? gameData.data?.[key] || [] : [];
-}
-/** The "Read them again" link of gameDataStatusHtml. */
-function wireRescanLink() {
-  const rs = $('#gdRescan');
-  if (rs)
-    rs.onclick = (e) => {
-      e.preventDefault();
-      loadGameData(true);
-    };
-}
-function isGameDataReady() {
-  return gameData.sid === state.server && gameData.data && !gameData.data.scanning && gameData.data.items?.length;
-}
-function gameDataItemName(cls) {
-  return (gameData.sid === state.server && gameData.data?.names?.[cls]) || null;
-}
-function normalRecipe(cls) {
-  return isGameDataReady() ? gameData.byCls?.[cls] || null : null;
-}
 function itemKind(cls) {
   const m = cls.match(/^PrimalItem(Structure|Ammo|Resource|Consumable|Armor|Weapon|Costume|Skin)_/);
   return (
@@ -5925,17 +6208,6 @@ function isSameAsNormalRecipe(it, n) {
       .sort()
       .join();
   return a === b;
-}
-function gameDataStatusHtml() {
-  if (state.mode !== 'api') return html``;
-  const d = gameData.sid === state.server ? gameData.data : null;
-  if (!d)
-    return html`<div class="help" style="margin-bottom:10px">Reading the item list from this server’s game files…</div>`;
-  if (d.scanning)
-    return html`<div class="note">Reading the item list from this server’s game files… ${d.total ? `${d.done} of ${d.total} files` : ''} The first time takes a minute; after that it’s quick.</div>`;
-  if (d.error && !d.items?.length)
-    return html`<div class="note warn">Couldn’t read the item list from the game files: ${d.error} You can still add items by class name.</div>`;
-  return html`<div class="help" style="margin-bottom:10px">Item names, normal recipes and stack sizes come from this server’s game files (${(d.stacks || []).length} items, ${(d.items || []).length} craftable${d.errors ? `, ${d.errors} files unreadable` : ''}). <a href="#" id="gdRescan">Read them again</a> after a game update.</div>`;
 }
 function craftingItemPickerHtml(list) {
   return addPickerHtml({
@@ -6258,1026 +6530,8 @@ function initCraftingCosts() {
     wire: wireCraftingPage,
   });
 }
-/* ---------- page registry: every page registers itself once; the menu, page switching, game-data refresh
-   and links to pages come from here, so adding a page means adding one file ---------- */
-
-
-/**
- * The registered pages. Each one is an object with:
- *   name           the page's name, shown in the menu and kept in state.cat
- *   group          the menu group (MENU_GROUPS); order sorts the pages inside it
- *   label          menu text if not the name; navClass an extra class; badge() HTML after the label
- *   html()         the page's HTML; wire() its event handlers; load() runs after it is shown (fetch data)
- *   available()    for pages that need the manager: whether they can show now (else the settings show)
- *   needsFiles     shown only once INI files are open (else the welcome page)
- *   needsGameData  reads the game data, which is loaded first and redraws the page when it arrives
- *   settingsLinks  the page has setting rows and links like the settings pages (wireSettingsPage)
- *   link           data-<link> attribute of links to this page on the settings pages
- *   open()         what a menu click does, if not just going to the page
- *   autoRefresh(isOpen)  starts or stops the page's own refresh timer
- *   headerButton   [selector, label] of a header button that says "Settings" while the page is open
- */
-const PAGES = [];
-/** Menu groups in menu order: [group, heading, shown now?]. */
-const MENU_GROUPS = [
-  ['manager', 'Servers', () => state.mode === 'api'],
-  ['server', 'Server', () => state.mode === 'api' && state.server],
-  ['settings', 'Settings', () => true],
-  ['advanced', 'Advanced', () => true],
-];
-
-/** Add a page (see PAGES). */
-function registerPage(page) {
-  PAGES.push({ order: PAGES.length, ...page });
-}
-/** The page called name, or undefined. */
-function findPage(name) {
-  return PAGES.find((p) => p.name === name);
-}
-/** The pages of a menu group, in menu order. */
-function pagesIn(group) {
-  return PAGES.filter((p) => p.group === group).sort((a, b) => a.order - b.order);
-}
-/** Whether the page called name is in one of the menu groups. */
-function isPageIn(groups, name) {
-  return groups.includes(findPage(name)?.group);
-}
-
-/** The left-hand menu: every group that shows now, with its pages. */
-function renderNav() {
-  let h = html``;
-  for (const [group, heading, shown] of MENU_GROUPS) {
-    if (!shown()) continue;
-    h = html`${h}<h3>${heading}</h3>`;
-    for (const p of pagesIn(group)) {
-      const on = state.cat === p.name ? 'on' : '';
-      h = html`${h}<a class="${p.navClass ? `${p.navClass} ${on}` : on}" data-cat="${p.name}"><span>${p.label ?? p.name}</span>${p.badge ? p.badge() : ''}</a>`;
-    }
-  }
-  setHtml($('#nav'), h);
-  $('#nav')
-    .querySelectorAll('a')
-    .forEach((a) => (a.onclick = () => (findPage(a.dataset.cat)?.open ?? (() => goToPage(a.dataset.cat)))()));
-}
-
-/** Show a page in #main: its HTML, then its handlers, then its data. */
-function showPage(page) {
-  if (page.needsGameData && state.mode === 'api' && (gameData.sid !== state.server || !gameData.data)) loadGameData();
-  setHtml($('#main'), page.html());
-  if (page.settingsLinks) wireSettingsPage();
-  page.wire?.();
-  page.load?.();
-  updateSaveButton();
-}
-
-/** Draw the menu and the open page (state.cat). */
-function render() {
-  renderNav();
-  for (const p of PAGES) p.autoRefresh?.(state.cat === p.name);
-  for (const p of PAGES)
-    if (p.headerButton) $(p.headerButton[0]).textContent = state.cat === p.name ? 'Settings' : p.headerButton[1];
-  if (state.mode === 'api') {
-    const sel = $('#serverSel');
-    const v = state.cat === NEW_PAGE ? '__new' : state.server || '__new';
-    if (sel.value !== v) sel.value = v;
-  }
-  const page = findPage(state.cat);
-  if (page?.available?.()) return showPage(page);
-  if (!(state.G || state.M)) {
-    setHtml($('#main'), welcomeHtml());
-    updateSaveButton();
-    return;
-  }
-  // a page that can't show now, or an unknown name, shows as an (empty) settings page
-  showPage(page?.needsFiles ? page : { html: settingsPageHtml, settingsLinks: true });
-}
-
-/** Redraw the open page if it uses the game data (called when the game data arrives). */
-function rerenderGameDataPage() {
-  const page = findPage(state.cat);
-  if (page?.needsGameData) rerenderPage(page.html, page.wire);
-}
-/* ---------- shared page parts: re-render, page links, search boxes, pickers ---------- */
-
-
-/** Draw the open page again from its state (pageHtml, then wirePage), keeping the scroll position. */
-function rerenderPage(pageHtml, wirePage) {
-  const m = $('#main'),
-    y = m.scrollTop;
-  setHtml(m, pageHtml());
-  wireSettingsPage();
-  wirePage();
-  m.scrollTop = y;
-}
-
-/** Open another page at its top. */
-function goToPage(name) {
-  state.cat = name;
-  render();
-  $('#main').scrollTop = 0;
-}
-
-/** Every link matching selector opens the page called name. */
-function wirePageLinks(selector, name) {
-  document.querySelectorAll(selector).forEach(
-    (a) =>
-      (a.onclick = (e) => {
-        e.preventDefault();
-        goToPage(name);
-      }),
-  );
-}
-
-/** A search box that redraws the page on every key, and keeps its focus and cursor while it does. */
-function wireSearchBox(selector, setValue, rerender) {
-  const el = $(selector);
-  if (!el) return;
-  el.oninput = () => {
-    setValue(el.value);
-    const pos = el.selectionStart;
-    rerender();
-    const n = $(selector);
-    n.focus();
-    n.setSelectionRange(pos, pos);
-  };
-}
-
-/** The first `limit` entries of list whose text (name, class and DLC unless given) contains the query. */
-function pickerHits(list, query, limit, text = (i) => i.name + ' ' + i.cls + ' ' + (i.dlc || '')) {
-  const q = query.trim().toLowerCase();
-  return q ? list.filter((i) => text(i).toLowerCase().includes(q)).slice(0, limit) : [];
-}
-
-/** One row of a picker: name, DLC, a detail line (left out when not given), class name and an action button. */
-function pickerRowHtml(item, action, detail) {
-  const dlc = item.dlc ? html`<span class="chip">${item.dlc}</span>` : '';
-  const main =
-    detail === undefined
-      ? html`<b>${item.name}</b>${dlc ? html` ${dlc}` : ''}`
-      : html`<div class="crname"><b>${item.name}</b>${dlc}</div><div class="help">${detail}</div>`;
-  return html`<div class="crprow"><div class="crmain">${main}<div class="key">${item.cls}</div></div><div class="crbtns">${action}</div></div>`;
-}
-
-/**
- * The picker used for items, engrams and creatures: a search box with buttons, then the matching rows (and
- * `more` under them), or noMatch when the search finds nothing, or hint while the box is empty.
- */
-function pickerHtml({ id, query, placeholder, style, buttons, hits, row, noMatch, more = '', hint = '' }) {
-  const box = html`<div class="toolbar" style="${style}"><input type="search" id="${id}" placeholder="${placeholder}" value="${query}" spellcheck="false">${buttons}</div>`;
-  if (hits.length) return html`${box}<div class="crpick">${hits.map(row)}</div>${more}`;
-  return html`${box}${query.trim() ? noMatch : hint}`;
-}
-
-/** A class name from what was typed or pasted (also a blueprint path), or '' if it isn't one. */
-function classNameFromText(text) {
-  let v = text.trim().replace(/^["']|["']$/g, '');
-  const bp = v.match(/([A-Za-z0-9_]+)\.\1(?:_C)?'?$/);
-  if (bp) v = bp[1]; // Blueprint'/Game/.../X.X'
-  v = v.replace(/^.*[/.]/, '');
-  if (v && !/_C$/.test(v)) v += '_C';
-  return /^[A-Za-z0-9_]+_C$/.test(v) ? v : '';
-}
-
-/**
- * The "add by class name" box (#<prefix>New and its Add button): calls add(className) when it is one, and
- * onEscape (if given) when Escape is pressed in it.
- */
-function wireClassNameInput(prefix, kind, add, onEscape) {
-  const addTyped = () => {
-    const v = classNameFromText($(`#${prefix}New`).value);
-    if (!v) {
-      toast(`That doesn’t look like ${kind} class name (letters, numbers and _ ending in _C).`, true);
-      return;
-    }
-    add(v);
-  };
-  const ok = $(`#${prefix}NewOk`);
-  if (ok) ok.onclick = addTyped;
-  const nw = $(`#${prefix}New`);
-  if (nw)
-    nw.onkeydown = (e) => {
-      if (e.key === 'Enter') addTyped();
-      if (e.key === 'Escape') onEscape?.();
-    };
-}
-
-/**
- * The "Add an item" box of Crafting costs, Stack sizes and Engrams: search the game's list (ids start with
- * prefix), or type a class name, which always works (mods). noun is "item" or "engram"; classHelp is the line
- * above the class name field.
- */
-function addPickerHtml(opts) {
-  const { prefix, noun, matchNoun = noun, list, have, query, placeholder, addedWith, detail } = opts;
-  const listed = (cls) => have.has(cls.toLowerCase());
-  const action = (cls) =>
-    listed(cls)
-      ? html`<span class="help">Already listed</span>`
-      : html`<button class="btn small primary" ${raw(`data-${prefix}pickadd`)}="${cls}">Add</button>`;
-  let h = html`<div class="mssec"><b>Add an ${noun}</b>`;
-  if (list.length) {
-    const hits = pickerHits(list, query, 40);
-    h = html`${h}${pickerHtml({
-      id: `${prefix}Pick`,
-      query,
-      placeholder,
-      style: 'margin:6px 0 8px',
-      buttons: html`<button class="btn" id="${prefix}NewCancel">Close</button>`,
-      hits,
-      row: (i) => pickerRowHtml(i, action(i.cls), detail(i)),
-      noMatch: html`<div class="help">No ${matchNoun} matches “${query}”.</div>`,
-      more: hits.length === 40 ? html`<div class="help">Showing the first 40. Type more to narrow it down.</div>` : '',
-      hint: html`<div class="help">Type part of the ${noun}’s name. It’s added with its ${addedWith}, ready to change.</div>`,
-    })}`;
-    h = html`${h}<details style="margin-top:10px"><summary class="help" style="cursor:pointer">Mod ${noun}, or not in this list? Add it by class name</summary>`;
-  } else
-    h = html`${h}<div class="help" style="margin:6px 0 8px">${
-      state.mode === 'api'
-        ? `The ${noun} list isn’t ready yet, but you can add an ${noun} by its class name:`
-        : `Add an ${noun} by its class name:`
-    }</div><div>`;
-  const cancel = list.length ? '' : html`<button class="btn" id="${prefix}NewCancel">Cancel</button>`;
-  return html`${h}<div class="help" style="margin:6px 0 8px">${opts.classHelp}</div>\n    <div class="toolbar" style="margin:0"><input type="text" id="${prefix}New" placeholder="${opts.classPlaceholder}" spellcheck="false"><button class="btn primary" id="${prefix}NewOk">Add</button>${cancel}</div>${list.length ? html`</details>` : html`</div>`}</div>`;
-}
-
-/**
- * Wires the add box of addPickerHtml: the search (pageState.pick), Escape / Close / Cancel, the #<prefix>Add
- * button that opens it (pageState.adding), and adding by class name.
- */
-function wireAddPicker({ prefix, pageState, rerender, kind, addClassName, onClassEscape }) {
-  wireSearchBox(`#${prefix}Pick`, (v) => (pageState.pick = v), rerender);
-  const close = () => {
-    pageState.adding = false;
-    pageState.pick = '';
-    rerender();
-  };
-  const pk = $(`#${prefix}Pick`);
-  if (pk)
-    pk.onkeydown = (e) => {
-      if (e.key === 'Escape') close();
-    };
-  document.querySelectorAll(`#${prefix}NewCancel`).forEach((b) => (b.onclick = close));
-  const add = $(`#${prefix}Add`);
-  if (add)
-    add.onclick = () => {
-      pageState.adding = true;
-      rerender();
-      ($(`#${prefix}Pick`) || $(`#${prefix}New`))?.focus();
-    };
-  wireClassNameInput(prefix, kind, addClassName, onClassEscape);
-}
-/* ---------- open / save ---------- */
-
-async function getFileHandleOrNull(dir, name) {
-  try {
-    return await dir.getFileHandle(name);
-  } catch {
-    return null;
-  }
-}
-async function getFolderHandleOrNull(dir, name) {
-  try {
-    return await dir.getDirectoryHandle(name);
-  } catch {
-    return null;
-  }
-}
-async function writeFile(handle, text) {
-  const w = await handle.createWritable();
-  await w.write(text);
-  await w.close();
-}
-
-/** Wire the header buttons that open and save INI files. Called once by startup.js. */
-function initLocalFiles() {
-  $('#openDir').onclick = async () => {
-    if (!window.showDirectoryPicker) {
-      toast('This browser can’t open folders. Use “Open files…” instead, or use Chrome/Edge.', true);
-      return;
-    }
-    if (changedFiles().length && !confirm('Discard unsaved changes?')) return;
-    try {
-      const root = await window.showDirectoryPicker({ mode: 'readwrite', id: 'arkserver' });
-      let cfg = root;
-      if (
-        !(await getFileHandleOrNull(root, 'GameUserSettings.ini')) &&
-        !(await getFileHandleOrNull(root, 'Game.ini'))
-      ) {
-        const c = await getFolderHandleOrNull(root, 'config');
-        if (c) cfg = c;
-      }
-      const g = await getFileHandleOrNull(cfg, 'GameUserSettings.ini'),
-        m = await getFileHandleOrNull(cfg, 'Game.ini');
-      if (!g && !m) {
-        toast('No GameUserSettings.ini or Game.ini found here or in a “config” subfolder.', true);
-        return;
-      }
-      state.root = root;
-      state.cfgDir = cfg;
-      state.fsAccess = true;
-      state.handles = {};
-      state.G = g ? new IniFile(await (await g.getFile()).text()) : new IniFile('[ServerSettings]\n');
-      state.handles.G = g || (await cfg.getFileHandle('GameUserSettings.ini', { create: true }));
-      state.M = m
-        ? new IniFile(await (await m.getFile()).text())
-        : new IniFile('[/script/shootergame.shootergamemode]\n');
-      state.handles.M = m || (await cfg.getFileHandle('Game.ini', { create: true }));
-      const e = await getFileHandleOrNull(root, 'server.env');
-      state.env = e ? new EnvFile(await (await e.getFile()).text()) : null;
-      state.handles.env = e;
-      state.names = { G: 'GameUserSettings.ini', M: 'Game.ini', env: 'server.env' };
-      $('#where').textContent = root.name + (cfg !== root ? ' / config' : '');
-      state.cat = 'Administration';
-      render();
-    } catch (err) {
-      if (err.name !== 'AbortError') toast('Could not open folder: ' + err.message, true);
-    }
-  };
-  $('#openFiles').onclick = () => {
-    if (changedFiles().length && !confirm('Discard unsaved changes?')) return;
-    $('#filePick').click();
-  };
-  $('#filePick').onchange = async (ev) => {
-    state.G = state.M = state.env = null;
-    state.fsAccess = false;
-    state.names = { G: 'GameUserSettings.ini', M: 'Game.ini', env: 'server.env' };
-    for (const f of ev.target.files) {
-      const t = await f.text(),
-        n = f.name.toLowerCase();
-      if (n.includes('gameusersettings')) state.G = new IniFile(t);
-      else if (n.startsWith('game')) state.M = new IniFile(t);
-      else if (n.endsWith('.env')) state.env = new EnvFile(t);
-    }
-    if (!state.G && !state.M) {
-      toast('Pick GameUserSettings.ini and/or Game.ini.', true);
-      return;
-    }
-    if (!state.G) state.G = new IniFile('[ServerSettings]\n');
-    if (!state.M) state.M = new IniFile('[/script/shootergame.shootergamemode]\n');
-    $('#where').textContent = [...ev.target.files].map((f) => f.name).join(', ') + ' (download mode)';
-    ev.target.value = '';
-    state.cat = 'Administration';
-    render();
-  };
-  $('#save').onclick = async () => {
-    const files = changedFiles();
-    if (!files.length) return;
-    if (state.mode === 'api') return saveFilesToServer(files);
-    if (!state.fsAccess) {
-      for (const f of files) {
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(new Blob([state[f].text()], { type: 'text/plain' }));
-        a.download = state.names[f];
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-      }
-      files.forEach((f) => (state[f].orig = state[f].text()));
-      updateSaveButton();
-      toast('Downloaded. Copy the files back into the server’s config folder (server.env goes next to compose.yaml).');
-      return;
-    }
-    try {
-      const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19);
-      const bdir = await (
-        await state.root.getDirectoryHandle('config-backups', { create: true })
-      ).getDirectoryHandle(stamp, { create: true });
-      for (const f of files) {
-        await writeFile(await bdir.getFileHandle(state.names[f], { create: true }), state[f].orig);
-      }
-      for (const f of files) {
-        await writeFile(state.handles[f], state[f].text());
-        state[f].orig = state[f].text();
-      }
-      updateSaveButton();
-      render();
-      toast(
-        `Saved ${files.map((f) => state.names[f]).join(', ')}. Old versions are in ` +
-          `config-backups/${stamp}. Restart the server to apply: ./stop.sh then ./start.sh`,
-      );
-    } catch (err) {
-      toast('Save failed: ' + err.message, true);
-    }
-  };
-}
-/* ---------- Stack sizes page (ConfigOverrideItemMaxQuantity in Game.ini) ---------- */
-
-const STACK_SIZE_KEY = 'ConfigOverrideItemMaxQuantity';
-const stackSizesState = { q: '', adding: false, pick: '' };
-function parseStackOverride(v) {
-  const m = String(v).match(
-    /^\(\s*ItemClassString\s*=\s*"([^"]+)"\s*,\s*Quantity\s*=\s*\(\s*MaxItemQuantity\s*=\s*([0-9.eE+]+)\s*(?:,\s*bIgnoreMultiplier\s*=\s*(\w+)\s*)?\)\s*\)\s*$/i,
-  );
-  if (!m || !isFinite(Number(m[2]))) return null;
-  return { cls: m[1], max: Number(m[2]), ignore: /^true$/i.test(m[3] || '') };
-}
-function formatStackOverride(it) {
-  return (
-    `(ItemClassString="${it.cls}",Quantity=(MaxItemQuantity=${Math.round(it.max)}` +
-    `,bIgnoreMultiplier=${it.ignore ? 'True' : 'False'}))`
-  );
-}
-function stackOverrides() {
-  return (state.M?.getAll(GAME_SECTION, STACK_SIZE_KEY) || []).map((raw, i) => ({
-    i,
-    raw,
-    it: parseStackOverride(raw),
-  }));
-}
-function writeStackOverrides(raws) {
-  state.M.setAll(GAME_SECTION, STACK_SIZE_KEY, raws);
-  updateSaveButton();
-}
-function editStackOverride(i, fn) {
-  const list = stackOverrides(),
-    e = list[i];
-  if (!e?.it) return;
-  fn(e.it);
-  const raws = list.map((x) => x.raw);
-  raws[i] = formatStackOverride(e.it);
-  writeStackOverrides(raws);
-  rerenderStackSizesPage();
-}
-function rerenderStackSizesPage() {
-  rerenderPage(stackSizesPageHtml, wireStackSizesPage);
-}
-function stackSizeMultiplier() {
-  const v = Number(state.G?.get(GUS_SECTION, 'ItemStackSizeMultiplier'));
-  return isFinite(v) && v > 0 ? v : 1;
-}
-function normalStackSize(cls) {
-  return gameData.sid === state.server && gameData.stackBy ? gameData.stackBy[cls] || null : null;
-}
-function formatInteger(n) {
-  return Number(n).toLocaleString();
-}
-function inGameStackHtml(it) {
-  const m = stackSizeMultiplier();
-  return it.ignore || m === 1
-    ? `${formatInteger(it.max)}`
-    : html`${formatInteger(it.max)} × ${formatNumber(m)} = <b>${formatInteger(Math.round(it.max * m))}</b>`;
-}
-function matchesStackSearch(e, q) {
-  return (
-    !q || (e.it ? (itemName(e.it.cls) + ' ' + e.it.cls).toLowerCase().includes(q) : e.raw.toLowerCase().includes(q))
-  );
-}
-function stackItemPickerHtml(list) {
-  return addPickerHtml({
-    prefix: 'st',
-    noun: 'item',
-    list: gameDataList('stacks'),
-    have: new Set(list.filter((e) => e.it).map((e) => e.it.cls.toLowerCase())),
-    query: stackSizesState.pick,
-    placeholder: 'Search the game’s items, e.g. stone, element, narcotic…',
-    addedWith: 'normal stack size',
-    detail: (i) => `Normal stack: ${formatInteger(i.stack)}`,
-    classHelp: html`The class name looks like <code>PrimalItemResource_Stone_C</code>. A pasted blueprint path works too.`,
-    classPlaceholder: 'PrimalItem…_C',
-  });
-}
-function stackSizesPageHtml() {
-  if (!state.M) return html`<div class="empty">Open a server (or its Game.ini) first.</div>`;
-  const list = stackOverrides(),
-    q = stackSizesState.q.toLowerCase(),
-    m = stackSizeMultiplier();
-  const count = {};
-  list.forEach((e) => {
-    if (e.it) count[e.it.cls.toLowerCase()] = (count[e.it.cls.toLowerCase()] || 0) + 1;
-  });
-  const shown = list.filter((e) => matchesStackSearch(e, q)),
-    dups = Object.values(count).filter((n) => n > 1).length;
-  let h = html`<h2 style="margin-top:4px">Stack sizes</h2>\n  <div class="note">Change how many of an item fit in one inventory slot. Works for mod items too. Changes take effect after <b>Save</b> and ${state.mode === 'api' ? html`a <b>Restart</b>` : 'a restart'}. Stored in Game.ini as <code>${STACK_SIZE_KEY}</code>.\n  <div style="margin-top:6px">This server’s <b>Item stack size</b> multiplier is <b>×${formatNumber(m)}</b> (<a href="#" data-stgomult>Engrams &amp; Crafting</a>). It multiplies every normal stack size, and your numbers here too unless <b>Ignore the multiplier</b> is on.</div></div>`;
-  h = html`${h}${gameDataStatusHtml()}`;
-  const seen = new Set(),
-    copies = list.filter((e) => {
-      const k = e.raw.trim();
-      if (seen.has(k)) return true;
-      seen.add(k);
-      return false;
-    }).length;
-  if (dups)
-    h = html`${h}<div class="note warn">${dups} item${dups > 1 ? 's are' : ' is'} listed more than once. ARK uses only one stack size per item, so keep one entry. They’re marked in red below.${
-      copies
-        ? html`<div style="margin-top:8px"><button class="btn small" id="stDedupe">Remove the ${copies} exact cop${copies === 1 ? 'y' : 'ies'}</button></div>`
-        : ''
-    }</div>`;
-  h = html`${h}<div class="toolbar"><input type="search" id="stQ" placeholder="Search items…" value="${stackSizesState.q}"><button class="btn primary" id="stAdd">＋ Add an item</button></div>`;
-  if (stackSizesState.adding) h = html`${h}${stackItemPickerHtml(list)}`;
-  h = html`${h}<div class="help" style="margin-bottom:8px">${list.length} item${list.length === 1 ? '' : 's'}${q ? ` · ${shown.length} shown` : ''}</div>`;
-  if (!list.length) h = html`${h}<div class="empty">No stack size overrides yet. Click <b>Add an item</b>.</div>`;
-  h = html`${h}<div class="crl">`;
-  for (const e of shown) {
-    if (!e.it) {
-      h = html`${h}<div class="crrow bad"><div class="crmain"><div><b>Couldn’t read this entry</b> <span class="help">It is kept exactly as it is. Edit it on the Lists &amp; overrides page.</span></div><div class="key">${e.raw}</div></div><div class="crbtns"><button class="btn small" data-stdel="${e.i}">Remove</button></div></div>`;
-      continue;
-    }
-    const it = e.it,
-      n = normalStackSize(it.cls),
-      times = count[it.cls.toLowerCase()],
-      dupChip = times > 1 ? html`<span class="chip bad">Listed ${times === 2 ? 'twice' : times + ' times'}</span>` : '',
-      withMul = n && m !== 1 ? ` (${formatInteger(Math.round(n.stack * m))} with ×${formatNumber(m)})` : '',
-      normal = n ? ` · normal ${formatInteger(n.stack)}${withMul}` : '',
-      noStack =
-        n && n.stack === 1
-          ? html`<div class="help mdwhy">This item normally doesn’t stack. Some of these stay at 1 whatever the setting.</div>`
-          : '',
-      normalBtn =
-        n && n.stack !== it.max
-          ? html`<button class="btn small" data-stnormal="${e.i}" title="Set it back to ${formatInteger(n.stack)}">Normal</button>`
-          : '';
-    h = html`${h}<div class="crrow"><div class="crmain"><div class="crname"><b>${itemName(it.cls)}</b><span class="chip">${itemKind(it.cls)}</span>${dupChip}</div>\n      <div class="crres" style="margin:6px 0 2px">Stack <input type="number" min="1" step="1" value="${Math.round(it.max)}" data-stmax="${e.i}" title="How many fit in one slot">\n        <label class="help" title="On: the stack is exactly this number. Off: ARK multiplies it by the server’s Item stack size multiplier."><input type="checkbox" data-stign="${e.i}" ${it.ignore ? 'checked' : ''}> Ignore the multiplier</label>\n        <span class="help">In game: ${inGameStackHtml(it)}${normal}</span></div>\n      ${noStack}\n      <div class="key">${it.cls}</div></div>\n      <div class="crbtns">${normalBtn}<button class="btn small" data-stdel="${e.i}">Remove</button></div></div>`;
-  }
-  h = html`${h}</div>`;
-  const nShown = shown.filter((e) => e.it).length;
-  if (nShown)
-    h = html`${h}<h2>Change many at once</h2><div class="mssec"><div class="toolbar" style="margin:0;flex-wrap:wrap">For the ${nShown} item${nShown === 1 ? '' : 's'} shown${q ? ' (matching your search)' : ''}:\n    <input type="number" id="stBulk" value="2" min="0" step="any" style="width:100px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:7px 9px">\n    <button class="btn" id="stBulkSet">Set the stack size to this</button><button class="btn" id="stBulkMul">Multiply the stack size by this</button></div>\n    <div class="help" style="margin-top:6px">Results are rounded to whole numbers and never drop below 1. Nothing is saved until you click <b>Save</b>.</div></div>`;
-  return h;
-}
-function wireStackSizesPage() {
-  wireSearchBox('#stQ', (v) => (stackSizesState.q = v), rerenderStackSizesPage);
-  wirePageLinks('[data-stgomult]', 'Engrams & Crafting');
-  wireRescanLink();
-  const addCls = (cls, max) => {
-    const list = stackOverrides();
-    if (list.some((e) => e.it && e.it.cls.toLowerCase() === cls.toLowerCase())) {
-      toast(`${itemName(cls)} already has an entry: change that one.`, true);
-      stackSizesState.q = itemName(cls);
-      stackSizesState.adding = false;
-      rerenderStackSizesPage();
-      return;
-    }
-    const raws = list.map((x) => x.raw);
-    raws.push(formatStackOverride({ cls, max, ignore: true }));
-    writeStackOverrides(raws);
-    stackSizesState.adding = false;
-    stackSizesState.pick = '';
-    stackSizesState.q = '';
-    rerenderStackSizesPage();
-    const inp = document.querySelector(`[data-stmax="${raws.length - 1}"]`);
-    if (inp) {
-      inp.scrollIntoView({ block: 'center' });
-      inp.focus();
-      inp.select();
-    }
-    toast(`Added ${itemName(cls)}. Set its stack size, then click Save.`);
-  };
-  document.querySelectorAll('[data-stpickadd]').forEach(
-    (b) =>
-      (b.onclick = () => {
-        const n = normalStackSize(b.dataset.stpickadd);
-        addCls(b.dataset.stpickadd, n ? n.stack : 100);
-      }),
-  );
-  wireAddPicker({
-    prefix: 'st',
-    pageState: stackSizesState,
-    rerender: rerenderStackSizesPage,
-    kind: 'an item',
-    addClassName: (cls) => {
-      const n = normalStackSize(cls);
-      addCls(cls, n ? n.stack : 100);
-    },
-  });
-  document.querySelectorAll('[data-stmax]').forEach(
-    (n) =>
-      (n.onchange = () => {
-        const i = Number(n.dataset.stmax),
-          v = Math.round(Number(n.value));
-        if (!isFinite(v) || v < 1 || v > 2147483647) {
-          toast('The stack size must be a whole number of 1 or more.', true);
-          rerenderStackSizesPage();
-          return;
-        }
-        editStackOverride(i, (it) => {
-          it.max = v;
-        });
-      }),
-  );
-  document.querySelectorAll('[data-stign]').forEach(
-    (c) =>
-      (c.onchange = () => {
-        editStackOverride(Number(c.dataset.stign), (it) => {
-          it.ignore = c.checked;
-        });
-      }),
-  );
-  document.querySelectorAll('[data-stnormal]').forEach(
-    (b) =>
-      (b.onclick = () => {
-        const i = Number(b.dataset.stnormal),
-          e = stackOverrides()[i],
-          n = e?.it && normalStackSize(e.it.cls);
-        if (n)
-          editStackOverride(i, (it) => {
-            it.max = n.stack;
-          });
-      }),
-  );
-  document.querySelectorAll('[data-stdel]').forEach(
-    (b) =>
-      (b.onclick = () => {
-        const i = Number(b.dataset.stdel),
-          list = stackOverrides(),
-          e = list[i];
-        if (
-          !confirm(
-            `Remove the stack size override for ${e.it ? itemName(e.it.cls) : 'this entry'}?\n\nThe item ` +
-              `goes back to its normal stack size (after Save and a restart).`,
-          )
-        )
-          return;
-        writeStackOverrides(list.filter((x) => x.i !== i).map((x) => x.raw));
-        rerenderStackSizesPage();
-      }),
-  );
-  const dd = $('#stDedupe');
-  if (dd)
-    dd.onclick = () => {
-      const seen = new Set(),
-        keep = [];
-      let gone = 0;
-      for (const e of stackOverrides()) {
-        const k = e.raw.trim();
-        if (seen.has(k)) {
-          gone++;
-          continue;
-        }
-        seen.add(k);
-        keep.push(e.raw);
-      }
-      writeStackOverrides(keep);
-      rerenderStackSizesPage();
-      toast(`Removed ${gone} exact cop${gone === 1 ? 'y' : 'ies'}. Click Save to keep it.`);
-    };
-  const bulk = (how) => {
-    const f = Number($('#stBulk').value);
-    if (!isFinite(f) || f <= 0) {
-      toast('Give a number greater than 0.', true);
-      return;
-    }
-    const list = stackOverrides(),
-      q = stackSizesState.q.toLowerCase(),
-      hit = list.filter((e) => e.it && matchesStackSearch(e, q));
-    if (!hit.length) return;
-    if (
-      !confirm(
-        how === 'set'
-          ? `Set the stack size of ${hit.length} item${hit.length === 1 ? '' : 's'} ` +
-              `to ${formatInteger(Math.max(1, Math.round(f)))}?`
-          : `Multiply the stack size of ${hit.length} item${hit.length === 1 ? '' : 's'} by ${f}?`,
-      )
-    )
-      return;
-    const raws = list.map((x) => x.raw);
-    for (const e of hit) {
-      e.it.max = Math.max(1, Math.round(how === 'set' ? f : e.it.max * f));
-      raws[e.i] = formatStackOverride(e.it);
-    }
-    writeStackOverrides(raws);
-    rerenderStackSizesPage();
-    toast(`Changed ${hit.length} item${hit.length === 1 ? '' : 's'}. Click Save to keep it.`);
-  };
-  const bs = $('#stBulkSet');
-  if (bs) bs.onclick = () => bulk('set');
-  const bm = $('#stBulkMul');
-  if (bm) bm.onclick = () => bulk('mul');
-}
-
-/** Register this module's page. Called once by startup.js. */
-function initStackSizes() {
-  registerPage({
-    name: STACK_SIZES_PAGE,
-    group: 'advanced',
-    order: 2,
-    link: 'stgo',
-    needsFiles: true,
-    needsGameData: true,
-    settingsLinks: true,
-    html: stackSizesPageHtml,
-    wire: wireStackSizesPage,
-  });
-}
-/* ---------- Engrams page (OverrideNamedEngramEntries and EngramEntryAutoUnlocks in Game.ini) ---------- */
-
-const ENGRAM_KEY = 'OverrideNamedEngramEntries';
-const AUTO_UNLOCK_KEY = 'EngramEntryAutoUnlocks';
-const engramsState = { q: '', adding: false, pick: '' };
-
-// "(A="x",B=1)" -> [['A', '"x"'], ['B', '1']] in file order, or null if it isn't a flat list like that.
-function parseIniStruct(v) {
-  const m = String(v)
-    .trim()
-    .match(/^\(([^()]*)\)$/);
-  if (!m) return null;
-  const out = [],
-    re = /\s*([A-Za-z_]\w*)\s*=\s*("[^"]*"|[^,"]*?)\s*(,|$)/y;
-  let last = '';
-  while (re.lastIndex < m[1].length) {
-    const p = re.exec(m[1]);
-    if (!p) return null;
-    out.push([p[1], p[2]]);
-    last = p[3];
-    if (!p[3]) break;
-  }
-  return re.lastIndex >= m[1].length && last === '' ? out : null;
-}
-function formatIniStruct(pairs) {
-  return '(' + pairs.map(([k, v]) => `${k}=${v}`).join(',') + ')';
-}
-function structValue(pairs, k) {
-  const p = pairs.find((x) => x[0].toLowerCase() === k.toLowerCase());
-  return p ? p[1].replace(/^"|"$/g, '') : undefined;
-}
-function setStructValue(pairs, k, v) {
-  const p = pairs.find((x) => x[0].toLowerCase() === k.toLowerCase());
-  if (p) p[1] = v;
-  else pairs.push([k, v]);
-}
-function engramEntryList(key) {
-  return (state.M?.getAll(GAME_SECTION, key) || []).map((raw, i) => {
-    const pairs = parseIniStruct(raw),
-      cls = pairs && structValue(pairs, 'EngramClassName');
-    return { key, i, raw, pairs: cls ? pairs : null, cls: cls || null };
-  });
-}
-// One row per engram, joining its override and its auto-unlock entries.
-function engramRows() {
-  const rows = new Map(),
-    bad = [];
-  for (const x of [...engramEntryList(ENGRAM_KEY), ...engramEntryList(AUTO_UNLOCK_KEY)]) {
-    if (!x.cls) {
-      bad.push(x);
-      continue;
-    }
-    const k = x.cls.toLowerCase();
-    if (!rows.has(k)) rows.set(k, { cls: x.cls, ov: [], au: [] });
-    rows.get(k)[x.key === ENGRAM_KEY ? 'ov' : 'au'].push(x);
-  }
-  return { rows: [...rows.values()], bad };
-}
-function writeEngramList(key, raws) {
-  state.M.setAll(GAME_SECTION, key, raws);
-  updateSaveButton();
-}
-function normalEngram(cls) {
-  return gameData.sid === state.server && gameData.engramBy ? gameData.engramBy[cls] || null : null;
-}
-function engramName(cls) {
-  const n = normalEngram(cls);
-  if (n) return n.name;
-  const s = cls.replace(/_C$/, '').replace(/^EngramEntry_?/, '');
-  return (
-    s
-      .split('_')
-      .filter(Boolean)
-      .map((w) => w.replace(/([a-z0-9])([A-Z])/g, '$1 $2'))
-      .join(' ') || cls
-  );
-}
-function newEngramOverride(cls) {
-  const n = normalEngram(cls);
-  return [
-    ['EngramClassName', `"${cls}"`],
-    ['EngramHidden', 'False'],
-    ['EngramPointsCost', String(n ? n.points : 0)],
-    ['EngramLevelRequirement', String(n ? n.level : 0)],
-    ['RemoveEngramPreReq', 'False'],
-  ];
-}
-// Change the engram's override entry (made from its normal values if it has none yet).
-function editEngramOverride(cls, fn) {
-  const list = engramEntryList(ENGRAM_KEY),
-    raws = list.map((x) => x.raw),
-    e = list.find((x) => x.cls && x.cls.toLowerCase() === cls.toLowerCase());
-  const pairs = e ? e.pairs : newEngramOverride(cls);
-  fn(pairs);
-  if (e) raws[e.i] = formatIniStruct(pairs);
-  else raws.push(formatIniStruct(pairs));
-  writeEngramList(ENGRAM_KEY, raws);
-  rerenderEngramsPage();
-}
-// LEVEL null removes the auto-unlock.
-function setEngramAutoUnlock(cls, level) {
-  const list = engramEntryList(AUTO_UNLOCK_KEY),
-    mine = (x) => x.cls && x.cls.toLowerCase() === cls.toLowerCase(),
-    e = list.find(mine);
-  let raws = list.map((x) => x.raw);
-  if (level === null) raws = list.filter((x) => !mine(x)).map((x) => x.raw);
-  else if (e) {
-    setStructValue(e.pairs, 'LevelToAutoUnlock', String(level));
-    raws[e.i] = formatIniStruct(e.pairs);
-  } else raws.push(`(EngramClassName="${cls}",LevelToAutoUnlock=${level})`);
-  writeEngramList(AUTO_UNLOCK_KEY, raws);
-  rerenderEngramsPage();
-}
-function rerenderEngramsPage() {
-  rerenderPage(engramsPageHtml, wireEngramsPage);
-}
-function matchesEngramSearch(r, q) {
-  return !q || (engramName(r.cls) + ' ' + r.cls).toLowerCase().includes(q);
-}
-function engramPickerHtml(rows) {
-  return addPickerHtml({
-    prefix: 'en',
-    noun: 'engram',
-    list: gameDataList('engrams'),
-    have: new Set(rows.map((r) => r.cls.toLowerCase())),
-    query: engramsState.pick,
-    placeholder: 'Search the game’s engrams, e.g. campfire, saddle, metal…',
-    addedWith: 'normal level and cost',
-    detail: normalEngramText,
-    classHelp: html`The class name looks like <code>EngramEntry_Campfire_C</code>. A pasted blueprint path works too.`,
-    classPlaceholder: 'EngramEntry_…_C',
-  });
-}
-function normalEngramText(n) {
-  return n.manual
-    ? `Normal: level ${n.level}, ${n.points} point${n.points === 1 ? '' : 's'}`
-    : 'Normally unlocked by beating a boss, not with points';
-}
-function engramNotesHtml() {
-  const on = (k) => isTruthy(state.M.get(GAME_SECTION, k) ?? 'False');
-  let h = '';
-  if (on('bOnlyAllowSpecifiedEngrams'))
-    h = html`${h}<div class="note warn"><b>Only allow listed engrams</b> is on (<a href="#" data-engomain>Engrams &amp; Crafting</a>): players can learn only the engrams on this page that aren’t hidden. Every other engram is gone.</div>`;
-  if (on('bAutoUnlockAllEngrams'))
-    h = html`${h}<div class="note warn"><b>Auto-unlock all engrams</b> is on (<a href="#" data-engomain>Engrams &amp; Crafting</a>): players get engrams without spending points, so points costs here make no difference.</div>`;
-  const byIndex = (state.M.getAll(GAME_SECTION, 'OverrideEngramEntries') || []).filter((v) => v !== '').length;
-  if (byIndex)
-    h = html`${h}<div class="note">This server also has ${byIndex} engram override${byIndex === 1 ? '' : 's'} by number (<code>OverrideEngramEntries</code>). Those are on the Lists &amp; overrides page.</div>`;
-  return h;
-}
-function engramRowHtml(r) {
-  const n = normalEngram(r.cls),
-    pairs = r.ov[0]?.pairs,
-    get = (k) => (pairs ? structValue(pairs, k) : undefined),
-    level = get('EngramLevelRequirement'),
-    points = get('EngramPointsCost'),
-    hidden = isTruthy(get('EngramHidden') ?? 'False'),
-    noPre = isTruthy(get('RemoveEngramPreReq') ?? 'False'),
-    auto = r.au[0]?.pairs ? structValue(r.au[0].pairs, 'LevelToAutoUnlock') : undefined,
-    times = r.ov.length > 1 || r.au.length > 1,
-    c = r.cls;
-  const dup = times ? html`<span class="chip bad">Listed more than once</span>` : '',
-    hiddenChip = hidden ? html`<span class="chip bad">Hidden</span>` : '',
-    dlc = n?.dlc ? html`<span class="chip">${n.dlc}</span>` : '',
-    normalBtn =
-      n && pairs && (Number(level) !== n.level || Number(points) !== n.points)
-        ? html`<button class="btn small" data-ennormal="${c}" title="Level ${n.level}, ${n.points} points">Normal</button>`
-        : '';
-  const num = (attr, v, normal, title) =>
-    html`<input type="number" min="0" step="1" style="width:90px" value="${v !== undefined ? v : ''}" placeholder="${normal ?? ''}" data-${attr}="${c}" title="${title}">`;
-  return html`<div class="crrow${times ? ' bad' : ''}"><div class="crmain"><div class="crname"><b>${engramName(r.cls)}</b>${dlc}${hiddenChip}${dup}</div>\n      <div class="crres" style="margin:6px 0 2px">Level ${num('enlevel', level, n?.level, 'Player level needed to learn it')}\n        Points ${num('enpoints', points, n?.points, 'Engram points it costs')}\n        <label class="help"><input type="checkbox" data-enhide="${c}" ${hidden ? 'checked' : ''}> Hidden</label>\n        <label class="help" title="Players can learn it without the engrams that normally come first"><input type="checkbox" data-enprereq="${c}" ${noPre ? 'checked' : ''}> No prerequisites</label></div>\n      <div class="crres" style="margin:4px 0 2px"><label class="help"><input type="checkbox" data-enauto="${c}" ${auto !== undefined ? 'checked' : ''}> Give it for free at level</label> ${auto !== undefined ? num('enautolevel', auto, '', 'Level at which every player gets it') : ''}</div>\n      <div class="help">${n ? normalEngramText(n) : ''}${pairs ? '' : `${n ? ' · ' : ''}Level and cost not changed`}</div>\n      <div class="key">${c}</div></div>\n      <div class="crbtns">${normalBtn}<button class="btn small" data-endel="${c}">Remove</button></div></div>`;
-}
-function engramsPageHtml() {
-  if (!state.M) return html`<div class="empty">Open a server (or its Game.ini) first.</div>`;
-  const { rows, bad } = engramRows(),
-    q = engramsState.q.toLowerCase(),
-    shown = rows.filter((r) => matchesEngramSearch(r, q));
-  let h = html`<h2 style="margin-top:4px">Engrams</h2>\n  <div class="note">Change the level and engram points an engram needs, hide it, or give it to every player for free at a level. Works for mod engrams too. Changes take effect after <b>Save</b> and ${state.mode === 'api' ? html`a <b>Restart</b>` : 'a restart'}. Stored in Game.ini as <code>${ENGRAM_KEY}</code> and <code>${AUTO_UNLOCK_KEY}</code>.</div>`;
-  h = html`${h}${html`${gameDataStatusHtml()}${engramNotesHtml()}`}`;
-  h = html`${h}<div class="toolbar"><input type="search" id="enQ" placeholder="Search engrams…" value="${engramsState.q}"><button class="btn primary" id="enAdd">＋ Add an engram</button></div>`;
-  if (engramsState.adding) h = html`${h}${engramPickerHtml(rows)}`;
-  h = html`${h}<div class="help" style="margin-bottom:8px">${rows.length} engram${rows.length === 1 ? '' : 's'}${q ? ` · ${shown.length} shown` : ''}</div>`;
-  if (!rows.length && !bad.length)
-    h = html`${h}<div class="empty">No engram changes yet. Click <b>Add an engram</b>.</div>`;
-  h = html`${h}<div class="crl">`;
-  for (const x of bad)
-    h = html`${h}<div class="crrow bad"><div class="crmain"><div><b>Couldn’t read this entry</b> <span class="help">It is kept exactly as it is. Edit it on the Lists &amp; overrides page.</span></div><div class="key">${x.raw}</div></div></div>`;
-  h = html`${h}${html`${shown.map(engramRowHtml)}</div>`}`;
-  return h;
-}
-function wireEngramsPage() {
-  wireSearchBox('#enQ', (v) => (engramsState.q = v), rerenderEngramsPage);
-  wirePageLinks('[data-engomain]', 'Engrams & Crafting');
-  wireRescanLink();
-  const addCls = (cls) => {
-    if (engramRows().rows.some((r) => r.cls.toLowerCase() === cls.toLowerCase())) {
-      toast(`${engramName(cls)} is already listed: change that one.`, true);
-      engramsState.q = engramName(cls);
-      engramsState.adding = false;
-      rerenderEngramsPage();
-      return;
-    }
-    engramsState.adding = false;
-    engramsState.pick = '';
-    engramsState.q = '';
-    editEngramOverride(cls, () => {});
-    const inp = document.querySelector(`[data-enlevel="${cls}"]`);
-    if (inp) {
-      inp.scrollIntoView({ block: 'center' });
-      inp.focus();
-      inp.select();
-    }
-    toast(`Added ${engramName(cls)}. Change it, then click Save.`);
-  };
-  document.querySelectorAll('[data-enpickadd]').forEach((b) => (b.onclick = () => addCls(b.dataset.enpickadd)));
-  wireAddPicker({
-    prefix: 'en',
-    pageState: engramsState,
-    rerender: rerenderEngramsPage,
-    kind: 'an engram',
-    addClassName: addCls,
-  });
-  const wholeNumber = (n, what) => {
-    const v = Number(n.value);
-    if (n.value.trim() === '' || !Number.isInteger(v) || v < 0 || v > 100000) {
-      toast(`The ${what} must be a whole number of 0 or more.`, true);
-      rerenderEngramsPage();
-      return null;
-    }
-    return v;
-  };
-  for (const [attr, key, what] of [
-    ['enlevel', 'EngramLevelRequirement', 'level'],
-    ['enpoints', 'EngramPointsCost', 'points cost'],
-  ])
-    document.querySelectorAll(`[data-${attr}]`).forEach(
-      (n) =>
-        (n.onchange = () => {
-          const v = wholeNumber(n, what);
-          if (v !== null) editEngramOverride(n.dataset[attr], (p) => setStructValue(p, key, String(v)));
-        }),
-    );
-  for (const [attr, key] of [
-    ['enhide', 'EngramHidden'],
-    ['enprereq', 'RemoveEngramPreReq'],
-  ])
-    document
-      .querySelectorAll(`[data-${attr}]`)
-      .forEach(
-        (c) =>
-          (c.onchange = () =>
-            editEngramOverride(c.dataset[attr], (p) => setStructValue(p, key, c.checked ? 'True' : 'False'))),
-      );
-  document.querySelectorAll('[data-enauto]').forEach(
-    (c) =>
-      (c.onchange = () => {
-        const n = normalEngram(c.dataset.enauto);
-        setEngramAutoUnlock(c.dataset.enauto, c.checked ? (n ? n.level : 1) : null);
-      }),
-  );
-  document.querySelectorAll('[data-enautolevel]').forEach(
-    (n) =>
-      (n.onchange = () => {
-        const v = wholeNumber(n, 'level');
-        if (v !== null) setEngramAutoUnlock(n.dataset.enautolevel, v);
-      }),
-  );
-  document.querySelectorAll('[data-ennormal]').forEach(
-    (b) =>
-      (b.onclick = () => {
-        const n = normalEngram(b.dataset.ennormal);
-        if (n)
-          editEngramOverride(b.dataset.ennormal, (p) => {
-            setStructValue(p, 'EngramLevelRequirement', String(n.level));
-            setStructValue(p, 'EngramPointsCost', String(n.points));
-          });
-      }),
-  );
-  document.querySelectorAll('[data-endel]').forEach(
-    (b) =>
-      (b.onclick = () => {
-        const cls = b.dataset.endel,
-          mine = (x) => !(x.cls && x.cls.toLowerCase() === cls.toLowerCase());
-        if (
-          !confirm(
-            `Remove the changes to ${engramName(cls)}?\n\nIt goes back to its normal level and cost ` +
-              `(after Save and a restart).`,
-          )
-        )
-          return;
-        writeEngramList(
-          ENGRAM_KEY,
-          engramEntryList(ENGRAM_KEY)
-            .filter(mine)
-            .map((x) => x.raw),
-        );
-        writeEngramList(
-          AUTO_UNLOCK_KEY,
-          engramEntryList(AUTO_UNLOCK_KEY)
-            .filter(mine)
-            .map((x) => x.raw),
-        );
-        rerenderEngramsPage();
-      }),
-  );
-}
-
-/** Register this module's page. Called once by startup.js. */
-function initEngrams() {
-  registerPage({
-    name: ENGRAMS_PAGE,
-    group: 'advanced',
-    order: 3,
-    link: 'engo',
-    needsFiles: true,
-    needsGameData: true,
-    settingsLinks: true,
-    html: engramsPageHtml,
-    wire: wireEngramsPage,
-  });
-}
 /* ---------- Loot crates page (ConfigOverrideSupplyCrateItems in Game.ini) ---------- */
+
 
 const LOOT_KEY = 'ConfigOverrideSupplyCrateItems';
 const lootState = { q: '', open: null, pick: null, pickQ: '', adding: false, chances: new Set() };
@@ -7396,9 +6650,7 @@ function editLootOverride(cls, fn) {
   writeLootOverrides(raws);
   rerenderLootPage();
 }
-function normalCrate(cls) {
-  return gameData.sid === state.server && gameData.crateBy ? gameData.crateBy[cls] || null : null;
-}
+
 function crateLabel(cls) {
   const s = cls
     .replace(/_C$/, '')
@@ -7605,8 +6857,7 @@ function lootEditorHtml(o) {
 function crateListRows() {
   const overrides = lootOverrides(),
     rows = new Map();
-  for (const c of gameData.sid === state.server && !gameData.data?.scanning ? gameData.data?.crates || [] : [])
-    rows.set(c.cls.toLowerCase(), { cls: c.cls, normal: c, ov: [] });
+  for (const c of currentGameData()?.crates || []) rows.set(c.cls.toLowerCase(), { cls: c.cls, normal: c, ov: [] });
   for (const o of overrides) {
     if (!o.cls) continue;
     const k = o.cls.toLowerCase();
@@ -7624,8 +6875,7 @@ function crateChipsHtml(r) {
   if (o)
     h = html`${h}<span class="chip new">${ueBool(o.node, 'bAppendItemSets', false) ? 'Extra loot added' : 'Loot changed'}</span>`;
   if (r.ov.length > 1) h = html`${h}<span class="chip bad">Listed ${r.ov.length} times</span>`;
-  if (!c && state.mode === 'api' && gameData.data && !gameData.data.scanning)
-    h = html`${h}<span class="chip">Not in the game files</span>`;
+  if (!c && state.mode === 'api' && gameDataArrived()) h = html`${h}<span class="chip">Not in the game files</span>`;
   return h;
 }
 function crateListHtml() {
@@ -7854,6 +7104,7 @@ function initLootCrates() {
 /* ---------- Dino spawns page (Game.ini: DinoSpawnWeightMultipliers, NPCReplacements, ConfigAdd- and
    ConfigSubtractNPCSpawnEntriesContainer) ---------- */
 
+
 const MULT_KEY = 'DinoSpawnWeightMultipliers';
 const REPL_KEY = 'NPCReplacements';
 const ADD_KEY = 'ConfigAddNPCSpawnEntriesContainer';
@@ -7901,18 +7152,6 @@ function dsAreaLine(key, cls) {
 }
 
 /* ---------- names ---------- */
-function dsData() {
-  return gameData.sid === state.server && !gameData.data?.scanning ? gameData.data : null;
-}
-function dinoInfo(cls) {
-  const d = dsData();
-  if (!d) return null;
-  if (!gameData.dinoBy || gameData.dinoByOf !== d) {
-    gameData.dinoBy = Object.fromEntries((d.dinos || []).map((x) => [x.cls.toLowerCase(), x]));
-    gameData.dinoByOf = d;
-  }
-  return gameData.dinoBy[String(cls).toLowerCase()] || null;
-}
 function dinoName(cls) {
   if (!cls) return 'Nothing';
   const d = dinoInfo(cls);
@@ -7927,7 +7166,9 @@ function dinoName(cls) {
 function tagNames(tag) {
   const names = [
     ...new Set(
-      (dsData()?.dinos || []).filter((x) => x.tag.toLowerCase() === String(tag).toLowerCase()).map((x) => x.name),
+      (currentGameData()?.dinos || [])
+        .filter((x) => x.tag.toLowerCase() === String(tag).toLowerCase())
+        .map((x) => x.name),
     ),
   ];
   return names;
@@ -7946,7 +7187,7 @@ function areaLabel(cls) {
   );
 }
 function normalArea(cls) {
-  return (dsData()?.spawns || []).find((x) => sameCls(x.cls, cls)) || null;
+  return (currentGameData()?.spawns || []).find((x) => sameCls(x.cls, cls)) || null;
 }
 const pct = (v) => (v >= 10 ? Math.round(v) : Math.round(v * 10) / 10) + '%';
 
@@ -7989,7 +7230,7 @@ function areaState(cls) {
 
 /* ---------- creature picker ---------- */
 function dsPickerHtml(target, extra = '') {
-  const all = dsData()?.dinos || [];
+  const all = currentGameData()?.dinos || [];
   return html`<div class="mssec" style="margin:6px 0 10px">${extra}${pickerHtml({
     id: 'dsPickQ',
     query: dsState.pickQ,
@@ -8046,7 +7287,7 @@ function replRowsHtml() {
   return h;
 }
 function areaListHtml() {
-  const d = dsData(),
+  const d = currentGameData(),
     areas = new Map();
   for (const s of d?.spawns || []) areas.set(s.cls.toLowerCase(), { cls: s.cls, n: s });
   for (const key of [ADD_KEY, SUB_KEY, OVR_KEY])
@@ -8100,7 +7341,7 @@ function areaViewHtml(cls) {
   if (ovr)
     h = html`${h}<div class="note warn">An override line replaces this area’s normal spawns (<code>${OVR_KEY}</code>). What’s shown as normal below may not apply. It is kept as it is; edit it on the Lists &amp; overrides page.</div>`;
   if (!a.n)
-    h = html`${h}<div class="note">This area isn’t in the game files${dsData() ? '' : ' (they haven’t been read yet)'}, so its normal creatures can’t be shown. You can still add creatures.</div>`;
+    h = html`${h}<div class="note">This area isn’t in the game files${currentGameData() ? '' : ' (they haven’t been read yet)'}, so its normal creatures can’t be shown. You can still add creatures.</div>`;
   else {
     h = html`${h}<h2>Normal creatures</h2><div class="help" style="margin-bottom:8px">Share = how often a spawn here is this creature (or a group with it). “Now” includes your changes.</div><div class="crl">`;
     for (const p of a.per.sort((x, y) => y.before - x.before)) {
@@ -8423,6 +7664,897 @@ function initDinoSpawns() {
     settingsLinks: true,
     html: dinoPageHtml,
     wire: wireDinoPage,
+  });
+}
+/* ---------- Engrams page (OverrideNamedEngramEntries and EngramEntryAutoUnlocks in Game.ini) ---------- */
+
+
+const ENGRAM_KEY = 'OverrideNamedEngramEntries';
+const AUTO_UNLOCK_KEY = 'EngramEntryAutoUnlocks';
+const engramsState = { q: '', adding: false, pick: '' };
+
+// "(A="x",B=1)" -> [['A', '"x"'], ['B', '1']] in file order, or null if it isn't a flat list like that.
+function parseIniStruct(v) {
+  const m = String(v)
+    .trim()
+    .match(/^\(([^()]*)\)$/);
+  if (!m) return null;
+  const out = [],
+    re = /\s*([A-Za-z_]\w*)\s*=\s*("[^"]*"|[^,"]*?)\s*(,|$)/y;
+  let last = '';
+  while (re.lastIndex < m[1].length) {
+    const p = re.exec(m[1]);
+    if (!p) return null;
+    out.push([p[1], p[2]]);
+    last = p[3];
+    if (!p[3]) break;
+  }
+  return re.lastIndex >= m[1].length && last === '' ? out : null;
+}
+function formatIniStruct(pairs) {
+  return '(' + pairs.map(([k, v]) => `${k}=${v}`).join(',') + ')';
+}
+function structValue(pairs, k) {
+  const p = pairs.find((x) => x[0].toLowerCase() === k.toLowerCase());
+  return p ? p[1].replace(/^"|"$/g, '') : undefined;
+}
+function setStructValue(pairs, k, v) {
+  const p = pairs.find((x) => x[0].toLowerCase() === k.toLowerCase());
+  if (p) p[1] = v;
+  else pairs.push([k, v]);
+}
+function engramEntryList(key) {
+  return (state.M?.getAll(GAME_SECTION, key) || []).map((raw, i) => {
+    const pairs = parseIniStruct(raw),
+      cls = pairs && structValue(pairs, 'EngramClassName');
+    return { key, i, raw, pairs: cls ? pairs : null, cls: cls || null };
+  });
+}
+// One row per engram, joining its override and its auto-unlock entries.
+function engramRows() {
+  const rows = new Map(),
+    bad = [];
+  for (const x of [...engramEntryList(ENGRAM_KEY), ...engramEntryList(AUTO_UNLOCK_KEY)]) {
+    if (!x.cls) {
+      bad.push(x);
+      continue;
+    }
+    const k = x.cls.toLowerCase();
+    if (!rows.has(k)) rows.set(k, { cls: x.cls, ov: [], au: [] });
+    rows.get(k)[x.key === ENGRAM_KEY ? 'ov' : 'au'].push(x);
+  }
+  return { rows: [...rows.values()], bad };
+}
+function writeEngramList(key, raws) {
+  state.M.setAll(GAME_SECTION, key, raws);
+  updateSaveButton();
+}
+
+function engramName(cls) {
+  const n = normalEngram(cls);
+  if (n) return n.name;
+  const s = cls.replace(/_C$/, '').replace(/^EngramEntry_?/, '');
+  return (
+    s
+      .split('_')
+      .filter(Boolean)
+      .map((w) => w.replace(/([a-z0-9])([A-Z])/g, '$1 $2'))
+      .join(' ') || cls
+  );
+}
+function newEngramOverride(cls) {
+  const n = normalEngram(cls);
+  return [
+    ['EngramClassName', `"${cls}"`],
+    ['EngramHidden', 'False'],
+    ['EngramPointsCost', String(n ? n.points : 0)],
+    ['EngramLevelRequirement', String(n ? n.level : 0)],
+    ['RemoveEngramPreReq', 'False'],
+  ];
+}
+// Change the engram's override entry (made from its normal values if it has none yet).
+function editEngramOverride(cls, fn) {
+  const list = engramEntryList(ENGRAM_KEY),
+    raws = list.map((x) => x.raw),
+    e = list.find((x) => x.cls && x.cls.toLowerCase() === cls.toLowerCase());
+  const pairs = e ? e.pairs : newEngramOverride(cls);
+  fn(pairs);
+  if (e) raws[e.i] = formatIniStruct(pairs);
+  else raws.push(formatIniStruct(pairs));
+  writeEngramList(ENGRAM_KEY, raws);
+  rerenderEngramsPage();
+}
+// LEVEL null removes the auto-unlock.
+function setEngramAutoUnlock(cls, level) {
+  const list = engramEntryList(AUTO_UNLOCK_KEY),
+    mine = (x) => x.cls && x.cls.toLowerCase() === cls.toLowerCase(),
+    e = list.find(mine);
+  let raws = list.map((x) => x.raw);
+  if (level === null) raws = list.filter((x) => !mine(x)).map((x) => x.raw);
+  else if (e) {
+    setStructValue(e.pairs, 'LevelToAutoUnlock', String(level));
+    raws[e.i] = formatIniStruct(e.pairs);
+  } else raws.push(`(EngramClassName="${cls}",LevelToAutoUnlock=${level})`);
+  writeEngramList(AUTO_UNLOCK_KEY, raws);
+  rerenderEngramsPage();
+}
+function rerenderEngramsPage() {
+  rerenderPage(engramsPageHtml, wireEngramsPage);
+}
+function matchesEngramSearch(r, q) {
+  return !q || (engramName(r.cls) + ' ' + r.cls).toLowerCase().includes(q);
+}
+function engramPickerHtml(rows) {
+  return addPickerHtml({
+    prefix: 'en',
+    noun: 'engram',
+    list: gameDataList('engrams'),
+    have: new Set(rows.map((r) => r.cls.toLowerCase())),
+    query: engramsState.pick,
+    placeholder: 'Search the game’s engrams, e.g. campfire, saddle, metal…',
+    addedWith: 'normal level and cost',
+    detail: normalEngramText,
+    classHelp: html`The class name looks like <code>EngramEntry_Campfire_C</code>. A pasted blueprint path works too.`,
+    classPlaceholder: 'EngramEntry_…_C',
+  });
+}
+function normalEngramText(n) {
+  return n.manual
+    ? `Normal: level ${n.level}, ${n.points} point${n.points === 1 ? '' : 's'}`
+    : 'Normally unlocked by beating a boss, not with points';
+}
+function engramNotesHtml() {
+  const on = (k) => isTruthy(state.M.get(GAME_SECTION, k) ?? 'False');
+  let h = '';
+  if (on('bOnlyAllowSpecifiedEngrams'))
+    h = html`${h}<div class="note warn"><b>Only allow listed engrams</b> is on (<a href="#" data-engomain>Engrams &amp; Crafting</a>): players can learn only the engrams on this page that aren’t hidden. Every other engram is gone.</div>`;
+  if (on('bAutoUnlockAllEngrams'))
+    h = html`${h}<div class="note warn"><b>Auto-unlock all engrams</b> is on (<a href="#" data-engomain>Engrams &amp; Crafting</a>): players get engrams without spending points, so points costs here make no difference.</div>`;
+  const byIndex = (state.M.getAll(GAME_SECTION, 'OverrideEngramEntries') || []).filter((v) => v !== '').length;
+  if (byIndex)
+    h = html`${h}<div class="note">This server also has ${byIndex} engram override${byIndex === 1 ? '' : 's'} by number (<code>OverrideEngramEntries</code>). Those are on the Lists &amp; overrides page.</div>`;
+  return h;
+}
+function engramRowHtml(r) {
+  const n = normalEngram(r.cls),
+    pairs = r.ov[0]?.pairs,
+    get = (k) => (pairs ? structValue(pairs, k) : undefined),
+    level = get('EngramLevelRequirement'),
+    points = get('EngramPointsCost'),
+    hidden = isTruthy(get('EngramHidden') ?? 'False'),
+    noPre = isTruthy(get('RemoveEngramPreReq') ?? 'False'),
+    auto = r.au[0]?.pairs ? structValue(r.au[0].pairs, 'LevelToAutoUnlock') : undefined,
+    times = r.ov.length > 1 || r.au.length > 1,
+    c = r.cls;
+  const dup = times ? html`<span class="chip bad">Listed more than once</span>` : '',
+    hiddenChip = hidden ? html`<span class="chip bad">Hidden</span>` : '',
+    dlc = n?.dlc ? html`<span class="chip">${n.dlc}</span>` : '',
+    normalBtn =
+      n && pairs && (Number(level) !== n.level || Number(points) !== n.points)
+        ? html`<button class="btn small" data-ennormal="${c}" title="Level ${n.level}, ${n.points} points">Normal</button>`
+        : '';
+  const num = (attr, v, normal, title) =>
+    html`<input type="number" min="0" step="1" style="width:90px" value="${v !== undefined ? v : ''}" placeholder="${normal ?? ''}" data-${attr}="${c}" title="${title}">`;
+  return html`<div class="crrow${times ? ' bad' : ''}"><div class="crmain"><div class="crname"><b>${engramName(r.cls)}</b>${dlc}${hiddenChip}${dup}</div>\n      <div class="crres" style="margin:6px 0 2px">Level ${num('enlevel', level, n?.level, 'Player level needed to learn it')}\n        Points ${num('enpoints', points, n?.points, 'Engram points it costs')}\n        <label class="help"><input type="checkbox" data-enhide="${c}" ${hidden ? 'checked' : ''}> Hidden</label>\n        <label class="help" title="Players can learn it without the engrams that normally come first"><input type="checkbox" data-enprereq="${c}" ${noPre ? 'checked' : ''}> No prerequisites</label></div>\n      <div class="crres" style="margin:4px 0 2px"><label class="help"><input type="checkbox" data-enauto="${c}" ${auto !== undefined ? 'checked' : ''}> Give it for free at level</label> ${auto !== undefined ? num('enautolevel', auto, '', 'Level at which every player gets it') : ''}</div>\n      <div class="help">${n ? normalEngramText(n) : ''}${pairs ? '' : `${n ? ' · ' : ''}Level and cost not changed`}</div>\n      <div class="key">${c}</div></div>\n      <div class="crbtns">${normalBtn}<button class="btn small" data-endel="${c}">Remove</button></div></div>`;
+}
+function engramsPageHtml() {
+  if (!state.M) return html`<div class="empty">Open a server (or its Game.ini) first.</div>`;
+  const { rows, bad } = engramRows(),
+    q = engramsState.q.toLowerCase(),
+    shown = rows.filter((r) => matchesEngramSearch(r, q));
+  let h = html`<h2 style="margin-top:4px">Engrams</h2>\n  <div class="note">Change the level and engram points an engram needs, hide it, or give it to every player for free at a level. Works for mod engrams too. Changes take effect after <b>Save</b> and ${state.mode === 'api' ? html`a <b>Restart</b>` : 'a restart'}. Stored in Game.ini as <code>${ENGRAM_KEY}</code> and <code>${AUTO_UNLOCK_KEY}</code>.</div>`;
+  h = html`${h}${html`${gameDataStatusHtml()}${engramNotesHtml()}`}`;
+  h = html`${h}<div class="toolbar"><input type="search" id="enQ" placeholder="Search engrams…" value="${engramsState.q}"><button class="btn primary" id="enAdd">＋ Add an engram</button></div>`;
+  if (engramsState.adding) h = html`${h}${engramPickerHtml(rows)}`;
+  h = html`${h}<div class="help" style="margin-bottom:8px">${rows.length} engram${rows.length === 1 ? '' : 's'}${q ? ` · ${shown.length} shown` : ''}</div>`;
+  if (!rows.length && !bad.length)
+    h = html`${h}<div class="empty">No engram changes yet. Click <b>Add an engram</b>.</div>`;
+  h = html`${h}<div class="crl">`;
+  for (const x of bad)
+    h = html`${h}<div class="crrow bad"><div class="crmain"><div><b>Couldn’t read this entry</b> <span class="help">It is kept exactly as it is. Edit it on the Lists &amp; overrides page.</span></div><div class="key">${x.raw}</div></div></div>`;
+  h = html`${h}${html`${shown.map(engramRowHtml)}</div>`}`;
+  return h;
+}
+function wireEngramsPage() {
+  wireSearchBox('#enQ', (v) => (engramsState.q = v), rerenderEngramsPage);
+  wirePageLinks('[data-engomain]', 'Engrams & Crafting');
+  wireRescanLink();
+  const addCls = (cls) => {
+    if (engramRows().rows.some((r) => r.cls.toLowerCase() === cls.toLowerCase())) {
+      toast(`${engramName(cls)} is already listed: change that one.`, true);
+      engramsState.q = engramName(cls);
+      engramsState.adding = false;
+      rerenderEngramsPage();
+      return;
+    }
+    engramsState.adding = false;
+    engramsState.pick = '';
+    engramsState.q = '';
+    editEngramOverride(cls, () => {});
+    const inp = document.querySelector(`[data-enlevel="${cls}"]`);
+    if (inp) {
+      inp.scrollIntoView({ block: 'center' });
+      inp.focus();
+      inp.select();
+    }
+    toast(`Added ${engramName(cls)}. Change it, then click Save.`);
+  };
+  document.querySelectorAll('[data-enpickadd]').forEach((b) => (b.onclick = () => addCls(b.dataset.enpickadd)));
+  wireAddPicker({
+    prefix: 'en',
+    pageState: engramsState,
+    rerender: rerenderEngramsPage,
+    kind: 'an engram',
+    addClassName: addCls,
+  });
+  const wholeNumber = (n, what) => {
+    const v = Number(n.value);
+    if (n.value.trim() === '' || !Number.isInteger(v) || v < 0 || v > 100000) {
+      toast(`The ${what} must be a whole number of 0 or more.`, true);
+      rerenderEngramsPage();
+      return null;
+    }
+    return v;
+  };
+  for (const [attr, key, what] of [
+    ['enlevel', 'EngramLevelRequirement', 'level'],
+    ['enpoints', 'EngramPointsCost', 'points cost'],
+  ])
+    document.querySelectorAll(`[data-${attr}]`).forEach(
+      (n) =>
+        (n.onchange = () => {
+          const v = wholeNumber(n, what);
+          if (v !== null) editEngramOverride(n.dataset[attr], (p) => setStructValue(p, key, String(v)));
+        }),
+    );
+  for (const [attr, key] of [
+    ['enhide', 'EngramHidden'],
+    ['enprereq', 'RemoveEngramPreReq'],
+  ])
+    document
+      .querySelectorAll(`[data-${attr}]`)
+      .forEach(
+        (c) =>
+          (c.onchange = () =>
+            editEngramOverride(c.dataset[attr], (p) => setStructValue(p, key, c.checked ? 'True' : 'False'))),
+      );
+  document.querySelectorAll('[data-enauto]').forEach(
+    (c) =>
+      (c.onchange = () => {
+        const n = normalEngram(c.dataset.enauto);
+        setEngramAutoUnlock(c.dataset.enauto, c.checked ? (n ? n.level : 1) : null);
+      }),
+  );
+  document.querySelectorAll('[data-enautolevel]').forEach(
+    (n) =>
+      (n.onchange = () => {
+        const v = wholeNumber(n, 'level');
+        if (v !== null) setEngramAutoUnlock(n.dataset.enautolevel, v);
+      }),
+  );
+  document.querySelectorAll('[data-ennormal]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        const n = normalEngram(b.dataset.ennormal);
+        if (n)
+          editEngramOverride(b.dataset.ennormal, (p) => {
+            setStructValue(p, 'EngramLevelRequirement', String(n.level));
+            setStructValue(p, 'EngramPointsCost', String(n.points));
+          });
+      }),
+  );
+  document.querySelectorAll('[data-endel]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        const cls = b.dataset.endel,
+          mine = (x) => !(x.cls && x.cls.toLowerCase() === cls.toLowerCase());
+        if (
+          !confirm(
+            `Remove the changes to ${engramName(cls)}?\n\nIt goes back to its normal level and cost ` +
+              `(after Save and a restart).`,
+          )
+        )
+          return;
+        writeEngramList(
+          ENGRAM_KEY,
+          engramEntryList(ENGRAM_KEY)
+            .filter(mine)
+            .map((x) => x.raw),
+        );
+        writeEngramList(
+          AUTO_UNLOCK_KEY,
+          engramEntryList(AUTO_UNLOCK_KEY)
+            .filter(mine)
+            .map((x) => x.raw),
+        );
+        rerenderEngramsPage();
+      }),
+  );
+}
+
+/** Register this module's page. Called once by startup.js. */
+function initEngrams() {
+  registerPage({
+    name: ENGRAMS_PAGE,
+    group: 'advanced',
+    order: 3,
+    link: 'engo',
+    needsFiles: true,
+    needsGameData: true,
+    settingsLinks: true,
+    html: engramsPageHtml,
+    wire: wireEngramsPage,
+  });
+}
+/* ---------- open / save ---------- */
+
+
+/** The folder opened with "Open server folder": its handles, so Save writes the files back (fsAccess). */
+const localFolder = { root: null, cfgDir: null, handles: {}, fsAccess: false };
+async function getFileHandleOrNull(dir, name) {
+  try {
+    return await dir.getFileHandle(name);
+  } catch {
+    return null;
+  }
+}
+async function getFolderHandleOrNull(dir, name) {
+  try {
+    return await dir.getDirectoryHandle(name);
+  } catch {
+    return null;
+  }
+}
+async function writeFile(handle, text) {
+  const w = await handle.createWritable();
+  await w.write(text);
+  await w.close();
+}
+
+/** Wire the header buttons that open and save INI files. Called once by startup.js. */
+function initLocalFiles() {
+  $('#openDir').onclick = async () => {
+    if (!window.showDirectoryPicker) {
+      toast('This browser can’t open folders. Use “Open files…” instead, or use Chrome/Edge.', true);
+      return;
+    }
+    if (changedFiles().length && !confirm('Discard unsaved changes?')) return;
+    try {
+      const root = await window.showDirectoryPicker({ mode: 'readwrite', id: 'arkserver' });
+      let cfg = root;
+      if (
+        !(await getFileHandleOrNull(root, 'GameUserSettings.ini')) &&
+        !(await getFileHandleOrNull(root, 'Game.ini'))
+      ) {
+        const c = await getFolderHandleOrNull(root, 'config');
+        if (c) cfg = c;
+      }
+      const g = await getFileHandleOrNull(cfg, 'GameUserSettings.ini'),
+        m = await getFileHandleOrNull(cfg, 'Game.ini');
+      if (!g && !m) {
+        toast('No GameUserSettings.ini or Game.ini found here or in a “config” subfolder.', true);
+        return;
+      }
+      localFolder.root = root;
+      localFolder.cfgDir = cfg;
+      localFolder.fsAccess = true;
+      localFolder.handles = {};
+      state.G = g ? new IniFile(await (await g.getFile()).text()) : new IniFile('[ServerSettings]\n');
+      localFolder.handles.G = g || (await cfg.getFileHandle('GameUserSettings.ini', { create: true }));
+      state.M = m
+        ? new IniFile(await (await m.getFile()).text())
+        : new IniFile('[/script/shootergame.shootergamemode]\n');
+      localFolder.handles.M = m || (await cfg.getFileHandle('Game.ini', { create: true }));
+      const e = await getFileHandleOrNull(root, 'server.env');
+      state.env = e ? new EnvFile(await (await e.getFile()).text()) : null;
+      localFolder.handles.env = e;
+      state.names = { G: 'GameUserSettings.ini', M: 'Game.ini', env: 'server.env' };
+      $('#where').textContent = root.name + (cfg !== root ? ' / config' : '');
+      state.cat = 'Administration';
+      render();
+    } catch (err) {
+      if (err.name !== 'AbortError') toast('Could not open folder: ' + err.message, true);
+    }
+  };
+  $('#openFiles').onclick = () => {
+    if (changedFiles().length && !confirm('Discard unsaved changes?')) return;
+    $('#filePick').click();
+  };
+  $('#filePick').onchange = async (ev) => {
+    state.G = state.M = state.env = null;
+    localFolder.fsAccess = false;
+    state.names = { G: 'GameUserSettings.ini', M: 'Game.ini', env: 'server.env' };
+    for (const f of ev.target.files) {
+      const t = await f.text(),
+        n = f.name.toLowerCase();
+      if (n.includes('gameusersettings')) state.G = new IniFile(t);
+      else if (n.startsWith('game')) state.M = new IniFile(t);
+      else if (n.endsWith('.env')) state.env = new EnvFile(t);
+    }
+    if (!state.G && !state.M) {
+      toast('Pick GameUserSettings.ini and/or Game.ini.', true);
+      return;
+    }
+    if (!state.G) state.G = new IniFile('[ServerSettings]\n');
+    if (!state.M) state.M = new IniFile('[/script/shootergame.shootergamemode]\n');
+    $('#where').textContent = [...ev.target.files].map((f) => f.name).join(', ') + ' (download mode)';
+    ev.target.value = '';
+    state.cat = 'Administration';
+    render();
+  };
+  $('#save').onclick = async () => {
+    const files = changedFiles();
+    if (!files.length) return;
+    if (state.mode === 'api') return saveFilesToServer(files);
+    if (!localFolder.fsAccess) {
+      for (const f of files) {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([state[f].text()], { type: 'text/plain' }));
+        a.download = state.names[f];
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      }
+      files.forEach((f) => (state[f].orig = state[f].text()));
+      updateSaveButton();
+      toast('Downloaded. Copy the files back into the server’s config folder (server.env goes next to compose.yaml).');
+      return;
+    }
+    try {
+      const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19);
+      const bdir = await (
+        await localFolder.root.getDirectoryHandle('config-backups', { create: true })
+      ).getDirectoryHandle(stamp, { create: true });
+      for (const f of files) {
+        await writeFile(await bdir.getFileHandle(state.names[f], { create: true }), state[f].orig);
+      }
+      for (const f of files) {
+        await writeFile(localFolder.handles[f], state[f].text());
+        state[f].orig = state[f].text();
+      }
+      updateSaveButton();
+      render();
+      toast(
+        `Saved ${files.map((f) => state.names[f]).join(', ')}. Old versions are in ` +
+          `config-backups/${stamp}. Restart the server to apply: ./stop.sh then ./start.sh`,
+      );
+    } catch (err) {
+      toast('Save failed: ' + err.message, true);
+    }
+  };
+}
+/* ---------- remove a server ---------- */
+
+
+const removeState = { busy: false, log: '', done: null, sid: null };
+function removePageHtml() {
+  const s = state.servers.find((x) => x.id === state.server);
+  if (removeState.sid && removeState.sid !== state.server && !removeState.busy) {
+    removeState.log = '';
+    removeState.done = null;
+    removeState.sid = null;
+  }
+  if (!s && !removeState.sid) return html`<div class="empty">No server selected.</div>`;
+  const name = s?.name || removeState.sid,
+    running = s?.state === 'running' || s?.state === 'restarting',
+    busy = !!s?.job?.running && s.job.action !== 'remove';
+  let h = html`<h2 style="margin-top:4px">Remove ${name}</h2>\n  <div class="note">Takes this server out of the manager <b>without deleting anything</b>: ${running ? 'it warns players, saves and stops, then ' : ''}its stopped Docker container is removed and the whole folder (world, backups, settings and the ~20 GB of game files) is moved to <code>Archive/${state.server || removeState.sid}-removed-&lt;date&gt;/</code>.\n  To bring it back, move that folder back into the servers folder and run <code>./start.sh</code>. To free the disk space, delete the folder in Archive/ yourself.</div>`;
+  if (s?.state === 'restarting' || (s?.state === 'running' && s?.crash?.loop))
+    h = html`${h}<div class="note warn">This server looks stuck in a crash loop. A normal stop may fail; use <b>Force stop</b> first, then remove it.</div>`;
+  if (removeState.sid === state.server && (removeState.busy || removeState.done)) {
+    h = html`${h}<h2>${removeState.busy ? 'Removing…' : removeState.done.ok ? 'Removed' : 'Not removed'}</h2><pre class="rmlog">${removeState.log || '…'}</pre>`;
+    if (removeState.done && !removeState.done.ok)
+      h = html`${h}<div class="toolbar"><button class="btn" id="rmAgain">Back</button></div>`;
+    return h;
+  }
+  h = html`${h}<div class="row"><div><div class="lab">Warn players</div><div class="help">Minutes of in-game warning before the server stops. ${running ? '' : '(It’s stopped, so this isn’t used.)'}</div></div><div class="ctl"><input type="number" id="rmWarn" min="0" max="60" value="5" style="width:90px" ${running ? '' : 'disabled'}></div><div></div></div>\n  <div class="row"><div><div class="lab">Confirm</div><div class="help">Type the server’s name: <b>${name}</b></div></div><div class="ctl"><input type="text" id="rmName" autocomplete="off" spellcheck="false" placeholder="${name}"></div><div></div></div>\n  <div class="toolbar"><button class="btn danger" id="rmGo" disabled>Remove server</button>${busy ? html`<span class="help">Busy (${s.job.action}); wait for it to finish.</span>` : ''}</div>`;
+  return h;
+}
+function wireRemovePage() {
+  const s = state.servers.find((x) => x.id === state.server);
+  const a = $('#rmAgain');
+  if (a)
+    a.onclick = () => {
+      removeState.done = null;
+      removeState.log = '';
+      removeState.sid = null;
+      render();
+    };
+  const n = $('#rmName'),
+    g = $('#rmGo');
+  if (!n || !g) return;
+  const name = s?.name || state.server,
+    busy = !!s?.job?.running;
+  n.oninput = () => {
+    g.disabled = busy || (n.value.trim() !== name && n.value.trim() !== state.server);
+  };
+  g.onclick = removeServer;
+}
+async function removeServer() {
+  const sid = state.server,
+    s = state.servers.find((x) => x.id === sid);
+  if (
+    changedFiles().length &&
+    !confirm('You have unsaved settings changes for this server. They will be lost. Continue?')
+  )
+    return;
+  if (!confirm(`Remove ${s?.name || sid} from the manager?\n\nNothing is deleted: the folder is moved to Archive/.`))
+    return;
+  const body = { confirm: $('#rmName').value.trim(), warnMinutes: Math.max(0, parseInt($('#rmWarn').value, 10) || 0) };
+  try {
+    await apiPost(apiPath('servers', sid, 'remove'), body);
+  } catch (err) {
+    toast(err.message, true);
+    return;
+  }
+  removeState.busy = true;
+  removeState.sid = sid;
+  removeState.log = '';
+  removeState.done = null;
+  render();
+  refreshServerStatus();
+  const poll = async () => {
+    let j = null;
+    try {
+      j = (await apiGet(apiPath('jobs', sid))).job;
+    } catch {
+      // no answer this time: ask again on the next tick
+    }
+    if (j) {
+      removeState.log = j.log.trim();
+    }
+    if (j && !j.running) {
+      removeState.busy = false;
+      removeState.done = { ok: j.exitCode === 0 };
+      if (j.exitCode === 0) {
+        const where =
+          (removeState.log.match(/Moved the server folder to (.+?)\. Nothing was deleted/) || [])[1] || 'Archive/';
+        try {
+          state.servers = (await apiGet(apiPath('servers'))).servers;
+        } catch {
+          // keep the old list; the next refresh fills it in
+        }
+        removeState.sid = null;
+        removeState.log = '';
+        removeState.done = null;
+        state.server = null;
+        if (state.servers.length) {
+          state.cat = 'Administration';
+          fillServerDropdown(state.servers[0].id);
+          await loadServer(state.servers[0].id);
+        } else {
+          state.cat = NEW_PAGE;
+          fillServerDropdown();
+          render();
+        }
+        toast(`Removed ${s?.name || sid}. The folder was moved to ${where}. Nothing was deleted.`);
+        return;
+      }
+      toast('Remove stopped: ' + removeState.log.split('\n').slice(-2).join('\n'), true);
+      if (state.cat === REMOVE_PAGE && state.server === sid) render();
+      refreshServerStatus();
+      return;
+    }
+    if (state.cat === REMOVE_PAGE && state.server === sid) {
+      const p = document.querySelector('.rmlog');
+      if (p) {
+        p.textContent = removeState.log || '…';
+        p.scrollTop = p.scrollHeight;
+      }
+    }
+    setTimeout(poll, 1500);
+  };
+  setTimeout(poll, 1000);
+}
+
+/** Register this module's page. Called once by startup.js. */
+function initRemoveServer() {
+  registerPage({
+    name: REMOVE_PAGE,
+    closesOnServer: (id) => removeState.sid !== id,
+    group: 'server',
+    order: 6,
+    label: `${REMOVE_PAGE}…`,
+    navClass: 'rmnav',
+    available: () => state.mode === 'api' && (state.server || removeState.sid),
+    html: removePageHtml,
+    wire: wireRemovePage,
+  });
+}
+/* ---------- Stack sizes page (ConfigOverrideItemMaxQuantity in Game.ini) ---------- */
+
+
+const STACK_SIZE_KEY = 'ConfigOverrideItemMaxQuantity';
+const stackSizesState = { q: '', adding: false, pick: '' };
+function parseStackOverride(v) {
+  const m = String(v).match(
+    /^\(\s*ItemClassString\s*=\s*"([^"]+)"\s*,\s*Quantity\s*=\s*\(\s*MaxItemQuantity\s*=\s*([0-9.eE+]+)\s*(?:,\s*bIgnoreMultiplier\s*=\s*(\w+)\s*)?\)\s*\)\s*$/i,
+  );
+  if (!m || !isFinite(Number(m[2]))) return null;
+  return { cls: m[1], max: Number(m[2]), ignore: /^true$/i.test(m[3] || '') };
+}
+function formatStackOverride(it) {
+  return (
+    `(ItemClassString="${it.cls}",Quantity=(MaxItemQuantity=${Math.round(it.max)}` +
+    `,bIgnoreMultiplier=${it.ignore ? 'True' : 'False'}))`
+  );
+}
+function stackOverrides() {
+  return (state.M?.getAll(GAME_SECTION, STACK_SIZE_KEY) || []).map((raw, i) => ({
+    i,
+    raw,
+    it: parseStackOverride(raw),
+  }));
+}
+function writeStackOverrides(raws) {
+  state.M.setAll(GAME_SECTION, STACK_SIZE_KEY, raws);
+  updateSaveButton();
+}
+function editStackOverride(i, fn) {
+  const list = stackOverrides(),
+    e = list[i];
+  if (!e?.it) return;
+  fn(e.it);
+  const raws = list.map((x) => x.raw);
+  raws[i] = formatStackOverride(e.it);
+  writeStackOverrides(raws);
+  rerenderStackSizesPage();
+}
+function rerenderStackSizesPage() {
+  rerenderPage(stackSizesPageHtml, wireStackSizesPage);
+}
+function stackSizeMultiplier() {
+  const v = Number(state.G?.get(GUS_SECTION, 'ItemStackSizeMultiplier'));
+  return isFinite(v) && v > 0 ? v : 1;
+}
+
+function formatInteger(n) {
+  return Number(n).toLocaleString();
+}
+function inGameStackHtml(it) {
+  const m = stackSizeMultiplier();
+  return it.ignore || m === 1
+    ? `${formatInteger(it.max)}`
+    : html`${formatInteger(it.max)} × ${formatNumber(m)} = <b>${formatInteger(Math.round(it.max * m))}</b>`;
+}
+function matchesStackSearch(e, q) {
+  return (
+    !q || (e.it ? (itemName(e.it.cls) + ' ' + e.it.cls).toLowerCase().includes(q) : e.raw.toLowerCase().includes(q))
+  );
+}
+function stackItemPickerHtml(list) {
+  return addPickerHtml({
+    prefix: 'st',
+    noun: 'item',
+    list: gameDataList('stacks'),
+    have: new Set(list.filter((e) => e.it).map((e) => e.it.cls.toLowerCase())),
+    query: stackSizesState.pick,
+    placeholder: 'Search the game’s items, e.g. stone, element, narcotic…',
+    addedWith: 'normal stack size',
+    detail: (i) => `Normal stack: ${formatInteger(i.stack)}`,
+    classHelp: html`The class name looks like <code>PrimalItemResource_Stone_C</code>. A pasted blueprint path works too.`,
+    classPlaceholder: 'PrimalItem…_C',
+  });
+}
+function stackSizesPageHtml() {
+  if (!state.M) return html`<div class="empty">Open a server (or its Game.ini) first.</div>`;
+  const list = stackOverrides(),
+    q = stackSizesState.q.toLowerCase(),
+    m = stackSizeMultiplier();
+  const count = {};
+  list.forEach((e) => {
+    if (e.it) count[e.it.cls.toLowerCase()] = (count[e.it.cls.toLowerCase()] || 0) + 1;
+  });
+  const shown = list.filter((e) => matchesStackSearch(e, q)),
+    dups = Object.values(count).filter((n) => n > 1).length;
+  let h = html`<h2 style="margin-top:4px">Stack sizes</h2>\n  <div class="note">Change how many of an item fit in one inventory slot. Works for mod items too. Changes take effect after <b>Save</b> and ${state.mode === 'api' ? html`a <b>Restart</b>` : 'a restart'}. Stored in Game.ini as <code>${STACK_SIZE_KEY}</code>.\n  <div style="margin-top:6px">This server’s <b>Item stack size</b> multiplier is <b>×${formatNumber(m)}</b> (<a href="#" data-stgomult>Engrams &amp; Crafting</a>). It multiplies every normal stack size, and your numbers here too unless <b>Ignore the multiplier</b> is on.</div></div>`;
+  h = html`${h}${gameDataStatusHtml()}`;
+  const seen = new Set(),
+    copies = list.filter((e) => {
+      const k = e.raw.trim();
+      if (seen.has(k)) return true;
+      seen.add(k);
+      return false;
+    }).length;
+  if (dups)
+    h = html`${h}<div class="note warn">${dups} item${dups > 1 ? 's are' : ' is'} listed more than once. ARK uses only one stack size per item, so keep one entry. They’re marked in red below.${
+      copies
+        ? html`<div style="margin-top:8px"><button class="btn small" id="stDedupe">Remove the ${copies} exact cop${copies === 1 ? 'y' : 'ies'}</button></div>`
+        : ''
+    }</div>`;
+  h = html`${h}<div class="toolbar"><input type="search" id="stQ" placeholder="Search items…" value="${stackSizesState.q}"><button class="btn primary" id="stAdd">＋ Add an item</button></div>`;
+  if (stackSizesState.adding) h = html`${h}${stackItemPickerHtml(list)}`;
+  h = html`${h}<div class="help" style="margin-bottom:8px">${list.length} item${list.length === 1 ? '' : 's'}${q ? ` · ${shown.length} shown` : ''}</div>`;
+  if (!list.length) h = html`${h}<div class="empty">No stack size overrides yet. Click <b>Add an item</b>.</div>`;
+  h = html`${h}<div class="crl">`;
+  for (const e of shown) {
+    if (!e.it) {
+      h = html`${h}<div class="crrow bad"><div class="crmain"><div><b>Couldn’t read this entry</b> <span class="help">It is kept exactly as it is. Edit it on the Lists &amp; overrides page.</span></div><div class="key">${e.raw}</div></div><div class="crbtns"><button class="btn small" data-stdel="${e.i}">Remove</button></div></div>`;
+      continue;
+    }
+    const it = e.it,
+      n = normalStackSize(it.cls),
+      times = count[it.cls.toLowerCase()],
+      dupChip = times > 1 ? html`<span class="chip bad">Listed ${times === 2 ? 'twice' : times + ' times'}</span>` : '',
+      withMul = n && m !== 1 ? ` (${formatInteger(Math.round(n.stack * m))} with ×${formatNumber(m)})` : '',
+      normal = n ? ` · normal ${formatInteger(n.stack)}${withMul}` : '',
+      noStack =
+        n && n.stack === 1
+          ? html`<div class="help mdwhy">This item normally doesn’t stack. Some of these stay at 1 whatever the setting.</div>`
+          : '',
+      normalBtn =
+        n && n.stack !== it.max
+          ? html`<button class="btn small" data-stnormal="${e.i}" title="Set it back to ${formatInteger(n.stack)}">Normal</button>`
+          : '';
+    h = html`${h}<div class="crrow"><div class="crmain"><div class="crname"><b>${itemName(it.cls)}</b><span class="chip">${itemKind(it.cls)}</span>${dupChip}</div>\n      <div class="crres" style="margin:6px 0 2px">Stack <input type="number" min="1" step="1" value="${Math.round(it.max)}" data-stmax="${e.i}" title="How many fit in one slot">\n        <label class="help" title="On: the stack is exactly this number. Off: ARK multiplies it by the server’s Item stack size multiplier."><input type="checkbox" data-stign="${e.i}" ${it.ignore ? 'checked' : ''}> Ignore the multiplier</label>\n        <span class="help">In game: ${inGameStackHtml(it)}${normal}</span></div>\n      ${noStack}\n      <div class="key">${it.cls}</div></div>\n      <div class="crbtns">${normalBtn}<button class="btn small" data-stdel="${e.i}">Remove</button></div></div>`;
+  }
+  h = html`${h}</div>`;
+  const nShown = shown.filter((e) => e.it).length;
+  if (nShown)
+    h = html`${h}<h2>Change many at once</h2><div class="mssec"><div class="toolbar" style="margin:0;flex-wrap:wrap">For the ${nShown} item${nShown === 1 ? '' : 's'} shown${q ? ' (matching your search)' : ''}:\n    <input type="number" id="stBulk" value="2" min="0" step="any" style="width:100px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:7px 9px">\n    <button class="btn" id="stBulkSet">Set the stack size to this</button><button class="btn" id="stBulkMul">Multiply the stack size by this</button></div>\n    <div class="help" style="margin-top:6px">Results are rounded to whole numbers and never drop below 1. Nothing is saved until you click <b>Save</b>.</div></div>`;
+  return h;
+}
+function wireStackSizesPage() {
+  wireSearchBox('#stQ', (v) => (stackSizesState.q = v), rerenderStackSizesPage);
+  wirePageLinks('[data-stgomult]', 'Engrams & Crafting');
+  wireRescanLink();
+  const addCls = (cls, max) => {
+    const list = stackOverrides();
+    if (list.some((e) => e.it && e.it.cls.toLowerCase() === cls.toLowerCase())) {
+      toast(`${itemName(cls)} already has an entry: change that one.`, true);
+      stackSizesState.q = itemName(cls);
+      stackSizesState.adding = false;
+      rerenderStackSizesPage();
+      return;
+    }
+    const raws = list.map((x) => x.raw);
+    raws.push(formatStackOverride({ cls, max, ignore: true }));
+    writeStackOverrides(raws);
+    stackSizesState.adding = false;
+    stackSizesState.pick = '';
+    stackSizesState.q = '';
+    rerenderStackSizesPage();
+    const inp = document.querySelector(`[data-stmax="${raws.length - 1}"]`);
+    if (inp) {
+      inp.scrollIntoView({ block: 'center' });
+      inp.focus();
+      inp.select();
+    }
+    toast(`Added ${itemName(cls)}. Set its stack size, then click Save.`);
+  };
+  document.querySelectorAll('[data-stpickadd]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        const n = normalStackSize(b.dataset.stpickadd);
+        addCls(b.dataset.stpickadd, n ? n.stack : 100);
+      }),
+  );
+  wireAddPicker({
+    prefix: 'st',
+    pageState: stackSizesState,
+    rerender: rerenderStackSizesPage,
+    kind: 'an item',
+    addClassName: (cls) => {
+      const n = normalStackSize(cls);
+      addCls(cls, n ? n.stack : 100);
+    },
+  });
+  document.querySelectorAll('[data-stmax]').forEach(
+    (n) =>
+      (n.onchange = () => {
+        const i = Number(n.dataset.stmax),
+          v = Math.round(Number(n.value));
+        if (!isFinite(v) || v < 1 || v > 2147483647) {
+          toast('The stack size must be a whole number of 1 or more.', true);
+          rerenderStackSizesPage();
+          return;
+        }
+        editStackOverride(i, (it) => {
+          it.max = v;
+        });
+      }),
+  );
+  document.querySelectorAll('[data-stign]').forEach(
+    (c) =>
+      (c.onchange = () => {
+        editStackOverride(Number(c.dataset.stign), (it) => {
+          it.ignore = c.checked;
+        });
+      }),
+  );
+  document.querySelectorAll('[data-stnormal]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        const i = Number(b.dataset.stnormal),
+          e = stackOverrides()[i],
+          n = e?.it && normalStackSize(e.it.cls);
+        if (n)
+          editStackOverride(i, (it) => {
+            it.max = n.stack;
+          });
+      }),
+  );
+  document.querySelectorAll('[data-stdel]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        const i = Number(b.dataset.stdel),
+          list = stackOverrides(),
+          e = list[i];
+        if (
+          !confirm(
+            `Remove the stack size override for ${e.it ? itemName(e.it.cls) : 'this entry'}?\n\nThe item ` +
+              `goes back to its normal stack size (after Save and a restart).`,
+          )
+        )
+          return;
+        writeStackOverrides(list.filter((x) => x.i !== i).map((x) => x.raw));
+        rerenderStackSizesPage();
+      }),
+  );
+  const dd = $('#stDedupe');
+  if (dd)
+    dd.onclick = () => {
+      const seen = new Set(),
+        keep = [];
+      let gone = 0;
+      for (const e of stackOverrides()) {
+        const k = e.raw.trim();
+        if (seen.has(k)) {
+          gone++;
+          continue;
+        }
+        seen.add(k);
+        keep.push(e.raw);
+      }
+      writeStackOverrides(keep);
+      rerenderStackSizesPage();
+      toast(`Removed ${gone} exact cop${gone === 1 ? 'y' : 'ies'}. Click Save to keep it.`);
+    };
+  const bulk = (how) => {
+    const f = Number($('#stBulk').value);
+    if (!isFinite(f) || f <= 0) {
+      toast('Give a number greater than 0.', true);
+      return;
+    }
+    const list = stackOverrides(),
+      q = stackSizesState.q.toLowerCase(),
+      hit = list.filter((e) => e.it && matchesStackSearch(e, q));
+    if (!hit.length) return;
+    if (
+      !confirm(
+        how === 'set'
+          ? `Set the stack size of ${hit.length} item${hit.length === 1 ? '' : 's'} ` +
+              `to ${formatInteger(Math.max(1, Math.round(f)))}?`
+          : `Multiply the stack size of ${hit.length} item${hit.length === 1 ? '' : 's'} by ${f}?`,
+      )
+    )
+      return;
+    const raws = list.map((x) => x.raw);
+    for (const e of hit) {
+      e.it.max = Math.max(1, Math.round(how === 'set' ? f : e.it.max * f));
+      raws[e.i] = formatStackOverride(e.it);
+    }
+    writeStackOverrides(raws);
+    rerenderStackSizesPage();
+    toast(`Changed ${hit.length} item${hit.length === 1 ? '' : 's'}. Click Save to keep it.`);
+  };
+  const bs = $('#stBulkSet');
+  if (bs) bs.onclick = () => bulk('set');
+  const bm = $('#stBulkMul');
+  if (bm) bm.onclick = () => bulk('mul');
+}
+
+/** Register this module's page. Called once by startup.js. */
+function initStackSizes() {
+  registerPage({
+    name: STACK_SIZES_PAGE,
+    group: 'advanced',
+    order: 2,
+    link: 'stgo',
+    needsFiles: true,
+    needsGameData: true,
+    settingsLinks: true,
+    html: stackSizesPageHtml,
+    wire: wireStackSizesPage,
   });
 }
 /* ---------- the page's entry module: the only one that runs anything when it loads. The other modules only

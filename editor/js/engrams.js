@@ -5,8 +5,9 @@ import { html } from './html.js';
 import { ENGRAMS_PAGE, isTruthy, state } from './state.js';
 import { addPickerHtml, rerenderPage, wireAddPicker, wirePageLinks, wireSearchBox } from './components.js';
 import { registerPage } from './pages.js';
+import { gameDataList, gameDataStatusHtml, normalEngram, wireRescanLink } from './game-data.js';
 import { toast, updateSaveButton } from './settings-pages.js';
-import { gameData, gameDataList, gameDataStatusHtml, wireRescanLink } from './crafting-costs.js';
+
 const ENGRAM_KEY = 'OverrideNamedEngramEntries';
 const AUTO_UNLOCK_KEY = 'EngramEntryAutoUnlocks';
 const engramsState = { q: '', adding: false, pick: '' };
@@ -67,9 +68,7 @@ function writeEngramList(key, raws) {
   state.M.setAll(GAME_SECTION, key, raws);
   updateSaveButton();
 }
-function normalEngram(cls) {
-  return gameData.sid === state.server && gameData.engramBy ? gameData.engramBy[cls] || null : null;
-}
+
 function engramName(cls) {
   const n = normalEngram(cls);
   if (n) return n.name;

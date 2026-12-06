@@ -2,15 +2,16 @@
 
 import { html, joinHtml, setHtml } from './html.js';
 import { $, DISCORD_PAGE, SCHEDULES_PAGE, state } from './state.js';
-import { isPageIn, registerPage, render, renderNav } from './pages.js';
+import { registerPage, rememberPageToReturnTo, render, renderNav } from './pages.js';
 import { apiGet, apiPath, apiPost, apiPut } from './api.js';
-import { toast } from './settings-pages.js';
 import { openDiscordPage } from './discord.js';
-export const schedulesState = { data: null, err: null, timer: null };
+import { toast } from './settings-pages.js';
+
+const schedulesState = { data: null, err: null, timer: null };
 const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 export function openSchedulesPage() {
   if (state.cat !== SCHEDULES_PAGE) {
-    if (!isPageIn(['server', 'manager'], state.cat)) state.prevCat = state.cat;
+    rememberPageToReturnTo(['server', 'manager']);
     state.cat = SCHEDULES_PAGE;
   }
   render();
@@ -40,7 +41,11 @@ function setSchedulesAutoRefresh(on) {
     schedulesState.timer = null;
   }
 }
-export async function loadSchedules(quiet) {
+/** Load the schedules once, if they haven't been loaded (or failed) yet; quietly, in the background. */
+export function loadSchedulesIfNeeded() {
+  if (!schedulesState.data && !schedulesState.err) setTimeout(() => loadSchedules(true), 0);
+}
+async function loadSchedules(quiet) {
   try {
     schedulesState.data = await apiGet(apiPath('schedules'));
     schedulesState.err = null;

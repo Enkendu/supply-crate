@@ -55,7 +55,9 @@ them (only the plain `import { ... } from './x.js'` and `export function/const/c
 `startup.js` calls (ESLint checks this). Served by any web server, `editor/index.html` also runs unbuilt. HTML is only ever set with
 `` setHtml(el, html`...`) ``: the `html` tag escapes every `${value}`; `raw()` is for trusted markup only
 (ESLint refuses a direct `innerHTML =`). Parts the pages share (re-render, page links, search boxes, pickers) are
-in `components.js`. Requests to the manager go through `api.js` (`` apiGet(apiPath('servers', id, 'files')) ``,
+in `components.js`. Each page keeps its own data in its module; only what several modules need is shared:
+the open server and files in `state` (`state.js` lists who changes what), the game data in `game-data.js` and the
+worlds to import in `worlds.js`, each read through small functions. Requests to the manager go through `api.js` (`` apiGet(apiPath('servers', id, 'files')) ``,
 `apiPost`, `apiPut`). Each page ends with `registerPage({...})` (see `pages.js`): the menu, page switching and links
 come from there, so a new page is one new file whose `init...()` registers it, called from `startup.js`. Tests are in `tests/js/` (`npm test`). After
 editing anything in `editor/`:

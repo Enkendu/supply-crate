@@ -2,12 +2,13 @@
 
 import { html, joinHtml, setHtml } from './html.js';
 import { $, NEW_PAGE, state } from './state.js';
-import { isPageIn, registerPage, render } from './pages.js';
+import { isPageIn, pageToReturnTo, registerPage, rememberPageToReturnTo, render } from './pages.js';
 import { apiGet, apiPath, apiPost } from './api.js';
-import { changedFiles, toast } from './settings-pages.js';
-import { fillServerDropdown, loadServer, refreshServerStatus } from './server-api.js';
-import { findWorld, loadWorlds, worldInfoHtml, worldSelectHtml, worldsState } from './backups.js';
+import { fillServerDropdown, loadServer, refreshServerStatus, watchJob } from './server-api.js';
 import { openServerLog } from './server-log.js';
+import { changedFiles, toast } from './settings-pages.js';
+import { findWorld, loadWorlds, worldInfoHtml, worldSelectHtml, worldsError, worldsListedFor } from './worlds.js';
+
 const newServerState = {
   def: null,
   err: null,
@@ -55,7 +56,7 @@ async function loadNewServerDefaults() {
 }
 export function openNewServerPage() {
   if (state.cat !== NEW_PAGE) {
-    if (!isPageIn(['server'], state.cat)) state.prevCat = state.cat;
+    rememberPageToReturnTo(['server']);
     state.cat = NEW_PAGE;
   }
   fillServerDropdown();
@@ -125,9 +126,9 @@ function newServerPageHtml() {
   if (imp) wctl = html`${wctl}<div style="flex-basis:100%;height:0"></div>`;
   if (f.worldMode === 'import')
     wctl = html`${wctl}${
-      worldsState.err
-        ? html`<span class="help">Couldn’t look for worlds: ${worldsState.err}</span>`
-        : worldsState.list && worldsState.exclude === undefined
+      worldsError()
+        ? html`<span class="help">Couldn’t look for worlds: ${worldsError()}</span>`
+        : worldsListedFor(undefined)
           ? worldSelectHtml('nwWorld', f.world)
           : html`<span class="help">Looking for worlds…</span>`
     }`;
@@ -315,7 +316,7 @@ function wireNewServerPage() {
         if (v === newServerState.f.worldMode) return;
         newServerState.f.worldMode = v;
         if (!v) newServerState.f.world = '';
-        if (v === 'import' && (!worldsState.list || worldsState.exclude !== undefined))
+        if (v === 'import' && !worldsListedFor(undefined))
           loadWorlds(undefined, () => {
             if (state.cat === NEW_PAGE) setNewServerField('world', newServerState.f.world, true);
           });
@@ -355,10 +356,8 @@ function wireNewServerPage() {
     loadNewServerDefaults();
   };
   $('#nwCancel').onclick = () => {
-    state.cat =
-      state.prevCat && !isPageIn(['server'], state.prevCat) && state.prevCat !== NEW_PAGE
-        ? state.prevCat
-        : 'Administration';
+    const back = pageToReturnTo();
+    state.cat = back && !isPageIn(['server'], back) && back !== NEW_PAGE ? back : 'Administration';
     fillServerDropdown();
     render();
   };
@@ -473,7 +472,7 @@ async function createServer(startAnyway) {
   fillServerDropdown(j.server);
   await loadServer(j.server);
   if (j.job) {
-    state._watch = j.server + j.job.started;
+    watchJob(j.server, j.job);
     openServerLog();
     refreshServerStatus();
   }

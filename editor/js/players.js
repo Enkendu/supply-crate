@@ -2,10 +2,11 @@
 
 import { html, setHtml } from './html.js';
 import { $, PLAYERS_PAGE, state } from './state.js';
-import { isPageIn, registerPage, render } from './pages.js';
+import { pageToReturnTo, registerPage, rememberPageToReturnTo, render } from './pages.js';
 import { apiGet, apiPath, apiPost } from './api.js';
 import { toast } from './settings-pages.js';
-export const playersState = { srv: null, data: null, out: [], hist: [], hi: -1, timer: null, busy: false };
+
+const playersState = { srv: null, data: null, out: [], hist: [], hi: -1, timer: null, busy: false };
 const RISKY_COMMAND = /^\s*(destroy|kill|ban|kick|clear|wipe|forcetame|settimeofday|slomo|giveexp)/i;
 function setPlayersAutoRefresh(on) {
   if (on && !playersState.timer) {
@@ -213,19 +214,29 @@ function wirePlayersPage() {
   };
 }
 export function togglePage(page) {
-  if (state.cat === page) state.cat = state.prevCat || 'Administration';
+  if (state.cat === page) state.cat = pageToReturnTo() || 'Administration';
   else {
-    if (!isPageIn(['server'], state.cat)) state.prevCat = state.cat;
+    rememberPageToReturnTo(['server']);
     state.cat = page;
   }
   render();
   $('#main').scrollTop = 0;
 }
 
+/** Another server was opened: drop what this page showed for the last one. */
+function forgetPlayersOfOtherServer(id) {
+  if (playersState.srv !== id) {
+    playersState.srv = id;
+    playersState.data = null;
+    playersState.out = [];
+  }
+}
+
 /** Register this module's page. Called once by startup.js. */
 export function initPlayers() {
   registerPage({
     name: PLAYERS_PAGE,
+    serverOpened: forgetPlayersOfOtherServer,
     group: 'server',
     order: 1,
     available: () => state.mode === 'api' && state.server,

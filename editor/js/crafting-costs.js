@@ -4,9 +4,17 @@ import { GAME_SECTION } from './constants.js';
 import { html } from './html.js';
 import { $, CRAFTING_PAGE, formatArkFloat, formatNumber, state } from './state.js';
 import { addPickerHtml, rerenderPage, wireAddPicker, wireSearchBox } from './components.js';
-import { registerPage, rerenderGameDataPage } from './pages.js';
-import { apiGet, apiPath } from './api.js';
+import { registerPage } from './pages.js';
+import {
+  gameDataItemName,
+  gameDataList,
+  gameDataStatusHtml,
+  isGameDataReady,
+  normalRecipe,
+  wireRescanLink,
+} from './game-data.js';
 import { toast, updateSaveButton } from './settings-pages.js';
+
 const CRAFTING_COSTS_KEY = 'ConfigOverrideItemCraftingCosts';
 // Common resources (class names are the game's own identifiers). Anything else (mod resources) is typed in.
 const RESOURCES = [
@@ -46,59 +54,6 @@ const RESOURCES = [
 ].sort((a, b) => a[1].localeCompare(b[1]));
 const RESOURCE_NAMES = Object.fromEntries(RESOURCES);
 const craftingState = { q: '', open: new Set(), adding: false, pick: '' };
-export const gameData = { sid: null, data: null, timer: null, loading: false }; // item names + normal recipes from the server's game files
-export function loadGameData(rescan) {
-  if (state.mode !== 'api' || !state.server) return;
-  if (gameData.sid !== state.server) {
-    gameData.sid = state.server;
-    gameData.data = null;
-  }
-  if (gameData.loading) return;
-  gameData.loading = true;
-  apiGet(apiPath('servers', state.server, 'gamedata', { rescan: rescan ? 1 : null }))
-    .then((j) => {
-      if (gameData.sid !== state.server) return;
-      gameData.data = j;
-      clearTimeout(gameData.timer);
-      if (j.scanning) gameData.timer = setTimeout(() => loadGameData(), 1500);
-      else {
-        gameData.byCls = Object.fromEntries((j.items || []).map((i) => [i.cls, i]));
-        gameData.stackBy = Object.fromEntries((j.stacks || []).map((i) => [i.cls, i]));
-        gameData.engramBy = Object.fromEntries((j.engrams || []).map((i) => [i.cls, i]));
-        gameData.crateBy = Object.fromEntries((j.crates || []).map((i) => [i.cls, i]));
-      }
-      rerenderGameDataPage();
-    })
-    .catch((err) => {
-      gameData.data = { error: err.message, items: [], names: {} };
-      rerenderGameDataPage();
-    })
-    .finally(() => {
-      gameData.loading = false;
-    });
-}
-/** One list from the open server's game data (items, stacks, engrams…), empty while it is being read. */
-export function gameDataList(key) {
-  return gameData.sid === state.server && !gameData.data?.scanning ? gameData.data?.[key] || [] : [];
-}
-/** The "Read them again" link of gameDataStatusHtml. */
-export function wireRescanLink() {
-  const rs = $('#gdRescan');
-  if (rs)
-    rs.onclick = (e) => {
-      e.preventDefault();
-      loadGameData(true);
-    };
-}
-function isGameDataReady() {
-  return gameData.sid === state.server && gameData.data && !gameData.data.scanning && gameData.data.items?.length;
-}
-function gameDataItemName(cls) {
-  return (gameData.sid === state.server && gameData.data?.names?.[cls]) || null;
-}
-function normalRecipe(cls) {
-  return isGameDataReady() ? gameData.byCls?.[cls] || null : null;
-}
 export function itemKind(cls) {
   const m = cls.match(/^PrimalItem(Structure|Ammo|Resource|Consumable|Armor|Weapon|Costume|Skin)_/);
   return (
@@ -194,17 +149,6 @@ function isSameAsNormalRecipe(it, n) {
       .sort()
       .join();
   return a === b;
-}
-export function gameDataStatusHtml() {
-  if (state.mode !== 'api') return html``;
-  const d = gameData.sid === state.server ? gameData.data : null;
-  if (!d)
-    return html`<div class="help" style="margin-bottom:10px">Reading the item list from this server’s game files…</div>`;
-  if (d.scanning)
-    return html`<div class="note">Reading the item list from this server’s game files… ${d.total ? `${d.done} of ${d.total} files` : ''} The first time takes a minute; after that it’s quick.</div>`;
-  if (d.error && !d.items?.length)
-    return html`<div class="note warn">Couldn’t read the item list from the game files: ${d.error} You can still add items by class name.</div>`;
-  return html`<div class="help" style="margin-bottom:10px">Item names, normal recipes and stack sizes come from this server’s game files (${(d.stacks || []).length} items, ${(d.items || []).length} craftable${d.errors ? `, ${d.errors} files unreadable` : ''}). <a href="#" id="gdRescan">Read them again</a> after a game update.</div>`;
 }
 function craftingItemPickerHtml(list) {
   return addPickerHtml({

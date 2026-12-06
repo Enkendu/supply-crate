@@ -4,7 +4,8 @@ import { setHtml } from './html.js';
 import { $, state } from './state.js';
 import { apiPath, apiPost } from './api.js';
 import { toast } from './settings-pages.js';
-export const serverLogState = { es: null, paused: false, held: [], srv: null };
+
+const serverLogState = { es: null, paused: false, held: [], srv: null };
 function setLogStatus(text, cls) {
   const l = $('#logLive');
   l.textContent = text;
@@ -27,7 +28,11 @@ function appendLogLines(items) {
   while (body.childElementCount > 5000) body.firstElementChild.remove();
   if (atBottom) body.scrollTop = body.scrollHeight;
 }
-export function connectServerLog() {
+/** Follow the server id in the log panel, if the panel is open and shows another server. */
+export function followServerLog(id) {
+  if (!$('#logPanel').hidden && serverLogState.srv !== id) connectServerLog();
+}
+function connectServerLog() {
   if (serverLogState.es) serverLogState.es.close();
   serverLogState.srv = state.server;
   $('#logSrv').textContent = state.servers.find((s) => s.id === state.server)?.name || state.server;

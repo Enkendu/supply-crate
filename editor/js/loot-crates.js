@@ -12,8 +12,17 @@ import {
   wireSearchBox,
 } from './components.js';
 import { registerPage } from './pages.js';
+import {
+  currentGameData,
+  gameDataArrived,
+  gameDataList,
+  gameDataStatusHtml,
+  normalCrate,
+  wireRescanLink,
+} from './game-data.js';
+import { itemName } from './crafting-costs.js';
 import { toast, updateSaveButton } from './settings-pages.js';
-import { gameData, gameDataList, gameDataStatusHtml, itemName, wireRescanLink } from './crafting-costs.js';
+
 const LOOT_KEY = 'ConfigOverrideSupplyCrateItems';
 const lootState = { q: '', open: null, pick: null, pickQ: '', adding: false, chances: new Set() };
 
@@ -131,9 +140,7 @@ function editLootOverride(cls, fn) {
   writeLootOverrides(raws);
   rerenderLootPage();
 }
-function normalCrate(cls) {
-  return gameData.sid === state.server && gameData.crateBy ? gameData.crateBy[cls] || null : null;
-}
+
 function crateLabel(cls) {
   const s = cls
     .replace(/_C$/, '')
@@ -340,8 +347,7 @@ function lootEditorHtml(o) {
 function crateListRows() {
   const overrides = lootOverrides(),
     rows = new Map();
-  for (const c of gameData.sid === state.server && !gameData.data?.scanning ? gameData.data?.crates || [] : [])
-    rows.set(c.cls.toLowerCase(), { cls: c.cls, normal: c, ov: [] });
+  for (const c of currentGameData()?.crates || []) rows.set(c.cls.toLowerCase(), { cls: c.cls, normal: c, ov: [] });
   for (const o of overrides) {
     if (!o.cls) continue;
     const k = o.cls.toLowerCase();
@@ -359,8 +365,7 @@ function crateChipsHtml(r) {
   if (o)
     h = html`${h}<span class="chip new">${ueBool(o.node, 'bAppendItemSets', false) ? 'Extra loot added' : 'Loot changed'}</span>`;
   if (r.ov.length > 1) h = html`${h}<span class="chip bad">Listed ${r.ov.length} times</span>`;
-  if (!c && state.mode === 'api' && gameData.data && !gameData.data.scanning)
-    h = html`${h}<span class="chip">Not in the game files</span>`;
+  if (!c && state.mode === 'api' && gameDataArrived()) h = html`${h}<span class="chip">Not in the game files</span>`;
   return h;
 }
 function crateListHtml() {

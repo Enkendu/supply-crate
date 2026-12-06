@@ -6,9 +6,10 @@ import { $, LAUNCH_PAGE, state } from './state.js';
 import { wirePageLinks } from './components.js';
 import { registerPage, renderNav } from './pages.js';
 import { apiGet, apiPath } from './api.js';
-import { launchOptionTokens, toast } from './settings-pages.js';
 import { togglePage } from './players.js';
-export const launchLineState = { srv: null, data: null, err: null, busy: false, timer: null, sig: '' };
+import { launchOptionTokens, toast } from './settings-pages.js';
+
+const launchLineState = { srv: null, data: null, err: null, busy: false, timer: null, sig: '' };
 const CHECK_LEVEL_CLASS = { danger: 'bad', warn: 'warn', ok: 'ok', info: '' };
 function setLaunchLineAutoRefresh(on) {
   if (on && !launchLineState.timer) {
@@ -196,6 +197,15 @@ function wireLaunchPage() {
   );
   wirePageLinks('[data-goadmin]', 'Administration');
 }
+/** Another server was opened: drop what this page showed for the last one. */
+function forgetLaunchLineOfOtherServer(id) {
+  if (launchLineState.srv !== id) {
+    launchLineState.srv = id;
+    launchLineState.data = null;
+    launchLineState.err = null;
+  }
+}
+
 /** Register the Launch line page and close its copy menus on a click elsewhere. Called once by startup.js. */
 export function initLaunchLine() {
   document.addEventListener('click', (e) => {
@@ -208,6 +218,7 @@ export function initLaunchLine() {
 
   registerPage({
     name: LAUNCH_PAGE,
+    serverOpened: forgetLaunchLineOfOtherServer,
     group: 'server',
     order: 5,
     available: () => state.mode === 'api' && state.server,

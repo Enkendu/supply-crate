@@ -1,4 +1,5 @@
 /* ---------- INI model: edits lines in place so comments, order and unknown keys survive ---------- */
+
 export class IniFile {
   constructor(text) {
     this.lines = text

@@ -2,15 +2,16 @@
 
 import { html, setHtml } from './html.js';
 import { $, DISCORD_PAGE, NEW_PAGE, state } from './state.js';
-import { isPageIn, registerPage, render } from './pages.js';
+import { isPageIn, pageToReturnTo, registerPage, rememberPageToReturnTo, render } from './pages.js';
 import { apiGet, apiPath, apiPost, apiPut } from './api.js';
-import { toast } from './settings-pages.js';
+import { loadSchedulesIfNeeded, scheduleAlertsHtml, wireScheduleAlerts } from './schedules.js';
 import { fillServerDropdown } from './server-api.js';
-import { loadSchedules, scheduleAlertsHtml, schedulesState, wireScheduleAlerts } from './schedules.js';
+import { toast } from './settings-pages.js';
+
 const discordState = { data: null, err: null, timer: null, busy: false, form: null };
 export function openDiscordPage() {
   if (state.cat !== DISCORD_PAGE) {
-    if (!isPageIn(['server', 'manager'], state.cat)) state.prevCat = state.cat;
+    rememberPageToReturnTo(['server', 'manager']);
     state.cat = DISCORD_PAGE;
   }
   discordState.form = null;
@@ -26,7 +27,8 @@ export function leaveManagerPage() {
     render();
     return;
   }
-  state.cat = state.prevCat && !isPageIn(['server', 'manager'], state.prevCat) ? state.prevCat : 'Administration';
+  const back = pageToReturnTo();
+  state.cat = back && !isPageIn(['server', 'manager'], back) ? back : 'Administration';
   render();
   $('#main').scrollTop = 0;
 }
@@ -166,7 +168,7 @@ function wireDiscordPage() {
   const bb = $('#dcBackBtn');
   if (bb) bb.onclick = leaveManagerPage;
   wireScheduleAlerts();
-  if (!schedulesState.data && !schedulesState.err) setTimeout(() => loadSchedules(true), 0);
+  loadSchedulesIfNeeded();
   const f = discordState.form;
   if (!f) return;
   const inp = (id, k) => {

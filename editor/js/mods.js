@@ -5,7 +5,8 @@ import { $, MODS_PAGE, state } from './state.js';
 import { registerPage, renderNav } from './pages.js';
 import { apiGet, apiPath, apiPut } from './api.js';
 import { changedFiles, toast, updateSaveButton } from './settings-pages.js';
-export const modsState = {
+
+const modsState = {
   data: null,
   err: null,
   loading: false,
@@ -36,7 +37,11 @@ function formatModSize(b) {
 function formatModDate(t) {
   return t ? new Date(t * 1000).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '';
 }
-export async function loadMods(refresh) {
+/** Load the open server's mods in the background, unless they are loaded or on their way. */
+export function loadModsIfNeeded() {
+  if (modsState.sid !== state.server && !modsState.loading) setTimeout(() => loadMods(), 0);
+}
+async function loadMods(refresh) {
   if (!state.server || !state.env) return;
   const ids = getModIds(),
     seq = ++modsState.seq;

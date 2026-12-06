@@ -1,23 +1,34 @@
-/* ---------- state ---------- */
+/* ---------- the shared state, and reading and writing settings in the open files ---------- */
 
 import { CATALOG, GAME_SECTION, GUS_SECTION } from './constants.js';
 import { IniFile } from './ini-files.js';
+
+/**
+ * The page's shared data: what is open and what is shown. Page modules keep their own data to themselves; only
+ * what several modules need is here.
+ *
+ * Who changes what:
+ *   mode, servers, server   server-api.js (connecting to the manager, opening a server), new-server.js and
+ *                           remove-server.js (a server added or removed)
+ *   G, M, env, names, warnings   the open INI files and server.env (IniFile/EnvFile), their file names and the
+ *                           manager's warnings about them: set when files are opened (server-api.js,
+ *                           local-files.js), edited by the settings pages
+ *   cat                     the open page's name: pages.js and the pages that open other pages
+ *   q, onlyChanged, extraFams   the settings pages' search box, filter and extra list families
+ */
 export const state = {
-  mode: null,
-  base: {},
-  servers: [],
-  server: null,
-  extraFams: new Set(),
-  G: null,
-  M: null,
-  env: null,
-  root: null,
-  cfgDir: null,
-  names: {},
+  mode: null, // 'api' when opened through the manager; null with files from this PC (or none)
+  servers: [], // the manager's servers: [{id, name, state, ...}]
+  server: null, // the open server's id
+  G: null, // GameUserSettings.ini
+  M: null, // Game.ini
+  env: null, // server.env (null when there is none)
+  names: {}, // file names: {G, M, env}
+  warnings: [], // the manager's warnings about the open server's files
   cat: 'Administration',
   q: '',
   onlyChanged: false,
-  fsAccess: false,
+  extraFams: new Set(),
 };
 export const $ = (s) => document.querySelector(s);
 export const CATEGORY_ORDER = [...new Set(CATALOG.map((c) => c.c))];

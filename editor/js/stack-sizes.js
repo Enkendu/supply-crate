@@ -5,8 +5,10 @@ import { html } from './html.js';
 import { $, STACK_SIZES_PAGE, formatNumber, state } from './state.js';
 import { addPickerHtml, rerenderPage, wireAddPicker, wirePageLinks, wireSearchBox } from './components.js';
 import { registerPage } from './pages.js';
+import { gameDataList, gameDataStatusHtml, normalStackSize, wireRescanLink } from './game-data.js';
+import { itemKind, itemName } from './crafting-costs.js';
 import { toast, updateSaveButton } from './settings-pages.js';
-import { gameData, gameDataList, gameDataStatusHtml, itemKind, itemName, wireRescanLink } from './crafting-costs.js';
+
 const STACK_SIZE_KEY = 'ConfigOverrideItemMaxQuantity';
 const stackSizesState = { q: '', adding: false, pick: '' };
 function parseStackOverride(v) {
@@ -50,9 +52,7 @@ function stackSizeMultiplier() {
   const v = Number(state.G?.get(GUS_SECTION, 'ItemStackSizeMultiplier'));
   return isFinite(v) && v > 0 ? v : 1;
 }
-function normalStackSize(cls) {
-  return gameData.sid === state.server && gameData.stackBy ? gameData.stackBy[cls] || null : null;
-}
+
 function formatInteger(n) {
   return Number(n).toLocaleString();
 }

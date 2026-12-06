@@ -3,8 +3,11 @@
 import { EnvFile, IniFile } from './ini-files.js';
 import { $, state } from './state.js';
 import { render } from './pages.js';
-import { changedFiles, toast, updateSaveButton } from './settings-pages.js';
 import { saveFilesToServer } from './server-api.js';
+import { changedFiles, toast, updateSaveButton } from './settings-pages.js';
+
+/** The folder opened with "Open server folder": its handles, so Save writes the files back (fsAccess). */
+const localFolder = { root: null, cfgDir: null, handles: {}, fsAccess: false };
 async function getFileHandleOrNull(dir, name) {
   try {
     return await dir.getFileHandle(name);
@@ -49,19 +52,19 @@ export function initLocalFiles() {
         toast('No GameUserSettings.ini or Game.ini found here or in a “config” subfolder.', true);
         return;
       }
-      state.root = root;
-      state.cfgDir = cfg;
-      state.fsAccess = true;
-      state.handles = {};
+      localFolder.root = root;
+      localFolder.cfgDir = cfg;
+      localFolder.fsAccess = true;
+      localFolder.handles = {};
       state.G = g ? new IniFile(await (await g.getFile()).text()) : new IniFile('[ServerSettings]\n');
-      state.handles.G = g || (await cfg.getFileHandle('GameUserSettings.ini', { create: true }));
+      localFolder.handles.G = g || (await cfg.getFileHandle('GameUserSettings.ini', { create: true }));
       state.M = m
         ? new IniFile(await (await m.getFile()).text())
         : new IniFile('[/script/shootergame.shootergamemode]\n');
-      state.handles.M = m || (await cfg.getFileHandle('Game.ini', { create: true }));
+      localFolder.handles.M = m || (await cfg.getFileHandle('Game.ini', { create: true }));
       const e = await getFileHandleOrNull(root, 'server.env');
       state.env = e ? new EnvFile(await (await e.getFile()).text()) : null;
-      state.handles.env = e;
+      localFolder.handles.env = e;
       state.names = { G: 'GameUserSettings.ini', M: 'Game.ini', env: 'server.env' };
       $('#where').textContent = root.name + (cfg !== root ? ' / config' : '');
       state.cat = 'Administration';
@@ -76,7 +79,7 @@ export function initLocalFiles() {
   };
   $('#filePick').onchange = async (ev) => {
     state.G = state.M = state.env = null;
-    state.fsAccess = false;
+    localFolder.fsAccess = false;
     state.names = { G: 'GameUserSettings.ini', M: 'Game.ini', env: 'server.env' };
     for (const f of ev.target.files) {
       const t = await f.text(),
@@ -100,7 +103,7 @@ export function initLocalFiles() {
     const files = changedFiles();
     if (!files.length) return;
     if (state.mode === 'api') return saveFilesToServer(files);
-    if (!state.fsAccess) {
+    if (!localFolder.fsAccess) {
       for (const f of files) {
         const a = document.createElement('a');
         a.href = URL.createObjectURL(new Blob([state[f].text()], { type: 'text/plain' }));
@@ -116,13 +119,13 @@ export function initLocalFiles() {
     try {
       const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19);
       const bdir = await (
-        await state.root.getDirectoryHandle('config-backups', { create: true })
+        await localFolder.root.getDirectoryHandle('config-backups', { create: true })
       ).getDirectoryHandle(stamp, { create: true });
       for (const f of files) {
         await writeFile(await bdir.getFileHandle(state.names[f], { create: true }), state[f].orig);
       }
       for (const f of files) {
-        await writeFile(state.handles[f], state[f].text());
+        await writeFile(localFolder.handles[f], state[f].text());
         state[f].orig = state[f].text();
       }
       updateSaveButton();

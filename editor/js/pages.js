@@ -4,8 +4,8 @@
 import { html, setHtml } from './html.js';
 import { $, NEW_PAGE, state } from './state.js';
 import { goToPage, rerenderPage } from './components.js';
+import { loadGameData, needsGameData } from './game-data.js';
 import { settingsPageHtml, updateSaveButton, welcomeHtml, wireSettingsPage } from './settings-pages.js';
-import { gameData, loadGameData } from './crafting-costs.js';
 
 /**
  * The registered pages. Each one is an object with:
@@ -21,6 +21,8 @@ import { gameData, loadGameData } from './crafting-costs.js';
  *   open()         what a menu click does, if not just going to the page
  *   autoRefresh(isOpen)  starts or stops the page's own refresh timer
  *   headerButton   [selector, label] of a header button that says "Settings" while the page is open
+ *   serverOpened(id)     another server was opened: drop what the page loaded for the last one
+ *   closesOnServer(id)   whether the page closes (back to the settings) when server id is opened
  */
 export const PAGES = [];
 /** Menu groups in menu order: [group, heading, shown now?]. */
@@ -36,7 +38,7 @@ export function registerPage(page) {
   PAGES.push({ order: PAGES.length, ...page });
 }
 /** The page called name, or undefined. */
-function findPage(name) {
+export function findPage(name) {
   return PAGES.find((p) => p.name === name);
 }
 /** The pages of a menu group, in menu order. */
@@ -46,6 +48,22 @@ function pagesIn(group) {
 /** Whether the page called name is in one of the menu groups. */
 export function isPageIn(groups, name) {
   return groups.includes(findPage(name)?.group);
+}
+
+/** The page to go back to when a manager or server page is closed (see rememberPageToReturnTo). */
+const returnTo = { page: null };
+/** Remember the open page to come back to later, unless it is in one of the menu groups skipGroups. */
+export function rememberPageToReturnTo(skipGroups) {
+  if (!isPageIn(skipGroups, state.cat)) returnTo.page = state.cat;
+}
+/** The page remembered by rememberPageToReturnTo, or null. */
+export function pageToReturnTo() {
+  return returnTo.page;
+}
+
+/** Tell every page that server id is now the open server. */
+export function tellPagesServerOpened(id) {
+  for (const p of PAGES) p.serverOpened?.(id);
 }
 
 /** The left-hand menu: every group that shows now, with its pages. */
@@ -67,7 +85,7 @@ export function renderNav() {
 
 /** Show a page in #main: its HTML, then its handlers, then its data. */
 function showPage(page) {
-  if (page.needsGameData && state.mode === 'api' && (gameData.sid !== state.server || !gameData.data)) loadGameData();
+  if (page.needsGameData && state.mode === 'api' && needsGameData()) loadGameData();
   setHtml($('#main'), page.html());
   if (page.settingsLinks) wireSettingsPage();
   page.wire?.();
