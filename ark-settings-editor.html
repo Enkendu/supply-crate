@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Supply Crate</title>
 <style>
+/* The palette, spacing scale and corner radii: the only place with colour values (Stylelint checks this). */
+/* stylelint-disable color-no-hex */
 :root {
   --bg: #14161a;
   --panel: #1c1f25;
@@ -18,14 +20,104 @@
   --warn: #e5c07b;
   --bad: #e06c75;
   --chg: #3a3220;
+
+  /* Colours by role */
+  --header-bg: #101216;
+  --nav-bg: #171a1f;
+  --toast-bg: #222833;
+  --code-bg: #262b33;
+  --field-bg: #111317;
+  --field-text: #d7dae0;
+  --console-bg: #0b0d10;
+  --console-text: #cfd5dd;
+  --console-dim: #6c7380;
+  --log-header-bg: #14171c;
+  --pre-bg: #0d0f12;
+  --neutral-bg: #2a2f38;
+  --hover-line: #454c59;
+  --open-line: #4a5262;
+  --on-accent: #1a1405;
+  --switch-track: #3a404b;
+  --switch-knob: #cfd3da;
+  --switch-knob-on: #fff;
+  --soft-text: #cdd2da;
+  --info-bg: #1d2330;
+  --info-line: #2c3a52;
+  --info-text: #c5cfdd;
+  --warn-bg: #2a2418;
+  --warn-line: #4d4126;
+  --warn-text: #e9d8b0;
+  --bad-bg: #2e1a1d;
+  --bad-line: #6b2d34;
+  --bad-text: #ffc3c8;
+  --ok-bg: #17281f;
+  --ok-line: #2c5a41;
+  --ok-text: #b5e8cc;
+  --bad-chip-bg: #3a2226;
+  --bad-light: #ff9aa3;
+  --bad-pale: #f0a0a8;
+  --bad-log: #ff8c95;
+  --ok-chip-bg: #1d3a2c;
+  --ok-light: #7fe0ad;
+  --busy-bg: #3a3220;
+  --env-bg: #3a2a1a;
+  --mod-bg: #3b3520;
+  --edited: #5aa9ff;
+  --info-chip-bg: #1e3350;
+  --new-chip-bg: #1d2f45;
+  --info-light: #9cc8ff;
+  --info-log: #7fb8ff;
+
+  /* Shadows */
+  --shadow: 0 8px 30px #0008;
+  --shadow-up: 0 -10px 30px #0009;
+  --backdrop: #000a;
+
+  /* Spacing scale (margin, padding, gap): --space-N is N px */
+  --space-1: 1px;
+  --space-2: 2px;
+  --space-3: 3px;
+  --space-4: 4px;
+  --space-5: 5px;
+  --space-6: 6px;
+  --space-7: 7px;
+  --space-8: 8px;
+  --space-9: 9px;
+  --space-10: 10px;
+  --space-12: 12px;
+  --space-14: 14px;
+  --space-16: 16px;
+  --space-18: 18px;
+  --space-20: 20px;
+  --space-22: 22px;
+  --space-26: 26px;
+  --space-28: 28px;
+  --space-40: 40px;
+  --space-80: 80px;
+
+  /* Corner radii */
+  --radius-4: 4px;
+  --radius-5: 5px;
+  --radius-6: 6px;
+  --radius-7: 7px;
+  --radius-8: 8px;
+  --radius-9: 9px;
+  --radius-10: 10px;
+  --radius-12: 12px;
+  --radius-24: 24px;
+  --radius-pill: 999px;
+  --radius-round: 50%;
 }
+/* stylelint-enable color-no-hex */
 
 * {
   box-sizing: border-box;
 }
 
+/* Elements whose class sets display also need a [hidden] rule of their own (see .logp); the browser test
+   checks that every hidden element stays hidden. */
 [hidden] {
-  display: none !important;
+  display: none;
 }
 
 html,
@@ -63,9 +155,9 @@ header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
-  padding: 10px 16px;
-  background: #101216;
+  gap: var(--space-8) var(--space-12);
+  padding: var(--space-10) var(--space-16);
+  background: var(--header-bg);
   border-bottom: 1px solid var(--line);
 }
 
@@ -92,19 +184,19 @@ header .sp {
 .btn {
   background: var(--panel2);
   border: 1px solid var(--line);
-  border-radius: 7px;
-  padding: 7px 12px;
+  border-radius: var(--radius-7);
+  padding: var(--space-7) var(--space-12);
   cursor: pointer;
 }
 
 .btn:hover {
-  border-color: #454c59;
+  border-color: var(--hover-line);
 }
 
 .btn.primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: #1a1405;
+  color: var(--on-accent);
   font-weight: 650;
 }
 
@@ -115,7 +207,7 @@ header .sp {
 }
 
 .btn.small {
-  padding: 3px 8px;
+  padding: var(--space-3) var(--space-8);
   font-size: 12px;
 }
 
@@ -138,16 +230,16 @@ header .btn {
 nav {
   border-right: 1px solid var(--line);
   overflow: auto;
-  padding: 10px 8px;
-  background: #171a1f;
+  padding: var(--space-10) var(--space-8);
+  background: var(--nav-bg);
 }
 
 nav a {
   display: flex;
   justify-content: space-between;
-  gap: 8px;
-  padding: 6px 10px;
-  border-radius: 6px;
+  gap: var(--space-8);
+  padding: var(--space-6) var(--space-10);
+  border-radius: var(--radius-6);
   color: var(--text);
   text-decoration: none;
   cursor: pointer;
@@ -177,19 +269,19 @@ nav h3 {
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--muted);
-  margin: 14px 10px 6px;
+  margin: var(--space-14) var(--space-10) var(--space-6);
 }
 
 main {
   overflow: auto;
-  padding: 16px 22px 80px;
+  padding: var(--space-16) var(--space-22) var(--space-80);
 }
 
 .toolbar {
   display: flex;
-  gap: 10px;
+  gap: var(--space-10);
   align-items: center;
-  margin-bottom: 12px;
+  margin-bottom: var(--space-12);
   flex-wrap: wrap;
 }
 
@@ -200,25 +292,25 @@ main {
   min-width: 220px;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 7px;
-  padding: 8px 10px;
+  border-radius: var(--radius-7);
+  padding: var(--space-8) var(--space-10);
 }
 
 .toolbar label {
   color: var(--muted);
   font-size: 13px;
   display: flex;
-  gap: 6px;
+  gap: var(--space-6);
   align-items: center;
 }
 
 .note {
-  background: #1d2330;
-  border: 1px solid #2c3a52;
-  border-radius: 8px;
-  padding: 10px 12px;
-  color: #c5cfdd;
-  margin-bottom: 14px;
+  background: var(--info-bg);
+  border: 1px solid var(--info-line);
+  border-radius: var(--radius-8);
+  padding: var(--space-10) var(--space-12);
+  color: var(--info-text);
+  margin-bottom: var(--space-14);
   font-size: 13px;
 }
 
@@ -227,14 +319,14 @@ main {
 }
 
 .note.warn {
-  background: #2a2418;
-  border-color: #4d4126;
-  color: #e9d8b0;
+  background: var(--warn-bg);
+  border-color: var(--warn-line);
+  color: var(--warn-text);
 }
 
 h2 {
   font-size: 15px;
-  margin: 22px 0 8px;
+  margin: var(--space-22) 0 var(--space-8);
   color: var(--accent2);
   font-weight: 650;
 }
@@ -242,9 +334,9 @@ h2 {
 .row {
   display: grid;
   grid-template-columns: minmax(220px, 1.1fr) minmax(260px, 1.4fr) auto;
-  gap: 14px;
+  gap: var(--space-14);
   align-items: center;
-  padding: 9px 12px;
+  padding: var(--space-9) var(--space-12);
   border-bottom: 1px solid var(--line);
   background: var(--panel);
 }
@@ -259,17 +351,17 @@ h2 {
 }
 
 .row.edited {
-  box-shadow: inset 4px 0 0 #5aa9ff;
+  box-shadow: inset 4px 0 0 var(--edited);
 }
 
 .tag.uns {
-  background: #1e3350;
-  color: #9cc8ff;
+  background: var(--info-chip-bg);
+  color: var(--info-light);
 }
 
 .statwrap {
   overflow-x: auto;
-  border-radius: 8px;
+  border-radius: var(--radius-8);
 }
 
 .row .lab {
@@ -293,30 +385,30 @@ h2 {
 .row .tag {
   display: inline-block;
   font-size: 11px;
-  padding: 1px 6px;
-  border-radius: 9px;
-  margin-left: 6px;
+  padding: var(--space-1) var(--space-6);
+  border-radius: var(--radius-9);
+  margin-left: var(--space-6);
   vertical-align: 1px;
 }
 
 .tag.def {
-  background: #2a2f38;
+  background: var(--neutral-bg);
   color: var(--muted);
 }
 
 .tag.env {
-  background: #3a2a1a;
+  background: var(--env-bg);
   color: var(--accent2);
 }
 
 .tag.mod {
-  background: #3b3520;
+  background: var(--mod-bg);
   color: var(--accent2);
 }
 
 .ctl {
   display: flex;
-  gap: 10px;
+  gap: var(--space-10);
   align-items: center;
 }
 
@@ -330,12 +422,16 @@ h2 {
 .ctl input[type='password'] {
   background: var(--panel2);
   border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 6px 8px;
+  border-radius: var(--radius-6);
+  padding: var(--space-6) var(--space-8);
+}
+
+/* The widths are kept at one class's weight with :where(), so a width helper (.w-90) on such an input wins. */
+.ctl :where(input[type='number'], input[type='text'], input[type='password']) {
   width: 100%;
 }
 
-.ctl input[type='number'] {
+.ctl :where(input[type='number']) {
   width: 120px;
 }
 
@@ -359,8 +455,8 @@ h2 {
 .sw span {
   position: absolute;
   inset: 0;
-  background: #3a404b;
-  border-radius: 24px;
+  background: var(--switch-track);
+  border-radius: var(--radius-24);
   cursor: pointer;
   transition: 0.15s;
 }
@@ -372,8 +468,8 @@ h2 {
   height: 18px;
   left: 3px;
   top: 3px;
-  background: #cfd3da;
-  border-radius: 50%;
+  background: var(--switch-knob);
+  border-radius: var(--radius-round);
   transition: 0.15s;
 }
 
@@ -383,27 +479,27 @@ h2 {
 
 .sw input:checked + span::before {
   transform: translateX(18px);
-  background: #fff;
+  background: var(--switch-knob-on);
 }
 
 .acts {
   display: flex;
-  gap: 6px;
+  gap: var(--space-6);
 }
 
 .empty {
   color: var(--muted);
-  padding: 40px 0;
+  padding: var(--space-40) 0;
   text-align: center;
 }
 
 .welcome {
   max-width: 720px;
-  margin: 40px auto;
+  margin: var(--space-40) auto;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 26px 28px;
+  border-radius: var(--radius-12);
+  padding: var(--space-26) var(--space-28);
 }
 
 .welcome h2 {
@@ -413,15 +509,15 @@ h2 {
 }
 
 .welcome ol {
-  padding-left: 20px;
-  color: #cdd2da;
+  padding-left: var(--space-20);
+  color: var(--soft-text);
 }
 
 .welcome code,
 code {
-  background: #262b33;
-  padding: 1px 5px;
-  border-radius: 4px;
+  background: var(--code-bg);
+  padding: var(--space-1) var(--space-5);
+  border-radius: var(--radius-4);
   font-size: 12.5px;
 }
 
@@ -429,14 +525,14 @@ table.stats {
   border-collapse: collapse;
   width: 100%;
   background: var(--panel);
-  border-radius: 8px;
+  border-radius: var(--radius-8);
   overflow: hidden;
 }
 
 table.stats th,
 table.stats td {
   border-bottom: 1px solid var(--line);
-  padding: 6px 8px;
+  padding: var(--space-6) var(--space-8);
   text-align: left;
 }
 
@@ -450,8 +546,8 @@ table.stats input {
   width: 64px;
   background: var(--panel2);
   border: 1px solid var(--line);
-  border-radius: 5px;
-  padding: 4px 6px;
+  border-radius: var(--radius-5);
+  padding: var(--space-4) var(--space-6);
 }
 
 table.stats input.set {
@@ -460,55 +556,55 @@ table.stats input.set {
 
 textarea {
   width: 100%;
-  background: #111317;
+  background: var(--field-bg);
   border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 10px;
+  border-radius: var(--radius-8);
+  padding: var(--space-10);
   font:
     12px/1.5 ui-monospace,
     Menlo,
     monospace;
-  color: #d7dae0;
+  color: var(--field-text);
   resize: vertical;
 }
 
 .fam {
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 10px 12px;
-  margin-bottom: 12px;
+  border-radius: var(--radius-8);
+  padding: var(--space-10) var(--space-12);
+  margin-bottom: var(--space-12);
 }
 
 .fam .h {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 6px;
+  margin-bottom: var(--space-6);
 }
 
 .chip {
   font-size: 12px;
-  padding: 4px 9px;
-  border-radius: 12px;
-  background: #2a2f38;
+  padding: var(--space-4) var(--space-9);
+  border-radius: var(--radius-12);
+  background: var(--neutral-bg);
   color: var(--muted);
   white-space: nowrap;
 }
 
 .chip.run {
-  background: #1d3a2c;
-  color: #7fe0ad;
+  background: var(--ok-chip-bg);
+  color: var(--ok-light);
 }
 
 .chip.busy {
-  background: #3a3220;
+  background: var(--busy-bg);
   color: var(--accent2);
 }
 
 .chip.off {
-  background: #3a2226;
-  color: #f0a0a8;
+  background: var(--bad-chip-bg);
+  color: var(--bad-pale);
 }
 
 .logp {
@@ -517,12 +613,17 @@ textarea {
   right: 0;
   bottom: 0;
   height: 45vh;
-  background: #0b0d10;
+  background: var(--console-bg);
   border-top: 2px solid var(--accent);
   z-index: 20;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 -10px 30px #0009;
+  box-shadow: var(--shadow-up);
+}
+
+/* .logp sets display, which would otherwise win over [hidden]. */
+.logp[hidden] {
+  display: none;
 }
 
 .logp.big {
@@ -532,9 +633,9 @@ textarea {
 .logh {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 7px 12px;
-  background: #14171c;
+  gap: var(--space-10);
+  padding: var(--space-7) var(--space-12);
+  background: var(--log-header-bg);
   border-bottom: 1px solid var(--line);
   flex-wrap: wrap;
 }
@@ -547,25 +648,25 @@ textarea {
   color: var(--muted);
   font-size: 12.5px;
   display: flex;
-  gap: 5px;
+  gap: var(--space-5);
   align-items: center;
 }
 
 .logh .live {
   font-size: 11px;
-  padding: 2px 7px;
-  border-radius: 9px;
-  background: #1d3a2c;
-  color: #7fe0ad;
+  padding: var(--space-2) var(--space-7);
+  border-radius: var(--radius-9);
+  background: var(--ok-chip-bg);
+  color: var(--ok-light);
 }
 
 .logh .live.off {
-  background: #3a2226;
-  color: #f0a0a8;
+  background: var(--bad-chip-bg);
+  color: var(--bad-pale);
 }
 
 .logh .live.paused {
-  background: #3a3220;
+  background: var(--busy-bg);
   color: var(--accent2);
 }
 
@@ -577,23 +678,23 @@ textarea {
     SFMono-Regular,
     Menlo,
     monospace;
-  padding: 8px 12px;
+  padding: var(--space-8) var(--space-12);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  color: #cfd5dd;
+  color: var(--console-text);
 }
 
 .logb .ln.m {
-  color: #f3c06b;
+  color: var(--accent2);
 }
 
 .logb .ln.i {
-  color: #7fb8ff;
+  color: var(--info-log);
   font-style: italic;
 }
 
 .logb .ln.e {
-  color: #ff8c95;
+  color: var(--bad-log);
 }
 
 .logb.hide-s .ln.s,
@@ -606,13 +707,13 @@ textarea {
   position: fixed;
   right: 18px;
   bottom: 18px;
-  background: #222833;
+  background: var(--toast-bg);
   border: 1px solid var(--line);
   border-left: 4px solid var(--ok);
-  padding: 10px 14px;
-  border-radius: 8px;
+  padding: var(--space-10) var(--space-14);
+  border-radius: var(--radius-8);
   max-width: 420px;
-  box-shadow: 0 8px 30px #0008;
+  box-shadow: var(--shadow);
   display: none;
 }
 
@@ -623,53 +724,53 @@ textarea {
 /* The page's dialog (dialog.js), in place of the browser's confirm() and prompt(). */
 .ask {
   width: min(560px, calc(100% - 40px));
-  padding: 18px 20px;
+  padding: var(--space-18) var(--space-20);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-10);
   background: var(--panel);
   color: var(--text);
-  box-shadow: 0 8px 30px #0008;
+  box-shadow: var(--shadow);
 }
 
 .ask::backdrop {
-  background: #000a;
+  background: var(--backdrop);
 }
 
 .ask p {
-  margin: 0 0 14px;
+  margin: 0 0 var(--space-14);
   line-height: 1.45;
   white-space: pre-line;
 }
 
 .ask input {
   width: 100%;
-  margin-bottom: 14px;
-  padding: 7px 9px;
+  margin-bottom: var(--space-14);
+  padding: var(--space-7) var(--space-9);
   border: 1px solid var(--line);
-  border-radius: 7px;
+  border-radius: var(--radius-7);
   background: var(--panel2);
 }
 
 .askb {
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
+  gap: var(--space-8);
 }
 
 .mdlist {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-6);
 }
 
 .mdrow {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-12);
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 8px 10px;
+  border-radius: var(--radius-8);
+  padding: var(--space-8) var(--space-10);
 }
 
 .mdpos {
@@ -684,7 +785,7 @@ textarea {
   width: 64px;
   height: 64px;
   object-fit: cover;
-  border-radius: 6px;
+  border-radius: var(--radius-6);
   flex: none;
   background: var(--panel2);
 }
@@ -705,7 +806,7 @@ textarea {
 .mdtitle {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-8);
   flex-wrap: wrap;
   font-weight: 600;
 }
@@ -726,9 +827,9 @@ textarea {
 .mssec {
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 12px 14px;
-  margin-bottom: 14px;
+  border-radius: var(--radius-8);
+  padding: var(--space-12) var(--space-14);
+  margin-bottom: var(--space-14);
 }
 
 .mssec .mdrow {
@@ -736,13 +837,13 @@ textarea {
 }
 
 .msteps {
-  margin: 8px 0 10px 18px;
+  margin: var(--space-8) 0 var(--space-10) var(--space-18);
   padding: 0;
   line-height: 1.55;
 }
 
 .msteps li {
-  margin-bottom: 5px;
+  margin-bottom: var(--space-5);
 }
 
 .mssec a {
@@ -758,12 +859,12 @@ textarea {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  margin-top: 2px;
+  margin-top: var(--space-2);
 }
 
 .mdbtns {
   display: flex;
-  gap: 4px;
+  gap: var(--space-4);
   flex: none;
 }
 
@@ -790,13 +891,13 @@ textarea {
 .modlist {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-6);
   width: 100%;
 }
 
 .modlist .m {
   display: flex;
-  gap: 6px;
+  gap: var(--space-6);
   align-items: center;
 }
 
@@ -808,14 +909,14 @@ textarea {
   width: 100%;
   border-collapse: collapse;
   background: var(--panel);
-  border-radius: 8px;
+  border-radius: var(--radius-8);
   overflow: hidden;
 }
 
 .pl th,
 .pl td {
   border-bottom: 1px solid var(--line);
-  padding: 8px 10px;
+  padding: var(--space-8) var(--space-10);
   text-align: left;
 }
 
@@ -840,12 +941,12 @@ textarea {
 }
 
 .btn.danger {
-  border-color: #6b2d34;
-  color: #ff9aa3;
+  border-color: var(--bad-line);
+  color: var(--bad-light);
 }
 
 .btn.danger:hover {
-  background: #3a2226;
+  background: var(--bad-chip-bg);
 }
 
 .tin {
@@ -853,17 +954,17 @@ textarea {
   min-width: 200px;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 7px;
-  padding: 8px 10px;
+  border-radius: var(--radius-7);
+  padding: var(--space-8) var(--space-10);
 }
 
 .con {
-  background: #0b0d10;
+  background: var(--console-bg);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius-8);
   height: 300px;
   overflow: auto;
-  padding: 8px 12px;
+  padding: var(--space-8) var(--space-12);
   font:
     12.5px/1.45 ui-monospace,
     SFMono-Regular,
@@ -871,20 +972,20 @@ textarea {
     monospace;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  color: #cfd5dd;
-  margin-bottom: 10px;
+  color: var(--console-text);
+  margin-bottom: var(--space-10);
 }
 
 .con .c {
-  color: #f3c06b;
+  color: var(--accent2);
 }
 
 .con .e {
-  color: #ff8c95;
+  color: var(--bad-log);
 }
 
 .con .t {
-  color: #6c7380;
+  color: var(--console-dim);
   font-size: 11px;
 }
 
@@ -897,15 +998,15 @@ textarea {
   width: 100%;
   border-collapse: collapse;
   background: var(--panel);
-  border-radius: 8px;
+  border-radius: var(--radius-8);
   overflow: hidden;
-  margin-bottom: 6px;
+  margin-bottom: var(--space-6);
 }
 
 .bk th,
 .bk td {
   border-bottom: 1px solid var(--line);
-  padding: 7px 10px;
+  padding: var(--space-7) var(--space-10);
   text-align: left;
   vertical-align: top;
 }
@@ -951,14 +1052,14 @@ textarea {
 
 .cur {
   display: flex;
-  gap: 16px;
+  gap: var(--space-16);
   flex-wrap: wrap;
   align-items: baseline;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 12px 14px;
-  margin-bottom: 10px;
+  border-radius: var(--radius-8);
+  padding: var(--space-12) var(--space-14);
+  margin-bottom: var(--space-10);
 }
 
 .cur b {
@@ -967,33 +1068,33 @@ textarea {
 
 h2 .help {
   font-weight: 400;
-  margin-left: 6px;
+  margin-left: var(--space-6);
 }
 
 .note.bad {
-  background: #2e1a1d;
-  border-color: #6b2d34;
-  color: #ffc3c8;
+  background: var(--bad-bg);
+  border-color: var(--bad-line);
+  color: var(--bad-text);
 }
 
 .note.ok {
-  background: #17281f;
-  border-color: #2c5a41;
-  color: #b5e8cc;
+  background: var(--ok-bg);
+  border-color: var(--ok-line);
+  color: var(--ok-text);
 }
 
 .chip.bad {
-  background: #3a2226;
-  color: #ff9aa3;
+  background: var(--bad-chip-bg);
+  color: var(--bad-light);
 }
 
 .chip.new {
-  background: #1d2f45;
-  color: #9cc8ff;
+  background: var(--new-chip-bg);
+  color: var(--info-light);
 }
 
 nav a .n.bad {
-  color: #ff8c95;
+  color: var(--bad-log);
   font-weight: 650;
 }
 
@@ -1002,10 +1103,10 @@ main a:not(.btn) {
 }
 
 .ll {
-  background: #0b0d10;
+  background: var(--console-bg);
   border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 10px 12px;
+  border-radius: var(--radius-8);
+  padding: var(--space-10) var(--space-12);
   font:
     12.5px/1.55 ui-monospace,
     SFMono-Regular,
@@ -1013,26 +1114,26 @@ main a:not(.btn) {
     monospace;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  color: #d7dae0;
-  margin-bottom: 6px;
+  color: var(--field-text);
+  margin-bottom: var(--space-6);
 }
 
 .ll .u {
-  color: #f3c06b;
+  color: var(--accent2);
 }
 
 .ll .o {
-  color: #7fb8ff;
+  color: var(--info-log);
   display: inline-block;
   max-width: 100%;
 }
 
 .llh {
   display: flex;
-  gap: 10px;
+  gap: var(--space-10);
   align-items: baseline;
   flex-wrap: wrap;
-  margin: 18px 0 6px;
+  margin: var(--space-18) 0 var(--space-6);
 }
 
 .llh h2 {
@@ -1043,15 +1144,15 @@ main a:not(.btn) {
   width: 100%;
   border-collapse: collapse;
   background: var(--panel);
-  border-radius: 8px;
+  border-radius: var(--radius-8);
   overflow: hidden;
-  margin-bottom: 6px;
+  margin-bottom: var(--space-6);
 }
 
 .lt th,
 .lt td {
   border-bottom: 1px solid var(--line);
-  padding: 6px 10px;
+  padding: var(--space-6) var(--space-10);
   text-align: left;
   vertical-align: top;
 }
@@ -1081,38 +1182,38 @@ main a:not(.btn) {
 }
 
 .lt .add {
-  color: #7fe0ad;
+  color: var(--ok-light);
 }
 
 .lt .del {
-  color: #ff8c95;
+  color: var(--bad-log);
   text-decoration: line-through;
 }
 
 .dcst {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-10);
   flex-wrap: wrap;
-  margin-bottom: 6px;
+  margin-bottom: var(--space-6);
 }
 
 .dcsteps {
-  background: var(--panel, #16191e);
+  background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 10px 14px;
-  margin-bottom: 12px;
+  border-radius: var(--radius-8);
+  padding: var(--space-10) var(--space-14);
+  margin-bottom: var(--space-12);
 }
 
 .dcsteps ol {
-  margin: 8px 0 2px 18px;
+  margin: var(--space-8) 0 var(--space-2) var(--space-18);
   padding: 0;
   line-height: 1.55;
 }
 
 .dcsteps li {
-  margin-bottom: 6px;
+  margin-bottom: var(--space-6);
 }
 
 .dcsteps a {
@@ -1122,8 +1223,8 @@ main a:not(.btn) {
 .scc {
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 10px;
-  margin-bottom: 14px;
+  border-radius: var(--radius-10);
+  margin-bottom: var(--space-14);
   overflow: hidden;
 }
 
@@ -1136,17 +1237,17 @@ main a:not(.btn) {
 }
 
 .scst {
-  padding: 4px 12px 8px;
+  padding: var(--space-4) var(--space-12) var(--space-8);
   border-bottom: 1px solid var(--line);
 }
 
 .scst .note {
-  margin: 4px 0 6px;
+  margin: var(--space-4) 0 var(--space-6);
 }
 
 .scdays {
   display: flex;
-  gap: 3px;
+  gap: var(--space-3);
   flex-wrap: wrap;
 }
 
@@ -1158,19 +1259,19 @@ main a:not(.btn) {
   flex: none;
   min-width: 0;
   width: auto;
-  padding: 5px 8px;
+  padding: var(--space-5) var(--space-8);
 }
 
 .crl {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-6);
 }
 
 .crpick {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-4);
   max-height: 420px;
   overflow: auto;
 }
@@ -1178,10 +1279,10 @@ main a:not(.btn) {
 .crprow {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px;
-  padding: 6px 8px;
+  gap: var(--space-8);
+  padding: var(--space-6) var(--space-8);
   border: 1px solid var(--line);
-  border-radius: 7px;
+  border-radius: var(--radius-7);
 }
 
 .crprow .key {
@@ -1211,36 +1312,36 @@ main a:not(.btn) {
 .crrow {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 6px 12px;
+  gap: var(--space-6) var(--space-12);
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 8px 12px;
+  border-radius: var(--radius-8);
+  padding: var(--space-8) var(--space-12);
 }
 
 .crrow.open {
-  border-color: #4a5262;
+  border-color: var(--open-line);
 }
 
 .crrow.bad {
-  border-color: #6b2d34;
+  border-color: var(--bad-line);
 }
 
 .crname {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-8);
   flex-wrap: wrap;
 }
 
 .crcost {
   overflow-wrap: anywhere;
-  margin: 2px 0;
+  margin: var(--space-2) 0;
 }
 
 .crbtns {
   display: flex;
-  gap: 6px;
+  gap: var(--space-6);
   align-items: flex-start;
 }
 
@@ -1248,14 +1349,14 @@ main a:not(.btn) {
   grid-column: 1/-1;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-6);
   border-top: 1px solid var(--line);
-  padding-top: 8px;
+  padding-top: var(--space-8);
 }
 
 .crres {
   display: flex;
-  gap: 8px;
+  gap: var(--space-8);
   align-items: center;
   flex-wrap: wrap;
 }
@@ -1272,15 +1373,15 @@ main a:not(.btn) {
   width: 90px;
   background: var(--panel2);
   border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 6px 8px;
+  border-radius: var(--radius-6);
+  padding: var(--space-6) var(--space-8);
 }
 
 .rmlog {
-  background: #0d0f12;
+  background: var(--pre-bg);
   border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 10px 12px;
+  border-radius: var(--radius-8);
+  padding: var(--space-10) var(--space-12);
   max-height: 320px;
   overflow: auto;
   font:
@@ -1294,7 +1395,7 @@ main a:not(.btn) {
 }
 
 a.rmnav span:first-child {
-  color: #ff9aa3;
+  color: var(--bad-light);
 }
 
 .nwctl {
@@ -1326,7 +1427,7 @@ a.rmnav span:first-child {
 .nwp {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-2);
   font-size: 12px;
   color: var(--muted);
 }
@@ -1338,7 +1439,7 @@ a.rmnav span:first-child {
 .nwpre {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-2);
   flex: 1;
   min-width: 200px;
 }
@@ -1349,11 +1450,11 @@ a.rmnav span:first-child {
 }
 
 .nwchk.ok {
-  color: #7fe0ad;
+  color: var(--ok-light);
 }
 
 .nwchk.bad {
-  color: #ff9aa3;
+  color: var(--bad-light);
 }
 
 .nwchk.warn {
@@ -1382,7 +1483,7 @@ header .btn.phone {
 
   main {
     overflow: visible;
-    padding: 12px 12px 80px;
+    padding: var(--space-12) var(--space-12) var(--space-80);
   }
 
   .row {
@@ -1391,8 +1492,8 @@ header .btn.phone {
 
   header {
     flex-wrap: wrap;
-    gap: 8px;
-    padding: 8px 10px;
+    gap: var(--space-8);
+    padding: var(--space-8) var(--space-10);
   }
 
   header .where {
@@ -1404,7 +1505,7 @@ header .btn.phone {
   }
 
   header .btn {
-    padding: 6px 10px;
+    padding: var(--space-6) var(--space-10);
   }
 
   header .btn.phone:not([hidden]) {
@@ -1418,7 +1519,7 @@ header .btn.phone {
 
   .pl td,
   .pl th {
-    padding: 7px 6px;
+    padding: var(--space-7) var(--space-6);
   }
 
   .pl .key {
@@ -1436,7 +1537,7 @@ header .btn.phone {
 
   .lt td,
   .lt th {
-    padding: 6px;
+    padding: var(--space-6);
   }
 
   .lt td.k {
@@ -1445,7 +1546,7 @@ header .btn.phone {
   }
 
   .ll {
-    padding: 8px;
+    padding: var(--space-8);
   }
 
   .bk th.w,
@@ -1455,28 +1556,28 @@ header .btn.phone {
 
   .bk td,
   .bk th {
-    padding: 7px 6px;
+    padding: var(--space-7) var(--space-6);
   }
 
   .bk td.a .btn {
     display: block;
     width: 100%;
-    margin: 0 0 4px;
+    margin: 0 0 var(--space-4);
   }
 }
 
 .ltset {
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 10px 12px;
-  margin-bottom: 8px;
+  border-radius: var(--radius-8);
+  padding: var(--space-10) var(--space-12);
+  margin-bottom: var(--space-8);
 }
 
 .ltent {
   border-top: 1px solid var(--line);
-  padding: 8px 0 2px;
-  margin-top: 8px;
+  padding: var(--space-8) 0 var(--space-2);
+  margin-top: var(--space-8);
 }
 
 .ltset input[type='number'] {
@@ -1486,8 +1587,8 @@ header .btn.phone {
 .ltset input[type='text'] {
   background: var(--panel2);
   border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 6px 8px;
+  border-radius: var(--radius-6);
+  padding: var(--space-6) var(--space-8);
   color: inherit;
   font: inherit;
 }
@@ -1495,15 +1596,15 @@ header .btn.phone {
 .ltitem {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-4);
   border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: 2px 4px 2px 10px;
+  border-radius: var(--radius-pill);
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-10);
 }
 
 .ltset .ltitem input[type='number'] {
   width: 56px;
-  padding: 2px 4px;
+  padding: var(--space-2) var(--space-4);
 }
 
 .ltx {
@@ -1512,11 +1613,222 @@ header .btn.phone {
   color: var(--muted);
   cursor: pointer;
   font-size: 15px;
-  padding: 0 4px;
+  padding: 0 var(--space-4);
 }
 
 .ltx:hover {
-  color: #ff9aa3;
+  color: var(--bad-light);
+}
+
+summary {
+  cursor: pointer;
+}
+
+/* A number box in a toolbar ("Change many at once"). */
+.num-box {
+  padding: var(--space-7) var(--space-9);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-7);
+  background: var(--panel);
+}
+
+/* ---------- small layout helpers, used in the pages' HTML in place of inline styles. Kept last so they win
+   over the rules above with the same specificity. Names: m = margin, p = padding, t/b = top/bottom,
+   y = top and bottom, n = negative; the number is the --space-N it uses (pixels). ---------- */
+.m-0 {
+  margin: 0;
+}
+
+.my-6 {
+  margin-top: var(--space-6);
+  margin-bottom: var(--space-6);
+}
+
+.my-8 {
+  margin-top: var(--space-8);
+  margin-bottom: var(--space-8);
+}
+
+.my-10 {
+  margin-top: var(--space-10);
+  margin-bottom: var(--space-10);
+}
+
+.mt-n4 {
+  margin-top: calc(-1 * var(--space-4));
+}
+
+.mt-0 {
+  margin-top: 0;
+}
+
+.mt-4 {
+  margin-top: var(--space-4);
+}
+
+.mt-6 {
+  margin-top: var(--space-6);
+}
+
+.mt-8 {
+  margin-top: var(--space-8);
+}
+
+.mt-10 {
+  margin-top: var(--space-10);
+}
+
+.mt-14 {
+  margin-top: var(--space-14);
+}
+
+.mt-16 {
+  margin-top: var(--space-16);
+}
+
+.mt-18 {
+  margin-top: var(--space-18);
+}
+
+.mt-22 {
+  margin-top: var(--space-22);
+}
+
+.mb-2 {
+  margin-bottom: var(--space-2);
+}
+
+.mb-6 {
+  margin-bottom: var(--space-6);
+}
+
+.mb-8 {
+  margin-bottom: var(--space-8);
+}
+
+.mb-10 {
+  margin-bottom: var(--space-10);
+}
+
+.mb-12 {
+  margin-bottom: var(--space-12);
+}
+
+.mb-14 {
+  margin-bottom: var(--space-14);
+}
+
+.py-14 {
+  padding-top: var(--space-14);
+  padding-bottom: var(--space-14);
+}
+
+.py-16 {
+  padding-top: var(--space-16);
+  padding-bottom: var(--space-16);
+}
+
+.w-90 {
+  width: 90px;
+}
+
+.w-100 {
+  width: 100px;
+}
+
+.w-160 {
+  width: 160px;
+}
+
+.w-220 {
+  width: 220px;
+}
+
+.w-240 {
+  width: 240px;
+}
+
+.max-w-200 {
+  max-width: 200px;
+}
+
+.min-w-160 {
+  min-width: 160px;
+}
+
+.min-w-200 {
+  min-width: 200px;
+}
+
+.min-w-220 {
+  min-width: 220px;
+}
+
+/* A table cell as narrow as its content. */
+.shrink {
+  width: 1%;
+}
+
+.grow {
+  flex: 1;
+}
+
+.wrap {
+  flex-wrap: wrap;
+}
+
+/* In a flex row: take a whole line. */
+.full-width {
+  flex-basis: 100%;
+}
+
+/* In a wrapping flex row: start a new line. */
+.flex-break {
+  flex-basis: 100%;
+  height: 0;
+}
+
+/* A row of things, centred on one line. */
+.hstack {
+  display: flex;
+  gap: var(--space-8);
+  align-items: center;
+}
+
+/* A control column: things under each other, left-aligned. */
+.stack {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-8);
+}
+
+/* A heading with things beside it. */
+.title-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-10);
+  align-items: center;
+  margin-top: var(--space-4);
+}
+
+.rounded {
+  border-radius: var(--radius-8);
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.break-all {
+  word-break: break-all;
+}
+
+.text-bad {
+  color: var(--bad);
+}
+
+.text-warn {
+  color: var(--warn);
 }
 </style>
 </head>
@@ -2564,13 +2876,12 @@ function dinoInfo(cls) {
 function gameDataStatusHtml() {
   if (state.mode !== 'api') return html``;
   const d = gameData.sid === state.server ? gameData.data : null;
-  if (!d)
-    return html`<div class="help" style="margin-bottom:10px">Reading the item list from this server’s game files…</div>`;
+  if (!d) return html`<div class="help mb-10">Reading the item list from this server’s game files…</div>`;
   if (d.scanning)
     return html`<div class="note">Reading the item list from this server’s game files… ${d.total ? `${d.done} of ${d.total} files` : ''} The first time takes a minute; after that it’s quick.</div>`;
   if (d.error && !d.items?.length)
     return html`<div class="note warn">Couldn’t read the item list from the game files: ${d.error} You can still add items by class name.</div>`;
-  return html`<div class="help" style="margin-bottom:10px">Item names, normal recipes and stack sizes come from this server’s game files (${(d.stacks || []).length} items, ${(d.items || []).length} craftable${d.errors ? `, ${d.errors} files unreadable` : ''}). <a href="#" id="gdRescan">Read them again</a> after a game update.</div>`;
+  return html`<div class="help mb-10">Item names, normal recipes and stack sizes come from this server’s game files (${(d.stacks || []).length} items, ${(d.items || []).length} craftable${d.errors ? `, ${d.errors} files unreadable` : ''}). <a href="#" id="gdRescan">Read them again</a> after a game update.</div>`;
 }
 /** The "Read them again" link of gameDataStatusHtml. */
 function wireRescanLink() {
@@ -2811,7 +3122,7 @@ function playersPageHtml() {
   const quick = ['ListPlayers', 'GetChat', 'GetGameLog'].map(
     (c) => html`<button type="button" class="btn small" data-quick="${c}">${c}</button>`,
   );
-  return html`<h2 style="margin-top:4px">Players online <span id="plCount">${playersCountText()}</span></h2>\n  <div class="toolbar"><span class="help" id="plChecked"></span><span style="flex:1"></span><button type="button" class="btn small" id="plRefresh">Refresh now</button></div>\n  <div id="plist">${playersTableHtml()}</div>\n  <h2>Message everyone</h2>\n  <div class="toolbar"><input class="tin" id="bcMsg" maxlength="400" placeholder="Shows in game chat for everyone on ${name}"><button type="button" class="btn primary" id="bcSend">Send</button></div>\n  <h2>Admin console</h2>\n  <div class="note">Runs any ARK admin command over RCON and shows the reply, for example <code>GetChat</code>, <code>SetMessageOfTheDay Welcome!</code> or <code>UnbanPlayer &lt;ID&gt;</code>. Commands that change or remove things ask first. Shutdown commands are blocked: use Stop or Restart so the world is saved safely. Actions are recorded in <code>manager-admin.log</code> in the server folder.</div>\n  <div class="con" id="conOut"></div>\n  <div class="toolbar"><input class="tin" id="conCmd" placeholder="Type a command, then Enter (↑/↓ for history)" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="btn primary" id="conRun">Run</button></div>\n  <div class="toolbar"><span class="help">Quick:</span>${quick}<button type="button" class="btn small" id="conClear">Clear output</button></div>`;
+  return html`<h2 class="mt-4">Players online <span id="plCount">${playersCountText()}</span></h2>\n  <div class="toolbar"><span class="help" id="plChecked"></span><span class="grow"></span><button type="button" class="btn small" id="plRefresh">Refresh now</button></div>\n  <div id="plist">${playersTableHtml()}</div>\n  <h2>Message everyone</h2>\n  <div class="toolbar"><input class="tin" id="bcMsg" maxlength="400" placeholder="Shows in game chat for everyone on ${name}"><button type="button" class="btn primary" id="bcSend">Send</button></div>\n  <h2>Admin console</h2>\n  <div class="note">Runs any ARK admin command over RCON and shows the reply, for example <code>GetChat</code>, <code>SetMessageOfTheDay Welcome!</code> or <code>UnbanPlayer &lt;ID&gt;</code>. Commands that change or remove things ask first. Shutdown commands are blocked: use Stop or Restart so the world is saved safely. Actions are recorded in <code>manager-admin.log</code> in the server folder.</div>\n  <div class="con" id="conOut"></div>\n  <div class="toolbar"><input class="tin" id="conCmd" placeholder="Type a command, then Enter (↑/↓ for history)" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="btn primary" id="conRun">Run</button></div>\n  <div class="toolbar"><span class="help">Quick:</span>${quick}<button type="button" class="btn small" id="conClear">Clear output</button></div>`;
 }
 function wirePlayersPage() {
   const c = $('#conOut');
@@ -3060,7 +3371,7 @@ function launchPageHtml() {
   const d = launchLineState.data,
     w = d.world,
     running = d.state === 'running';
-  let h = html`<h2 style="margin-top:4px">Save format</h2><div class="cur">`;
+  let h = html`<h2 class="mt-4">Save format</h2><div class="cur">`;
   if (w.exists) {
     const fmt =
       w.format === 'new'
@@ -3070,20 +3381,20 @@ function launchPageHtml() {
           : html`<span class="chip">Unknown format · v${w.version}</span>`;
     h = html`${h}<b>${w.file}</b>${fmt}<span class="help">last saved ${formatCheckTime(w.time)}</span>`;
   } else h = html`${h}<b>No saved world yet</b><span class="help">${w.file} appears after the first save.</span>`;
-  h = html`${h}<span style="flex:1"></span><span class="chip ${running ? 'run' : 'off'}">${running ? 'Running' : 'Stopped'}</span></div>`;
+  h = html`${h}<span class="grow"></span><span class="chip ${running ? 'run' : 'off'}">${running ? 'Running' : 'Stopped'}</span></div>`;
   for (const c of d.checks) h = html`${h}<div class="note ${CHECK_LEVEL_CLASS[c.level] ?? ''}">${c.text}</div>`;
-  h = html`${h}<div class="toolbar"><span class="help">The save version is the first number in the world file: 9 or lower = classic, 11 = written with <code>-newsaveformat</code>.</span><span style="flex:1"></span><button type="button" class="btn small" id="llReload">Refresh</button></div>`;
+  h = html`${h}<div class="toolbar"><span class="help">The save version is the first number in the world file: 9 or lower = classic, 11 = written with <code>-newsaveformat</code>.</span><span class="grow"></span><button type="button" class="btn small" id="llReload">Refresh</button></div>`;
 
   if (d.running) {
-    h = html`${h}<div class="llh"><h2>Running now</h2><span class="help">read from the live server process</span><span style="flex:1"></span><button type="button" class="btn small" data-llcopy="running">Copy</button></div>${commandLineHtml(d.running)}`;
+    h = html`${h}<div class="llh"><h2>Running now</h2><span class="help">read from the live server process</span><span class="grow"></span><button type="button" class="btn small" data-llcopy="running">Copy</button></div>${commandLineHtml(d.running)}`;
   } else if (d.logged) {
     const gap = d.logged.newer
       ? ` ${d.logged.newer} newer log${d.logged.newer > 1 ? 's don’t' : ' doesn’t'} have it (ARK writes ` +
         `its log in 4 KB blocks, so a run that was stopped early may never record its command line).`
       : '';
-    h = html`${h}<div class="llh"><h2>Last logged</h2><span class="help">server started ${formatCheckTime(d.logged.time)} · ${d.logged.file}</span><span style="flex:1"></span><button type="button" class="btn small" data-llcopy="logged">Copy</button></div>\n      <div class="help" style="margin-bottom:6px">${running ? 'The game process isn’t up yet, so this is' : 'The server is stopped. This is'} the newest command line ARK wrote to its own log.${gap}</div>${commandLineHtml(d.logged)}`;
+    h = html`${h}<div class="llh"><h2>Last logged</h2><span class="help">server started ${formatCheckTime(d.logged.time)} · ${d.logged.file}</span><span class="grow"></span><button type="button" class="btn small" data-llcopy="logged">Copy</button></div>\n      <div class="help mb-6">${running ? 'The game process isn’t up yet, so this is' : 'The server is stopped. This is'} the newest command line ARK wrote to its own log.${gap}</div>${commandLineHtml(d.logged)}`;
   }
-  h = html`${h}<div class="llh"><h2>Next start</h2><span class="help">built from server.env and compose.yaml, the way the container builds it</span><span style="flex:1"></span><button type="button" class="btn small" data-llcopy="next">Copy</button></div>${commandLineHtml(d.next)}`;
+  h = html`${h}<div class="llh"><h2>Next start</h2><span class="help">built from server.env and compose.yaml, the way the container builds it</span><span class="grow"></span><button type="button" class="btn small" data-llcopy="next">Copy</button></div>${commandLineHtml(d.next)}`;
   if (d.pending.length) {
     h = html`${h}<h2>Changes at the next restart</h2><table class="lt"><thead><tr><th>Part</th><th>Running now</th><th>Next start</th></tr></thead><tbody>`;
     for (const x of d.pending) {
@@ -3094,7 +3405,7 @@ function launchPageHtml() {
     h = html`${h}</tbody></table>`;
   }
   h = html`${h}<h2>What’s in the ${d.running ? 'running' : 'next'} line</h2>${launchLinePartsHtml(d.running || d.next)}`;
-  h = html`${h}<div class="note" style="margin-top:18px">Passwords are hidden here and in copied text. Change these in <a href="#" data-goadmin>Administration</a>: server name, passwords, max players and mods at the top, switches under <b>Launch options</b>; ports and map are in compose.yaml. Values on this line win over the same settings in GameUserSettings.ini.</div>`;
+  h = html`${h}<div class="note mt-18">Passwords are hidden here and in copied text. Change these in <a href="#" data-goadmin>Administration</a>: server name, passwords, max players and mods at the top, switches under <b>Launch options</b>; ports and map are in compose.yaml. Values on this line win over the same settings in GameUserSettings.ini.</div>`;
   return h;
 }
 function wireLaunchPage() {
@@ -3263,7 +3574,7 @@ function modsPageHtml() {
   const ids = getModIds(),
     name = state.servers.find((s) => s.id === state.server)?.name || state.server;
   const stale = modsState.sid !== state.server || modsState.forIds !== ids.join(',');
-  let h = html`<h2 style="margin-top:4px">Mods for ${name}</h2>\n  <div class="note">The server loads these Steam Workshop mods in this order (first in the list loads first). Changes take effect after <b>Save</b> and a restart; the server downloads new mods and updates when it starts.\n  Removing a mod from a world that uses it deletes everything from that mod (items, dinos, structures).</div>\n  <div class="toolbar"><input type="text" id="mdAdd" value="${modsState.add}" placeholder="Paste a Workshop link or mod ID (several are fine)" spellcheck="false" autocomplete="off" style="flex:1;min-width:200px">\n    <button type="button" class="btn primary" id="mdAddBtn" ${modsState.adding ? 'disabled' : ''}>${modsState.adding ? 'Checking…' : 'Add'}</button>\n    <button type="button" class="btn" id="msOpen">${modSearchState.open ? 'Close search' : 'Search the Workshop…'}</button>\n    <button type="button" class="btn small" id="mdRefresh" ${modsState.loading ? 'disabled' : ''}>Check the Workshop again</button></div>`;
+  let h = html`<h2 class="mt-4">Mods for ${name}</h2>\n  <div class="note">The server loads these Steam Workshop mods in this order (first in the list loads first). Changes take effect after <b>Save</b> and a restart; the server downloads new mods and updates when it starts.\n  Removing a mod from a world that uses it deletes everything from that mod (items, dinos, structures).</div>\n  <div class="toolbar"><input class="grow min-w-200" type="text" id="mdAdd" value="${modsState.add}" placeholder="Paste a Workshop link or mod ID (several are fine)" spellcheck="false" autocomplete="off">\n    <button type="button" class="btn primary" id="mdAddBtn" ${modsState.adding ? 'disabled' : ''}>${modsState.adding ? 'Checking…' : 'Add'}</button>\n    <button type="button" class="btn" id="msOpen">${modSearchState.open ? 'Close search' : 'Search the Workshop…'}</button>\n    <button type="button" class="btn small" id="mdRefresh" ${modsState.loading ? 'disabled' : ''}>Check the Workshop again</button></div>`;
   h = html`${h}${modSearchHtml()}`;
   if (modsState.err) h = html`${h}<div class="note warn">${modsState.err}</div>`;
   if (modsState.data?.error) h = html`${h}<div class="note warn">${modsState.data.error}</div>`;
@@ -3298,12 +3609,12 @@ function modsPageHtml() {
   h = html`${h}${
     list.length
       ? html`<div class="mdlist">${list.map((m, i) => modRowHtml(m, i, list.length, true))}</div>`
-      : html`<div class="empty" style="padding:14px 0">No mods: the server runs the plain game.</div>`
+      : html`<div class="empty py-14">No mods: the server runs the plain game.</div>`
   }`;
   const extra = modsState.data.extra.filter((m) => !ids.includes(m.id));
   if (extra.length)
     h = html`${h}<h2>Installed but not in the list (${extra.length}) <span class="help">Downloaded earlier; not loaded. They only use disk space.</span></h2><div class="mdlist">${extra.map((m) => modRowHtml(m, 0, 0, false))}</div>`;
-  if (modsState.loading) h = html`${h}<div class="help" style="margin-top:8px">Updating…</div>`;
+  if (modsState.loading) h = html`${h}<div class="help mt-8">Updating…</div>`;
   return h;
 }
 function wireModsPage() {
@@ -3437,7 +3748,7 @@ function modsSummaryHtml() {
       : {};
   const ups = ids.filter((i) => byId[i]?.status === 'update').length,
     probs = ids.filter((i) => ['missing', 'wrong-game'].includes(byId[i]?.status)).length;
-  return html`<div>${ids.map((i) => byId[i]?.title || i).join(' · ')}</div>${ups ? html`<div class="help" style="color:var(--warn)">${ups} update${ups > 1 ? 's' : ''} available</div>` : ''}${probs ? html`<div class="help" style="color:var(--bad)">${probs} can’t be downloaded</div>` : ''}`;
+  return html`<div>${ids.map((i) => byId[i]?.title || i).join(' · ')}</div>${ups ? html`<div class="help text-warn">${ups} update${ups > 1 ? 's' : ''} available</div>` : ''}${probs ? html`<div class="help text-bad">${probs} can’t be downloaded</div>` : ''}`;
 }
 /* ---------- Workshop search (Mods page) ---------- */
 const modSearchState = {
@@ -3482,10 +3793,10 @@ async function loadSteamKeyStatus() {
 }
 function modSearchHtml() {
   if (!modSearchState.open) return html``;
-  let h = html`<div class="mssec"><h2 style="margin-top:0">Search the Steam Workshop <span class="help">ARK: Survival Evolved mods</span></h2>`;
+  let h = html`<div class="mssec"><h2 class="mt-0">Search the Steam Workshop <span class="help">ARK: Survival Evolved mods</span></h2>`;
   if (!modSearchState.key) return html`${h}<div class="help">Loading…</div></div>`;
   if (!modSearchState.key.hasKey || modSearchState.changeKey) {
-    h = html`${h}<div class="note">Searching needs your own <b>Steam Web API key</b>. It’s free and takes about two minutes, once. It is kept on this PC only (readable only by you), and the manager only uses it to search the Workshop.</div>\n    <ol class="msteps">\n      <li>Open <a href="https://steamcommunity.com/dev/apikey" target="_blank" rel="noopener">steamcommunity.com/dev/apikey</a> and sign in with your Steam account. Steam may ask you to confirm in the Steam mobile app.</li>\n      <li>Under <b>Domain Name</b> type anything, for example <code>localhost</code>. It’s only a label. Tick the box to agree to the terms and click <b>Register</b>.</li>\n      <li>Copy the <b>Key</b> it shows (32 letters and numbers) and paste it below.</li>\n    </ol>\n    <div class="help" style="margin:-4px 0 10px">If Steam says your account can’t get a key: Steam only gives keys to accounts that have spent at least $5 in the Steam store. You can still add mods by pasting their Workshop links above.</div>\n    <div class="toolbar"><input type="password" id="msKey" value="${modSearchState.keyInput}" placeholder="Paste your Steam Web API key" autocomplete="off" spellcheck="false" style="flex:1;min-width:220px">\n      <button type="button" class="btn primary" id="msKeySave" ${modSearchState.keySaving ? 'disabled' : ''}>${modSearchState.keySaving ? 'Checking…' : 'Save key'}</button>${modSearchState.changeKey ? html`<button type="button" class="btn" id="msKeyCancel">Cancel</button>` : ''}</div></div>`;
+    h = html`${h}<div class="note">Searching needs your own <b>Steam Web API key</b>. It’s free and takes about two minutes, once. It is kept on this PC only (readable only by you), and the manager only uses it to search the Workshop.</div>\n    <ol class="msteps">\n      <li>Open <a href="https://steamcommunity.com/dev/apikey" target="_blank" rel="noopener">steamcommunity.com/dev/apikey</a> and sign in with your Steam account. Steam may ask you to confirm in the Steam mobile app.</li>\n      <li>Under <b>Domain Name</b> type anything, for example <code>localhost</code>. It’s only a label. Tick the box to agree to the terms and click <b>Register</b>.</li>\n      <li>Copy the <b>Key</b> it shows (32 letters and numbers) and paste it below.</li>\n    </ol>\n    <div class="help mt-n4 mb-10">If Steam says your account can’t get a key: Steam only gives keys to accounts that have spent at least $5 in the Steam store. You can still add mods by pasting their Workshop links above.</div>\n    <div class="toolbar"><input class="grow min-w-220" type="password" id="msKey" value="${modSearchState.keyInput}" placeholder="Paste your Steam Web API key" autocomplete="off" spellcheck="false">\n      <button type="button" class="btn primary" id="msKeySave" ${modSearchState.keySaving ? 'disabled' : ''}>${modSearchState.keySaving ? 'Checking…' : 'Save key'}</button>${modSearchState.changeKey ? html`<button type="button" class="btn" id="msKeyCancel">Cancel</button>` : ''}</div></div>`;
     return h;
   }
   h = html`${h}<div class="toolbar"><input type="search" id="msQ" value="${modSearchState.q}" placeholder="Search mods, e.g. structures plus, dino storage" autocomplete="off">\n    <select class="btn" id="msSort">${Object.entries(
@@ -3501,10 +3812,10 @@ function modSearchHtml() {
   )}</select>\n    <button type="button" class="btn primary" id="msGo" ${modSearchState.loading ? 'disabled' : ''}>${modSearchState.loading && !modSearchState.items.length ? 'Searching…' : 'Search'}</button></div>`;
   if (modSearchState.err) h = html`${h}<div class="note warn">${modSearchState.err}</div>`;
   if (modSearchState.searched && !modSearchState.loading && !modSearchState.items.length && !modSearchState.err)
-    h = html`${h}<div class="empty" style="padding:14px 0">No mods found. Try other words.</div>`;
+    h = html`${h}<div class="empty py-14">No mods found. Try other words.</div>`;
   if (modSearchState.items.length) {
     const have = new Set(getModIds());
-    h = html`${h}<div class="help" style="margin-bottom:6px">${modSearchState.total.toLocaleString()} found. Showing ${modSearchState.items.length}.</div><div class="mdlist">`;
+    h = html`${h}<div class="help mb-6">${modSearchState.total.toLocaleString()} found. Showing ${modSearchState.items.length}.</div><div class="mdlist">`;
     for (const m of modSearchState.items) {
       const pic = m.preview
         ? html`<img class="mdpic" src="${m.preview}" alt="" loading="lazy" referrerpolicy="no-referrer">`
@@ -3522,9 +3833,9 @@ function modSearchHtml() {
     }
     h = html`${h}</div>`;
     if (modSearchState.next)
-      h = html`${h}<div class="toolbar" style="margin-top:8px"><button type="button" class="btn" id="msMore" ${modSearchState.loading ? 'disabled' : ''}>${modSearchState.loading ? 'Loading…' : 'Show more'}</button></div>`;
+      h = html`${h}<div class="toolbar mt-8"><button type="button" class="btn" id="msMore" ${modSearchState.loading ? 'disabled' : ''}>${modSearchState.loading ? 'Loading…' : 'Show more'}</button></div>`;
   }
-  h = html`${h}<div class="help" style="margin-top:8px">Using your Steam Web API key ending in <code>${modSearchState.key.keyEnd}</code>. <a href="#" id="msKeyChange">Change key</a> · <a href="#" id="msKeyRemove">Remove key</a></div></div>`;
+  h = html`${h}<div class="help mt-8">Using your Steam Web API key ending in <code>${modSearchState.key.keyEnd}</code>. <a href="#" id="msKeyChange">Change key</a> · <a href="#" id="msKeyRemove">Remove key</a></div></div>`;
   return h;
 }
 async function searchWorkshop(more) {
@@ -4054,15 +4365,15 @@ function backupsPageHtml() {
     c = d.current,
     running = d.state === 'running',
     busy = isServerBusy();
-  let h = html`<h2 style="margin-top:4px">Current world</h2><div class="cur">`;
+  let h = html`<h2 class="mt-4">Current world</h2><div class="cur">`;
   h = html`${h}${
     c.exists
       ? html`<b>${c.file}</b><span>last saved ${formatBackupTime(c.time)} <span class="help">(${formatTimeAgo(c.time)})</span></span><span class="help">${formatBackupSize(c.size)}</span>`
       : html`<b>No saved world yet</b><span class="help">${c.file} appears after the server’s first save.</span>`
   }`;
-  h = html`${h}<span style="flex:1"></span><span class="chip ${running ? 'run' : 'off'}">${running ? 'Running' : 'Stopped'}</span></div>`;
+  h = html`${h}<span class="grow"></span><span class="chip ${running ? 'run' : 'off'}">${running ? 'Running' : 'Stopped'}</span></div>`;
   for (const w of c.warnings) h = html`${h}<div class="note warn">${w}</div>`;
-  h = html`${h}<div class="toolbar"><button type="button" class="btn primary" id="bkNow" ${busy || !c.exists ? 'disabled' : ''}>Back up now</button>\n    <span class="help">${running ? 'Saves the world first (players keep playing), then writes a backup.' : 'Writes a backup of the saved world.'}</span>\n    <span style="flex:1"></span><button type="button" class="btn small" id="bkImportJump" ${busy ? 'disabled' : ''}>Import a world…</button><button type="button" class="btn small" id="bkReload">Refresh</button></div>`;
+  h = html`${h}<div class="toolbar"><button type="button" class="btn primary" id="bkNow" ${busy || !c.exists ? 'disabled' : ''}>Back up now</button>\n    <span class="help">${running ? 'Saves the world first (players keep playing), then writes a backup.' : 'Writes a backup of the saved world.'}</span>\n    <span class="grow"></span><button type="button" class="btn small" id="bkImportJump" ${busy ? 'disabled' : ''}>Import a world…</button><button type="button" class="btn small" id="bkReload">Refresh</button></div>`;
   if (busy)
     h = html`${h}<div class="note">The server is busy (${state.servers.find((x) => x.id === state.server)?.job?.action || 'working'}). Restore is available again when it finishes. Follow along in the Server log.</div>`;
   for (const [kind, title, help] of BK_SECTIONS) {
@@ -4074,11 +4385,11 @@ function backupsPageHtml() {
         tot = old.reduce((a, i) => a + i.size, 0);
       h = html`${h}<div class="toolbar"><button type="button" class="btn small danger" id="bkDelOld" ${busy ? 'disabled' : ''}>Delete older undo points…</button><span class="help">Keeps the newest one; frees ${formatBackupSize(tot)}.</span></div>`;
     }
-    h = html`${h}${n ? backupsTableHtml(kind) : html`<div class="empty" style="padding:16px 0">No backups yet.</div>`}`;
+    h = html`${h}${n ? backupsTableHtml(kind) : html`<div class="empty py-16">No backups yet.</div>`}`;
   }
   h = html`${h}${importSectionHtml()}`;
-  h = html`${h}<div class="note" style="margin-top:18px">A restore never deletes anything: the current world is moved to <code>saves-set-aside/</code> in the server folder and shows up above under <b>Undo points</b>, where it stays until you delete it. Backups live in <code>data/backup/</code>; arkmanager removes the oldest ones when they pass <code>MAX_BACKUP_SIZE_MB</code> in compose.yaml.</div>`;
-  h = html`${h}<div class="toolbar" style="margin-top:22px"><button type="button" class="btn small danger" id="bkRemove">Remove this server…</button><span class="help">Takes it out of the manager and moves its folder to Archive/. Nothing is deleted.</span></div>`;
+  h = html`${h}<div class="note mt-18">A restore never deletes anything: the current world is moved to <code>saves-set-aside/</code> in the server folder and shows up above under <b>Undo points</b>, where it stays until you delete it. Backups live in <code>data/backup/</code>; arkmanager removes the oldest ones when they pass <code>MAX_BACKUP_SIZE_MB</code> in compose.yaml.</div>`;
+  h = html`${h}<div class="toolbar mt-22"><button type="button" class="btn small danger" id="bkRemove">Remove this server…</button><span class="help">Takes it out of the manager and moves its folder to Archive/. Nothing is deleted.</span></div>`;
   return h;
 }
 function wireBackupsPage() {
@@ -4282,8 +4593,7 @@ function importSectionHtml() {
     return html`${h}<div class="toolbar"><button type="button" class="btn" id="imOpen" ${busy ? 'disabled' : ''}>Import a world…</button><span class="help">Only worlds for ${mp} can go into this server.</span></div>`;
   if (worldsError())
     return html`${h}<div class="note warn">Couldn’t look for worlds: ${worldsError()}</div><div class="toolbar"><button type="button" class="btn" id="imRetry">Try again</button></div>`;
-  if (!worldsListedFor(state.server))
-    return html`${h}<div class="empty" style="padding:16px 0">Looking for worlds…</div>`;
+  if (!worldsListedFor(state.server)) return html`${h}<div class="empty py-16">Looking for worlds…</div>`;
   const n = worldsList().filter((s) => s.map === mp).length,
     src = findWorld(importState.src);
   const found = n ? `${n} world${n == 1 ? '' : 's'} for ${mp} found.` : `No other worlds for ${mp} found.`;
@@ -4514,7 +4824,7 @@ function newServerPageHtml() {
   const row = (lab, help, ctl) =>
     html`<div class="row"><div><div class="lab">${lab}</div>${help ? html`<div class="help">${help}</div>` : ''}</div><div class="ctl nwctl">${ctl}</div><div></div></div>`;
   const src = d.servers.find((s) => s.id === f.copyFrom);
-  let h = html`<h2 style="margin-top:4px">New server</h2>\n  <div class="note nwnote">Creates a normal server folder in <code>${d.root}</code>: <code>compose.yaml</code>, <code>server.env</code>, <code>config/</code>, <code>start.sh</code>, <code>stop.sh</code> and a README. It works on its own with <code>./start.sh</code> and <code>./stop.sh</code>, with or without the manager.</div>\n  <h2>Name and map</h2>`;
+  let h = html`<h2 class="mt-4">New server</h2>\n  <div class="note nwnote">Creates a normal server folder in <code>${d.root}</code>: <code>compose.yaml</code>, <code>server.env</code>, <code>config/</code>, <code>start.sh</code>, <code>stop.sh</code> and a README. It works on its own with <code>./start.sh</code> and <code>./stop.sh</code>, with or without the manager.</div>\n  <h2>Name and map</h2>`;
   h = html`${h}${row(
     'Server name',
     'Shown in the in-game server list.',
@@ -4529,7 +4839,7 @@ function newServerPageHtml() {
     lock = !!wsrc;
   const imp = f.worldMode === 'import';
   let wctl = html`<button type="button" class="btn ${imp ? '' : 'primary'}" data-wm="">New world</button><button type="button" class="btn ${imp ? 'primary' : ''}" data-wm="import">Import a world</button>`;
-  if (imp) wctl = html`${wctl}<div style="flex-basis:100%;height:0"></div>`;
+  if (imp) wctl = html`${wctl}<div class="flex-break"></div>`;
   if (f.worldMode === 'import')
     wctl = html`${wctl}${
       worldsError()
@@ -4559,7 +4869,7 @@ function newServerPageHtml() {
     h = html`${h}${row(
       'Mod map',
       html`The map name the mod’s page gives for the server (e.g. <code>Caballus_P</code>), and the mod’s Workshop ID or link. The map mod is put first in the mod list.`,
-      html`<input type="text" id="nwMapName" value="${f.mapName}" placeholder="Map name" spellcheck="false" style="max-width:200px" ${lock ? 'disabled' : ''}><input type="text" id="nwMapMod" value="${f.mapModId}" placeholder="Workshop ID or link" spellcheck="false">`,
+      html`<input class="max-w-200" type="text" id="nwMapName" value="${f.mapName}" placeholder="Map name" spellcheck="false" ${lock ? 'disabled' : ''}><input type="text" id="nwMapMod" value="${f.mapModId}" placeholder="Workshop ID or link" spellcheck="false">`,
     )}`;
   h = html`${h}<h2>Starting settings</h2>`;
   const copyOption = (s) =>
@@ -4575,7 +4885,7 @@ function newServerPageHtml() {
   h = html`${h}${row(
     'Mods',
     'Steam Workshop IDs or links, in load order (one per line or separated by commas). Leave empty for none.',
-    html`<textarea id="nwMods" rows="3" spellcheck="false" placeholder="e.g. 731604991">${f.mods}</textarea><div id="nwModNames" class="help" style="flex-basis:100%">${newServerState.modNames || ''}</div>`,
+    html`<textarea id="nwMods" rows="3" spellcheck="false" placeholder="e.g. 731604991">${f.mods}</textarea><div id="nwModNames" class="help full-width">${newServerState.modNames || ''}</div>`,
   )}`;
   h = html`${h}<h2>Passwords</h2>`;
   h = html`${h}${row(
@@ -4600,7 +4910,7 @@ function newServerPageHtml() {
     html`The first start downloads the game files and mods (about 20 GB or more) and can take a long time. You can also start it later with Start or <code>./start.sh</code>.`,
     html`<label class="sw"><input type="checkbox" id="nwStart" aria-label="Start it now" ${f.start ? 'checked' : ''}><span></span></label><div class="nwpre">${preflightChecksHtml()}</div>`,
   )}`;
-  h = html`${h}<div id="nwProblems" style="margin-top:16px">${newServerProblemsHtml()}</div>\n  <div class="toolbar"><button type="button" class="btn primary" id="nwCreate" ${newServerState.busy ? 'disabled' : ''}>${newServerState.busy ? 'Creating…' : createButtonText()}</button><button type="button" class="btn" id="nwReset">Start over</button><span style="flex:1"></span><button type="button" class="btn small" id="nwCancel">Cancel</button></div>`;
+  h = html`${h}<div class="mt-16" id="nwProblems">${newServerProblemsHtml()}</div>\n  <div class="toolbar"><button type="button" class="btn primary" id="nwCreate" ${newServerState.busy ? 'disabled' : ''}>${newServerState.busy ? 'Creating…' : createButtonText()}</button><button type="button" class="btn" id="nwReset">Start over</button><span class="grow"></span><button type="button" class="btn small" id="nwCancel">Cancel</button></div>`;
   return h;
 }
 function setNewServerField(k, v, rerender) {
@@ -4788,11 +5098,11 @@ function lookUpNewServerModNames() {
         names = joinHtml(
           ids.map((id, i) => {
             const d = j.items[id];
-            return html`${i + 1}. ${d?.found ? d.title : d ? html`<span style="color:var(--bad)">${id}: not on the Workshop</span>` : id}${d?.found && d.app && d.app !== 346110 ? html` <span style="color:var(--bad)">(not an ARK: Survival Evolved mod)</span>` : ''}`;
+            return html`${i + 1}. ${d?.found ? d.title : d ? html`<span class="text-bad">${id}: not on the Workshop</span>` : id}${d?.found && d.app && d.app !== 346110 ? html` <span class="text-bad">(not an ARK: Survival Evolved mod)</span>` : ''}`;
           }),
           ' · ',
         );
-        if (j.error) names = html`${names} <span style="color:var(--warn)">(${j.error})</span>`;
+        if (j.error) names = html`${names} <span class="text-warn">(${j.error})</span>`;
       } catch (e) {
         names = html``;
       }
@@ -5337,7 +5647,7 @@ function discordStatusHtml() {
     }`;
   }
   if (st.events?.length)
-    h = html`${h}<details style="margin-top:8px"${discordState.showLog ? ' open' : ''} id="dcLogBox"><summary class="help" style="cursor:pointer">Recent activity (${st.events.length})</summary><pre class="rmlog" style="margin-top:6px">${st.events.slice().reverse().join('\n')}</pre></details>`;
+    h = html`${h}<details class="mt-8"${discordState.showLog ? ' open' : ''} id="dcLogBox"><summary class="help">Recent activity (${st.events.length})</summary><pre class="rmlog mt-6">${st.events.slice().reverse().join('\n')}</pre></details>`;
   return h;
 }
 function refreshDiscordStatusOnly() {
@@ -5371,8 +5681,8 @@ function discordPageHtml() {
   const back = state.server
     ? `Back to ${(state.servers.find((x) => x.id === state.server) || {}).name || state.server}`
     : 'Back';
-  let h = html`<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px"><h2 style="margin:0">Discord bot</h2><span style="flex:1"></span><button type="button" class="btn small" id="dcBackBtn">← ${back}</button></div>\n  <div class="note">Start, stop and check your servers from Discord with <code>/status</code>, <code>/start</code> and <code>/stop</code>, from anywhere.\n  The bot connects <b>out</b> to Discord, like a browser does: nothing on this PC is opened to the internet and no router changes are needed.\n  It can only do those three things, and only for the people you list below. Nothing to install.</div>\n  <h2>Status</h2><div id="dcStatus">${discordStatusHtml()}</div>`;
-  h = html`${h}<h2>Set up</h2>\n  <details class="dcsteps" ${d.hasToken ? '' : 'open'}><summary style="cursor:pointer"><b>Step by step</b> <span class="help">(about 10 minutes, once)</span></summary><ol>\n   <li>Open the <a href="https://discord.com/developers/applications" target="_blank" rel="noopener">Discord Developer Portal</a> and sign in with your Discord account. Click <b>New Application</b> and give it a name, for example <i>ARK Servers</i>. That name is what the bot is called in Discord.</li>\n   <li>On the left click <b>Bot</b>. Click <b>Reset Token</b>, confirm, and <b>Copy</b> the token. Paste it below under <b>Bot token</b>. Treat it like a password.\n     The three “Privileged Gateway Intents” switches on that page can stay <b>off</b>.</li>\n   <li>Still on the Bot page, switch <b>Public Bot</b> off, so only you can add the bot to a Discord server.</li>\n   <li>Choose who may use the commands (below). <b>Only people I list</b>: in Discord open <b>User Settings → Advanced</b>, switch on <b>Developer Mode</b>, then right-click your own name (on a phone: tap your name, then the ⋯ menu) and choose <b>Copy User ID</b>, and paste it below. Add friends the same way, or use a role.\n     <b>Let Discord decide</b>: you control it in Discord instead, with who can see the channel and <b>Server Settings → Integrations → your bot</b>.</li>\n   <li>Click <b>Save</b>, then <b>Invite the bot</b>, pick your Discord server and click <b>Authorize</b>.</li>\n   <li>In your Discord server, type <code>/status</code>. The commands can take a minute to show up the first time.</li>\n  </ol></details>`;
+  let h = html`<div class="title-row"><h2 class="m-0">Discord bot</h2><span class="grow"></span><button type="button" class="btn small" id="dcBackBtn">← ${back}</button></div>\n  <div class="note">Start, stop and check your servers from Discord with <code>/status</code>, <code>/start</code> and <code>/stop</code>, from anywhere.\n  The bot connects <b>out</b> to Discord, like a browser does: nothing on this PC is opened to the internet and no router changes are needed.\n  It can only do those three things, and only for the people you list below. Nothing to install.</div>\n  <h2>Status</h2><div id="dcStatus">${discordStatusHtml()}</div>`;
+  h = html`${h}<h2>Set up</h2>\n  <details class="dcsteps" ${d.hasToken ? '' : 'open'}><summary><b>Step by step</b> <span class="help">(about 10 minutes, once)</span></summary><ol>\n   <li>Open the <a href="https://discord.com/developers/applications" target="_blank" rel="noopener">Discord Developer Portal</a> and sign in with your Discord account. Click <b>New Application</b> and give it a name, for example <i>ARK Servers</i>. That name is what the bot is called in Discord.</li>\n   <li>On the left click <b>Bot</b>. Click <b>Reset Token</b>, confirm, and <b>Copy</b> the token. Paste it below under <b>Bot token</b>. Treat it like a password.\n     The three “Privileged Gateway Intents” switches on that page can stay <b>off</b>.</li>\n   <li>Still on the Bot page, switch <b>Public Bot</b> off, so only you can add the bot to a Discord server.</li>\n   <li>Choose who may use the commands (below). <b>Only people I list</b>: in Discord open <b>User Settings → Advanced</b>, switch on <b>Developer Mode</b>, then right-click your own name (on a phone: tap your name, then the ⋯ menu) and choose <b>Copy User ID</b>, and paste it below. Add friends the same way, or use a role.\n     <b>Let Discord decide</b>: you control it in Discord instead, with who can see the channel and <b>Server Settings → Integrations → your bot</b>.</li>\n   <li>Click <b>Save</b>, then <b>Invite the bot</b>, pick your Discord server and click <b>Authorize</b>.</li>\n   <li>In your Discord server, type <code>/status</code>. The commands can take a minute to show up the first time.</li>\n  </ol></details>`;
   h = html`${h}${row(
     'Bot token',
     d.hasToken
@@ -5739,7 +6049,7 @@ function scheduleSummaryHtml() {
  */
 function schedulesAdminRowHtml() {
   if (!schedulesState.data && !schedulesState.err) setTimeout(() => loadSchedules(true), 0);
-  return html`<div class="row" style="border-radius:8px;margin-bottom:14px"><div><div class="lab">Schedules &amp; crash guard</div><div class="help">Daily restart, restart for updates, and what happens if this server keeps crashing.</div></div><div class="ctl" style="flex-direction:column;align-items:flex-start;gap:8px"><div id="scSummary">${scheduleSummaryHtml()}</div><button type="button" class="btn small" data-scgo>Edit schedules…</button></div><div></div></div>`;
+  return html`<div class="row rounded mb-14"><div><div class="lab">Schedules &amp; crash guard</div><div class="help">Daily restart, restart for updates, and what happens if this server keeps crashing.</div></div><div class="ctl stack"><div id="scSummary">${scheduleSummaryHtml()}</div><button type="button" class="btn small" data-scgo>Edit schedules…</button></div><div></div></div>`;
 }
 function scheduleCardHtml(x) {
   const s = x.settings,
@@ -5763,10 +6073,10 @@ function scheduleCardHtml(x) {
   h = html`${h}${row(
     'Restart when an update comes out',
     'Looks for mod updates on the Steam Workshop and asks the server about game updates. Restarts only while it’s running, never in the first 15 minutes after a start.',
-    html`${sw('updates.on', s.updates.on, 'Restart when an update comes out')}<span class="help">check every</span><select class="btn" data-k="updates.every" aria-label="Check every">${opt([30, 60, 120, 240], s.updates.every, (v) => (v < 60 ? v + ' min' : v / 60 + ' hour' + (v > 60 ? 's' : '')))}</select><button type="button" class="btn small" data-check="${id}">Check now</button><div style="flex-basis:100%">${scheduleCheckHtml(x)}</div>${
+    html`${sw('updates.on', s.updates.on, 'Restart when an update comes out')}<span class="help">check every</span><select class="btn" data-k="updates.every" aria-label="Check every">${opt([30, 60, 120, 240], s.updates.every, (v) => (v < 60 ? v + ' min' : v / 60 + ' hour' + (v > 60 ? 's' : '')))}</select><button type="button" class="btn small" data-check="${id}">Check now</button><div class="full-width">${scheduleCheckHtml(x)}</div>${
       x.updateOnStart
         ? ''
-        : html`<div class="note warn" style="flex-basis:100%;margin:0">This server’s compose.yaml has <code>UPDATE_ON_START</code> off, so a restart doesn’t install updates. Update restarts are skipped for it.</div>`
+        : html`<div class="note warn full-width m-0">This server’s compose.yaml has <code>UPDATE_ON_START</code> off, so a restart doesn’t install updates. Update restarts are skipped for it.</div>`
     }`,
   )}`;
   h = html`${h}${row(
@@ -5806,7 +6116,7 @@ function scheduleAlertsHtml() {
   const row = (lab, help, ctl) =>
     html`<div class="row"><div><div class="lab">${lab}</div>${help ? html`<div class="help">${help}</div>` : ''}</div><div class="ctl nwctl">${ctl}</div><div></div></div>`;
   const sw = (k, on, l) =>
-    html`<label style="display:flex;gap:8px;align-items:center"><label class="sw"><input type="checkbox" data-al="${k}" aria-label="${l}" ${on ? 'checked' : ''}><span></span></label>${l}</label>`;
+    html`<label class="hstack"><label class="sw"><input type="checkbox" data-al="${k}" aria-label="${l}" ${on ? 'checked' : ''}><span></span></label>${l}</label>`;
   let h = html`${intro}${row(
     'Channel for alerts',
     d.discord.commandChannel
@@ -5875,11 +6185,11 @@ function scheduleEventsHtml() {
     if (at >= 0) return html`${t.slice(0, at)}<b>${n}</b>${t.slice(at + n.length)}`;
     return html`${n ? html`<b>${n}</b>: ` : ''}${t}`;
   };
-  return html`<table class="bk"><tbody>${ev.map((e) => html`<tr><td class="when" style="width:1%">${e.when}</td><td>${line(e)}</td></tr>`)}</tbody></table>`;
+  return html`<table class="bk"><tbody>${ev.map((e) => html`<tr><td class="when shrink">${e.when}</td><td>${line(e)}</td></tr>`)}</tbody></table>`;
 }
 function schedulesPageHtml() {
   const name = state.servers.find((x) => x.id === state.server)?.name || state.server;
-  let h = html`<h2 style="margin-top:4px">Schedules for ${name}</h2>`;
+  let h = html`<h2 class="mt-4">Schedules for ${name}</h2>`;
   if (schedulesState.err && !schedulesState.data)
     return html`${h}<div class="note warn">Couldn’t load the schedules: ${schedulesState.err}</div>`;
   if (!schedulesState.data) return html`${h}<div class="empty">Loading…</div>`;
@@ -6087,7 +6397,7 @@ function serverEnvHtml() {
   for (const [k, l, t] of ENV_FIELDS) {
     const v = state.env.get(k) ?? '';
     if (t === 'mods' && state.mode === 'api') {
-      h = html`${h}<div class="row"><div><div class="lab">${l}</div><div class="key">${k}</div><div class="help">Names, pictures and updates from the Steam Workshop are on the Mods page.</div></div><div class="ctl" style="flex-direction:column;align-items:flex-start;gap:8px"><div id="modSummary">${modsSummaryHtml()}</div><button type="button" class="btn small" data-mdgo>Manage mods…</button></div><div></div></div>`;
+      h = html`${h}<div class="row"><div><div class="lab">${l}</div><div class="key">${k}</div><div class="help">Names, pictures and updates from the Steam Workshop are on the Mods page.</div></div><div class="ctl stack"><div id="modSummary">${modsSummaryHtml()}</div><button type="button" class="btn small" data-mdgo>Manage mods…</button></div><div></div></div>`;
       loadModsIfNeeded();
     } else if (t === 'mods') {
       const ids = v
@@ -6133,13 +6443,13 @@ function settingsPageHtml() {
   return h;
 }
 function settingsToolbarHtml() {
-  return html`<div class="toolbar"><input type="search" id="q" placeholder="Search all settings (name or INI key)…" value="${state.q}"><label><input type="checkbox" id="onlyChanged" ${state.onlyChanged ? 'checked' : ''}> Only changed from default</label></div><div class="help" style="margin:-4px 0 12px">Gold rows differ from the game default. A blue edge marks unsaved edits. Settings take effect ${state.mode === 'api' ? html`after you click <b>Restart</b>` : html`after <code>./stop.sh</code> then <code>./start.sh</code>`}.</div>`;
+  return html`<div class="toolbar"><input type="search" id="q" placeholder="Search all settings (name or INI key)…" value="${state.q}"><label><input type="checkbox" id="onlyChanged" ${state.onlyChanged ? 'checked' : ''}> Only changed from default</label></div><div class="help mt-n4 mb-12">Gold rows differ from the game default. A blue edge marks unsaved edits. Settings take effect ${state.mode === 'api' ? html`after you click <b>Restart</b>` : html`after <code>./stop.sh</code> then <code>./start.sh</code>`}.</div>`;
 }
 
 function statsPageHtml() {
   let h = html`<div class="note">Multipliers for each stat (Game.ini). 1 = default. Leave blank to use the game default.</div><div class="statwrap"><table class="stats"><tr><th></th>${STAT_NAMES.map((n) => html`<th>${n}</th>`)}</tr>`;
   for (const [key, label] of STAT_ROWS) {
-    h = html`${h}<tr><td style="white-space:nowrap">${label}<div class="key">${key}</div></td>`;
+    h = html`${h}<tr><td class="nowrap">${label}<div class="key">${key}</div></td>`;
     for (let i = 0; i < 12; i++) {
       const v = state.M?.get(GAME_SECTION, `${key}[${i}]`);
       h = html`${h}<td><input type="number" step="0.1" class="${v !== undefined ? 'set' : ''}" data-stat="${key}" data-i="${i}" aria-label="${label}: ${STAT_NAMES[i]}" value="${v !== undefined ? formatNumber(v) : ''}" placeholder="1"></td>`;
@@ -6204,7 +6514,7 @@ function otherSettingsPageHtml() {
     h = html`${h}<div class="row"><div><div class="lab">${labelFromKey(e.k)}</div><div class="key">${e.k}</div></div><div class="ctl">${controlHtml('o:' + i, t, e.v, null, false, labelFromKey(e.k))}</div><div class="acts"><button type="button" class="btn small" data-odel="${i}" title="Remove this line">Remove</button></div></div>`;
   });
   if (!list.length) h = html`${h}<div class="empty">Nothing extra found.</div>`;
-  h = html`${h}<h2>Add a custom setting</h2><div class="fam"><div class="help" style="margin-bottom:8px">For anything not listed in the editor, such as a mod’s settings or a rare ARK option. Check the exact spelling in the mod’s or ARK’s documentation.</div>\n    <div class="ctl" style="flex-wrap:wrap">\n      <select class="btn" id="cfWhere" aria-label="File and section">\n        <option value="G|ServerSettings">GameUserSettings.ini — [ServerSettings]</option>\n        <option value="M|${GAME_SECTION}">Game.ini — [${GAME_SECTION}]</option>\n        <option value="G|">GameUserSettings.ini — other section…</option>\n        <option value="M|">Game.ini — other section…</option>\n      </select>\n      <input type="text" id="cfSec" aria-label="Section name" placeholder="Section name, e.g. StructuresPlus" style="width:220px" hidden>\n      <input type="text" id="cfKey" aria-label="Setting name" placeholder="Setting name" style="width:240px" spellcheck="false">\n      <input type="text" id="cfVal" aria-label="Value" placeholder="Value" style="width:160px" spellcheck="false">\n      <button type="button" class="btn" id="cfAdd">Add</button>\n    </div></div>`;
+  h = html`${h}<h2>Add a custom setting</h2><div class="fam"><div class="help mb-8">For anything not listed in the editor, such as a mod’s settings or a rare ARK option. Check the exact spelling in the mod’s or ARK’s documentation.</div>\n    <div class="ctl wrap">\n      <select class="btn" id="cfWhere" aria-label="File and section">\n        <option value="G|ServerSettings">GameUserSettings.ini — [ServerSettings]</option>\n        <option value="M|${GAME_SECTION}">Game.ini — [${GAME_SECTION}]</option>\n        <option value="G|">GameUserSettings.ini — other section…</option>\n        <option value="M|">Game.ini — other section…</option>\n      </select>\n      <input class="w-220" type="text" id="cfSec" aria-label="Section name" placeholder="Section name, e.g. StructuresPlus" hidden>\n      <input class="w-240" type="text" id="cfKey" aria-label="Setting name" placeholder="Setting name" spellcheck="false">\n      <input class="w-160" type="text" id="cfVal" aria-label="Value" placeholder="Value" spellcheck="false">\n      <button type="button" class="btn" id="cfAdd">Add</button>\n    </div></div>`;
   return h;
 }
 function rawFilesPageHtml() {
@@ -6847,7 +7157,7 @@ function pickerRowHtml(item, action, detail) {
  * @param {string} picker.id  the search box's id
  * @param {string} picker.query  what is in the search box
  * @param {string} picker.placeholder
- * @param {string} picker.style  the toolbar's style
+ * @param {string} picker.toolbarClass  more classes for the toolbar (spacing)
  * @param {Html} picker.buttons  after the search box
  * @param {T[]} picker.hits
  * @param {(item: T) => Html} picker.row
@@ -6856,8 +7166,19 @@ function pickerRowHtml(item, action, detail) {
  * @param {Html | string} [picker.hint]
  * @returns {Html}
  */
-function pickerHtml({ id, query, placeholder, style, buttons, hits, row, noMatch, more = '', hint = '' }) {
-  const box = html`<div class="toolbar" style="${style}"><input type="search" id="${id}" placeholder="${placeholder}" value="${query}" spellcheck="false">${buttons}</div>`;
+function pickerHtml({
+  id,
+  query,
+  placeholder,
+  toolbarClass,
+  buttons,
+  hits,
+  row,
+  noMatch,
+  more = '',
+  hint = '',
+}) {
+  const box = html`<div class="toolbar ${toolbarClass}"><input type="search" id="${id}" placeholder="${placeholder}" value="${query}" spellcheck="false">${buttons}</div>`;
   if (hits.length) return html`${box}<div class="crpick">${hits.map(row)}</div>${more}`;
   return html`${box}${query.trim() ? noMatch : hint}`;
 }
@@ -6936,7 +7257,7 @@ function addPickerHtml(opts) {
       id: `${prefix}Pick`,
       query,
       placeholder,
-      style: 'margin:6px 0 8px',
+      toolbarClass: 'mt-6 mb-8',
       buttons: html`<button type="button" class="btn" id="${prefix}NewCancel">Close</button>`,
       hits,
       row: (i) => pickerRowHtml(i, action(i.cls), detail(i)),
@@ -6944,15 +7265,15 @@ function addPickerHtml(opts) {
       more: hits.length === 40 ? html`<div class="help">Showing the first 40. Type more to narrow it down.</div>` : '',
       hint: html`<div class="help">Type part of the ${noun}’s name. It’s added with its ${addedWith}, ready to change.</div>`,
     })}`;
-    h = html`${h}<details style="margin-top:10px"><summary class="help" style="cursor:pointer">Mod ${noun}, or not in this list? Add it by class name</summary>`;
+    h = html`${h}<details class="mt-10"><summary class="help">Mod ${noun}, or not in this list? Add it by class name</summary>`;
   } else
-    h = html`${h}<div class="help" style="margin:6px 0 8px">${
+    h = html`${h}<div class="help mt-6 mb-8">${
       state.mode === 'api'
         ? `The ${noun} list isn’t ready yet, but you can add an ${noun} by its class name:`
         : `Add an ${noun} by its class name:`
     }</div><div>`;
   const cancel = list.length ? '' : html`<button type="button" class="btn" id="${prefix}NewCancel">Cancel</button>`;
-  return html`${h}<div class="help" style="margin:6px 0 8px">${opts.classHelp}</div>\n    <div class="toolbar" style="margin:0"><input type="text" id="${prefix}New" placeholder="${opts.classPlaceholder}" spellcheck="false"><button type="button" class="btn primary" id="${prefix}NewOk">Add</button>${cancel}</div>${list.length ? html`</details>` : html`</div>`}</div>`;
+  return html`${h}<div class="help mt-6 mb-8">${opts.classHelp}</div>\n    <div class="toolbar m-0"><input type="text" id="${prefix}New" placeholder="${opts.classPlaceholder}" spellcheck="false"><button type="button" class="btn primary" id="${prefix}NewOk">Add</button>${cancel}</div>${list.length ? html`</details>` : html`</div>`}</div>`;
 }
 
 /**
@@ -7179,7 +7500,7 @@ function craftingPageHtml() {
         : e.raw.toLowerCase().includes(q)),
   );
   const dups = Object.values(count).filter((n) => n > 1).length;
-  let h = html`<h2 style="margin-top:4px">Crafting costs</h2>\n  <div class="note">Change what an item costs to craft. Each entry replaces the item’s whole recipe, so list every resource it should need. Works for mod items too.\n  Changes take effect after <b>Save</b> and ${state.mode === 'api' ? html`a <b>Restart</b>` : 'a restart'}. Stored in Game.ini as <code>${CRAFTING_COSTS_KEY}</code>.</div>`;
+  let h = html`<h2 class="mt-4">Crafting costs</h2>\n  <div class="note">Change what an item costs to craft. Each entry replaces the item’s whole recipe, so list every resource it should need. Works for mod items too.\n  Changes take effect after <b>Save</b> and ${state.mode === 'api' ? html`a <b>Restart</b>` : 'a restart'}. Stored in Game.ini as <code>${CRAFTING_COSTS_KEY}</code>.</div>`;
   const seen = new Set(),
     copies = list.filter((e) => {
       const k = e.raw.trim();
@@ -7190,18 +7511,18 @@ function craftingPageHtml() {
   if (dups)
     h = html`${h}<div class="note warn">${dups} item${dups > 1 ? 's are' : ' is'} listed more than once. ARK uses only one recipe per item, so keep one entry and remove the others to be sure which one counts. They’re marked in red below.${
       copies
-        ? html`<div style="margin-top:8px"><button type="button" class="btn small" id="crDedupe">Remove the ${copies} exact cop${copies === 1 ? 'y' : 'ies'}</button> <span class="help">Identical lines: one of each is kept, so nothing changes in game.</span></div>`
+        ? html`<div class="mt-8"><button type="button" class="btn small" id="crDedupe">Remove the ${copies} exact cop${copies === 1 ? 'y' : 'ies'}</button> <span class="help">Identical lines: one of each is kept, so nothing changes in game.</span></div>`
         : ''
     }</div>`;
   h = html`${h}<div class="toolbar"><input type="search" id="crQ" placeholder="Search items or resources…" value="${craftingState.q}"><button type="button" class="btn primary" id="crAdd">＋ Add an item</button></div>`;
   h = html`${h}${gameDataStatusHtml()}`;
   if (craftingState.adding) h = html`${h}${craftingItemPickerHtml(list)}`;
-  h = html`${h}<div class="help" style="margin-bottom:8px">${list.length} item${list.length === 1 ? '' : 's'}${q ? ` · ${shown.length} shown` : ''}</div>`;
+  h = html`${h}<div class="help mb-8">${list.length} item${list.length === 1 ? '' : 's'}${q ? ` · ${shown.length} shown` : ''}</div>`;
   if (!list.length) h = html`${h}<div class="empty">No crafting cost overrides yet. Click <b>Add an item</b>.</div>`;
   h = html`${h}<div class="crl">`;
   for (const e of shown) {
     if (!e.it) {
-      h = html`${h}<div class="crrow bad"><div class="crmain"><div><b>Couldn’t read this entry</b> <span class="help">It is kept exactly as it is. Edit it on the Lists &amp; overrides page.</span></div><div class="key" style="word-break:break-all">${e.raw}</div></div><div class="crbtns"><button type="button" class="btn small" data-crdel="${e.i}">Remove</button></div></div>`;
+      h = html`${h}<div class="crrow bad"><div class="crmain"><div><b>Couldn’t read this entry</b> <span class="help">It is kept exactly as it is. Edit it on the Lists &amp; overrides page.</span></div><div class="key break-all">${e.raw}</div></div><div class="crbtns"><button type="button" class="btn small" data-crdel="${e.i}">Remove</button></div></div>`;
       continue;
     }
     const it = e.it,
@@ -7231,7 +7552,7 @@ function craftingPageHtml() {
   }
   h = html`${h}</div>`;
   if (shown.some((e) => e.it))
-    h = html`${h}<h2>Change many at once</h2><div class="mssec"><div class="toolbar" style="margin:0;flex-wrap:wrap">Multiply the costs of the ${shown.filter((e) => e.it).length} item${shown.filter((e) => e.it).length === 1 ? '' : 's'} shown${q ? ' (matching your search)' : ''} by\n    <input type="number" id="crMul" aria-label="Multiply the costs by" value="0.5" min="0" step="0.1" style="width:90px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:7px 9px"><button type="button" class="btn" id="crMulGo">Apply</button></div>\n    <div class="help" style="margin-top:6px">Amounts are rounded to whole numbers and never drop below 1. Nothing is saved until you click <b>Save</b>.</div></div>`;
+    h = html`${h}<h2>Change many at once</h2><div class="mssec"><div class="toolbar m-0 wrap">Multiply the costs of the ${shown.filter((e) => e.it).length} item${shown.filter((e) => e.it).length === 1 ? '' : 's'} shown${q ? ' (matching your search)' : ''} by\n    <input class="num-box w-90" type="number" id="crMul" aria-label="Multiply the costs by" value="0.5" min="0" step="0.1"><button type="button" class="btn" id="crMulGo">Apply</button></div>\n    <div class="help mt-6">Amounts are rounded to whole numbers and never drop below 1. Nothing is saved until you click <b>Save</b>.</div></div>`;
   return h;
 }
 /** Adds an entry for the class name typed on the page (one resource, Stone, to change). */
@@ -7784,7 +8105,7 @@ function itemsDropText(items, weights) {
 
 /* ---------- normal loot (read from the game files) ---------- */
 function normalLootHtml(c) {
-  let h = html`<div class="help" style="margin:4px 0 8px">Gives ${lootRange(c.minSets, c.maxSets)} of these ${c.sets.length} set${c.sets.length === 1 ? '' : 's'}${c.noRepeat ? ', never the same set twice' : ''}. Item quality ×${lootRange(c.minQ, c.maxQ)}.</div>`;
+  let h = html`<div class="help mt-4 mb-8">Gives ${lootRange(c.minSets, c.maxSets)} of these ${c.sets.length} set${c.sets.length === 1 ? '' : 's'}${c.noRepeat ? ', never the same set twice' : ''}. Item quality ×${lootRange(c.minQ, c.maxQ)}.</div>`;
   if (c.missing)
     h = html`${h}<div class="note warn">This crate’s loot file (<code>${c.missing}</code>) wasn’t found, so its normal loot can’t be shown.</div>`;
   for (const st of c.sets) {
@@ -7812,11 +8133,11 @@ function lootCheck(path, k, on, label, title) {
 }
 function lootPickerHtml(path) {
   const items = gameDataList('stacks');
-  return html`<div class="mssec" style="margin:6px 0">${pickerHtml({
+  return html`<div class="mssec my-6">${pickerHtml({
     id: 'ltPickQ',
     query: lootState.pickQ,
     placeholder: items.length ? 'Search the game’s items…' : 'Item class name, e.g. PrimalItemResource_Stone_C',
-    style: 'margin:0 0 6px',
+    toolbarClass: 'm-0 mb-6',
     buttons: html`<button type="button" class="btn" data-ltpicknew="${path}" title="Add what you typed as a class name">Add by class name</button><button type="button" class="btn" id="ltPickClose">Close</button>`,
     hits: pickerHits(items, lootState.pickQ, 30, (i) => i.name + ' ' + i.cls),
     row: (i) =>
@@ -7847,22 +8168,22 @@ function lootEntryHtml(e, path) {
     items.length > 1
       ? html`<button type="button" class="btn small" data-ltchances="${path}" title="How often each item is picked, when the entry gives one">${edit ? 'Done' : 'Chances'}</button>`
       : ''
-  }</div>${lootState.pick === path ? lootPickerHtml(path) : ''}<div class="crres" style="margin-top:6px">Quantity ${lootNum(path, 'MinQuantity', ueNum(e, 'MinQuantity', 1), 'Smallest amount')}–${lootNum(path, 'MaxQuantity', ueNum(e, 'MaxQuantity', 1), 'Largest amount')} Quality ${lootNum(path, 'MinQuality', ueNum(e, 'MinQuality', 0), 'Lowest quality (0 = primitive)')}–${lootNum(path, 'MaxQuality', ueNum(e, 'MaxQuality', 0), 'Highest quality')} Blueprint ${lootNum(path, 'ChanceToBeBlueprintOverride', ueNum(e, 'ChanceToBeBlueprintOverride', 0), 'Chance it is a blueprint instead of the item, in %', true)}% ${lootCheck(path, 'bForceBlueprint', ueBool(e, 'bForceBlueprint', false), 'Always a blueprint', 'Always give a blueprint, never the item itself')} Weight ${lootNum(path, 'EntryWeight', ueNum(e, 'EntryWeight', 1), 'How often this entry is picked compared with the others in the set')}<button type="button" class="btn small" data-ltdelent="${path}">Remove</button></div></div>`;
+  }</div>${lootState.pick === path ? lootPickerHtml(path) : ''}<div class="crres mt-6">Quantity ${lootNum(path, 'MinQuantity', ueNum(e, 'MinQuantity', 1), 'Smallest amount')}–${lootNum(path, 'MaxQuantity', ueNum(e, 'MaxQuantity', 1), 'Largest amount')} Quality ${lootNum(path, 'MinQuality', ueNum(e, 'MinQuality', 0), 'Lowest quality (0 = primitive)')}–${lootNum(path, 'MaxQuality', ueNum(e, 'MaxQuality', 0), 'Highest quality')} Blueprint ${lootNum(path, 'ChanceToBeBlueprintOverride', ueNum(e, 'ChanceToBeBlueprintOverride', 0), 'Chance it is a blueprint instead of the item, in %', true)}% ${lootCheck(path, 'bForceBlueprint', ueBool(e, 'bForceBlueprint', false), 'Always a blueprint', 'Always give a blueprint, never the item itself')} Weight ${lootNum(path, 'EntryWeight', ueNum(e, 'EntryWeight', 1), 'How often this entry is picked compared with the others in the set')}<button type="button" class="btn small" data-ltdelent="${path}">Remove</button></div></div>`;
 }
 function lootSetHtml(st, si) {
   const p = `s${si}`,
     entries = ueValues(ueList(st, 'ItemEntries'));
-  return html`<div class="ltset"><div class="crres"><input type="text" data-lf="${p}" data-lk="SetName" data-lt="s" value="${ueText(st, 'SetName') || ''}" placeholder="Set name" style="flex:1;min-width:160px"> Gives ${lootNum(p, 'MinNumItems', ueNum(st, 'MinNumItems', 1), 'Fewest entries it gives')}–${lootNum(p, 'MaxNumItems', ueNum(st, 'MaxNumItems', 1), 'Most entries it gives')} items Weight ${lootNum(p, 'SetWeight', ueNum(st, 'SetWeight', 1), 'How often this set is picked compared with the other sets')} ${lootCheck(p, 'bItemsRandomWithoutReplacement', ueBool(st, 'bItemsRandomWithoutReplacement', true), 'Never the same entry twice', 'Each entry can be picked only once per crate')}<button type="button" class="btn small" data-ltdelset="${si}">Remove set</button></div>${entries.length ? '' : html`<div class="help mdwhy">This set has no entries.</div>`}${entries.map((e, ei) => lootEntryHtml(e, `${p}.e${ei}`))}<div style="margin-top:8px"><button type="button" class="btn small" data-ltaddent="${si}">＋ Add an entry</button></div></div>`;
+  return html`<div class="ltset"><div class="crres"><input class="grow min-w-160" type="text" data-lf="${p}" data-lk="SetName" data-lt="s" value="${ueText(st, 'SetName') || ''}" placeholder="Set name"> Gives ${lootNum(p, 'MinNumItems', ueNum(st, 'MinNumItems', 1), 'Fewest entries it gives')}–${lootNum(p, 'MaxNumItems', ueNum(st, 'MaxNumItems', 1), 'Most entries it gives')} items Weight ${lootNum(p, 'SetWeight', ueNum(st, 'SetWeight', 1), 'How often this set is picked compared with the other sets')} ${lootCheck(p, 'bItemsRandomWithoutReplacement', ueBool(st, 'bItemsRandomWithoutReplacement', true), 'Never the same entry twice', 'Each entry can be picked only once per crate')}<button type="button" class="btn small" data-ltdelset="${si}">Remove set</button></div>${entries.length ? '' : html`<div class="help mdwhy">This set has no entries.</div>`}${entries.map((e, ei) => lootEntryHtml(e, `${p}.e${ei}`))}<div class="mt-8"><button type="button" class="btn small" data-ltaddent="${si}">＋ Add an entry</button></div></div>`;
 }
 function lootEditorHtml(o) {
   const n = o.node,
     append = ueBool(n, 'bAppendItemSets', false),
     sets = ueValues(ueList(n, 'ItemSets'));
-  return html`<div class="crres" style="margin:4px 0 10px"><button type="button" class="btn ${append ? '' : 'primary'}" data-ltmode="replace">Replace the normal loot</button><button type="button" class="btn ${append ? 'primary' : ''}" data-ltmode="append">Add to the normal loot</button></div><div class="help" style="margin-bottom:8px">${
+  return html`<div class="crres mt-4 mb-10"><button type="button" class="btn ${append ? '' : 'primary'}" data-ltmode="replace">Replace the normal loot</button><button type="button" class="btn ${append ? 'primary' : ''}" data-ltmode="append">Add to the normal loot</button></div><div class="help mb-8">${
     append
       ? 'The sets below are added to the crate’s normal sets.'
       : 'The crate gives only the sets below, instead of its normal loot.'
-  }</div><div class="crres" style="margin-bottom:10px">Gives ${lootNum('c', 'MinItemSets', ueNum(n, 'MinItemSets', 1), 'Fewest sets per crate')}–${lootNum('c', 'MaxItemSets', ueNum(n, 'MaxItemSets', 1), 'Most sets per crate')} sets per crate ${lootCheck('c', 'bSetsRandomWithoutReplacement', ueBool(n, 'bSetsRandomWithoutReplacement', true), 'Never the same set twice', 'Each set can be picked only once per crate')}</div>${sets.length ? '' : html`<div class="note warn">No sets: this crate will be empty.</div>`}${sets.map(lootSetHtml)}<div style="margin:10px 0"><button type="button" class="btn" data-ltaddset>＋ Add a set</button></div>`;
+  }</div><div class="crres mb-10">Gives ${lootNum('c', 'MinItemSets', ueNum(n, 'MinItemSets', 1), 'Fewest sets per crate')}–${lootNum('c', 'MaxItemSets', ueNum(n, 'MaxItemSets', 1), 'Most sets per crate')} sets per crate ${lootCheck('c', 'bSetsRandomWithoutReplacement', ueBool(n, 'bSetsRandomWithoutReplacement', true), 'Never the same set twice', 'Each set can be picked only once per crate')}</div>${sets.length ? '' : html`<div class="note warn">No sets: this crate will be empty.</div>`}${sets.map(lootSetHtml)}<div class="my-10"><button type="button" class="btn" data-ltaddset>＋ Add a set</button></div>`;
 }
 
 /* ---------- the pages ---------- */
@@ -7897,12 +8218,12 @@ function crateListHtml() {
       (r) => !q || (crateLabel(r.cls) + ' ' + r.cls + ' ' + (r.normal?.dlc || '')).toLowerCase().includes(q),
     );
   const changed = rows.filter((r) => r.ov.length).length;
-  let h = html`<h2 style="margin-top:4px">Loot crates</h2>\n  <div class="note">Change what supply drops (beacons), cave crates and ocean crates give. Open a crate to see its normal loot, read from this server’s game files, then change it or add to it. Changes take effect after <b>Save</b> and ${state.mode === 'api' ? html`a <b>Restart</b>` : 'a restart'}. Stored in Game.ini as <code>${LOOT_KEY}</code>.</div>`;
+  let h = html`<h2 class="mt-4">Loot crates</h2>\n  <div class="note">Change what supply drops (beacons), cave crates and ocean crates give. Open a crate to see its normal loot, read from this server’s game files, then change it or add to it. Changes take effect after <b>Save</b> and ${state.mode === 'api' ? html`a <b>Restart</b>` : 'a restart'}. Stored in Game.ini as <code>${LOOT_KEY}</code>.</div>`;
   h = html`${h}${gameDataStatusHtml()}`;
   h = html`${h}<div class="toolbar"><input type="search" id="ltQ" placeholder="Search crates, e.g. level 45, cave, ocean…" value="${lootState.q}"><button type="button" class="btn" id="ltAdd">＋ Crate by class name</button></div>`;
   if (lootState.adding)
-    h = html`${h}<div class="mssec"><b>Add a crate by its class name</b><div class="help" style="margin:6px 0 8px">For mod crates, or crates of maps whose files aren’t installed. It looks like <code>SupplyCrate_Level03_C</code>.</div><div class="toolbar" style="margin:0"><input type="text" id="ltNew" placeholder="SupplyCrate_…_C" spellcheck="false"><button type="button" class="btn primary" id="ltNewOk">Add</button><button type="button" class="btn" id="ltNewCancel">Cancel</button></div></div>`;
-  h = html`${h}<div class="help" style="margin-bottom:8px">${rows.length} crate${rows.length === 1 ? '' : 's'}${changed ? ` · ${changed} changed` : ''}${q ? ` · ${shown.length} shown` : ''}</div>`;
+    h = html`${h}<div class="mssec"><b>Add a crate by its class name</b><div class="help mt-6 mb-8">For mod crates, or crates of maps whose files aren’t installed. It looks like <code>SupplyCrate_Level03_C</code>.</div><div class="toolbar m-0"><input type="text" id="ltNew" placeholder="SupplyCrate_…_C" spellcheck="false"><button type="button" class="btn primary" id="ltNewOk">Add</button><button type="button" class="btn" id="ltNewCancel">Cancel</button></div></div>`;
+  h = html`${h}<div class="help mb-8">${rows.length} crate${rows.length === 1 ? '' : 's'}${changed ? ` · ${changed} changed` : ''}${q ? ` · ${shown.length} shown` : ''}</div>`;
   for (const o of bad)
     h = html`${h}<div class="crrow bad"><div class="crmain"><div><b>Couldn’t read this entry</b> <span class="help">It is kept exactly as it is. Edit it on the Lists &amp; overrides page.</span></div><div class="key">${o.raw.slice(0, 300)}${o.raw.length > 300 ? '…' : ''}</div></div></div>`;
   if (!rows.length && !bad.length)
@@ -7929,17 +8250,17 @@ function crateViewHtml(cls) {
   const c = normalCrate(cls),
     ovs = lootOverrides().filter((o) => sameCls(o.cls, cls)),
     o = ovs[0];
-  let h = html`<div style="margin:4px 0 8px"><a href="#" data-ltback>← All crates</a></div><h2 style="margin-top:4px">${crateLabel(cls)}</h2><div class="crname" style="margin-bottom:8px">${crateChipsHtml({ cls, normal: c, ov: ovs })}<span class="key">${cls}</span></div>`;
+  let h = html`<div class="mt-4 mb-8"><a href="#" data-ltback>← All crates</a></div><h2 class="mt-4">${crateLabel(cls)}</h2><div class="crname mb-8">${crateChipsHtml({ cls, normal: c, ov: ovs })}<span class="key">${cls}</span></div>`;
   if (ovs.length > 1)
     h = html`${h}<div class="note warn">This crate is listed ${ovs.length} times in Game.ini. ARK uses only one; this page edits the first. Remove the others on the Lists &amp; overrides page.</div>`;
   if (!o) {
     if (!c) return html`${h}<div class="empty">This crate has no changes, and it isn’t in the game files.</div>`;
-    return html`${h}<div class="crres" style="margin-bottom:10px"><button type="button" class="btn primary" data-ltcopy>Change this crate’s loot</button><button type="button" class="btn" data-ltappend>Add extra loot</button></div><div class="help" style="margin-bottom:8px"><b>Change</b> starts from the normal loot below. <b>Add</b> keeps the normal loot and adds sets of your own.</div><h2>Normal loot</h2>${normalLootHtml(c)}`;
+    return html`${h}<div class="crres mb-10"><button type="button" class="btn primary" data-ltcopy>Change this crate’s loot</button><button type="button" class="btn" data-ltappend>Add extra loot</button></div><div class="help mb-8"><b>Change</b> starts from the normal loot below. <b>Add</b> keeps the normal loot and adds sets of your own.</div><h2>Normal loot</h2>${normalLootHtml(c)}`;
   }
   h = html`${h}${lootEditorHtml(o)}`;
   if (c)
-    h = html`${h}<details style="margin-top:10px"><summary class="help" style="cursor:pointer">Normal loot (for comparison)</summary>${normalLootHtml(c)}</details>`;
-  return html`${h}<div style="margin-top:14px"><button type="button" class="btn" data-ltreset>Undo all changes to this crate</button></div>`;
+    h = html`${h}<details class="mt-10"><summary class="help">Normal loot (for comparison)</summary>${normalLootHtml(c)}</details>`;
+  return html`${h}<div class="mt-14"><button type="button" class="btn" data-ltreset>Undo all changes to this crate</button></div>`;
 }
 function lootPageHtml() {
   if (!state.M) return html`<div class="empty">Open a server (or its Game.ini) first.</div>`;
@@ -8245,13 +8566,13 @@ function areaState(cls) {
 /* ---------- creature picker ---------- */
 function dsPickerHtml(target, extra = '') {
   const all = currentGameData()?.dinos || [];
-  return html`<div class="mssec" style="margin:6px 0 10px">${extra}${pickerHtml({
+  return html`<div class="mssec mt-6 mb-10">${extra}${pickerHtml({
     id: 'dsPickQ',
     query: dsState.pickQ,
     placeholder: all.length
       ? 'Search creatures, e.g. rex, raptor, wyvern…'
       : 'Creature class name, e.g. Rex_Character_BP_C',
-    style: 'margin:0 0 6px',
+    toolbarClass: 'm-0 mb-6',
     buttons: html`<button type="button" class="btn" data-dspicknew="${target}" title="Use what you typed as a class name">Add by class name</button><button type="button" class="btn" id="dsPickClose">Close</button>`,
     hits: pickerHits(all, dsState.pickQ, 30, (d) => d.name + ' ' + d.cls + ' ' + d.tag + ' ' + (d.dlc || '')),
     row: (d) =>
@@ -8279,7 +8600,7 @@ function multRowsHtml() {
       names.length > 1
         ? html`<span class="help">and ${names.length - 1} other kind${names.length > 2 ? 's' : ''} (${names.slice(1, 4).join(', ')}${names.length > 4 ? '…' : ''})</span>`
         : ''
-    }</div><div class="crres" style="margin-top:6px">Spawns ×<input type="number" min="0" step="any" data-dsm="${l.i}" data-k="SpawnWeightMultiplier" value="${formatNumber(m)}" title="1 = normal, 2 = twice as often, 0.5 = half as often"><span class="help">${m > 1 ? 'more often' : m < 1 ? 'less often' : 'normal'}</span><label class="help"><input type="checkbox" data-dsm="${l.i}" data-k="OverrideSpawnLimitPercentage" ${lim ? 'checked' : ''}> At most</label>${
+    }</div><div class="crres mt-6">Spawns ×<input type="number" min="0" step="any" data-dsm="${l.i}" data-k="SpawnWeightMultiplier" value="${formatNumber(m)}" title="1 = normal, 2 = twice as often, 0.5 = half as often"><span class="help">${m > 1 ? 'more often' : m < 1 ? 'less often' : 'normal'}</span><label class="help"><input type="checkbox" data-dsm="${l.i}" data-k="OverrideSpawnLimitPercentage" ${lim ? 'checked' : ''}> At most</label>${
       lim
         ? html`<input type="number" min="0" max="100" step="any" data-dsm="${l.i}" data-k="SpawnLimitPercentage" value="${formatNumber(Math.round(ueNum(l.node, 'SpawnLimitPercentage', 0.1) * 1000) / 10)}"><span class="help">% of a spawn area</span>`
         : html`<span class="help">… of a spawn area</span>`
@@ -8322,7 +8643,7 @@ function areaListHtml() {
       (a.n?.dlc || '').localeCompare(b.n?.dlc || '') ||
       areaLabel(a.cls).localeCompare(areaLabel(b.cls), undefined, { numeric: true }),
   );
-  let h = html`<div class="toolbar"><input type="search" id="dsQ" placeholder="Search areas or creatures, e.g. beach, rex, cave…" value="${dsState.q}"></div><div class="help" style="margin-bottom:8px">${rows.length} spawn area${rows.length === 1 ? '' : 's'}${q ? ` · ${shown.length} shown` : ''}</div>`;
+  let h = html`<div class="toolbar"><input type="search" id="dsQ" placeholder="Search areas or creatures, e.g. beach, rex, cave…" value="${dsState.q}"></div><div class="help mb-8">${rows.length} spawn area${rows.length === 1 ? '' : 's'}${q ? ` · ${shown.length} shown` : ''}</div>`;
   if (!rows.length)
     h = html`${h}<div class="empty">${state.mode === 'api' ? 'No spawn areas found yet.' : 'Spawn areas come from the server’s game files: open a server in the manager.'}</div>`;
   let group = null;
@@ -8339,11 +8660,11 @@ function areaListHtml() {
   return html`${h}</div>`;
 }
 function dinoMainHtml() {
-  let h = html`<h2 style="margin-top:4px">Dino spawns</h2>\n  <div class="note">Change which creatures spawn and how often. Changes take effect after <b>Save</b> and ${state.mode === 'api' ? html`a <b>Restart</b>` : 'a restart'}. Creatures already in the world stay until they die or the wild creatures are wiped (the console command <code>DestroyWildDinos</code>).</div>`;
+  let h = html`<h2 class="mt-4">Dino spawns</h2>\n  <div class="note">Change which creatures spawn and how often. Changes take effect after <b>Save</b> and ${state.mode === 'api' ? html`a <b>Restart</b>` : 'a restart'}. Creatures already in the world stay until they die or the wild creatures are wiped (the console command <code>DestroyWildDinos</code>).</div>`;
   h = html`${h}${gameDataStatusHtml()}`;
-  h = html`${h}<h2>Spawn more or less</h2><div class="help" style="margin-bottom:8px">Everywhere on the map. A creature and its kinds (Aberrant, Tek…) change together. Stored as <code>${MULT_KEY}</code>.</div><div class="crl">${multRowsHtml()}</div><div style="margin:8px 0"><button type="button" class="btn" data-dsadd="mult">＋ Add a creature</button></div>${dsState.pick === 'mult' ? dsPickerHtml('mult') : ''}`;
-  h = html`${h}<h2>Replace or remove everywhere</h2><div class="help" style="margin-bottom:8px">Wherever this creature would spawn, another one spawns instead, or nothing. Stored as <code>${REPL_KEY}</code>.</div><div class="crl">${replRowsHtml()}</div><div style="margin:8px 0"><button type="button" class="btn" data-dsadd="repl">＋ Add a creature</button></div>${dsState.pick === 'repl' ? dsPickerHtml('repl') : ''}`;
-  h = html`${h}<h2>Spawn areas</h2><div class="help" style="margin-bottom:8px">Each part of a map draws its creatures from a spawn area. Open one to see what spawns there, then remove creatures from it or add new ones.</div>${areaListHtml()}`;
+  h = html`${h}<h2>Spawn more or less</h2><div class="help mb-8">Everywhere on the map. A creature and its kinds (Aberrant, Tek…) change together. Stored as <code>${MULT_KEY}</code>.</div><div class="crl">${multRowsHtml()}</div><div class="my-8"><button type="button" class="btn" data-dsadd="mult">＋ Add a creature</button></div>${dsState.pick === 'mult' ? dsPickerHtml('mult') : ''}`;
+  h = html`${h}<h2>Replace or remove everywhere</h2><div class="help mb-8">Wherever this creature would spawn, another one spawns instead, or nothing. Stored as <code>${REPL_KEY}</code>.</div><div class="crl">${replRowsHtml()}</div><div class="my-8"><button type="button" class="btn" data-dsadd="repl">＋ Add a creature</button></div>${dsState.pick === 'repl' ? dsPickerHtml('repl') : ''}`;
+  h = html`${h}<h2>Spawn areas</h2><div class="help mb-8">Each part of a map draws its creatures from a spawn area. Open one to see what spawns there, then remove creatures from it or add new ones.</div>${areaListHtml()}`;
   return h;
 }
 
@@ -8351,13 +8672,13 @@ function dinoMainHtml() {
 function areaViewHtml(cls) {
   const a = areaState(cls),
     ovr = dsAreaLine(OVR_KEY, cls);
-  let h = html`<div style="margin:4px 0 8px"><a href="#" data-dsback>← Dino spawns</a></div><h2 style="margin-top:4px">${areaLabel(cls)}</h2><div class="crname" style="margin-bottom:8px">${a.n?.dlc ? html`<span class="chip">${a.n.dlc}</span>` : ''}<span class="key">${cls}</span></div>`;
+  let h = html`<div class="mt-4 mb-8"><a href="#" data-dsback>← Dino spawns</a></div><h2 class="mt-4">${areaLabel(cls)}</h2><div class="crname mb-8">${a.n?.dlc ? html`<span class="chip">${a.n.dlc}</span>` : ''}<span class="key">${cls}</span></div>`;
   if (ovr)
     h = html`${h}<div class="note warn">An override line replaces this area’s normal spawns (<code>${OVR_KEY}</code>). What’s shown as normal below may not apply. It is kept as it is; edit it on the Lists &amp; overrides page.</div>`;
   if (!a.n)
     h = html`${h}<div class="note">This area isn’t in the game files${currentGameData() ? '' : ' (they haven’t been read yet)'}, so its normal creatures can’t be shown. You can still add creatures.</div>`;
   else {
-    h = html`${h}<h2>Normal creatures</h2><div class="help" style="margin-bottom:8px">Share = how often a spawn here is this creature (or a group with it). “Now” includes your changes.</div><div class="crl">`;
+    h = html`${h}<h2>Normal creatures</h2><div class="help mb-8">Share = how often a spawn here is this creature (or a group with it). “Now” includes your changes.</div><div class="crl">`;
     for (const p of a.per.sort((x, y) => y.before - x.before)) {
       const rm = a.isRemoved(p.cls),
         lim = a.limitOf(p.cls),
@@ -8385,16 +8706,16 @@ function areaViewHtml(cls) {
         ', ',
       )}</div>`;
   }
-  h = html`${h}<h2>Added creatures</h2><div class="help" style="margin-bottom:8px">Share = how often a spawn here is this creature. Max = the most of this area it may fill (empty = no limit). Stored as <code>${ADD_KEY}</code>.</div><div class="crl">`;
+  h = html`${h}<h2>Added creatures</h2><div class="help mb-8">Share = how often a spawn here is this creature. Max = the most of this area it may fill (empty = no limit). Stored as <code>${ADD_KEY}</code>.</div><div class="crl">`;
   const limits = a.add?.node ? ueValues(ueList(a.add.node, 'NPCSpawnLimits')) : [];
   for (const e of a.added) {
     const c = e.dinos[0] || '',
       lim = limits.find((l) => sameCls(ueText(l, 'NPCClassString'), c)),
       limV = lim ? ueNum(lim, 'MaxPercentageOfDesiredNumToAllow', 1) : null;
-    h = html`${h}<div class="crrow"><div class="crmain"><div class="crname"><b>${e.dinos.map(dinoName).join(' + ') || 'No creature'}</b></div><div class="crres" style="margin-top:6px">Share <input type="number" min="0.01" max="99" step="any" data-dsshare="${e.j}" value="${formatNumber(Math.round((e.weight / a.total) * 1000) / 10)}">% Max <input type="number" min="0" max="100" step="any" data-dslimit="${e.j}" data-cls="${c}" value="${limV === null ? '' : formatNumber(Math.round(limV * 1000) / 10)}" placeholder="no limit">%</div><div class="key">${e.dinos.join(', ')} · weight ${formatNumber(Math.round(e.weight * 10000) / 10000)}</div></div><div class="crbtns"><button type="button" class="btn small" data-dsadddel="${e.j}">Remove</button></div></div>`;
+    h = html`${h}<div class="crrow"><div class="crmain"><div class="crname"><b>${e.dinos.map(dinoName).join(' + ') || 'No creature'}</b></div><div class="crres mt-6">Share <input type="number" min="0.01" max="99" step="any" data-dsshare="${e.j}" value="${formatNumber(Math.round((e.weight / a.total) * 1000) / 10)}">% Max <input type="number" min="0" max="100" step="any" data-dslimit="${e.j}" data-cls="${c}" value="${limV === null ? '' : formatNumber(Math.round(limV * 1000) / 10)}" placeholder="no limit">%</div><div class="key">${e.dinos.join(', ')} · weight ${formatNumber(Math.round(e.weight * 10000) / 10000)}</div></div><div class="crbtns"><button type="button" class="btn small" data-dsadddel="${e.j}">Remove</button></div></div>`;
   }
   if (!a.added.length) h = html`${h}<div class="help">None yet.</div>`;
-  h = html`${h}</div><div style="margin:8px 0"><button type="button" class="btn" data-dsadd="area">＋ Add a creature here</button></div>${dsState.pick === 'area' ? dsPickerHtml('area') : ''}`;
+  h = html`${h}</div><div class="my-8"><button type="button" class="btn" data-dsadd="area">＋ Add a creature here</button></div>${dsState.pick === 'area' ? dsPickerHtml('area') : ''}`;
   return h;
 }
 function dinoPageHtml() {
@@ -8851,19 +9172,19 @@ function engramRowHtml(r) {
         ? html`<button type="button" class="btn small" data-ennormal="${c}" title="Level ${n.level}, ${n.points} points">Normal</button>`
         : '';
   const num = (attr, v, normal, title) =>
-    html`<input type="number" min="0" step="1" style="width:90px" value="${v !== undefined ? v : ''}" placeholder="${normal ?? ''}" data-${attr}="${c}" title="${title}">`;
-  return html`<div class="crrow${times ? ' bad' : ''}"><div class="crmain"><div class="crname"><b>${engramName(r.cls)}</b>${dlc}${hiddenChip}${dup}</div>\n      <div class="crres" style="margin:6px 0 2px">Level ${num('enlevel', level, n?.level, 'Player level needed to learn it')}\n        Points ${num('enpoints', points, n?.points, 'Engram points it costs')}\n        <label class="help"><input type="checkbox" data-enhide="${c}" ${hidden ? 'checked' : ''}> Hidden</label>\n        <label class="help" title="Players can learn it without the engrams that normally come first"><input type="checkbox" data-enprereq="${c}" ${noPre ? 'checked' : ''}> No prerequisites</label></div>\n      <div class="crres" style="margin:4px 0 2px"><label class="help"><input type="checkbox" data-enauto="${c}" ${auto !== undefined ? 'checked' : ''}> Give it for free at level</label> ${auto !== undefined ? num('enautolevel', auto, '', 'Level at which every player gets it') : ''}</div>\n      <div class="help">${n ? normalEngramText(n) : ''}${pairs ? '' : `${n ? ' · ' : ''}Level and cost not changed`}</div>\n      <div class="key">${c}</div></div>\n      <div class="crbtns">${normalBtn}<button type="button" class="btn small" data-endel="${c}">Remove</button></div></div>`;
+    html`<input class="w-90" type="number" min="0" step="1" value="${v !== undefined ? v : ''}" placeholder="${normal ?? ''}" data-${attr}="${c}" title="${title}">`;
+  return html`<div class="crrow${times ? ' bad' : ''}"><div class="crmain"><div class="crname"><b>${engramName(r.cls)}</b>${dlc}${hiddenChip}${dup}</div>\n      <div class="crres mt-6 mb-2">Level ${num('enlevel', level, n?.level, 'Player level needed to learn it')}\n        Points ${num('enpoints', points, n?.points, 'Engram points it costs')}\n        <label class="help"><input type="checkbox" data-enhide="${c}" ${hidden ? 'checked' : ''}> Hidden</label>\n        <label class="help" title="Players can learn it without the engrams that normally come first"><input type="checkbox" data-enprereq="${c}" ${noPre ? 'checked' : ''}> No prerequisites</label></div>\n      <div class="crres mt-4 mb-2"><label class="help"><input type="checkbox" data-enauto="${c}" ${auto !== undefined ? 'checked' : ''}> Give it for free at level</label> ${auto !== undefined ? num('enautolevel', auto, '', 'Level at which every player gets it') : ''}</div>\n      <div class="help">${n ? normalEngramText(n) : ''}${pairs ? '' : `${n ? ' · ' : ''}Level and cost not changed`}</div>\n      <div class="key">${c}</div></div>\n      <div class="crbtns">${normalBtn}<button type="button" class="btn small" data-endel="${c}">Remove</button></div></div>`;
 }
 function engramsPageHtml() {
   if (!state.M) return html`<div class="empty">Open a server (or its Game.ini) first.</div>`;
   const { rows, bad } = engramRows(),
     q = engramsState.q.toLowerCase(),
     shown = rows.filter((r) => matchesEngramSearch(r, q));
-  let h = html`<h2 style="margin-top:4px">Engrams</h2>\n  <div class="note">Change the level and engram points an engram needs, hide it, or give it to every player for free at a level. Works for mod engrams too. Changes take effect after <b>Save</b> and ${state.mode === 'api' ? html`a <b>Restart</b>` : 'a restart'}. Stored in Game.ini as <code>${ENGRAM_KEY}</code> and <code>${AUTO_UNLOCK_KEY}</code>.</div>`;
+  let h = html`<h2 class="mt-4">Engrams</h2>\n  <div class="note">Change the level and engram points an engram needs, hide it, or give it to every player for free at a level. Works for mod engrams too. Changes take effect after <b>Save</b> and ${state.mode === 'api' ? html`a <b>Restart</b>` : 'a restart'}. Stored in Game.ini as <code>${ENGRAM_KEY}</code> and <code>${AUTO_UNLOCK_KEY}</code>.</div>`;
   h = html`${h}${html`${gameDataStatusHtml()}${engramNotesHtml()}`}`;
   h = html`${h}<div class="toolbar"><input type="search" id="enQ" placeholder="Search engrams…" value="${engramsState.q}"><button type="button" class="btn primary" id="enAdd">＋ Add an engram</button></div>`;
   if (engramsState.adding) h = html`${h}${engramPickerHtml(rows)}`;
-  h = html`${h}<div class="help" style="margin-bottom:8px">${rows.length} engram${rows.length === 1 ? '' : 's'}${q ? ` · ${shown.length} shown` : ''}</div>`;
+  h = html`${h}<div class="help mb-8">${rows.length} engram${rows.length === 1 ? '' : 's'}${q ? ` · ${shown.length} shown` : ''}</div>`;
   if (!rows.length && !bad.length)
     h = html`${h}<div class="empty">No engram changes yet. Click <b>Add an engram</b>.</div>`;
   h = html`${h}<div class="crl">`;
@@ -9158,7 +9479,7 @@ function removePageHtml() {
   const name = s?.name || removeState.sid,
     running = s?.state === 'running' || s?.state === 'restarting',
     busy = !!s?.job?.running && s.job.action !== 'remove';
-  let h = html`<h2 style="margin-top:4px">Remove ${name}</h2>\n  <div class="note">Takes this server out of the manager <b>without deleting anything</b>: ${running ? 'it warns players, saves and stops, then ' : ''}its stopped Docker container is removed and the whole folder (world, backups, settings and the ~20 GB of game files) is moved to <code>Archive/${state.server || removeState.sid}-removed-&lt;date&gt;/</code>.\n  To bring it back, move that folder back into the servers folder and run <code>./start.sh</code>. To free the disk space, delete the folder in Archive/ yourself.</div>`;
+  let h = html`<h2 class="mt-4">Remove ${name}</h2>\n  <div class="note">Takes this server out of the manager <b>without deleting anything</b>: ${running ? 'it warns players, saves and stops, then ' : ''}its stopped Docker container is removed and the whole folder (world, backups, settings and the ~20 GB of game files) is moved to <code>Archive/${state.server || removeState.sid}-removed-&lt;date&gt;/</code>.\n  To bring it back, move that folder back into the servers folder and run <code>./start.sh</code>. To free the disk space, delete the folder in Archive/ yourself.</div>`;
   if (s?.state === 'restarting' || (s?.state === 'running' && s?.crash?.loop))
     h = html`${h}<div class="note warn">This server looks stuck in a crash loop. A normal stop may fail; use <b>Force stop</b> first, then remove it.</div>`;
   if (removeState.sid === state.server && (removeState.busy || removeState.done)) {
@@ -9167,7 +9488,7 @@ function removePageHtml() {
       h = html`${h}<div class="toolbar"><button type="button" class="btn" id="rmAgain">Back</button></div>`;
     return h;
   }
-  h = html`${h}<div class="row"><div><div class="lab">Warn players</div><div class="help">Minutes of in-game warning before the server stops. ${running ? '' : '(It’s stopped, so this isn’t used.)'}</div></div><div class="ctl"><input type="number" id="rmWarn" aria-label="Warn players (minutes)" min="0" max="60" value="5" style="width:90px" ${running ? '' : 'disabled'}></div><div></div></div>\n  <div class="row"><div><div class="lab">Confirm</div><div class="help">Type the server’s name: <b>${name}</b></div></div><div class="ctl"><input type="text" id="rmName" autocomplete="off" spellcheck="false" placeholder="${name}"></div><div></div></div>\n  <div class="toolbar"><button type="button" class="btn danger" id="rmGo" disabled>Remove server</button>${busy ? html`<span class="help">Busy (${s.job.action}); wait for it to finish.</span>` : ''}</div>`;
+  h = html`${h}<div class="row"><div><div class="lab">Warn players</div><div class="help">Minutes of in-game warning before the server stops. ${running ? '' : '(It’s stopped, so this isn’t used.)'}</div></div><div class="ctl"><input class="w-90" type="number" id="rmWarn" aria-label="Warn players (minutes)" min="0" max="60" value="5" ${running ? '' : 'disabled'}></div><div></div></div>\n  <div class="row"><div><div class="lab">Confirm</div><div class="help">Type the server’s name: <b>${name}</b></div></div><div class="ctl"><input type="text" id="rmName" autocomplete="off" spellcheck="false" placeholder="${name}"></div><div></div></div>\n  <div class="toolbar"><button type="button" class="btn danger" id="rmGo" disabled>Remove server</button>${busy ? html`<span class="help">Busy (${s.job.action}); wait for it to finish.</span>` : ''}</div>`;
   return h;
 }
 function wireRemovePage() {
@@ -9371,7 +9692,7 @@ function stackSizesPageHtml() {
   });
   const shown = list.filter((e) => matchesStackSearch(e, q)),
     dups = Object.values(count).filter((n) => n > 1).length;
-  let h = html`<h2 style="margin-top:4px">Stack sizes</h2>\n  <div class="note">Change how many of an item fit in one inventory slot. Works for mod items too. Changes take effect after <b>Save</b> and ${state.mode === 'api' ? html`a <b>Restart</b>` : 'a restart'}. Stored in Game.ini as <code>${STACK_SIZE_KEY}</code>.\n  <div style="margin-top:6px">This server’s <b>Item stack size</b> multiplier is <b>×${formatNumber(m)}</b> (<a href="#" data-stgomult>Engrams &amp; Crafting</a>). It multiplies every normal stack size, and your numbers here too unless <b>Ignore the multiplier</b> is on.</div></div>`;
+  let h = html`<h2 class="mt-4">Stack sizes</h2>\n  <div class="note">Change how many of an item fit in one inventory slot. Works for mod items too. Changes take effect after <b>Save</b> and ${state.mode === 'api' ? html`a <b>Restart</b>` : 'a restart'}. Stored in Game.ini as <code>${STACK_SIZE_KEY}</code>.\n  <div class="mt-6">This server’s <b>Item stack size</b> multiplier is <b>×${formatNumber(m)}</b> (<a href="#" data-stgomult>Engrams &amp; Crafting</a>). It multiplies every normal stack size, and your numbers here too unless <b>Ignore the multiplier</b> is on.</div></div>`;
   h = html`${h}${gameDataStatusHtml()}`;
   const seen = new Set(),
     copies = list.filter((e) => {
@@ -9383,12 +9704,12 @@ function stackSizesPageHtml() {
   if (dups)
     h = html`${h}<div class="note warn">${dups} item${dups > 1 ? 's are' : ' is'} listed more than once. ARK uses only one stack size per item, so keep one entry. They’re marked in red below.${
       copies
-        ? html`<div style="margin-top:8px"><button type="button" class="btn small" id="stDedupe">Remove the ${copies} exact cop${copies === 1 ? 'y' : 'ies'}</button></div>`
+        ? html`<div class="mt-8"><button type="button" class="btn small" id="stDedupe">Remove the ${copies} exact cop${copies === 1 ? 'y' : 'ies'}</button></div>`
         : ''
     }</div>`;
   h = html`${h}<div class="toolbar"><input type="search" id="stQ" placeholder="Search items…" value="${stackSizesState.q}"><button type="button" class="btn primary" id="stAdd">＋ Add an item</button></div>`;
   if (stackSizesState.adding) h = html`${h}${stackItemPickerHtml(list)}`;
-  h = html`${h}<div class="help" style="margin-bottom:8px">${list.length} item${list.length === 1 ? '' : 's'}${q ? ` · ${shown.length} shown` : ''}</div>`;
+  h = html`${h}<div class="help mb-8">${list.length} item${list.length === 1 ? '' : 's'}${q ? ` · ${shown.length} shown` : ''}</div>`;
   if (!list.length) h = html`${h}<div class="empty">No stack size overrides yet. Click <b>Add an item</b>.</div>`;
   h = html`${h}<div class="crl">`;
   for (const e of shown) {
@@ -9410,12 +9731,12 @@ function stackSizesPageHtml() {
         n && n.stack !== it.max
           ? html`<button type="button" class="btn small" data-stnormal="${e.i}" title="Set it back to ${formatInteger(n.stack)}">Normal</button>`
           : '';
-    h = html`${h}<div class="crrow"><div class="crmain"><div class="crname"><b>${itemName(it.cls)}</b><span class="chip">${itemKind(it.cls)}</span>${dupChip}</div>\n      <div class="crres" style="margin:6px 0 2px">Stack <input type="number" min="1" step="1" value="${Math.round(it.max)}" data-stmax="${e.i}" title="How many fit in one slot">\n        <label class="help" title="On: the stack is exactly this number. Off: ARK multiplies it by the server’s Item stack size multiplier."><input type="checkbox" data-stign="${e.i}" ${it.ignore ? 'checked' : ''}> Ignore the multiplier</label>\n        <span class="help">In game: ${inGameStackHtml(it)}${normal}</span></div>\n      ${noStack}\n      <div class="key">${it.cls}</div></div>\n      <div class="crbtns">${normalBtn}<button type="button" class="btn small" data-stdel="${e.i}">Remove</button></div></div>`;
+    h = html`${h}<div class="crrow"><div class="crmain"><div class="crname"><b>${itemName(it.cls)}</b><span class="chip">${itemKind(it.cls)}</span>${dupChip}</div>\n      <div class="crres mt-6 mb-2">Stack <input type="number" min="1" step="1" value="${Math.round(it.max)}" data-stmax="${e.i}" title="How many fit in one slot">\n        <label class="help" title="On: the stack is exactly this number. Off: ARK multiplies it by the server’s Item stack size multiplier."><input type="checkbox" data-stign="${e.i}" ${it.ignore ? 'checked' : ''}> Ignore the multiplier</label>\n        <span class="help">In game: ${inGameStackHtml(it)}${normal}</span></div>\n      ${noStack}\n      <div class="key">${it.cls}</div></div>\n      <div class="crbtns">${normalBtn}<button type="button" class="btn small" data-stdel="${e.i}">Remove</button></div></div>`;
   }
   h = html`${h}</div>`;
   const nShown = shown.filter((e) => e.it).length;
   if (nShown)
-    h = html`${h}<h2>Change many at once</h2><div class="mssec"><div class="toolbar" style="margin:0;flex-wrap:wrap">For the ${nShown} item${nShown === 1 ? '' : 's'} shown${q ? ' (matching your search)' : ''}:\n    <input type="number" id="stBulk" aria-label="Stack size or multiplier" value="2" min="0" step="any" style="width:100px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:7px 9px">\n    <button type="button" class="btn" id="stBulkSet">Set the stack size to this</button><button type="button" class="btn" id="stBulkMul">Multiply the stack size by this</button></div>\n    <div class="help" style="margin-top:6px">Results are rounded to whole numbers and never drop below 1. Nothing is saved until you click <b>Save</b>.</div></div>`;
+    h = html`${h}<h2>Change many at once</h2><div class="mssec"><div class="toolbar m-0 wrap">For the ${nShown} item${nShown === 1 ? '' : 's'} shown${q ? ' (matching your search)' : ''}:\n    <input class="num-box w-100" type="number" id="stBulk" aria-label="Stack size or multiplier" value="2" min="0" step="any">\n    <button type="button" class="btn" id="stBulkSet">Set the stack size to this</button><button type="button" class="btn" id="stBulkMul">Multiply the stack size by this</button></div>\n    <div class="help mt-6">Results are rounded to whole numbers and never drop below 1. Nothing is saved until you click <b>Save</b>.</div></div>`;
   return h;
 }
 function wireStackSizesPage() {

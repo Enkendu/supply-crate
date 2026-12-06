@@ -179,7 +179,7 @@ function scheduleSummaryHtml() {
  */
 export function schedulesAdminRowHtml() {
   if (!schedulesState.data && !schedulesState.err) setTimeout(() => loadSchedules(true), 0);
-  return html`<div class="row" style="border-radius:8px;margin-bottom:14px"><div><div class="lab">Schedules &amp; crash guard</div><div class="help">Daily restart, restart for updates, and what happens if this server keeps crashing.</div></div><div class="ctl" style="flex-direction:column;align-items:flex-start;gap:8px"><div id="scSummary">${scheduleSummaryHtml()}</div><button type="button" class="btn small" data-scgo>Edit schedules…</button></div><div></div></div>`;
+  return html`<div class="row rounded mb-14"><div><div class="lab">Schedules &amp; crash guard</div><div class="help">Daily restart, restart for updates, and what happens if this server keeps crashing.</div></div><div class="ctl stack"><div id="scSummary">${scheduleSummaryHtml()}</div><button type="button" class="btn small" data-scgo>Edit schedules…</button></div><div></div></div>`;
 }
 function scheduleCardHtml(x) {
   const s = x.settings,
@@ -203,10 +203,10 @@ function scheduleCardHtml(x) {
   h = html`${h}${row(
     'Restart when an update comes out',
     'Looks for mod updates on the Steam Workshop and asks the server about game updates. Restarts only while it’s running, never in the first 15 minutes after a start.',
-    html`${sw('updates.on', s.updates.on, 'Restart when an update comes out')}<span class="help">check every</span><select class="btn" data-k="updates.every" aria-label="Check every">${opt([30, 60, 120, 240], s.updates.every, (v) => (v < 60 ? v + ' min' : v / 60 + ' hour' + (v > 60 ? 's' : '')))}</select><button type="button" class="btn small" data-check="${id}">Check now</button><div style="flex-basis:100%">${scheduleCheckHtml(x)}</div>${
+    html`${sw('updates.on', s.updates.on, 'Restart when an update comes out')}<span class="help">check every</span><select class="btn" data-k="updates.every" aria-label="Check every">${opt([30, 60, 120, 240], s.updates.every, (v) => (v < 60 ? v + ' min' : v / 60 + ' hour' + (v > 60 ? 's' : '')))}</select><button type="button" class="btn small" data-check="${id}">Check now</button><div class="full-width">${scheduleCheckHtml(x)}</div>${
       x.updateOnStart
         ? ''
-        : html`<div class="note warn" style="flex-basis:100%;margin:0">This server’s compose.yaml has <code>UPDATE_ON_START</code> off, so a restart doesn’t install updates. Update restarts are skipped for it.</div>`
+        : html`<div class="note warn full-width m-0">This server’s compose.yaml has <code>UPDATE_ON_START</code> off, so a restart doesn’t install updates. Update restarts are skipped for it.</div>`
     }`,
   )}`;
   h = html`${h}${row(
@@ -246,7 +246,7 @@ export function scheduleAlertsHtml() {
   const row = (lab, help, ctl) =>
     html`<div class="row"><div><div class="lab">${lab}</div>${help ? html`<div class="help">${help}</div>` : ''}</div><div class="ctl nwctl">${ctl}</div><div></div></div>`;
   const sw = (k, on, l) =>
-    html`<label style="display:flex;gap:8px;align-items:center"><label class="sw"><input type="checkbox" data-al="${k}" aria-label="${l}" ${on ? 'checked' : ''}><span></span></label>${l}</label>`;
+    html`<label class="hstack"><label class="sw"><input type="checkbox" data-al="${k}" aria-label="${l}" ${on ? 'checked' : ''}><span></span></label>${l}</label>`;
   let h = html`${intro}${row(
     'Channel for alerts',
     d.discord.commandChannel
@@ -315,11 +315,11 @@ function scheduleEventsHtml() {
     if (at >= 0) return html`${t.slice(0, at)}<b>${n}</b>${t.slice(at + n.length)}`;
     return html`${n ? html`<b>${n}</b>: ` : ''}${t}`;
   };
-  return html`<table class="bk"><tbody>${ev.map((e) => html`<tr><td class="when" style="width:1%">${e.when}</td><td>${line(e)}</td></tr>`)}</tbody></table>`;
+  return html`<table class="bk"><tbody>${ev.map((e) => html`<tr><td class="when shrink">${e.when}</td><td>${line(e)}</td></tr>`)}</tbody></table>`;
 }
 function schedulesPageHtml() {
   const name = state.servers.find((x) => x.id === state.server)?.name || state.server;
-  let h = html`<h2 style="margin-top:4px">Schedules for ${name}</h2>`;
+  let h = html`<h2 class="mt-4">Schedules for ${name}</h2>`;
   if (schedulesState.err && !schedulesState.data)
     return html`${h}<div class="note warn">Couldn’t load the schedules: ${schedulesState.err}</div>`;
   if (!schedulesState.data) return html`${h}<div class="empty">Loading…</div>`;

@@ -60,6 +60,15 @@ async function accessibilityProblems(page) {
   }, WCAG_AA);
 }
 
+/** Elements with the hidden attribute that are shown all the same (a class's display wins): "hidden: …" lines. */
+async function hiddenButShown(page) {
+  return page.evaluate(() =>
+    [...document.querySelectorAll('[hidden]')]
+      .filter((e) => getComputedStyle(e).display !== 'none')
+      .map((e) => `hidden: ${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}.${[...e.classList].join('.')} is shown`),
+  );
+}
+
 /** Wait until the fake manager has had no new request for a moment (the page has what it asked for). */
 async function settle(fake, page) {
   let seen = -1;
@@ -112,6 +121,7 @@ async function visitEveryPage(page, fake, problems) {
     const main = await page.evaluate(() => document.querySelector('#main').textContent.trim().length);
     assert.ok(main > 0, `${next}: the page is empty`);
     for (const p of await accessibilityProblems(page)) problems.push(`${next}: ${p}`);
+    for (const p of await hiddenButShown(page)) problems.push(`${next}: ${p}`);
   }
 }
 

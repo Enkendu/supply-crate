@@ -150,7 +150,7 @@ function launchPageHtml() {
   const d = launchLineState.data,
     w = d.world,
     running = d.state === 'running';
-  let h = html`<h2 style="margin-top:4px">Save format</h2><div class="cur">`;
+  let h = html`<h2 class="mt-4">Save format</h2><div class="cur">`;
   if (w.exists) {
     const fmt =
       w.format === 'new'
@@ -160,20 +160,20 @@ function launchPageHtml() {
           : html`<span class="chip">Unknown format · v${w.version}</span>`;
     h = html`${h}<b>${w.file}</b>${fmt}<span class="help">last saved ${formatCheckTime(w.time)}</span>`;
   } else h = html`${h}<b>No saved world yet</b><span class="help">${w.file} appears after the first save.</span>`;
-  h = html`${h}<span style="flex:1"></span><span class="chip ${running ? 'run' : 'off'}">${running ? 'Running' : 'Stopped'}</span></div>`;
+  h = html`${h}<span class="grow"></span><span class="chip ${running ? 'run' : 'off'}">${running ? 'Running' : 'Stopped'}</span></div>`;
   for (const c of d.checks) h = html`${h}<div class="note ${CHECK_LEVEL_CLASS[c.level] ?? ''}">${c.text}</div>`;
-  h = html`${h}<div class="toolbar"><span class="help">The save version is the first number in the world file: 9 or lower = classic, 11 = written with <code>-newsaveformat</code>.</span><span style="flex:1"></span><button type="button" class="btn small" id="llReload">Refresh</button></div>`;
+  h = html`${h}<div class="toolbar"><span class="help">The save version is the first number in the world file: 9 or lower = classic, 11 = written with <code>-newsaveformat</code>.</span><span class="grow"></span><button type="button" class="btn small" id="llReload">Refresh</button></div>`;
 
   if (d.running) {
-    h = html`${h}<div class="llh"><h2>Running now</h2><span class="help">read from the live server process</span><span style="flex:1"></span><button type="button" class="btn small" data-llcopy="running">Copy</button></div>${commandLineHtml(d.running)}`;
+    h = html`${h}<div class="llh"><h2>Running now</h2><span class="help">read from the live server process</span><span class="grow"></span><button type="button" class="btn small" data-llcopy="running">Copy</button></div>${commandLineHtml(d.running)}`;
   } else if (d.logged) {
     const gap = d.logged.newer
       ? ` ${d.logged.newer} newer log${d.logged.newer > 1 ? 's don’t' : ' doesn’t'} have it (ARK writes ` +
         `its log in 4 KB blocks, so a run that was stopped early may never record its command line).`
       : '';
-    h = html`${h}<div class="llh"><h2>Last logged</h2><span class="help">server started ${formatCheckTime(d.logged.time)} · ${d.logged.file}</span><span style="flex:1"></span><button type="button" class="btn small" data-llcopy="logged">Copy</button></div>\n      <div class="help" style="margin-bottom:6px">${running ? 'The game process isn’t up yet, so this is' : 'The server is stopped. This is'} the newest command line ARK wrote to its own log.${gap}</div>${commandLineHtml(d.logged)}`;
+    h = html`${h}<div class="llh"><h2>Last logged</h2><span class="help">server started ${formatCheckTime(d.logged.time)} · ${d.logged.file}</span><span class="grow"></span><button type="button" class="btn small" data-llcopy="logged">Copy</button></div>\n      <div class="help mb-6">${running ? 'The game process isn’t up yet, so this is' : 'The server is stopped. This is'} the newest command line ARK wrote to its own log.${gap}</div>${commandLineHtml(d.logged)}`;
   }
-  h = html`${h}<div class="llh"><h2>Next start</h2><span class="help">built from server.env and compose.yaml, the way the container builds it</span><span style="flex:1"></span><button type="button" class="btn small" data-llcopy="next">Copy</button></div>${commandLineHtml(d.next)}`;
+  h = html`${h}<div class="llh"><h2>Next start</h2><span class="help">built from server.env and compose.yaml, the way the container builds it</span><span class="grow"></span><button type="button" class="btn small" data-llcopy="next">Copy</button></div>${commandLineHtml(d.next)}`;
   if (d.pending.length) {
     h = html`${h}<h2>Changes at the next restart</h2><table class="lt"><thead><tr><th>Part</th><th>Running now</th><th>Next start</th></tr></thead><tbody>`;
     for (const x of d.pending) {
@@ -184,7 +184,7 @@ function launchPageHtml() {
     h = html`${h}</tbody></table>`;
   }
   h = html`${h}<h2>What’s in the ${d.running ? 'running' : 'next'} line</h2>${launchLinePartsHtml(d.running || d.next)}`;
-  h = html`${h}<div class="note" style="margin-top:18px">Passwords are hidden here and in copied text. Change these in <a href="#" data-goadmin>Administration</a>: server name, passwords, max players and mods at the top, switches under <b>Launch options</b>; ports and map are in compose.yaml. Values on this line win over the same settings in GameUserSettings.ini.</div>`;
+  h = html`${h}<div class="note mt-18">Passwords are hidden here and in copied text. Change these in <a href="#" data-goadmin>Administration</a>: server name, passwords, max players and mods at the top, switches under <b>Launch options</b>; ports and map are in compose.yaml. Values on this line win over the same settings in GameUserSettings.ini.</div>`;
   return h;
 }
 function wireLaunchPage() {

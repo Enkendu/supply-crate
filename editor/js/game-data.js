@@ -201,13 +201,12 @@ export function dinoInfo(cls) {
 export function gameDataStatusHtml() {
   if (state.mode !== 'api') return html``;
   const d = gameData.sid === state.server ? gameData.data : null;
-  if (!d)
-    return html`<div class="help" style="margin-bottom:10px">Reading the item list from this server’s game files…</div>`;
+  if (!d) return html`<div class="help mb-10">Reading the item list from this server’s game files…</div>`;
   if (d.scanning)
     return html`<div class="note">Reading the item list from this server’s game files… ${d.total ? `${d.done} of ${d.total} files` : ''} The first time takes a minute; after that it’s quick.</div>`;
   if (d.error && !d.items?.length)
     return html`<div class="note warn">Couldn’t read the item list from the game files: ${d.error} You can still add items by class name.</div>`;
-  return html`<div class="help" style="margin-bottom:10px">Item names, normal recipes and stack sizes come from this server’s game files (${(d.stacks || []).length} items, ${(d.items || []).length} craftable${d.errors ? `, ${d.errors} files unreadable` : ''}). <a href="#" id="gdRescan">Read them again</a> after a game update.</div>`;
+  return html`<div class="help mb-10">Item names, normal recipes and stack sizes come from this server’s game files (${(d.stacks || []).length} items, ${(d.items || []).length} craftable${d.errors ? `, ${d.errors} files unreadable` : ''}). <a href="#" id="gdRescan">Read them again</a> after a game update.</div>`;
 }
 /** The "Read them again" link of gameDataStatusHtml. */
 export function wireRescanLink() {

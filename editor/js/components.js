@@ -107,7 +107,7 @@ export function pickerRowHtml(item, action, detail) {
  * @param {string} picker.id  the search box's id
  * @param {string} picker.query  what is in the search box
  * @param {string} picker.placeholder
- * @param {string} picker.style  the toolbar's style
+ * @param {string} picker.toolbarClass  more classes for the toolbar (spacing)
  * @param {Html} picker.buttons  after the search box
  * @param {T[]} picker.hits
  * @param {(item: T) => Html} picker.row
@@ -116,8 +116,19 @@ export function pickerRowHtml(item, action, detail) {
  * @param {Html | string} [picker.hint]
  * @returns {Html}
  */
-export function pickerHtml({ id, query, placeholder, style, buttons, hits, row, noMatch, more = '', hint = '' }) {
-  const box = html`<div class="toolbar" style="${style}"><input type="search" id="${id}" placeholder="${placeholder}" value="${query}" spellcheck="false">${buttons}</div>`;
+export function pickerHtml({
+  id,
+  query,
+  placeholder,
+  toolbarClass,
+  buttons,
+  hits,
+  row,
+  noMatch,
+  more = '',
+  hint = '',
+}) {
+  const box = html`<div class="toolbar ${toolbarClass}"><input type="search" id="${id}" placeholder="${placeholder}" value="${query}" spellcheck="false">${buttons}</div>`;
   if (hits.length) return html`${box}<div class="crpick">${hits.map(row)}</div>${more}`;
   return html`${box}${query.trim() ? noMatch : hint}`;
 }
@@ -196,7 +207,7 @@ export function addPickerHtml(opts) {
       id: `${prefix}Pick`,
       query,
       placeholder,
-      style: 'margin:6px 0 8px',
+      toolbarClass: 'mt-6 mb-8',
       buttons: html`<button type="button" class="btn" id="${prefix}NewCancel">Close</button>`,
       hits,
       row: (i) => pickerRowHtml(i, action(i.cls), detail(i)),
@@ -204,15 +215,15 @@ export function addPickerHtml(opts) {
       more: hits.length === 40 ? html`<div class="help">Showing the first 40. Type more to narrow it down.</div>` : '',
       hint: html`<div class="help">Type part of the ${noun}’s name. It’s added with its ${addedWith}, ready to change.</div>`,
     })}`;
-    h = html`${h}<details style="margin-top:10px"><summary class="help" style="cursor:pointer">Mod ${noun}, or not in this list? Add it by class name</summary>`;
+    h = html`${h}<details class="mt-10"><summary class="help">Mod ${noun}, or not in this list? Add it by class name</summary>`;
   } else
-    h = html`${h}<div class="help" style="margin:6px 0 8px">${
+    h = html`${h}<div class="help mt-6 mb-8">${
       state.mode === 'api'
         ? `The ${noun} list isn’t ready yet, but you can add an ${noun} by its class name:`
         : `Add an ${noun} by its class name:`
     }</div><div>`;
   const cancel = list.length ? '' : html`<button type="button" class="btn" id="${prefix}NewCancel">Cancel</button>`;
-  return html`${h}<div class="help" style="margin:6px 0 8px">${opts.classHelp}</div>\n    <div class="toolbar" style="margin:0"><input type="text" id="${prefix}New" placeholder="${opts.classPlaceholder}" spellcheck="false"><button type="button" class="btn primary" id="${prefix}NewOk">Add</button>${cancel}</div>${list.length ? html`</details>` : html`</div>`}</div>`;
+  return html`${h}<div class="help mt-6 mb-8">${opts.classHelp}</div>\n    <div class="toolbar m-0"><input type="text" id="${prefix}New" placeholder="${opts.classPlaceholder}" spellcheck="false"><button type="button" class="btn primary" id="${prefix}NewOk">Add</button>${cancel}</div>${list.length ? html`</details>` : html`</div>`}</div>`;
 }
 
 /**

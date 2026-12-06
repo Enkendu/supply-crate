@@ -84,8 +84,16 @@ JavaScript, CSS, HTML or shell linting. No CHANGELOG, SECURITY.md, `.editorconfi
    8 `prompt()`; there were no `alert()`s), with the same wording; where the old text explained "OK = … /
    Cancel = …", the buttons now carry those words. ESLint refuses `alert`/`confirm`/`prompt` (`no-alert`). The
    browser test checks Escape, OK and Enter, and runs axe-core with the dialog open. Every page renders the same._
-9. **CSS.** The 142 inline styles become named classes; colours, spacing and radii come from custom properties
+9. ✅ **CSS.** The 142 inline styles become named classes; colours, spacing and radii come from custom properties
    (CSS variables) only; no `!important`; one naming pattern for classes.
+   _Done: the 129 inline styles left (some had gone in earlier steps) are classes: small layout helpers at the end
+   of `style.css` (`mt-4`, `mb-8`, `grow`, `hstack`, `text-bad`, …) and a few named ones (`num-box`, `title-row`);
+   `summary` gets its pointer from one rule. `:root` holds the palette (45 new colours named by role), the spacing
+   scale `--space-N` and the radii `--radius-N`; the rest of the file uses only those. `[hidden]` no longer needs
+   `!important` (`.logp[hidden]` covers the one class that sets display; the browser test checks every hidden
+   element stays hidden). Class names are kebab-case. Stylelint refuses hex colours outside `:root`, raw sizes in
+   margin/padding/gap/border-radius and `!important`; ESLint refuses `style=` in the pages' HTML. Screenshots of all
+   52 page views are pixel-identical to before, and the page compare finds every box and colour the same._
 10. **Security headers from the manager.** Content-Security-Policy (the built page's script allowed by its hash),
     `X-Content-Type-Options`, `Referrer-Policy`, `frame-ancestors 'none'`; POST requests only accepted from the
     manager's own page (same-origin check). Tests for each.

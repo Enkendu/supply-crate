@@ -93,7 +93,7 @@ function stackSizesPageHtml() {
   });
   const shown = list.filter((e) => matchesStackSearch(e, q)),
     dups = Object.values(count).filter((n) => n > 1).length;
-  let h = html`<h2 style="margin-top:4px">Stack sizes</h2>\n  <div class="note">Change how many of an item fit in one inventory slot. Works for mod items too. Changes take effect after <b>Save</b> and ${state.mode === 'api' ? html`a <b>Restart</b>` : 'a restart'}. Stored in Game.ini as <code>${STACK_SIZE_KEY}</code>.\n  <div style="margin-top:6px">This server’s <b>Item stack size</b> multiplier is <b>×${formatNumber(m)}</b> (<a href="#" data-stgomult>Engrams &amp; Crafting</a>). It multiplies every normal stack size, and your numbers here too unless <b>Ignore the multiplier</b> is on.</div></div>`;
+  let h = html`<h2 class="mt-4">Stack sizes</h2>\n  <div class="note">Change how many of an item fit in one inventory slot. Works for mod items too. Changes take effect after <b>Save</b> and ${state.mode === 'api' ? html`a <b>Restart</b>` : 'a restart'}. Stored in Game.ini as <code>${STACK_SIZE_KEY}</code>.\n  <div class="mt-6">This server’s <b>Item stack size</b> multiplier is <b>×${formatNumber(m)}</b> (<a href="#" data-stgomult>Engrams &amp; Crafting</a>). It multiplies every normal stack size, and your numbers here too unless <b>Ignore the multiplier</b> is on.</div></div>`;
   h = html`${h}${gameDataStatusHtml()}`;
   const seen = new Set(),
     copies = list.filter((e) => {
@@ -105,12 +105,12 @@ function stackSizesPageHtml() {
   if (dups)
     h = html`${h}<div class="note warn">${dups} item${dups > 1 ? 's are' : ' is'} listed more than once. ARK uses only one stack size per item, so keep one entry. They’re marked in red below.${
       copies
-        ? html`<div style="margin-top:8px"><button type="button" class="btn small" id="stDedupe">Remove the ${copies} exact cop${copies === 1 ? 'y' : 'ies'}</button></div>`
+        ? html`<div class="mt-8"><button type="button" class="btn small" id="stDedupe">Remove the ${copies} exact cop${copies === 1 ? 'y' : 'ies'}</button></div>`
         : ''
     }</div>`;
   h = html`${h}<div class="toolbar"><input type="search" id="stQ" placeholder="Search items…" value="${stackSizesState.q}"><button type="button" class="btn primary" id="stAdd">＋ Add an item</button></div>`;
   if (stackSizesState.adding) h = html`${h}${stackItemPickerHtml(list)}`;
-  h = html`${h}<div class="help" style="margin-bottom:8px">${list.length} item${list.length === 1 ? '' : 's'}${q ? ` · ${shown.length} shown` : ''}</div>`;
+  h = html`${h}<div class="help mb-8">${list.length} item${list.length === 1 ? '' : 's'}${q ? ` · ${shown.length} shown` : ''}</div>`;
   if (!list.length) h = html`${h}<div class="empty">No stack size overrides yet. Click <b>Add an item</b>.</div>`;
   h = html`${h}<div class="crl">`;
   for (const e of shown) {
@@ -132,12 +132,12 @@ function stackSizesPageHtml() {
         n && n.stack !== it.max
           ? html`<button type="button" class="btn small" data-stnormal="${e.i}" title="Set it back to ${formatInteger(n.stack)}">Normal</button>`
           : '';
-    h = html`${h}<div class="crrow"><div class="crmain"><div class="crname"><b>${itemName(it.cls)}</b><span class="chip">${itemKind(it.cls)}</span>${dupChip}</div>\n      <div class="crres" style="margin:6px 0 2px">Stack <input type="number" min="1" step="1" value="${Math.round(it.max)}" data-stmax="${e.i}" title="How many fit in one slot">\n        <label class="help" title="On: the stack is exactly this number. Off: ARK multiplies it by the server’s Item stack size multiplier."><input type="checkbox" data-stign="${e.i}" ${it.ignore ? 'checked' : ''}> Ignore the multiplier</label>\n        <span class="help">In game: ${inGameStackHtml(it)}${normal}</span></div>\n      ${noStack}\n      <div class="key">${it.cls}</div></div>\n      <div class="crbtns">${normalBtn}<button type="button" class="btn small" data-stdel="${e.i}">Remove</button></div></div>`;
+    h = html`${h}<div class="crrow"><div class="crmain"><div class="crname"><b>${itemName(it.cls)}</b><span class="chip">${itemKind(it.cls)}</span>${dupChip}</div>\n      <div class="crres mt-6 mb-2">Stack <input type="number" min="1" step="1" value="${Math.round(it.max)}" data-stmax="${e.i}" title="How many fit in one slot">\n        <label class="help" title="On: the stack is exactly this number. Off: ARK multiplies it by the server’s Item stack size multiplier."><input type="checkbox" data-stign="${e.i}" ${it.ignore ? 'checked' : ''}> Ignore the multiplier</label>\n        <span class="help">In game: ${inGameStackHtml(it)}${normal}</span></div>\n      ${noStack}\n      <div class="key">${it.cls}</div></div>\n      <div class="crbtns">${normalBtn}<button type="button" class="btn small" data-stdel="${e.i}">Remove</button></div></div>`;
   }
   h = html`${h}</div>`;
   const nShown = shown.filter((e) => e.it).length;
   if (nShown)
-    h = html`${h}<h2>Change many at once</h2><div class="mssec"><div class="toolbar" style="margin:0;flex-wrap:wrap">For the ${nShown} item${nShown === 1 ? '' : 's'} shown${q ? ' (matching your search)' : ''}:\n    <input type="number" id="stBulk" aria-label="Stack size or multiplier" value="2" min="0" step="any" style="width:100px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:7px 9px">\n    <button type="button" class="btn" id="stBulkSet">Set the stack size to this</button><button type="button" class="btn" id="stBulkMul">Multiply the stack size by this</button></div>\n    <div class="help" style="margin-top:6px">Results are rounded to whole numbers and never drop below 1. Nothing is saved until you click <b>Save</b>.</div></div>`;
+    h = html`${h}<h2>Change many at once</h2><div class="mssec"><div class="toolbar m-0 wrap">For the ${nShown} item${nShown === 1 ? '' : 's'} shown${q ? ' (matching your search)' : ''}:\n    <input class="num-box w-100" type="number" id="stBulk" aria-label="Stack size or multiplier" value="2" min="0" step="any">\n    <button type="button" class="btn" id="stBulkSet">Set the stack size to this</button><button type="button" class="btn" id="stBulkMul">Multiply the stack size by this</button></div>\n    <div class="help mt-6">Results are rounded to whole numbers and never drop below 1. Nothing is saved until you click <b>Save</b>.</div></div>`;
   return h;
 }
 function wireStackSizesPage() {

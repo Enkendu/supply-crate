@@ -1,3 +1,5 @@
+/* The palette, spacing scale and corner radii: the only place with colour values (Stylelint checks this). */
+/* stylelint-disable color-no-hex */
 :root {
   --bg: #14161a;
   --panel: #1c1f25;
@@ -11,14 +13,104 @@
   --warn: #e5c07b;
   --bad: #e06c75;
   --chg: #3a3220;
+
+  /* Colours by role */
+  --header-bg: #101216;
+  --nav-bg: #171a1f;
+  --toast-bg: #222833;
+  --code-bg: #262b33;
+  --field-bg: #111317;
+  --field-text: #d7dae0;
+  --console-bg: #0b0d10;
+  --console-text: #cfd5dd;
+  --console-dim: #6c7380;
+  --log-header-bg: #14171c;
+  --pre-bg: #0d0f12;
+  --neutral-bg: #2a2f38;
+  --hover-line: #454c59;
+  --open-line: #4a5262;
+  --on-accent: #1a1405;
+  --switch-track: #3a404b;
+  --switch-knob: #cfd3da;
+  --switch-knob-on: #fff;
+  --soft-text: #cdd2da;
+  --info-bg: #1d2330;
+  --info-line: #2c3a52;
+  --info-text: #c5cfdd;
+  --warn-bg: #2a2418;
+  --warn-line: #4d4126;
+  --warn-text: #e9d8b0;
+  --bad-bg: #2e1a1d;
+  --bad-line: #6b2d34;
+  --bad-text: #ffc3c8;
+  --ok-bg: #17281f;
+  --ok-line: #2c5a41;
+  --ok-text: #b5e8cc;
+  --bad-chip-bg: #3a2226;
+  --bad-light: #ff9aa3;
+  --bad-pale: #f0a0a8;
+  --bad-log: #ff8c95;
+  --ok-chip-bg: #1d3a2c;
+  --ok-light: #7fe0ad;
+  --busy-bg: #3a3220;
+  --env-bg: #3a2a1a;
+  --mod-bg: #3b3520;
+  --edited: #5aa9ff;
+  --info-chip-bg: #1e3350;
+  --new-chip-bg: #1d2f45;
+  --info-light: #9cc8ff;
+  --info-log: #7fb8ff;
+
+  /* Shadows */
+  --shadow: 0 8px 30px #0008;
+  --shadow-up: 0 -10px 30px #0009;
+  --backdrop: #000a;
+
+  /* Spacing scale (margin, padding, gap): --space-N is N px */
+  --space-1: 1px;
+  --space-2: 2px;
+  --space-3: 3px;
+  --space-4: 4px;
+  --space-5: 5px;
+  --space-6: 6px;
+  --space-7: 7px;
+  --space-8: 8px;
+  --space-9: 9px;
+  --space-10: 10px;
+  --space-12: 12px;
+  --space-14: 14px;
+  --space-16: 16px;
+  --space-18: 18px;
+  --space-20: 20px;
+  --space-22: 22px;
+  --space-26: 26px;
+  --space-28: 28px;
+  --space-40: 40px;
+  --space-80: 80px;
+
+  /* Corner radii */
+  --radius-4: 4px;
+  --radius-5: 5px;
+  --radius-6: 6px;
+  --radius-7: 7px;
+  --radius-8: 8px;
+  --radius-9: 9px;
+  --radius-10: 10px;
+  --radius-12: 12px;
+  --radius-24: 24px;
+  --radius-pill: 999px;
+  --radius-round: 50%;
 }
+/* stylelint-enable color-no-hex */
 
 * {
   box-sizing: border-box;
 }
 
+/* Elements whose class sets display also need a [hidden] rule of their own (see .logp); the browser test
+   checks that every hidden element stays hidden. */
 [hidden] {
-  display: none !important;
+  display: none;
 }
 
 html,
@@ -56,9 +148,9 @@ header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
-  padding: 10px 16px;
-  background: #101216;
+  gap: var(--space-8) var(--space-12);
+  padding: var(--space-10) var(--space-16);
+  background: var(--header-bg);
   border-bottom: 1px solid var(--line);
 }
 
@@ -85,19 +177,19 @@ header .sp {
 .btn {
   background: var(--panel2);
   border: 1px solid var(--line);
-  border-radius: 7px;
-  padding: 7px 12px;
+  border-radius: var(--radius-7);
+  padding: var(--space-7) var(--space-12);
   cursor: pointer;
 }
 
 .btn:hover {
-  border-color: #454c59;
+  border-color: var(--hover-line);
 }
 
 .btn.primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: #1a1405;
+  color: var(--on-accent);
   font-weight: 650;
 }
 
@@ -108,7 +200,7 @@ header .sp {
 }
 
 .btn.small {
-  padding: 3px 8px;
+  padding: var(--space-3) var(--space-8);
   font-size: 12px;
 }
 
@@ -131,16 +223,16 @@ header .btn {
 nav {
   border-right: 1px solid var(--line);
   overflow: auto;
-  padding: 10px 8px;
-  background: #171a1f;
+  padding: var(--space-10) var(--space-8);
+  background: var(--nav-bg);
 }
 
 nav a {
   display: flex;
   justify-content: space-between;
-  gap: 8px;
-  padding: 6px 10px;
-  border-radius: 6px;
+  gap: var(--space-8);
+  padding: var(--space-6) var(--space-10);
+  border-radius: var(--radius-6);
   color: var(--text);
   text-decoration: none;
   cursor: pointer;
@@ -170,19 +262,19 @@ nav h3 {
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--muted);
-  margin: 14px 10px 6px;
+  margin: var(--space-14) var(--space-10) var(--space-6);
 }
 
 main {
   overflow: auto;
-  padding: 16px 22px 80px;
+  padding: var(--space-16) var(--space-22) var(--space-80);
 }
 
 .toolbar {
   display: flex;
-  gap: 10px;
+  gap: var(--space-10);
   align-items: center;
-  margin-bottom: 12px;
+  margin-bottom: var(--space-12);
   flex-wrap: wrap;
 }
 
@@ -193,25 +285,25 @@ main {
   min-width: 220px;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 7px;
-  padding: 8px 10px;
+  border-radius: var(--radius-7);
+  padding: var(--space-8) var(--space-10);
 }
 
 .toolbar label {
   color: var(--muted);
   font-size: 13px;
   display: flex;
-  gap: 6px;
+  gap: var(--space-6);
   align-items: center;
 }
 
 .note {
-  background: #1d2330;
-  border: 1px solid #2c3a52;
-  border-radius: 8px;
-  padding: 10px 12px;
-  color: #c5cfdd;
-  margin-bottom: 14px;
+  background: var(--info-bg);
+  border: 1px solid var(--info-line);
+  border-radius: var(--radius-8);
+  padding: var(--space-10) var(--space-12);
+  color: var(--info-text);
+  margin-bottom: var(--space-14);
   font-size: 13px;
 }
 
@@ -220,14 +312,14 @@ main {
 }
 
 .note.warn {
-  background: #2a2418;
-  border-color: #4d4126;
-  color: #e9d8b0;
+  background: var(--warn-bg);
+  border-color: var(--warn-line);
+  color: var(--warn-text);
 }
 
 h2 {
   font-size: 15px;
-  margin: 22px 0 8px;
+  margin: var(--space-22) 0 var(--space-8);
   color: var(--accent2);
   font-weight: 650;
 }
@@ -235,9 +327,9 @@ h2 {
 .row {
   display: grid;
   grid-template-columns: minmax(220px, 1.1fr) minmax(260px, 1.4fr) auto;
-  gap: 14px;
+  gap: var(--space-14);
   align-items: center;
-  padding: 9px 12px;
+  padding: var(--space-9) var(--space-12);
   border-bottom: 1px solid var(--line);
   background: var(--panel);
 }
@@ -252,17 +344,17 @@ h2 {
 }
 
 .row.edited {
-  box-shadow: inset 4px 0 0 #5aa9ff;
+  box-shadow: inset 4px 0 0 var(--edited);
 }
 
 .tag.uns {
-  background: #1e3350;
-  color: #9cc8ff;
+  background: var(--info-chip-bg);
+  color: var(--info-light);
 }
 
 .statwrap {
   overflow-x: auto;
-  border-radius: 8px;
+  border-radius: var(--radius-8);
 }
 
 .row .lab {
@@ -286,30 +378,30 @@ h2 {
 .row .tag {
   display: inline-block;
   font-size: 11px;
-  padding: 1px 6px;
-  border-radius: 9px;
-  margin-left: 6px;
+  padding: var(--space-1) var(--space-6);
+  border-radius: var(--radius-9);
+  margin-left: var(--space-6);
   vertical-align: 1px;
 }
 
 .tag.def {
-  background: #2a2f38;
+  background: var(--neutral-bg);
   color: var(--muted);
 }
 
 .tag.env {
-  background: #3a2a1a;
+  background: var(--env-bg);
   color: var(--accent2);
 }
 
 .tag.mod {
-  background: #3b3520;
+  background: var(--mod-bg);
   color: var(--accent2);
 }
 
 .ctl {
   display: flex;
-  gap: 10px;
+  gap: var(--space-10);
   align-items: center;
 }
 
@@ -323,12 +415,16 @@ h2 {
 .ctl input[type='password'] {
   background: var(--panel2);
   border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 6px 8px;
+  border-radius: var(--radius-6);
+  padding: var(--space-6) var(--space-8);
+}
+
+/* The widths are kept at one class's weight with :where(), so a width helper (.w-90) on such an input wins. */
+.ctl :where(input[type='number'], input[type='text'], input[type='password']) {
   width: 100%;
 }
 
-.ctl input[type='number'] {
+.ctl :where(input[type='number']) {
   width: 120px;
 }
 
@@ -352,8 +448,8 @@ h2 {
 .sw span {
   position: absolute;
   inset: 0;
-  background: #3a404b;
-  border-radius: 24px;
+  background: var(--switch-track);
+  border-radius: var(--radius-24);
   cursor: pointer;
   transition: 0.15s;
 }
@@ -365,8 +461,8 @@ h2 {
   height: 18px;
   left: 3px;
   top: 3px;
-  background: #cfd3da;
-  border-radius: 50%;
+  background: var(--switch-knob);
+  border-radius: var(--radius-round);
   transition: 0.15s;
 }
 
@@ -376,27 +472,27 @@ h2 {
 
 .sw input:checked + span::before {
   transform: translateX(18px);
-  background: #fff;
+  background: var(--switch-knob-on);
 }
 
 .acts {
   display: flex;
-  gap: 6px;
+  gap: var(--space-6);
 }
 
 .empty {
   color: var(--muted);
-  padding: 40px 0;
+  padding: var(--space-40) 0;
   text-align: center;
 }
 
 .welcome {
   max-width: 720px;
-  margin: 40px auto;
+  margin: var(--space-40) auto;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 26px 28px;
+  border-radius: var(--radius-12);
+  padding: var(--space-26) var(--space-28);
 }
 
 .welcome h2 {
@@ -406,15 +502,15 @@ h2 {
 }
 
 .welcome ol {
-  padding-left: 20px;
-  color: #cdd2da;
+  padding-left: var(--space-20);
+  color: var(--soft-text);
 }
 
 .welcome code,
 code {
-  background: #262b33;
-  padding: 1px 5px;
-  border-radius: 4px;
+  background: var(--code-bg);
+  padding: var(--space-1) var(--space-5);
+  border-radius: var(--radius-4);
   font-size: 12.5px;
 }
 
@@ -422,14 +518,14 @@ table.stats {
   border-collapse: collapse;
   width: 100%;
   background: var(--panel);
-  border-radius: 8px;
+  border-radius: var(--radius-8);
   overflow: hidden;
 }
 
 table.stats th,
 table.stats td {
   border-bottom: 1px solid var(--line);
-  padding: 6px 8px;
+  padding: var(--space-6) var(--space-8);
   text-align: left;
 }
 
@@ -443,8 +539,8 @@ table.stats input {
   width: 64px;
   background: var(--panel2);
   border: 1px solid var(--line);
-  border-radius: 5px;
-  padding: 4px 6px;
+  border-radius: var(--radius-5);
+  padding: var(--space-4) var(--space-6);
 }
 
 table.stats input.set {
@@ -453,55 +549,55 @@ table.stats input.set {
 
 textarea {
   width: 100%;
-  background: #111317;
+  background: var(--field-bg);
   border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 10px;
+  border-radius: var(--radius-8);
+  padding: var(--space-10);
   font:
     12px/1.5 ui-monospace,
     Menlo,
     monospace;
-  color: #d7dae0;
+  color: var(--field-text);
   resize: vertical;
 }
 
 .fam {
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 10px 12px;
-  margin-bottom: 12px;
+  border-radius: var(--radius-8);
+  padding: var(--space-10) var(--space-12);
+  margin-bottom: var(--space-12);
 }
 
 .fam .h {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 6px;
+  margin-bottom: var(--space-6);
 }
 
 .chip {
   font-size: 12px;
-  padding: 4px 9px;
-  border-radius: 12px;
-  background: #2a2f38;
+  padding: var(--space-4) var(--space-9);
+  border-radius: var(--radius-12);
+  background: var(--neutral-bg);
   color: var(--muted);
   white-space: nowrap;
 }
 
 .chip.run {
-  background: #1d3a2c;
-  color: #7fe0ad;
+  background: var(--ok-chip-bg);
+  color: var(--ok-light);
 }
 
 .chip.busy {
-  background: #3a3220;
+  background: var(--busy-bg);
   color: var(--accent2);
 }
 
 .chip.off {
-  background: #3a2226;
-  color: #f0a0a8;
+  background: var(--bad-chip-bg);
+  color: var(--bad-pale);
 }
 
 .logp {
@@ -510,12 +606,17 @@ textarea {
   right: 0;
   bottom: 0;
   height: 45vh;
-  background: #0b0d10;
+  background: var(--console-bg);
   border-top: 2px solid var(--accent);
   z-index: 20;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 -10px 30px #0009;
+  box-shadow: var(--shadow-up);
+}
+
+/* .logp sets display, which would otherwise win over [hidden]. */
+.logp[hidden] {
+  display: none;
 }
 
 .logp.big {
@@ -525,9 +626,9 @@ textarea {
 .logh {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 7px 12px;
-  background: #14171c;
+  gap: var(--space-10);
+  padding: var(--space-7) var(--space-12);
+  background: var(--log-header-bg);
   border-bottom: 1px solid var(--line);
   flex-wrap: wrap;
 }
@@ -540,25 +641,25 @@ textarea {
   color: var(--muted);
   font-size: 12.5px;
   display: flex;
-  gap: 5px;
+  gap: var(--space-5);
   align-items: center;
 }
 
 .logh .live {
   font-size: 11px;
-  padding: 2px 7px;
-  border-radius: 9px;
-  background: #1d3a2c;
-  color: #7fe0ad;
+  padding: var(--space-2) var(--space-7);
+  border-radius: var(--radius-9);
+  background: var(--ok-chip-bg);
+  color: var(--ok-light);
 }
 
 .logh .live.off {
-  background: #3a2226;
-  color: #f0a0a8;
+  background: var(--bad-chip-bg);
+  color: var(--bad-pale);
 }
 
 .logh .live.paused {
-  background: #3a3220;
+  background: var(--busy-bg);
   color: var(--accent2);
 }
 
@@ -570,23 +671,23 @@ textarea {
     SFMono-Regular,
     Menlo,
     monospace;
-  padding: 8px 12px;
+  padding: var(--space-8) var(--space-12);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  color: #cfd5dd;
+  color: var(--console-text);
 }
 
 .logb .ln.m {
-  color: #f3c06b;
+  color: var(--accent2);
 }
 
 .logb .ln.i {
-  color: #7fb8ff;
+  color: var(--info-log);
   font-style: italic;
 }
 
 .logb .ln.e {
-  color: #ff8c95;
+  color: var(--bad-log);
 }
 
 .logb.hide-s .ln.s,
@@ -599,13 +700,13 @@ textarea {
   position: fixed;
   right: 18px;
   bottom: 18px;
-  background: #222833;
+  background: var(--toast-bg);
   border: 1px solid var(--line);
   border-left: 4px solid var(--ok);
-  padding: 10px 14px;
-  border-radius: 8px;
+  padding: var(--space-10) var(--space-14);
+  border-radius: var(--radius-8);
   max-width: 420px;
-  box-shadow: 0 8px 30px #0008;
+  box-shadow: var(--shadow);
   display: none;
 }
 
@@ -616,53 +717,53 @@ textarea {
 /* The page's dialog (dialog.js), in place of the browser's confirm() and prompt(). */
 .ask {
   width: min(560px, calc(100% - 40px));
-  padding: 18px 20px;
+  padding: var(--space-18) var(--space-20);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-10);
   background: var(--panel);
   color: var(--text);
-  box-shadow: 0 8px 30px #0008;
+  box-shadow: var(--shadow);
 }
 
 .ask::backdrop {
-  background: #000a;
+  background: var(--backdrop);
 }
 
 .ask p {
-  margin: 0 0 14px;
+  margin: 0 0 var(--space-14);
   line-height: 1.45;
   white-space: pre-line;
 }
 
 .ask input {
   width: 100%;
-  margin-bottom: 14px;
-  padding: 7px 9px;
+  margin-bottom: var(--space-14);
+  padding: var(--space-7) var(--space-9);
   border: 1px solid var(--line);
-  border-radius: 7px;
+  border-radius: var(--radius-7);
   background: var(--panel2);
 }
 
 .askb {
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
+  gap: var(--space-8);
 }
 
 .mdlist {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-6);
 }
 
 .mdrow {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-12);
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 8px 10px;
+  border-radius: var(--radius-8);
+  padding: var(--space-8) var(--space-10);
 }
 
 .mdpos {
@@ -677,7 +778,7 @@ textarea {
   width: 64px;
   height: 64px;
   object-fit: cover;
-  border-radius: 6px;
+  border-radius: var(--radius-6);
   flex: none;
   background: var(--panel2);
 }
@@ -698,7 +799,7 @@ textarea {
 .mdtitle {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-8);
   flex-wrap: wrap;
   font-weight: 600;
 }
@@ -719,9 +820,9 @@ textarea {
 .mssec {
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 12px 14px;
-  margin-bottom: 14px;
+  border-radius: var(--radius-8);
+  padding: var(--space-12) var(--space-14);
+  margin-bottom: var(--space-14);
 }
 
 .mssec .mdrow {
@@ -729,13 +830,13 @@ textarea {
 }
 
 .msteps {
-  margin: 8px 0 10px 18px;
+  margin: var(--space-8) 0 var(--space-10) var(--space-18);
   padding: 0;
   line-height: 1.55;
 }
 
 .msteps li {
-  margin-bottom: 5px;
+  margin-bottom: var(--space-5);
 }
 
 .mssec a {
@@ -751,12 +852,12 @@ textarea {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  margin-top: 2px;
+  margin-top: var(--space-2);
 }
 
 .mdbtns {
   display: flex;
-  gap: 4px;
+  gap: var(--space-4);
   flex: none;
 }
 
@@ -783,13 +884,13 @@ textarea {
 .modlist {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-6);
   width: 100%;
 }
 
 .modlist .m {
   display: flex;
-  gap: 6px;
+  gap: var(--space-6);
   align-items: center;
 }
 
@@ -801,14 +902,14 @@ textarea {
   width: 100%;
   border-collapse: collapse;
   background: var(--panel);
-  border-radius: 8px;
+  border-radius: var(--radius-8);
   overflow: hidden;
 }
 
 .pl th,
 .pl td {
   border-bottom: 1px solid var(--line);
-  padding: 8px 10px;
+  padding: var(--space-8) var(--space-10);
   text-align: left;
 }
 
@@ -833,12 +934,12 @@ textarea {
 }
 
 .btn.danger {
-  border-color: #6b2d34;
-  color: #ff9aa3;
+  border-color: var(--bad-line);
+  color: var(--bad-light);
 }
 
 .btn.danger:hover {
-  background: #3a2226;
+  background: var(--bad-chip-bg);
 }
 
 .tin {
@@ -846,17 +947,17 @@ textarea {
   min-width: 200px;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 7px;
-  padding: 8px 10px;
+  border-radius: var(--radius-7);
+  padding: var(--space-8) var(--space-10);
 }
 
 .con {
-  background: #0b0d10;
+  background: var(--console-bg);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius-8);
   height: 300px;
   overflow: auto;
-  padding: 8px 12px;
+  padding: var(--space-8) var(--space-12);
   font:
     12.5px/1.45 ui-monospace,
     SFMono-Regular,
@@ -864,20 +965,20 @@ textarea {
     monospace;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  color: #cfd5dd;
-  margin-bottom: 10px;
+  color: var(--console-text);
+  margin-bottom: var(--space-10);
 }
 
 .con .c {
-  color: #f3c06b;
+  color: var(--accent2);
 }
 
 .con .e {
-  color: #ff8c95;
+  color: var(--bad-log);
 }
 
 .con .t {
-  color: #6c7380;
+  color: var(--console-dim);
   font-size: 11px;
 }
 
@@ -890,15 +991,15 @@ textarea {
   width: 100%;
   border-collapse: collapse;
   background: var(--panel);
-  border-radius: 8px;
+  border-radius: var(--radius-8);
   overflow: hidden;
-  margin-bottom: 6px;
+  margin-bottom: var(--space-6);
 }
 
 .bk th,
 .bk td {
   border-bottom: 1px solid var(--line);
-  padding: 7px 10px;
+  padding: var(--space-7) var(--space-10);
   text-align: left;
   vertical-align: top;
 }
@@ -944,14 +1045,14 @@ textarea {
 
 .cur {
   display: flex;
-  gap: 16px;
+  gap: var(--space-16);
   flex-wrap: wrap;
   align-items: baseline;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 12px 14px;
-  margin-bottom: 10px;
+  border-radius: var(--radius-8);
+  padding: var(--space-12) var(--space-14);
+  margin-bottom: var(--space-10);
 }
 
 .cur b {
@@ -960,33 +1061,33 @@ textarea {
 
 h2 .help {
   font-weight: 400;
-  margin-left: 6px;
+  margin-left: var(--space-6);
 }
 
 .note.bad {
-  background: #2e1a1d;
-  border-color: #6b2d34;
-  color: #ffc3c8;
+  background: var(--bad-bg);
+  border-color: var(--bad-line);
+  color: var(--bad-text);
 }
 
 .note.ok {
-  background: #17281f;
-  border-color: #2c5a41;
-  color: #b5e8cc;
+  background: var(--ok-bg);
+  border-color: var(--ok-line);
+  color: var(--ok-text);
 }
 
 .chip.bad {
-  background: #3a2226;
-  color: #ff9aa3;
+  background: var(--bad-chip-bg);
+  color: var(--bad-light);
 }
 
 .chip.new {
-  background: #1d2f45;
-  color: #9cc8ff;
+  background: var(--new-chip-bg);
+  color: var(--info-light);
 }
 
 nav a .n.bad {
-  color: #ff8c95;
+  color: var(--bad-log);
   font-weight: 650;
 }
 
@@ -995,10 +1096,10 @@ main a:not(.btn) {
 }
 
 .ll {
-  background: #0b0d10;
+  background: var(--console-bg);
   border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 10px 12px;
+  border-radius: var(--radius-8);
+  padding: var(--space-10) var(--space-12);
   font:
     12.5px/1.55 ui-monospace,
     SFMono-Regular,
@@ -1006,26 +1107,26 @@ main a:not(.btn) {
     monospace;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  color: #d7dae0;
-  margin-bottom: 6px;
+  color: var(--field-text);
+  margin-bottom: var(--space-6);
 }
 
 .ll .u {
-  color: #f3c06b;
+  color: var(--accent2);
 }
 
 .ll .o {
-  color: #7fb8ff;
+  color: var(--info-log);
   display: inline-block;
   max-width: 100%;
 }
 
 .llh {
   display: flex;
-  gap: 10px;
+  gap: var(--space-10);
   align-items: baseline;
   flex-wrap: wrap;
-  margin: 18px 0 6px;
+  margin: var(--space-18) 0 var(--space-6);
 }
 
 .llh h2 {
@@ -1036,15 +1137,15 @@ main a:not(.btn) {
   width: 100%;
   border-collapse: collapse;
   background: var(--panel);
-  border-radius: 8px;
+  border-radius: var(--radius-8);
   overflow: hidden;
-  margin-bottom: 6px;
+  margin-bottom: var(--space-6);
 }
 
 .lt th,
 .lt td {
   border-bottom: 1px solid var(--line);
-  padding: 6px 10px;
+  padding: var(--space-6) var(--space-10);
   text-align: left;
   vertical-align: top;
 }
@@ -1074,38 +1175,38 @@ main a:not(.btn) {
 }
 
 .lt .add {
-  color: #7fe0ad;
+  color: var(--ok-light);
 }
 
 .lt .del {
-  color: #ff8c95;
+  color: var(--bad-log);
   text-decoration: line-through;
 }
 
 .dcst {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-10);
   flex-wrap: wrap;
-  margin-bottom: 6px;
+  margin-bottom: var(--space-6);
 }
 
 .dcsteps {
-  background: var(--panel, #16191e);
+  background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 10px 14px;
-  margin-bottom: 12px;
+  border-radius: var(--radius-8);
+  padding: var(--space-10) var(--space-14);
+  margin-bottom: var(--space-12);
 }
 
 .dcsteps ol {
-  margin: 8px 0 2px 18px;
+  margin: var(--space-8) 0 var(--space-2) var(--space-18);
   padding: 0;
   line-height: 1.55;
 }
 
 .dcsteps li {
-  margin-bottom: 6px;
+  margin-bottom: var(--space-6);
 }
 
 .dcsteps a {
@@ -1115,8 +1216,8 @@ main a:not(.btn) {
 .scc {
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 10px;
-  margin-bottom: 14px;
+  border-radius: var(--radius-10);
+  margin-bottom: var(--space-14);
   overflow: hidden;
 }
 
@@ -1129,17 +1230,17 @@ main a:not(.btn) {
 }
 
 .scst {
-  padding: 4px 12px 8px;
+  padding: var(--space-4) var(--space-12) var(--space-8);
   border-bottom: 1px solid var(--line);
 }
 
 .scst .note {
-  margin: 4px 0 6px;
+  margin: var(--space-4) 0 var(--space-6);
 }
 
 .scdays {
   display: flex;
-  gap: 3px;
+  gap: var(--space-3);
   flex-wrap: wrap;
 }
 
@@ -1151,19 +1252,19 @@ main a:not(.btn) {
   flex: none;
   min-width: 0;
   width: auto;
-  padding: 5px 8px;
+  padding: var(--space-5) var(--space-8);
 }
 
 .crl {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-6);
 }
 
 .crpick {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-4);
   max-height: 420px;
   overflow: auto;
 }
@@ -1171,10 +1272,10 @@ main a:not(.btn) {
 .crprow {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px;
-  padding: 6px 8px;
+  gap: var(--space-8);
+  padding: var(--space-6) var(--space-8);
   border: 1px solid var(--line);
-  border-radius: 7px;
+  border-radius: var(--radius-7);
 }
 
 .crprow .key {
@@ -1204,36 +1305,36 @@ main a:not(.btn) {
 .crrow {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 6px 12px;
+  gap: var(--space-6) var(--space-12);
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 8px 12px;
+  border-radius: var(--radius-8);
+  padding: var(--space-8) var(--space-12);
 }
 
 .crrow.open {
-  border-color: #4a5262;
+  border-color: var(--open-line);
 }
 
 .crrow.bad {
-  border-color: #6b2d34;
+  border-color: var(--bad-line);
 }
 
 .crname {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-8);
   flex-wrap: wrap;
 }
 
 .crcost {
   overflow-wrap: anywhere;
-  margin: 2px 0;
+  margin: var(--space-2) 0;
 }
 
 .crbtns {
   display: flex;
-  gap: 6px;
+  gap: var(--space-6);
   align-items: flex-start;
 }
 
@@ -1241,14 +1342,14 @@ main a:not(.btn) {
   grid-column: 1/-1;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-6);
   border-top: 1px solid var(--line);
-  padding-top: 8px;
+  padding-top: var(--space-8);
 }
 
 .crres {
   display: flex;
-  gap: 8px;
+  gap: var(--space-8);
   align-items: center;
   flex-wrap: wrap;
 }
@@ -1265,15 +1366,15 @@ main a:not(.btn) {
   width: 90px;
   background: var(--panel2);
   border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 6px 8px;
+  border-radius: var(--radius-6);
+  padding: var(--space-6) var(--space-8);
 }
 
 .rmlog {
-  background: #0d0f12;
+  background: var(--pre-bg);
   border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 10px 12px;
+  border-radius: var(--radius-8);
+  padding: var(--space-10) var(--space-12);
   max-height: 320px;
   overflow: auto;
   font:
@@ -1287,7 +1388,7 @@ main a:not(.btn) {
 }
 
 a.rmnav span:first-child {
-  color: #ff9aa3;
+  color: var(--bad-light);
 }
 
 .nwctl {
@@ -1319,7 +1420,7 @@ a.rmnav span:first-child {
 .nwp {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-2);
   font-size: 12px;
   color: var(--muted);
 }
@@ -1331,7 +1432,7 @@ a.rmnav span:first-child {
 .nwpre {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-2);
   flex: 1;
   min-width: 200px;
 }
@@ -1342,11 +1443,11 @@ a.rmnav span:first-child {
 }
 
 .nwchk.ok {
-  color: #7fe0ad;
+  color: var(--ok-light);
 }
 
 .nwchk.bad {
-  color: #ff9aa3;
+  color: var(--bad-light);
 }
 
 .nwchk.warn {
@@ -1375,7 +1476,7 @@ header .btn.phone {
 
   main {
     overflow: visible;
-    padding: 12px 12px 80px;
+    padding: var(--space-12) var(--space-12) var(--space-80);
   }
 
   .row {
@@ -1384,8 +1485,8 @@ header .btn.phone {
 
   header {
     flex-wrap: wrap;
-    gap: 8px;
-    padding: 8px 10px;
+    gap: var(--space-8);
+    padding: var(--space-8) var(--space-10);
   }
 
   header .where {
@@ -1397,7 +1498,7 @@ header .btn.phone {
   }
 
   header .btn {
-    padding: 6px 10px;
+    padding: var(--space-6) var(--space-10);
   }
 
   header .btn.phone:not([hidden]) {
@@ -1411,7 +1512,7 @@ header .btn.phone {
 
   .pl td,
   .pl th {
-    padding: 7px 6px;
+    padding: var(--space-7) var(--space-6);
   }
 
   .pl .key {
@@ -1429,7 +1530,7 @@ header .btn.phone {
 
   .lt td,
   .lt th {
-    padding: 6px;
+    padding: var(--space-6);
   }
 
   .lt td.k {
@@ -1438,7 +1539,7 @@ header .btn.phone {
   }
 
   .ll {
-    padding: 8px;
+    padding: var(--space-8);
   }
 
   .bk th.w,
@@ -1448,28 +1549,28 @@ header .btn.phone {
 
   .bk td,
   .bk th {
-    padding: 7px 6px;
+    padding: var(--space-7) var(--space-6);
   }
 
   .bk td.a .btn {
     display: block;
     width: 100%;
-    margin: 0 0 4px;
+    margin: 0 0 var(--space-4);
   }
 }
 
 .ltset {
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 10px 12px;
-  margin-bottom: 8px;
+  border-radius: var(--radius-8);
+  padding: var(--space-10) var(--space-12);
+  margin-bottom: var(--space-8);
 }
 
 .ltent {
   border-top: 1px solid var(--line);
-  padding: 8px 0 2px;
-  margin-top: 8px;
+  padding: var(--space-8) 0 var(--space-2);
+  margin-top: var(--space-8);
 }
 
 .ltset input[type='number'] {
@@ -1479,8 +1580,8 @@ header .btn.phone {
 .ltset input[type='text'] {
   background: var(--panel2);
   border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 6px 8px;
+  border-radius: var(--radius-6);
+  padding: var(--space-6) var(--space-8);
   color: inherit;
   font: inherit;
 }
@@ -1488,15 +1589,15 @@ header .btn.phone {
 .ltitem {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-4);
   border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: 2px 4px 2px 10px;
+  border-radius: var(--radius-pill);
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-10);
 }
 
 .ltset .ltitem input[type='number'] {
   width: 56px;
-  padding: 2px 4px;
+  padding: var(--space-2) var(--space-4);
 }
 
 .ltx {
@@ -1505,9 +1606,220 @@ header .btn.phone {
   color: var(--muted);
   cursor: pointer;
   font-size: 15px;
-  padding: 0 4px;
+  padding: 0 var(--space-4);
 }
 
 .ltx:hover {
-  color: #ff9aa3;
+  color: var(--bad-light);
+}
+
+summary {
+  cursor: pointer;
+}
+
+/* A number box in a toolbar ("Change many at once"). */
+.num-box {
+  padding: var(--space-7) var(--space-9);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-7);
+  background: var(--panel);
+}
+
+/* ---------- small layout helpers, used in the pages' HTML in place of inline styles. Kept last so they win
+   over the rules above with the same specificity. Names: m = margin, p = padding, t/b = top/bottom,
+   y = top and bottom, n = negative; the number is the --space-N it uses (pixels). ---------- */
+.m-0 {
+  margin: 0;
+}
+
+.my-6 {
+  margin-top: var(--space-6);
+  margin-bottom: var(--space-6);
+}
+
+.my-8 {
+  margin-top: var(--space-8);
+  margin-bottom: var(--space-8);
+}
+
+.my-10 {
+  margin-top: var(--space-10);
+  margin-bottom: var(--space-10);
+}
+
+.mt-n4 {
+  margin-top: calc(-1 * var(--space-4));
+}
+
+.mt-0 {
+  margin-top: 0;
+}
+
+.mt-4 {
+  margin-top: var(--space-4);
+}
+
+.mt-6 {
+  margin-top: var(--space-6);
+}
+
+.mt-8 {
+  margin-top: var(--space-8);
+}
+
+.mt-10 {
+  margin-top: var(--space-10);
+}
+
+.mt-14 {
+  margin-top: var(--space-14);
+}
+
+.mt-16 {
+  margin-top: var(--space-16);
+}
+
+.mt-18 {
+  margin-top: var(--space-18);
+}
+
+.mt-22 {
+  margin-top: var(--space-22);
+}
+
+.mb-2 {
+  margin-bottom: var(--space-2);
+}
+
+.mb-6 {
+  margin-bottom: var(--space-6);
+}
+
+.mb-8 {
+  margin-bottom: var(--space-8);
+}
+
+.mb-10 {
+  margin-bottom: var(--space-10);
+}
+
+.mb-12 {
+  margin-bottom: var(--space-12);
+}
+
+.mb-14 {
+  margin-bottom: var(--space-14);
+}
+
+.py-14 {
+  padding-top: var(--space-14);
+  padding-bottom: var(--space-14);
+}
+
+.py-16 {
+  padding-top: var(--space-16);
+  padding-bottom: var(--space-16);
+}
+
+.w-90 {
+  width: 90px;
+}
+
+.w-100 {
+  width: 100px;
+}
+
+.w-160 {
+  width: 160px;
+}
+
+.w-220 {
+  width: 220px;
+}
+
+.w-240 {
+  width: 240px;
+}
+
+.max-w-200 {
+  max-width: 200px;
+}
+
+.min-w-160 {
+  min-width: 160px;
+}
+
+.min-w-200 {
+  min-width: 200px;
+}
+
+.min-w-220 {
+  min-width: 220px;
+}
+
+/* A table cell as narrow as its content. */
+.shrink {
+  width: 1%;
+}
+
+.grow {
+  flex: 1;
+}
+
+.wrap {
+  flex-wrap: wrap;
+}
+
+/* In a flex row: take a whole line. */
+.full-width {
+  flex-basis: 100%;
+}
+
+/* In a wrapping flex row: start a new line. */
+.flex-break {
+  flex-basis: 100%;
+  height: 0;
+}
+
+/* A row of things, centred on one line. */
+.hstack {
+  display: flex;
+  gap: var(--space-8);
+  align-items: center;
+}
+
+/* A control column: things under each other, left-aligned. */
+.stack {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-8);
+}
+
+/* A heading with things beside it. */
+.title-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-10);
+  align-items: center;
+  margin-top: var(--space-4);
+}
+
+.rounded {
+  border-radius: var(--radius-8);
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.break-all {
+  word-break: break-all;
+}
+
+.text-bad {
+  color: var(--bad);
+}
+
+.text-warn {
+  color: var(--warn);
 }

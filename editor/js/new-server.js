@@ -110,7 +110,7 @@ function newServerPageHtml() {
   const row = (lab, help, ctl) =>
     html`<div class="row"><div><div class="lab">${lab}</div>${help ? html`<div class="help">${help}</div>` : ''}</div><div class="ctl nwctl">${ctl}</div><div></div></div>`;
   const src = d.servers.find((s) => s.id === f.copyFrom);
-  let h = html`<h2 style="margin-top:4px">New server</h2>\n  <div class="note nwnote">Creates a normal server folder in <code>${d.root}</code>: <code>compose.yaml</code>, <code>server.env</code>, <code>config/</code>, <code>start.sh</code>, <code>stop.sh</code> and a README. It works on its own with <code>./start.sh</code> and <code>./stop.sh</code>, with or without the manager.</div>\n  <h2>Name and map</h2>`;
+  let h = html`<h2 class="mt-4">New server</h2>\n  <div class="note nwnote">Creates a normal server folder in <code>${d.root}</code>: <code>compose.yaml</code>, <code>server.env</code>, <code>config/</code>, <code>start.sh</code>, <code>stop.sh</code> and a README. It works on its own with <code>./start.sh</code> and <code>./stop.sh</code>, with or without the manager.</div>\n  <h2>Name and map</h2>`;
   h = html`${h}${row(
     'Server name',
     'Shown in the in-game server list.',
@@ -125,7 +125,7 @@ function newServerPageHtml() {
     lock = !!wsrc;
   const imp = f.worldMode === 'import';
   let wctl = html`<button type="button" class="btn ${imp ? '' : 'primary'}" data-wm="">New world</button><button type="button" class="btn ${imp ? 'primary' : ''}" data-wm="import">Import a world</button>`;
-  if (imp) wctl = html`${wctl}<div style="flex-basis:100%;height:0"></div>`;
+  if (imp) wctl = html`${wctl}<div class="flex-break"></div>`;
   if (f.worldMode === 'import')
     wctl = html`${wctl}${
       worldsError()
@@ -155,7 +155,7 @@ function newServerPageHtml() {
     h = html`${h}${row(
       'Mod map',
       html`The map name the mod’s page gives for the server (e.g. <code>Caballus_P</code>), and the mod’s Workshop ID or link. The map mod is put first in the mod list.`,
-      html`<input type="text" id="nwMapName" value="${f.mapName}" placeholder="Map name" spellcheck="false" style="max-width:200px" ${lock ? 'disabled' : ''}><input type="text" id="nwMapMod" value="${f.mapModId}" placeholder="Workshop ID or link" spellcheck="false">`,
+      html`<input class="max-w-200" type="text" id="nwMapName" value="${f.mapName}" placeholder="Map name" spellcheck="false" ${lock ? 'disabled' : ''}><input type="text" id="nwMapMod" value="${f.mapModId}" placeholder="Workshop ID or link" spellcheck="false">`,
     )}`;
   h = html`${h}<h2>Starting settings</h2>`;
   const copyOption = (s) =>
@@ -171,7 +171,7 @@ function newServerPageHtml() {
   h = html`${h}${row(
     'Mods',
     'Steam Workshop IDs or links, in load order (one per line or separated by commas). Leave empty for none.',
-    html`<textarea id="nwMods" rows="3" spellcheck="false" placeholder="e.g. 731604991">${f.mods}</textarea><div id="nwModNames" class="help" style="flex-basis:100%">${newServerState.modNames || ''}</div>`,
+    html`<textarea id="nwMods" rows="3" spellcheck="false" placeholder="e.g. 731604991">${f.mods}</textarea><div id="nwModNames" class="help full-width">${newServerState.modNames || ''}</div>`,
   )}`;
   h = html`${h}<h2>Passwords</h2>`;
   h = html`${h}${row(
@@ -196,7 +196,7 @@ function newServerPageHtml() {
     html`The first start downloads the game files and mods (about 20 GB or more) and can take a long time. You can also start it later with Start or <code>./start.sh</code>.`,
     html`<label class="sw"><input type="checkbox" id="nwStart" aria-label="Start it now" ${f.start ? 'checked' : ''}><span></span></label><div class="nwpre">${preflightChecksHtml()}</div>`,
   )}`;
-  h = html`${h}<div id="nwProblems" style="margin-top:16px">${newServerProblemsHtml()}</div>\n  <div class="toolbar"><button type="button" class="btn primary" id="nwCreate" ${newServerState.busy ? 'disabled' : ''}>${newServerState.busy ? 'Creating…' : createButtonText()}</button><button type="button" class="btn" id="nwReset">Start over</button><span style="flex:1"></span><button type="button" class="btn small" id="nwCancel">Cancel</button></div>`;
+  h = html`${h}<div class="mt-16" id="nwProblems">${newServerProblemsHtml()}</div>\n  <div class="toolbar"><button type="button" class="btn primary" id="nwCreate" ${newServerState.busy ? 'disabled' : ''}>${newServerState.busy ? 'Creating…' : createButtonText()}</button><button type="button" class="btn" id="nwReset">Start over</button><span class="grow"></span><button type="button" class="btn small" id="nwCancel">Cancel</button></div>`;
   return h;
 }
 function setNewServerField(k, v, rerender) {
@@ -384,11 +384,11 @@ function lookUpNewServerModNames() {
         names = joinHtml(
           ids.map((id, i) => {
             const d = j.items[id];
-            return html`${i + 1}. ${d?.found ? d.title : d ? html`<span style="color:var(--bad)">${id}: not on the Workshop</span>` : id}${d?.found && d.app && d.app !== 346110 ? html` <span style="color:var(--bad)">(not an ARK: Survival Evolved mod)</span>` : ''}`;
+            return html`${i + 1}. ${d?.found ? d.title : d ? html`<span class="text-bad">${id}: not on the Workshop</span>` : id}${d?.found && d.app && d.app !== 346110 ? html` <span class="text-bad">(not an ARK: Survival Evolved mod)</span>` : ''}`;
           }),
           ' · ',
         );
-        if (j.error) names = html`${names} <span style="color:var(--warn)">(${j.error})</span>`;
+        if (j.error) names = html`${names} <span class="text-warn">(${j.error})</span>`;
       } catch (e) {
         names = html``;
       }

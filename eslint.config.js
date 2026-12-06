@@ -16,6 +16,11 @@ const PAGE_RULES = [
     selector: "CallExpression[callee.property.name='insertAdjacentHTML']",
     message: 'Use setHtml(el, html`...`): it escapes every value.',
   },
+  // Looks come from classes in style.css, not inline styles.
+  {
+    selector: 'TemplateElement[value.raw=/\\sstyle=/]',
+    message: 'Use a class from style.css instead of an inline style.',
+  },
   // Elements are found with $ and $$ (editor/js/state.js), which the type check knows.
   {
     selector: 'CallExpression[callee.property.name=/^querySelector(All)?$/]',

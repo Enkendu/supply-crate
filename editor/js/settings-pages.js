@@ -139,7 +139,7 @@ function serverEnvHtml() {
   for (const [k, l, t] of ENV_FIELDS) {
     const v = state.env.get(k) ?? '';
     if (t === 'mods' && state.mode === 'api') {
-      h = html`${h}<div class="row"><div><div class="lab">${l}</div><div class="key">${k}</div><div class="help">Names, pictures and updates from the Steam Workshop are on the Mods page.</div></div><div class="ctl" style="flex-direction:column;align-items:flex-start;gap:8px"><div id="modSummary">${modsSummaryHtml()}</div><button type="button" class="btn small" data-mdgo>Manage mods…</button></div><div></div></div>`;
+      h = html`${h}<div class="row"><div><div class="lab">${l}</div><div class="key">${k}</div><div class="help">Names, pictures and updates from the Steam Workshop are on the Mods page.</div></div><div class="ctl stack"><div id="modSummary">${modsSummaryHtml()}</div><button type="button" class="btn small" data-mdgo>Manage mods…</button></div><div></div></div>`;
       loadModsIfNeeded();
     } else if (t === 'mods') {
       const ids = v
@@ -185,13 +185,13 @@ export function settingsPageHtml() {
   return h;
 }
 function settingsToolbarHtml() {
-  return html`<div class="toolbar"><input type="search" id="q" placeholder="Search all settings (name or INI key)…" value="${state.q}"><label><input type="checkbox" id="onlyChanged" ${state.onlyChanged ? 'checked' : ''}> Only changed from default</label></div><div class="help" style="margin:-4px 0 12px">Gold rows differ from the game default. A blue edge marks unsaved edits. Settings take effect ${state.mode === 'api' ? html`after you click <b>Restart</b>` : html`after <code>./stop.sh</code> then <code>./start.sh</code>`}.</div>`;
+  return html`<div class="toolbar"><input type="search" id="q" placeholder="Search all settings (name or INI key)…" value="${state.q}"><label><input type="checkbox" id="onlyChanged" ${state.onlyChanged ? 'checked' : ''}> Only changed from default</label></div><div class="help mt-n4 mb-12">Gold rows differ from the game default. A blue edge marks unsaved edits. Settings take effect ${state.mode === 'api' ? html`after you click <b>Restart</b>` : html`after <code>./stop.sh</code> then <code>./start.sh</code>`}.</div>`;
 }
 
 function statsPageHtml() {
   let h = html`<div class="note">Multipliers for each stat (Game.ini). 1 = default. Leave blank to use the game default.</div><div class="statwrap"><table class="stats"><tr><th></th>${STAT_NAMES.map((n) => html`<th>${n}</th>`)}</tr>`;
   for (const [key, label] of STAT_ROWS) {
-    h = html`${h}<tr><td style="white-space:nowrap">${label}<div class="key">${key}</div></td>`;
+    h = html`${h}<tr><td class="nowrap">${label}<div class="key">${key}</div></td>`;
     for (let i = 0; i < 12; i++) {
       const v = state.M?.get(GAME_SECTION, `${key}[${i}]`);
       h = html`${h}<td><input type="number" step="0.1" class="${v !== undefined ? 'set' : ''}" data-stat="${key}" data-i="${i}" aria-label="${label}: ${STAT_NAMES[i]}" value="${v !== undefined ? formatNumber(v) : ''}" placeholder="1"></td>`;
@@ -256,7 +256,7 @@ function otherSettingsPageHtml() {
     h = html`${h}<div class="row"><div><div class="lab">${labelFromKey(e.k)}</div><div class="key">${e.k}</div></div><div class="ctl">${controlHtml('o:' + i, t, e.v, null, false, labelFromKey(e.k))}</div><div class="acts"><button type="button" class="btn small" data-odel="${i}" title="Remove this line">Remove</button></div></div>`;
   });
   if (!list.length) h = html`${h}<div class="empty">Nothing extra found.</div>`;
-  h = html`${h}<h2>Add a custom setting</h2><div class="fam"><div class="help" style="margin-bottom:8px">For anything not listed in the editor, such as a mod’s settings or a rare ARK option. Check the exact spelling in the mod’s or ARK’s documentation.</div>\n    <div class="ctl" style="flex-wrap:wrap">\n      <select class="btn" id="cfWhere" aria-label="File and section">\n        <option value="G|ServerSettings">GameUserSettings.ini — [ServerSettings]</option>\n        <option value="M|${GAME_SECTION}">Game.ini — [${GAME_SECTION}]</option>\n        <option value="G|">GameUserSettings.ini — other section…</option>\n        <option value="M|">Game.ini — other section…</option>\n      </select>\n      <input type="text" id="cfSec" aria-label="Section name" placeholder="Section name, e.g. StructuresPlus" style="width:220px" hidden>\n      <input type="text" id="cfKey" aria-label="Setting name" placeholder="Setting name" style="width:240px" spellcheck="false">\n      <input type="text" id="cfVal" aria-label="Value" placeholder="Value" style="width:160px" spellcheck="false">\n      <button type="button" class="btn" id="cfAdd">Add</button>\n    </div></div>`;
+  h = html`${h}<h2>Add a custom setting</h2><div class="fam"><div class="help mb-8">For anything not listed in the editor, such as a mod’s settings or a rare ARK option. Check the exact spelling in the mod’s or ARK’s documentation.</div>\n    <div class="ctl wrap">\n      <select class="btn" id="cfWhere" aria-label="File and section">\n        <option value="G|ServerSettings">GameUserSettings.ini — [ServerSettings]</option>\n        <option value="M|${GAME_SECTION}">Game.ini — [${GAME_SECTION}]</option>\n        <option value="G|">GameUserSettings.ini — other section…</option>\n        <option value="M|">Game.ini — other section…</option>\n      </select>\n      <input class="w-220" type="text" id="cfSec" aria-label="Section name" placeholder="Section name, e.g. StructuresPlus" hidden>\n      <input class="w-240" type="text" id="cfKey" aria-label="Setting name" placeholder="Setting name" spellcheck="false">\n      <input class="w-160" type="text" id="cfVal" aria-label="Value" placeholder="Value" spellcheck="false">\n      <button type="button" class="btn" id="cfAdd">Add</button>\n    </div></div>`;
   return h;
 }
 function rawFilesPageHtml() {
