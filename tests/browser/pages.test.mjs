@@ -217,6 +217,7 @@ test('every page opens without errors through the manager', { skip }, async () =
     await fake.close();
   }
   assert.deepEqual(errors, []);
+  assert.deepEqual(fake.missing, [], 'requests the fake manager has no answer for');
   assert.deepEqual(firstOfEach(problems), []);
 });
 

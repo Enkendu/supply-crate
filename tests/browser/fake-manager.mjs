@@ -217,8 +217,35 @@ const PRESETS = () => ({
   excluded: { keys: ['SessionName', 'ServerAdminPassword', 'Port'], sections: ['SessionSettings'] },
 });
 
+/**
+ * One mod row of the Mods page (made-up mod).
+ * @param {string} id
+ * @param {number} position
+ * @param {string} status
+ */
+const mod = (id, position, status) => ({
+  id,
+  position,
+  url: `https://steamcommunity.com/sharedfiles/filedetails/?id=${id}`,
+  title: `Made-up mod ${position}`,
+  preview: null,
+  size: 1_000_000,
+  updated: NOW - 86400,
+  installed: true,
+  installedVersion: NOW - (status === 'update' ? 172800 : 86400),
+  status,
+  statusText: status === 'update' ? 'An update is waiting' : 'Up to date',
+});
+
 /** The answers to GET requests, by path (without the api/ prefix and the query string). */
 const GET = {
+  [`servers/${SERVER}/mods`]: () => ({
+    mods: [mod('111111111', 1, 'ok'), mod('222222222', 2, 'update')],
+    extra: [],
+    error: null,
+    updates: 1,
+    problems: 0,
+  }),
   presets: PRESETS,
   servers: () => ({ servers, docker: true }),
   [`servers/${SERVER}/files`]: () => ({
@@ -380,12 +407,14 @@ function send(res, status, body, type = 'application/json', headers = {}) {
 
 /**
  * Start the fake manager on a free port. With api false, it only serves the page (as if opened without a manager).
- * Returns { url, requests, bodies, close() }; requests lists every request as "METHOD path", bodies the
- * ["METHOD path", body] of every POST and PUT.
+ * Returns { url, requests, bodies, missing, close() }; requests lists every request as "METHOD path", bodies the
+ * ["METHOD path", body] of every POST and PUT, missing the API requests the fake has no answer for (a 404, which
+ * Chrome logs as a console error but Firefox doesn't).
  */
 export async function startFakeManager({ api = true } = {}) {
   const requests = [],
     bodies = [],
+    missing = [],
     policy = pagePolicy();
   const server = createServer((req, res) => {
     const url = new URL(req.url, 'http://localhost');
@@ -399,6 +428,7 @@ export async function startFakeManager({ api = true } = {}) {
       return send(res, 200, readFileSync(PAGE, 'utf8'), 'text/html; charset=utf-8', {
         'Content-Security-Policy': policy,
       });
+    if (url.pathname === '/favicon.ico') return send(res, 204, '', 'image/x-icon'); // asked for by Chrome
     if (!api || !url.pathname.startsWith('/api/')) return send(res, 404, { error: 'not found' });
     const path = url.pathname.slice('/api/'.length);
     if (path === `servers/${SERVER}/logs`) {
@@ -408,6 +438,7 @@ export async function startFakeManager({ api = true } = {}) {
     }
     const answer = req.method === 'GET' ? GET[path] : POST[path];
     if (answer) return send(res, 200, answer());
+    missing.push(`${req.method} ${path}`);
     send(res, 404, { error: `no fake answer for ${req.method} ${path}` });
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -415,6 +446,7 @@ export async function startFakeManager({ api = true } = {}) {
     url: `http://127.0.0.1:${server.address().port}/`,
     requests,
     bodies,
+    missing,
     close: () => {
       server.closeAllConnections();
       return new Promise((resolve) => server.close(resolve));
