@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 from typing import TypeAlias
 
-StrPath: TypeAlias = "str | os.PathLike[str]"  # a path given as text or as a Path
+StrPath: TypeAlias = str | os.PathLike[str]  # a path given as text or as a Path
 
 PACKAGE_DIR = Path(__file__).absolute().parent
 REPO_DIR = PACKAGE_DIR.parent  # the repo checkout: ark-settings-editor.html, templates/, scripts/
