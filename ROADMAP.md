@@ -6,10 +6,105 @@ The goal is a complete server manager as a web page you can open from any PC or 
 
 This is a living document: ✅ = done, **bold** = being worked on next.
 
-## Current focus: code quality (before any new features)
+## Current focus: code quality plan 2
 
-The features work; the next job is making the code easy to read and maintain to normal industry standards before
-the repo goes public. Work through these **in this order**, one step at a time. Each step: no change in behaviour,
+Goal: code that anyone reading the repo would call clean and professional: the usual best practices for Python,
+JavaScript, HTML, CSS and Bash, and the SOLID principles. Same rules as plan 1: **no change in behaviour**, one step
+(or one small group) at a time, all tests and checks pass, page checked by rendering every page with the old and
+new build, checked on a real server, its own commit(s), and the step marked ✅ here with a short "_Done:_" note.
+Every tool below is free and open source and is for development only: running Supply Crate still needs nothing but
+Python's standard library, Bash and Docker.
+
+Measured at the start (2026-12-06): `manager.py` 1,672 lines; 12 Python functions over 60 lines, 8 above complexity
+15; 2 module-level globals set at run time (`SCHED`, `BOT`) plus the shared `JOBS` table; mypy `--strict` 9 errors
+away; no test coverage report. The page: 21 scripts sharing about 280 global functions and 10 global state objects;
+HTML built as text with about 260 hand-written `escapeHtml` calls; 142 inline `style="…"`; 115 buttons without a
+`type`; no `<label for>` or ARIA; 48 `confirm()`/`alert()` pop-ups; 88 hard-coded colours in the CSS; the same
+search box, picker and re-render code copied into five pages; adding a page means editing four files. No
+JavaScript, CSS, HTML or shell linting. No CHANGELOG, SECURITY.md, `.editorconfig` or version tags.
+
+### A. Tooling and repo basics (low risk, first)
+1. **Repo files.** `CHANGELOG.md` ([Keep a Changelog](https://keepachangelog.com/)), `SECURITY.md` (how to report a
+   problem privately), `.editorconfig`, a version number ([SemVer](https://semver.org/), starting at 0.1.0) with a
+   git tag and release notes, GitHub issue and pull-request templates (in `.github/`, added by the maintainer).
+2. **Stricter Python checks.** More ruff rule sets: `N` naming, `D` docstrings (Google style), `S` security
+   (bandit), `PTH` pathlib, `PL` pylint, `C90` complexity, `RET`, `ARG`, `PERF`, `ERA` (commented-out code). mypy
+   `--strict`. Fix what they find, or a per-line ignore with the reason. Complexity and length limits are
+   switched on in step D4, once the long functions are split.
+3. **Test coverage.** [coverage.py](https://coverage.readthedocs.io/) in the tests workflow with a report and a
+   minimum (today's figure, raised as steps add tests).
+4. **JavaScript, CSS, HTML and shell checks.** [ESLint](https://eslint.org/) (recommended rules),
+   [Stylelint](https://stylelint.io/) (standard config), [html-validate](https://html-validate.org/) for
+   `editor/index.html`, [ShellCheck](https://www.shellcheck.net/) for `scripts/` and `templates/server/`; Prettier
+   checked too. Versions pinned in `package.json` (development only), all run by the tests workflow. Fix what they
+   find (shell: quoting, `set -euo pipefail` everywhere, usage text).
+5. **One command for all checks.** A `pre-commit` config (or `scripts/check.sh`) that runs every check from steps
+   2–4 and the tests locally, the same as GitHub does.
+
+### B. The page: safe, valid, accessible HTML and clean CSS
+6. **Safe HTML by default.** A small `html` tagged-template helper that escapes every value automatically, with an
+   explicit `raw()` for trusted pieces; all 60 places that set `innerHTML` use it, and the hand-written
+   `escapeHtml` calls go. Unit tests for the helper.
+7. **Accessible pages ([WCAG 2.1 AA](https://www.w3.org/WAI/WCAG21/quickref/) basics).** Every input has a label
+   (`<label for>` or `aria-label`), every button a `type`, icon-only buttons an `aria-label`; page landmarks
+   (`<header>`, `<nav>`, `<main>`); visible keyboard focus; toasts announced (`role="status"`). Checked with
+   [axe-core](https://github.com/dequelabs/axe-core) in a browser test.
+8. **One dialog instead of browser pop-ups.** A `<dialog>`-based confirm/notice helper (keyboard and screen-reader
+   friendly, matches the page) replaces the 48 `confirm()` / `alert()` calls.
+9. **CSS.** The 142 inline styles become named classes; colours, spacing and radii come from custom properties
+   (CSS variables) only; no `!important`; one naming pattern for classes.
+10. **Security headers from the manager.** Content-Security-Policy (the built page's script allowed by its hash),
+    `X-Content-Type-Options`, `Referrer-Policy`, `frame-ancestors 'none'`; POST requests only accepted from the
+    manager's own page (same-origin check). Tests for each.
+
+### C. The page's JavaScript: modules and SOLID
+11. **Shared components (don't repeat yourself).** One search box that keeps focus while typing, one picker (items,
+    engrams, creatures), one page re-render helper and one link helper, used by Crafting costs, Stack sizes,
+    Engrams, Loot crates and Dino spawns.
+12. **Page registry (open/closed).** Each page registers itself once (name, menu group, render, wire, needs game
+    data); the menu, page switching, game-data refresh and links come from the registry. Adding a page = adding one
+    file.
+13. **API layer.** One module for all requests to the manager (errors, time-outs and JSON handled in one place)
+    instead of `fetch` calls spread through the pages.
+14. **ES modules.** `import`/`export` instead of shared globals: one module per page plus shared modules (api,
+    html, dialog, ini files, ARK values, catalog, state). `build.py` still produces the single page, with no npm
+    needed to run it.
+15. **State.** The ten page state objects and the shared `state`/`gameData` get clear owners: each page keeps its
+    own state; shared data (open server, INI files, game data) lives in one store with a small, documented API.
+16. **Type-checked JavaScript.** JSDoc types and `// @ts-check`, checked by the TypeScript compiler
+    (`tsc --noEmit`) in the tests workflow; the code stays plain JavaScript.
+17. **JavaScript tests.** Unit tests with Node's built-in test runner for the pure modules (INI files, ARK value
+    parser, html helper, catalog, share/weight maths), and a browser test that opens every page and fails on any
+    console error.
+
+### D. Python: SOLID structure
+18. **Split `manager.py` (single responsibility).** HTTP server and routing, request handlers grouped by area
+    (servers, files, backups, mods, schedules, Discord, game data), the job runner, and server discovery each get
+    their own module.
+19. **No module globals (dependency inversion).** One `App` object (settings, scheduler, bot, jobs) is made at start
+    and handed to the handlers; tests build an `App` with fakes instead of patching module attributes.
+20. **Small interfaces.** `Protocol`s for Docker, RCON, the Discord API, Steam and the clock; the real classes and
+    the test fakes both implement them; the scheduler and the bot depend only on the protocols.
+21. **Short functions (D4).** The 12 functions over 60 lines and the 8 most complex ones become named steps; ruff's
+    complexity (`C90`) and length (`PLR0912`, `PLR0915`) limits switched on so they stay short.
+22. **Typed data.** Dataclasses or `TypedDict`s for the data passed around inside the code (game-data records,
+    schedules, backups, jobs) instead of `dict[str, Any]`; `Any` only at the JSON edges.
+23. **Errors and logging.** One small exception family mapped to HTTP answers (bad request 400, not found 404,
+    conflict 409); Python's `logging` instead of `print` in the manager and the bot; no silent `except Exception`.
+24. **One settings object.** Paths, ports and environment variables read in one place into a typed settings
+    object.
+
+### E. Documentation
+25. **Developer docs.** An architecture overview (modules and how a request flows, with a diagram), the HTTP API
+    listed from the route table (`docs/api.md`), CONTRIBUTING updated for the new layout and checks, short
+    decision records for the big choices (standard library only, nothing exposed to the internet, one-file page).
+
+Order: A first (the checks make the rest safer), then B6, C11–C13, D18–D20, C14–C17, B7–B10, D21–D24, E. Steps
+that touch the same files may be done together.
+
+## Code quality plan 1 (done)
+
+The first clean-up, before the repo went public. Worked through **in this order**, one step at a time. Each step: no change in behaviour,
 all tests pass, checked on a real server, its own commit(s). New features wait until this list is done unless the
 maintainer asks for one.
 
