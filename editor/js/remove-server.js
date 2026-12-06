@@ -119,3 +119,14 @@ async function removeServer() {
   };
   setTimeout(poll, 1000);
 }
+
+registerPage({
+  name: REMOVE_PAGE,
+  group: 'server',
+  order: 6,
+  label: `${REMOVE_PAGE}…`,
+  navClass: 'rmnav',
+  available: () => state.mode === 'api' && (state.server || removeState.sid),
+  html: removePageHtml,
+  wire: wireRemovePage,
+});

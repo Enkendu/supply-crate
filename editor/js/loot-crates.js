@@ -556,3 +556,15 @@ function wireLootPage() {
       }),
   );
 }
+
+registerPage({
+  name: LOOT_PAGE,
+  group: 'advanced',
+  order: 4,
+  link: 'ltgo',
+  needsFiles: true,
+  needsGameData: true,
+  settingsLinks: true,
+  html: lootPageHtml,
+  wire: wireLootPage,
+});

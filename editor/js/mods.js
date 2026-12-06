@@ -481,3 +481,27 @@ async function saveSteamKey() {
   const i = $('#msQ');
   if (i) i.focus();
 }
+
+registerPage({
+  name: MODS_PAGE,
+  group: 'server',
+  order: 2,
+  available: () => state.mode === 'api' && state.server,
+  html: modsPageHtml,
+  wire: wireModsPage,
+  load() {
+    if (
+      modsState.sid !== state.server ||
+      (!modsState.data && !modsState.loading) ||
+      modsState.forIds !== getModIds().join(',')
+    )
+      loadMods();
+  },
+  badge() {
+    const u =
+      modsState.sid === state.server && modsState.data
+        ? modsState.data.mods.filter((m) => m.status === 'update').length
+        : 0;
+    return html`<span class="n">${u ? html`<span class="d">${u} update${u > 1 ? 's' : ''}</span>` : state.env ? getModIds().length : ''}</span>`;
+  },
+});

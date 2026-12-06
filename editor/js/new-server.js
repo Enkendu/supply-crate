@@ -46,7 +46,7 @@ async function loadNewServerDefaults() {
 }
 function openNewServerPage() {
   if (state.cat !== NEW_PAGE) {
-    if (!SERVER_PAGES.includes(state.cat)) state.prevCat = state.cat;
+    if (!isPageIn(['server'], state.cat)) state.prevCat = state.cat;
     state.cat = NEW_PAGE;
   }
   fillServerDropdown();
@@ -347,7 +347,7 @@ function wireNewServerPage() {
   };
   $('#nwCancel').onclick = () => {
     state.cat =
-      state.prevCat && !SERVER_PAGES.includes(state.prevCat) && state.prevCat !== NEW_PAGE
+      state.prevCat && !isPageIn(['server'], state.prevCat) && state.prevCat !== NEW_PAGE
         ? state.prevCat
         : 'Administration';
     fillServerDropdown();
@@ -481,3 +481,18 @@ async function createServer(startAnyway) {
       (j.notes?.length ? '\n' + j.notes.join('\n') : ''),
   );
 }
+
+registerPage({
+  name: NEW_PAGE,
+  group: 'manager',
+  order: 1,
+  label: '＋ New server',
+  available: () => state.mode === 'api',
+  html: newServerPageHtml,
+  wire: wireNewServerPage,
+  load() {
+    if (!newServerState.def && !newServerState.err) loadNewServerDefaults();
+    else if (newServerState.f) checkNewServer();
+  },
+  open: openNewServerPage,
+});

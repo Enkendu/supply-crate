@@ -556,3 +556,15 @@ function wireDinoPage() {
       }),
   );
 }
+
+registerPage({
+  name: DINO_PAGE,
+  group: 'advanced',
+  order: 5,
+  link: 'dsgo',
+  needsFiles: true,
+  needsGameData: true,
+  settingsLinks: true,
+  html: dinoPageHtml,
+  wire: wireDinoPage,
+});

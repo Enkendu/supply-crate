@@ -1,41 +1,4 @@
 /* ---------- rendering ---------- */
-function renderNav() {
-  const count = (cat) => CATALOG.filter((c) => c.c === cat && matchesSearch(c)).length;
-  const changed = (cat) => CATALOG.filter((c) => c.c === cat && !isDefaultValue(c, readSetting(c))).length;
-  let h = '';
-  if (state.mode === 'api')
-    h = html`${h}<h3>Servers</h3><a class="${state.cat === NEW_PAGE ? 'on' : ''}" data-cat="${NEW_PAGE}"><span>＋ New server</span></a><a class="${state.cat === DISCORD_PAGE ? 'on' : ''}" data-cat="${DISCORD_PAGE}"><span>Discord bot</span></a>`;
-  if (state.mode === 'api' && state.server)
-    h = html`${h}<h3>Server</h3><a class="${state.cat === PLAYERS_PAGE ? 'on' : ''}" data-cat="${PLAYERS_PAGE}"><span>${PLAYERS_PAGE}</span><span class="n">${playersState.data?.online ? playersState.data.players.length + ' online' : ''}</span></a><a class="${state.cat === MODS_PAGE ? 'on' : ''}" data-cat="${MODS_PAGE}"><span>${MODS_PAGE}</span><span class="n">${(() => {
-      const u =
-        modsState.sid === state.server && modsState.data
-          ? modsState.data.mods.filter((m) => m.status === 'update').length
-          : 0;
-      return u ? html`<span class="d">${u} update${u > 1 ? 's' : ''}</span>` : state.env ? getModIds().length : '';
-    })()}</span></a><a class="${state.cat === SCHEDULES_PAGE ? 'on' : ''}" data-cat="${SCHEDULES_PAGE}"><span>${SCHEDULES_PAGE}</span>${schedulesNavBadge()}</a><a class="${state.cat === BACKUPS_PAGE ? 'on' : ''}" data-cat="${BACKUPS_PAGE}"><span>${BACKUPS_PAGE}</span><span class="n">${backupsState.data ? backupsState.data.items.filter((i) => i.kind === 'backup').length : ''}</span></a><a class="${state.cat === LAUNCH_PAGE ? 'on' : ''}" data-cat="${LAUNCH_PAGE}"><span>${LAUNCH_PAGE}</span>${launchLineNavBadge()}</a><a class="rmnav ${state.cat === REMOVE_PAGE ? 'on' : ''}" data-cat="${REMOVE_PAGE}"><span>${REMOVE_PAGE}…</span></a>`;
-  h = html`${h}<h3>Settings</h3>`;
-  for (const cat of CATEGORY_ORDER) {
-    const ch = state.G || state.M ? changed(cat) : 0;
-    h = html`${h}<a class="${state.cat === cat ? 'on' : ''}" data-cat="${cat}"><span>${cat}</span><span>${ch ? html`<span class="d">${ch}✎</span> ` : ''}<span class="n">${count(cat)}</span></span></a>`;
-  }
-  h = html`${h}<h3>Advanced</h3>`;
-  for (const p of ADVANCED_PAGES)
-    h = html`${h}<a class="${state.cat === p ? 'on' : ''}" data-cat="${p}"><span>${p}</span></a>`;
-  setHtml($('#nav'), h);
-  $('#nav')
-    .querySelectorAll('a')
-    .forEach(
-      (a) =>
-        (a.onclick = () => {
-          if (a.dataset.cat === NEW_PAGE) return openNewServerPage();
-          if (a.dataset.cat === DISCORD_PAGE) return openDiscordPage();
-          if (a.dataset.cat === SCHEDULES_PAGE) return openSchedulesPage();
-          state.cat = a.dataset.cat;
-          render();
-          $('#main').scrollTop = 0;
-        }),
-    );
-}
 function matchesSearch(c) {
   if (!state.q) return true;
   const q = state.q.toLowerCase();
@@ -258,134 +221,6 @@ function welcomeHtml() {
 }
 
 let navRefreshTimer;
-function render() {
-  renderNav();
-  const has = state.G || state.M;
-  const main = $('#main');
-  setPlayersAutoRefresh(state.cat === PLAYERS_PAGE);
-  $('#btnPlayers').textContent = state.cat === PLAYERS_PAGE ? 'Settings' : 'Players';
-  $('#btnBackups').textContent = state.cat === BACKUPS_PAGE ? 'Settings' : 'Backups';
-  $('#btnLaunch').textContent = state.cat === LAUNCH_PAGE ? 'Settings' : 'Launch line';
-  setLaunchLineAutoRefresh(state.cat === LAUNCH_PAGE && state.mode === 'api');
-  setDiscordAutoRefresh(state.cat === DISCORD_PAGE && state.mode === 'api');
-  setSchedulesAutoRefresh(state.cat === SCHEDULES_PAGE && state.mode === 'api');
-  if (state.mode === 'api') {
-    const sel = $('#serverSel');
-    const v = state.cat === NEW_PAGE ? '__new' : state.server || '__new';
-    if (sel.value !== v) sel.value = v;
-  }
-  if (state.cat === SCHEDULES_PAGE && state.mode === 'api' && state.server) {
-    setHtml(main, schedulesPageHtml());
-    wireSchedulesPage();
-    if (!schedulesState.data) loadSchedules();
-    updateSaveButton();
-    return;
-  }
-  if (state.cat === DISCORD_PAGE && state.mode === 'api') {
-    setHtml(main, discordPageHtml());
-    wireDiscordPage();
-    if (!discordState.data) loadDiscordStatus();
-    updateSaveButton();
-    return;
-  }
-  if (state.cat === NEW_PAGE && state.mode === 'api') {
-    setHtml(main, newServerPageHtml());
-    wireNewServerPage();
-    if (!newServerState.def && !newServerState.err) loadNewServerDefaults();
-    else if (newServerState.f) checkNewServer();
-    updateSaveButton();
-    return;
-  }
-  if (state.cat === PLAYERS_PAGE && state.mode === 'api' && state.server) {
-    setHtml(main, playersPageHtml());
-    wirePlayersPage();
-    updateSaveButton();
-    return;
-  }
-  if (state.cat === BACKUPS_PAGE && state.mode === 'api' && state.server) {
-    setHtml(main, backupsPageHtml());
-    wireBackupsPage();
-    updateSaveButton();
-    return;
-  }
-  if (state.cat === MODS_PAGE && state.mode === 'api' && state.server) {
-    setHtml(main, modsPageHtml());
-    wireModsPage();
-    if (
-      modsState.sid !== state.server ||
-      (!modsState.data && !modsState.loading) ||
-      modsState.forIds !== getModIds().join(',')
-    )
-      loadMods();
-    updateSaveButton();
-    return;
-  }
-  if (state.cat === REMOVE_PAGE && state.mode === 'api' && (state.server || removeState.sid)) {
-    setHtml(main, removePageHtml());
-    wireRemovePage();
-    updateSaveButton();
-    return;
-  }
-  if (state.cat === LAUNCH_PAGE && state.mode === 'api' && state.server) {
-    setHtml(main, launchPageHtml());
-    wireLaunchPage();
-    updateSaveButton();
-    return;
-  }
-  if (!has) {
-    setHtml(main, welcomeHtml());
-    updateSaveButton();
-    return;
-  }
-  if (state.cat === CRAFTING_PAGE) {
-    if (state.mode === 'api' && (gameData.sid !== state.server || !gameData.data)) loadGameData();
-    setHtml(main, craftingPageHtml());
-    wireSettingsPage();
-    wireCraftingPage();
-    updateSaveButton();
-    return;
-  }
-  if (state.cat === STACK_SIZES_PAGE) {
-    if (state.mode === 'api' && (gameData.sid !== state.server || !gameData.data)) loadGameData();
-    setHtml(main, stackSizesPageHtml());
-    wireSettingsPage();
-    wireStackSizesPage();
-    updateSaveButton();
-    return;
-  }
-  if (state.cat === ENGRAMS_PAGE) {
-    if (state.mode === 'api' && (gameData.sid !== state.server || !gameData.data)) loadGameData();
-    setHtml(main, engramsPageHtml());
-    wireSettingsPage();
-    wireEngramsPage();
-    updateSaveButton();
-    return;
-  }
-  if (state.cat === LOOT_PAGE) {
-    if (state.mode === 'api' && (gameData.sid !== state.server || !gameData.data)) loadGameData();
-    setHtml(main, lootPageHtml());
-    wireSettingsPage();
-    wireLootPage();
-    updateSaveButton();
-    return;
-  }
-  if (state.cat === DINO_PAGE) {
-    if (state.mode === 'api' && (gameData.sid !== state.server || !gameData.data)) loadGameData();
-    setHtml(main, dinoPageHtml());
-    wireSettingsPage();
-    wireDinoPage();
-    updateSaveButton();
-    return;
-  }
-  if (state.cat === 'Stats multipliers') setHtml(main, statsPageHtml());
-  else if (state.cat === 'Lists & overrides') setHtml(main, listsPageHtml());
-  else if (state.cat === 'Other settings in your files') setHtml(main, otherSettingsPageHtml());
-  else if (state.cat === 'Raw files') setHtml(main, rawFilesPageHtml());
-  else setHtml(main, settingsPageHtml());
-  wireSettingsPage();
-  updateSaveButton();
-}
-
 function applyControlValue(id, t, raw) {
   let v = raw;
   if (t === 'b') v = raw ? 'True' : 'False';
@@ -407,11 +242,7 @@ function applyControlValue(id, t, raw) {
 }
 
 function wireSettingsPage() {
-  wirePageLinks('[data-crgo]', CRAFTING_PAGE);
-  wirePageLinks('[data-stgo]', STACK_SIZES_PAGE);
-  wirePageLinks('[data-engo]', ENGRAMS_PAGE);
-  wirePageLinks('[data-ltgo]', LOOT_PAGE);
-  wirePageLinks('[data-dsgo]', DINO_PAGE);
+  for (const p of PAGES) if (p.link) wirePageLinks(`[data-${p.link}]`, p.name);
   const main = $('#main');
   const q = $('#q');
   if (q) {
@@ -694,3 +525,26 @@ function toast(msg, err) {
   clearTimeout(t._h);
   t._h = setTimeout(() => (t.style.display = 'none'), err ? 9000 : 4000);
 }
+
+/* ---------- the settings pages (one per catalog category) and the advanced pages kept in this file ---------- */
+for (const cat of CATEGORY_ORDER)
+  registerPage({
+    name: cat,
+    group: 'settings',
+    needsFiles: true,
+    settingsLinks: true,
+    html: settingsPageHtml,
+    badge() {
+      const ch =
+        state.G || state.M ? CATALOG.filter((c) => c.c === cat && !isDefaultValue(c, readSetting(c))).length : 0;
+      const count = CATALOG.filter((c) => c.c === cat && matchesSearch(c)).length;
+      return html`<span>${ch ? html`<span class="d">${ch}✎</span> ` : ''}<span class="n">${count}</span></span>`;
+    },
+  });
+for (const [order, name, pageHtml] of [
+  [6, 'Stats multipliers', statsPageHtml],
+  [7, 'Lists & overrides', listsPageHtml],
+  [8, 'Other settings in your files', otherSettingsPageHtml],
+  [9, 'Raw files', rawFilesPageHtml],
+])
+  registerPage({ name, group: 'advanced', order, needsFiles: true, settingsLinks: true, html: pageHtml });

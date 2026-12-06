@@ -2,7 +2,7 @@
 const discordState = { data: null, err: null, timer: null, busy: false, form: null };
 function openDiscordPage() {
   if (state.cat !== DISCORD_PAGE) {
-    if (!SERVER_PAGES.includes(state.cat) && !MANAGER_PAGES.includes(state.cat)) state.prevCat = state.cat;
+    if (!isPageIn(['server', 'manager'], state.cat)) state.prevCat = state.cat;
     state.cat = DISCORD_PAGE;
   }
   discordState.form = null;
@@ -18,10 +18,7 @@ function leaveManagerPage() {
     render();
     return;
   }
-  state.cat =
-    state.prevCat && !SERVER_PAGES.includes(state.prevCat) && !MANAGER_PAGES.includes(state.prevCat)
-      ? state.prevCat
-      : 'Administration';
+  state.cat = state.prevCat && !isPageIn(['server', 'manager'], state.prevCat) ? state.prevCat : 'Administration';
   render();
   $('#main').scrollTop = 0;
 }
@@ -285,3 +282,17 @@ async function saveDiscordSettings() {
     wireDiscordPage();
   }
 }
+
+registerPage({
+  name: DISCORD_PAGE,
+  group: 'manager',
+  order: 2,
+  available: () => state.mode === 'api',
+  html: discordPageHtml,
+  wire: wireDiscordPage,
+  load() {
+    if (!discordState.data) loadDiscordStatus();
+  },
+  open: openDiscordPage,
+  autoRefresh: (isOpen) => setDiscordAutoRefresh(isOpen && state.mode === 'api'),
+});

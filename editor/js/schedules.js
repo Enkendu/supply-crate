@@ -3,7 +3,7 @@ const schedulesState = { data: null, err: null, timer: null };
 const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 function openSchedulesPage() {
   if (state.cat !== SCHEDULES_PAGE) {
-    if (!SERVER_PAGES.includes(state.cat) && !MANAGER_PAGES.includes(state.cat)) state.prevCat = state.cat;
+    if (!isPageIn(['server', 'manager'], state.cat)) state.prevCat = state.cat;
     state.cat = SCHEDULES_PAGE;
   }
   render();
@@ -394,3 +394,18 @@ function wireSchedulesPage() {
       openDiscordPage();
     };
 }
+
+registerPage({
+  name: SCHEDULES_PAGE,
+  group: 'server',
+  order: 3,
+  available: () => state.mode === 'api' && state.server,
+  html: schedulesPageHtml,
+  wire: wireSchedulesPage,
+  load() {
+    if (!schedulesState.data) loadSchedules();
+  },
+  badge: schedulesNavBadge,
+  open: openSchedulesPage,
+  autoRefresh: (isOpen) => setSchedulesAutoRefresh(isOpen && state.mode === 'api'),
+});

@@ -194,3 +194,15 @@ document.addEventListener('click', (e) => {
     if (state.cat !== LAUNCH_PAGE) togglePage(LAUNCH_PAGE);
   }
 });
+
+registerPage({
+  name: LAUNCH_PAGE,
+  group: 'server',
+  order: 5,
+  available: () => state.mode === 'api' && state.server,
+  html: launchPageHtml,
+  wire: wireLaunchPage,
+  badge: launchLineNavBadge,
+  autoRefresh: (isOpen) => setLaunchLineAutoRefresh(isOpen && state.mode === 'api'),
+  headerButton: ['#btnLaunch', 'Launch line'],
+});

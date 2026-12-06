@@ -92,8 +92,7 @@ async function loadServer(id) {
       playersState.data = null;
       playersState.out = [];
     }
-    if (!ADVANCED_PAGES.includes(state.cat) && !CATEGORY_ORDER.includes(state.cat) && !SERVER_PAGES.includes(state.cat))
-      state.cat = 'Administration';
+    if (!isPageIn(['advanced', 'settings', 'server'], state.cat)) state.cat = 'Administration';
     if (state.cat === REMOVE_PAGE && removeState.sid !== id) state.cat = 'Administration';
     if (state.server !== backupsState.srv) {
       backupsState.srv = state.server;

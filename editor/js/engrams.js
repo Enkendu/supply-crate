@@ -303,3 +303,15 @@ function wireEngramsPage() {
       }),
   );
 }
+
+registerPage({
+  name: ENGRAMS_PAGE,
+  group: 'advanced',
+  order: 3,
+  link: 'engo',
+  needsFiles: true,
+  needsGameData: true,
+  settingsLinks: true,
+  html: engramsPageHtml,
+  wire: wireEngramsPage,
+});

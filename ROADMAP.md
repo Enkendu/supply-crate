@@ -86,9 +86,12 @@ JavaScript, CSS, HTML or shell linting. No CHANGELOG, SECURITY.md, `.editorconfi
     _Done: `editor/js/components.js`: `rerenderPage`, `goToPage` / `wirePageLinks`, `wireSearchBox`, `pickerHits`,
     `pickerHtml` / `pickerRowHtml`, the "Add an item" box (`addPickerHtml`, `wireAddPicker`) and
     `classNameFromText`; tests in `tests/js/components.test.mjs`. Every page and picker behaves as before._
-12. **Page registry (open/closed).** Each page registers itself once (name, menu group, render, wire, needs game
+12. ✅ **Page registry (open/closed).** Each page registers itself once (name, menu group, render, wire, needs game
     data); the menu, page switching, game-data refresh and links come from the registry. Adding a page = adding one
     file.
+    _Done: `editor/js/pages.js` (`registerPage`, `renderNav`, `render`, `rerenderGameDataPage`); every page file ends
+    with its `registerPage({...})`; the old page lists are gone. Tests in `tests/js/pages.test.mjs`. The menu, header
+    buttons and every page behave as before._
 13. **API layer.** One module for all requests to the manager (errors, time-outs and JSON handled in one place)
     instead of `fetch` calls spread through the pages.
 14. **ES modules.** `import`/`export` instead of shared globals: one module per page plus shared modules (api,

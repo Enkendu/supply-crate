@@ -69,13 +69,6 @@ function loadGameData(rescan) {
       gameData.loading = false;
     });
 }
-function rerenderGameDataPage() {
-  if (state.cat === CRAFTING_PAGE) rerenderCraftingPage();
-  else if (state.cat === STACK_SIZES_PAGE) rerenderStackSizesPage();
-  else if (state.cat === ENGRAMS_PAGE) rerenderEngramsPage();
-  else if (state.cat === LOOT_PAGE) rerenderLootPage();
-  else if (state.cat === DINO_PAGE) rerenderDinoPage();
-}
 /** One list from the open server's game data (items, stacks, engrams…), empty while it is being read. */
 function gameDataList(key) {
   return gameData.sid === state.server && !gameData.data?.scanning ? gameData.data?.[key] || [] : [];
@@ -511,3 +504,15 @@ function wireCraftingPage() {
       toast(`Changed ${hit.length} item${hit.length === 1 ? '' : 's'}. Click Save to keep it.`);
     };
 }
+
+registerPage({
+  name: CRAFTING_PAGE,
+  group: 'advanced',
+  order: 1,
+  link: 'crgo',
+  needsFiles: true,
+  needsGameData: true,
+  settingsLinks: true,
+  html: craftingPageHtml,
+  wire: wireCraftingPage,
+});

@@ -280,3 +280,15 @@ function wireStackSizesPage() {
   const bm = $('#stBulkMul');
   if (bm) bm.onclick = () => bulk('mul');
 }
+
+registerPage({
+  name: STACK_SIZES_PAGE,
+  group: 'advanced',
+  order: 2,
+  link: 'stgo',
+  needsFiles: true,
+  needsGameData: true,
+  settingsLinks: true,
+  html: stackSizesPageHtml,
+  wire: wireStackSizesPage,
+});

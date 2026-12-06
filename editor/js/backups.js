@@ -482,3 +482,15 @@ async function importWorld() {
     toast(err.message, true);
   }
 }
+
+registerPage({
+  name: BACKUPS_PAGE,
+  group: 'server',
+  order: 4,
+  available: () => state.mode === 'api' && state.server,
+  html: backupsPageHtml,
+  wire: wireBackupsPage,
+  badge: () =>
+    html`<span class="n">${backupsState.data ? backupsState.data.items.filter((i) => i.kind === 'backup').length : ''}</span>`,
+  headerButton: ['#btnBackups', 'Backups'],
+});

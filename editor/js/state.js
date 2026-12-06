@@ -25,26 +25,13 @@ const LAUNCH_PAGE = 'Launch line';
 const REMOVE_PAGE = 'Remove server';
 const MODS_PAGE = 'Mods';
 const SCHEDULES_PAGE = 'Schedules';
-const SERVER_PAGES = [PLAYERS_PAGE, MODS_PAGE, SCHEDULES_PAGE, BACKUPS_PAGE, LAUNCH_PAGE, REMOVE_PAGE];
 const NEW_PAGE = 'New server';
 const DISCORD_PAGE = 'Discord bot';
-const MANAGER_PAGES = [NEW_PAGE, DISCORD_PAGE]; // manager-wide pages, not one server's
 const CRAFTING_PAGE = 'Crafting costs';
 const STACK_SIZES_PAGE = 'Stack sizes';
 const ENGRAMS_PAGE = 'Engrams';
 const LOOT_PAGE = 'Loot crates';
 const DINO_PAGE = 'Dino spawns';
-const ADVANCED_PAGES = [
-  CRAFTING_PAGE,
-  STACK_SIZES_PAGE,
-  ENGRAMS_PAGE,
-  LOOT_PAGE,
-  DINO_PAGE,
-  'Stats multipliers',
-  'Lists & overrides',
-  'Other settings in your files',
-  'Raw files',
-];
 
 function settingLocations(c) {
   // [[fileId, section]]

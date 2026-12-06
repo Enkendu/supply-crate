@@ -218,9 +218,22 @@ function wirePlayersPage() {
 function togglePage(page) {
   if (state.cat === page) state.cat = state.prevCat || 'Administration';
   else {
-    if (!SERVER_PAGES.includes(state.cat)) state.prevCat = state.cat;
+    if (!isPageIn(['server'], state.cat)) state.prevCat = state.cat;
     state.cat = page;
   }
   render();
   $('#main').scrollTop = 0;
 }
+
+registerPage({
+  name: PLAYERS_PAGE,
+  group: 'server',
+  order: 1,
+  available: () => state.mode === 'api' && state.server,
+  html: playersPageHtml,
+  wire: wirePlayersPage,
+  badge: () =>
+    html`<span class="n">${playersState.data?.online ? playersState.data.players.length + ' online' : ''}</span>`,
+  autoRefresh: setPlayersAutoRefresh,
+  headerButton: ['#btnPlayers', 'Players'],
+});

@@ -1815,26 +1815,13 @@ const LAUNCH_PAGE = 'Launch line';
 const REMOVE_PAGE = 'Remove server';
 const MODS_PAGE = 'Mods';
 const SCHEDULES_PAGE = 'Schedules';
-const SERVER_PAGES = [PLAYERS_PAGE, MODS_PAGE, SCHEDULES_PAGE, BACKUPS_PAGE, LAUNCH_PAGE, REMOVE_PAGE];
 const NEW_PAGE = 'New server';
 const DISCORD_PAGE = 'Discord bot';
-const MANAGER_PAGES = [NEW_PAGE, DISCORD_PAGE]; // manager-wide pages, not one server's
 const CRAFTING_PAGE = 'Crafting costs';
 const STACK_SIZES_PAGE = 'Stack sizes';
 const ENGRAMS_PAGE = 'Engrams';
 const LOOT_PAGE = 'Loot crates';
 const DINO_PAGE = 'Dino spawns';
-const ADVANCED_PAGES = [
-  CRAFTING_PAGE,
-  STACK_SIZES_PAGE,
-  ENGRAMS_PAGE,
-  LOOT_PAGE,
-  DINO_PAGE,
-  'Stats multipliers',
-  'Lists & overrides',
-  'Other settings in your files',
-  'Raw files',
-];
 
 function settingLocations(c) {
   // [[fileId, section]]
@@ -2090,44 +2077,105 @@ function wireAddPicker({ prefix, pageState, rerender, kind, addClassName, onClas
     };
   wireClassNameInput(prefix, kind, addClassName, onClassEscape);
 }
-/* ---------- rendering ---------- */
+/* ---------- page registry: every page registers itself once; the menu, page switching, game-data refresh
+   and links to pages come from here, so adding a page means adding one file ---------- */
+
+/**
+ * The registered pages. Each one is an object with:
+ *   name           the page's name, shown in the menu and kept in state.cat
+ *   group          the menu group (MENU_GROUPS); order sorts the pages inside it
+ *   label          menu text if not the name; navClass an extra class; badge() HTML after the label
+ *   html()         the page's HTML; wire() its event handlers; load() runs after it is shown (fetch data)
+ *   available()    for pages that need the manager: whether they can show now (else the settings show)
+ *   needsFiles     shown only once INI files are open (else the welcome page)
+ *   needsGameData  reads the game data, which is loaded first and redraws the page when it arrives
+ *   settingsLinks  the page has setting rows and links like the settings pages (wireSettingsPage)
+ *   link           data-<link> attribute of links to this page on the settings pages
+ *   open()         what a menu click does, if not just going to the page
+ *   autoRefresh(isOpen)  starts or stops the page's own refresh timer
+ *   headerButton   [selector, label] of a header button that says "Settings" while the page is open
+ */
+const PAGES = [];
+/** Menu groups in menu order: [group, heading, shown now?]. */
+const MENU_GROUPS = [
+  ['manager', 'Servers', () => state.mode === 'api'],
+  ['server', 'Server', () => state.mode === 'api' && state.server],
+  ['settings', 'Settings', () => true],
+  ['advanced', 'Advanced', () => true],
+];
+
+/** Add a page (see PAGES). */
+function registerPage(page) {
+  PAGES.push({ order: PAGES.length, ...page });
+}
+/** The page called name, or undefined. */
+function findPage(name) {
+  return PAGES.find((p) => p.name === name);
+}
+/** The pages of a menu group, in menu order. */
+function pagesIn(group) {
+  return PAGES.filter((p) => p.group === group).sort((a, b) => a.order - b.order);
+}
+/** Whether the page called name is in one of the menu groups. */
+function isPageIn(groups, name) {
+  return groups.includes(findPage(name)?.group);
+}
+
+/** The left-hand menu: every group that shows now, with its pages. */
 function renderNav() {
-  const count = (cat) => CATALOG.filter((c) => c.c === cat && matchesSearch(c)).length;
-  const changed = (cat) => CATALOG.filter((c) => c.c === cat && !isDefaultValue(c, readSetting(c))).length;
-  let h = '';
-  if (state.mode === 'api')
-    h = html`${h}<h3>Servers</h3><a class="${state.cat === NEW_PAGE ? 'on' : ''}" data-cat="${NEW_PAGE}"><span>＋ New server</span></a><a class="${state.cat === DISCORD_PAGE ? 'on' : ''}" data-cat="${DISCORD_PAGE}"><span>Discord bot</span></a>`;
-  if (state.mode === 'api' && state.server)
-    h = html`${h}<h3>Server</h3><a class="${state.cat === PLAYERS_PAGE ? 'on' : ''}" data-cat="${PLAYERS_PAGE}"><span>${PLAYERS_PAGE}</span><span class="n">${playersState.data?.online ? playersState.data.players.length + ' online' : ''}</span></a><a class="${state.cat === MODS_PAGE ? 'on' : ''}" data-cat="${MODS_PAGE}"><span>${MODS_PAGE}</span><span class="n">${(() => {
-      const u =
-        modsState.sid === state.server && modsState.data
-          ? modsState.data.mods.filter((m) => m.status === 'update').length
-          : 0;
-      return u ? html`<span class="d">${u} update${u > 1 ? 's' : ''}</span>` : state.env ? getModIds().length : '';
-    })()}</span></a><a class="${state.cat === SCHEDULES_PAGE ? 'on' : ''}" data-cat="${SCHEDULES_PAGE}"><span>${SCHEDULES_PAGE}</span>${schedulesNavBadge()}</a><a class="${state.cat === BACKUPS_PAGE ? 'on' : ''}" data-cat="${BACKUPS_PAGE}"><span>${BACKUPS_PAGE}</span><span class="n">${backupsState.data ? backupsState.data.items.filter((i) => i.kind === 'backup').length : ''}</span></a><a class="${state.cat === LAUNCH_PAGE ? 'on' : ''}" data-cat="${LAUNCH_PAGE}"><span>${LAUNCH_PAGE}</span>${launchLineNavBadge()}</a><a class="rmnav ${state.cat === REMOVE_PAGE ? 'on' : ''}" data-cat="${REMOVE_PAGE}"><span>${REMOVE_PAGE}…</span></a>`;
-  h = html`${h}<h3>Settings</h3>`;
-  for (const cat of CATEGORY_ORDER) {
-    const ch = state.G || state.M ? changed(cat) : 0;
-    h = html`${h}<a class="${state.cat === cat ? 'on' : ''}" data-cat="${cat}"><span>${cat}</span><span>${ch ? html`<span class="d">${ch}✎</span> ` : ''}<span class="n">${count(cat)}</span></span></a>`;
+  let h = html``;
+  for (const [group, heading, shown] of MENU_GROUPS) {
+    if (!shown()) continue;
+    h = html`${h}<h3>${heading}</h3>`;
+    for (const p of pagesIn(group)) {
+      const on = state.cat === p.name ? 'on' : '';
+      h = html`${h}<a class="${p.navClass ? `${p.navClass} ${on}` : on}" data-cat="${p.name}"><span>${p.label ?? p.name}</span>${p.badge ? p.badge() : ''}</a>`;
+    }
   }
-  h = html`${h}<h3>Advanced</h3>`;
-  for (const p of ADVANCED_PAGES)
-    h = html`${h}<a class="${state.cat === p ? 'on' : ''}" data-cat="${p}"><span>${p}</span></a>`;
   setHtml($('#nav'), h);
   $('#nav')
     .querySelectorAll('a')
-    .forEach(
-      (a) =>
-        (a.onclick = () => {
-          if (a.dataset.cat === NEW_PAGE) return openNewServerPage();
-          if (a.dataset.cat === DISCORD_PAGE) return openDiscordPage();
-          if (a.dataset.cat === SCHEDULES_PAGE) return openSchedulesPage();
-          state.cat = a.dataset.cat;
-          render();
-          $('#main').scrollTop = 0;
-        }),
-    );
+    .forEach((a) => (a.onclick = () => (findPage(a.dataset.cat)?.open ?? (() => goToPage(a.dataset.cat)))()));
 }
+
+/** Show a page in #main: its HTML, then its handlers, then its data. */
+function showPage(page) {
+  if (page.needsGameData && state.mode === 'api' && (gameData.sid !== state.server || !gameData.data)) loadGameData();
+  setHtml($('#main'), page.html());
+  if (page.settingsLinks) wireSettingsPage();
+  page.wire?.();
+  page.load?.();
+  updateSaveButton();
+}
+
+/** Draw the menu and the open page (state.cat). */
+function render() {
+  renderNav();
+  for (const p of PAGES) p.autoRefresh?.(state.cat === p.name);
+  for (const p of PAGES)
+    if (p.headerButton) $(p.headerButton[0]).textContent = state.cat === p.name ? 'Settings' : p.headerButton[1];
+  if (state.mode === 'api') {
+    const sel = $('#serverSel');
+    const v = state.cat === NEW_PAGE ? '__new' : state.server || '__new';
+    if (sel.value !== v) sel.value = v;
+  }
+  const page = findPage(state.cat);
+  if (page?.available?.()) return showPage(page);
+  if (!(state.G || state.M)) {
+    setHtml($('#main'), welcomeHtml());
+    updateSaveButton();
+    return;
+  }
+  // a page that can't show now, or an unknown name, shows as an (empty) settings page
+  showPage(page?.needsFiles ? page : { html: settingsPageHtml, settingsLinks: true });
+}
+
+/** Redraw the open page if it uses the game data (called when the game data arrives). */
+function rerenderGameDataPage() {
+  const page = findPage(state.cat);
+  if (page?.needsGameData) rerenderPage(page.html, page.wire);
+}
+/* ---------- rendering ---------- */
 function matchesSearch(c) {
   if (!state.q) return true;
   const q = state.q.toLowerCase();
@@ -2350,134 +2398,6 @@ function welcomeHtml() {
 }
 
 let navRefreshTimer;
-function render() {
-  renderNav();
-  const has = state.G || state.M;
-  const main = $('#main');
-  setPlayersAutoRefresh(state.cat === PLAYERS_PAGE);
-  $('#btnPlayers').textContent = state.cat === PLAYERS_PAGE ? 'Settings' : 'Players';
-  $('#btnBackups').textContent = state.cat === BACKUPS_PAGE ? 'Settings' : 'Backups';
-  $('#btnLaunch').textContent = state.cat === LAUNCH_PAGE ? 'Settings' : 'Launch line';
-  setLaunchLineAutoRefresh(state.cat === LAUNCH_PAGE && state.mode === 'api');
-  setDiscordAutoRefresh(state.cat === DISCORD_PAGE && state.mode === 'api');
-  setSchedulesAutoRefresh(state.cat === SCHEDULES_PAGE && state.mode === 'api');
-  if (state.mode === 'api') {
-    const sel = $('#serverSel');
-    const v = state.cat === NEW_PAGE ? '__new' : state.server || '__new';
-    if (sel.value !== v) sel.value = v;
-  }
-  if (state.cat === SCHEDULES_PAGE && state.mode === 'api' && state.server) {
-    setHtml(main, schedulesPageHtml());
-    wireSchedulesPage();
-    if (!schedulesState.data) loadSchedules();
-    updateSaveButton();
-    return;
-  }
-  if (state.cat === DISCORD_PAGE && state.mode === 'api') {
-    setHtml(main, discordPageHtml());
-    wireDiscordPage();
-    if (!discordState.data) loadDiscordStatus();
-    updateSaveButton();
-    return;
-  }
-  if (state.cat === NEW_PAGE && state.mode === 'api') {
-    setHtml(main, newServerPageHtml());
-    wireNewServerPage();
-    if (!newServerState.def && !newServerState.err) loadNewServerDefaults();
-    else if (newServerState.f) checkNewServer();
-    updateSaveButton();
-    return;
-  }
-  if (state.cat === PLAYERS_PAGE && state.mode === 'api' && state.server) {
-    setHtml(main, playersPageHtml());
-    wirePlayersPage();
-    updateSaveButton();
-    return;
-  }
-  if (state.cat === BACKUPS_PAGE && state.mode === 'api' && state.server) {
-    setHtml(main, backupsPageHtml());
-    wireBackupsPage();
-    updateSaveButton();
-    return;
-  }
-  if (state.cat === MODS_PAGE && state.mode === 'api' && state.server) {
-    setHtml(main, modsPageHtml());
-    wireModsPage();
-    if (
-      modsState.sid !== state.server ||
-      (!modsState.data && !modsState.loading) ||
-      modsState.forIds !== getModIds().join(',')
-    )
-      loadMods();
-    updateSaveButton();
-    return;
-  }
-  if (state.cat === REMOVE_PAGE && state.mode === 'api' && (state.server || removeState.sid)) {
-    setHtml(main, removePageHtml());
-    wireRemovePage();
-    updateSaveButton();
-    return;
-  }
-  if (state.cat === LAUNCH_PAGE && state.mode === 'api' && state.server) {
-    setHtml(main, launchPageHtml());
-    wireLaunchPage();
-    updateSaveButton();
-    return;
-  }
-  if (!has) {
-    setHtml(main, welcomeHtml());
-    updateSaveButton();
-    return;
-  }
-  if (state.cat === CRAFTING_PAGE) {
-    if (state.mode === 'api' && (gameData.sid !== state.server || !gameData.data)) loadGameData();
-    setHtml(main, craftingPageHtml());
-    wireSettingsPage();
-    wireCraftingPage();
-    updateSaveButton();
-    return;
-  }
-  if (state.cat === STACK_SIZES_PAGE) {
-    if (state.mode === 'api' && (gameData.sid !== state.server || !gameData.data)) loadGameData();
-    setHtml(main, stackSizesPageHtml());
-    wireSettingsPage();
-    wireStackSizesPage();
-    updateSaveButton();
-    return;
-  }
-  if (state.cat === ENGRAMS_PAGE) {
-    if (state.mode === 'api' && (gameData.sid !== state.server || !gameData.data)) loadGameData();
-    setHtml(main, engramsPageHtml());
-    wireSettingsPage();
-    wireEngramsPage();
-    updateSaveButton();
-    return;
-  }
-  if (state.cat === LOOT_PAGE) {
-    if (state.mode === 'api' && (gameData.sid !== state.server || !gameData.data)) loadGameData();
-    setHtml(main, lootPageHtml());
-    wireSettingsPage();
-    wireLootPage();
-    updateSaveButton();
-    return;
-  }
-  if (state.cat === DINO_PAGE) {
-    if (state.mode === 'api' && (gameData.sid !== state.server || !gameData.data)) loadGameData();
-    setHtml(main, dinoPageHtml());
-    wireSettingsPage();
-    wireDinoPage();
-    updateSaveButton();
-    return;
-  }
-  if (state.cat === 'Stats multipliers') setHtml(main, statsPageHtml());
-  else if (state.cat === 'Lists & overrides') setHtml(main, listsPageHtml());
-  else if (state.cat === 'Other settings in your files') setHtml(main, otherSettingsPageHtml());
-  else if (state.cat === 'Raw files') setHtml(main, rawFilesPageHtml());
-  else setHtml(main, settingsPageHtml());
-  wireSettingsPage();
-  updateSaveButton();
-}
-
 function applyControlValue(id, t, raw) {
   let v = raw;
   if (t === 'b') v = raw ? 'True' : 'False';
@@ -2499,11 +2419,7 @@ function applyControlValue(id, t, raw) {
 }
 
 function wireSettingsPage() {
-  wirePageLinks('[data-crgo]', CRAFTING_PAGE);
-  wirePageLinks('[data-stgo]', STACK_SIZES_PAGE);
-  wirePageLinks('[data-engo]', ENGRAMS_PAGE);
-  wirePageLinks('[data-ltgo]', LOOT_PAGE);
-  wirePageLinks('[data-dsgo]', DINO_PAGE);
+  for (const p of PAGES) if (p.link) wirePageLinks(`[data-${p.link}]`, p.name);
   const main = $('#main');
   const q = $('#q');
   if (q) {
@@ -2786,6 +2702,29 @@ function toast(msg, err) {
   clearTimeout(t._h);
   t._h = setTimeout(() => (t.style.display = 'none'), err ? 9000 : 4000);
 }
+
+/* ---------- the settings pages (one per catalog category) and the advanced pages kept in this file ---------- */
+for (const cat of CATEGORY_ORDER)
+  registerPage({
+    name: cat,
+    group: 'settings',
+    needsFiles: true,
+    settingsLinks: true,
+    html: settingsPageHtml,
+    badge() {
+      const ch =
+        state.G || state.M ? CATALOG.filter((c) => c.c === cat && !isDefaultValue(c, readSetting(c))).length : 0;
+      const count = CATALOG.filter((c) => c.c === cat && matchesSearch(c)).length;
+      return html`<span>${ch ? html`<span class="d">${ch}✎</span> ` : ''}<span class="n">${count}</span></span>`;
+    },
+  });
+for (const [order, name, pageHtml] of [
+  [6, 'Stats multipliers', statsPageHtml],
+  [7, 'Lists & overrides', listsPageHtml],
+  [8, 'Other settings in your files', otherSettingsPageHtml],
+  [9, 'Raw files', rawFilesPageHtml],
+])
+  registerPage({ name, group: 'advanced', order, needsFiles: true, settingsLinks: true, html: pageHtml });
 /* ---------- open / save ---------- */
 async function getFileHandleOrNull(dir, name) {
   try {
@@ -3005,8 +2944,7 @@ async function loadServer(id) {
       playersState.data = null;
       playersState.out = [];
     }
-    if (!ADVANCED_PAGES.includes(state.cat) && !CATEGORY_ORDER.includes(state.cat) && !SERVER_PAGES.includes(state.cat))
-      state.cat = 'Administration';
+    if (!isPageIn(['advanced', 'settings', 'server'], state.cat)) state.cat = 'Administration';
     if (state.cat === REMOVE_PAGE && removeState.sid !== id) state.cat = 'Administration';
     if (state.server !== backupsState.srv) {
       backupsState.srv = state.server;
@@ -3467,12 +3405,25 @@ function wirePlayersPage() {
 function togglePage(page) {
   if (state.cat === page) state.cat = state.prevCat || 'Administration';
   else {
-    if (!SERVER_PAGES.includes(state.cat)) state.prevCat = state.cat;
+    if (!isPageIn(['server'], state.cat)) state.prevCat = state.cat;
     state.cat = page;
   }
   render();
   $('#main').scrollTop = 0;
 }
+
+registerPage({
+  name: PLAYERS_PAGE,
+  group: 'server',
+  order: 1,
+  available: () => state.mode === 'api' && state.server,
+  html: playersPageHtml,
+  wire: wirePlayersPage,
+  badge: () =>
+    html`<span class="n">${playersState.data?.online ? playersState.data.players.length + ' online' : ''}</span>`,
+  autoRefresh: setPlayersAutoRefresh,
+  headerButton: ['#btnPlayers', 'Players'],
+});
 /* ---------- backups ---------- */
 const backupsState = { srv: null, data: null, err: null, showAll: {}, busy: false };
 const BK_SECTIONS = [
@@ -3957,6 +3908,18 @@ async function importWorld() {
     toast(err.message, true);
   }
 }
+
+registerPage({
+  name: BACKUPS_PAGE,
+  group: 'server',
+  order: 4,
+  available: () => state.mode === 'api' && state.server,
+  html: backupsPageHtml,
+  wire: wireBackupsPage,
+  badge: () =>
+    html`<span class="n">${backupsState.data ? backupsState.data.items.filter((i) => i.kind === 'backup').length : ''}</span>`,
+  headerButton: ['#btnBackups', 'Backups'],
+});
 /* ---------- remove a server ---------- */
 const removeState = { busy: false, log: '', done: null, sid: null };
 function removePageHtml() {
@@ -4078,6 +4041,17 @@ async function removeServer() {
   };
   setTimeout(poll, 1000);
 }
+
+registerPage({
+  name: REMOVE_PAGE,
+  group: 'server',
+  order: 6,
+  label: `${REMOVE_PAGE}…`,
+  navClass: 'rmnav',
+  available: () => state.mode === 'api' && (state.server || removeState.sid),
+  html: removePageHtml,
+  wire: wireRemovePage,
+});
 /* ---------- Mods page (Steam Workshop details) ---------- */
 const modsState = { data: null, err: null, loading: false, forIds: null, sid: null, add: '', adding: false, seq: 0 };
 const getModIds = () =>
@@ -4561,6 +4535,30 @@ async function saveSteamKey() {
   const i = $('#msQ');
   if (i) i.focus();
 }
+
+registerPage({
+  name: MODS_PAGE,
+  group: 'server',
+  order: 2,
+  available: () => state.mode === 'api' && state.server,
+  html: modsPageHtml,
+  wire: wireModsPage,
+  load() {
+    if (
+      modsState.sid !== state.server ||
+      (!modsState.data && !modsState.loading) ||
+      modsState.forIds !== getModIds().join(',')
+    )
+      loadMods();
+  },
+  badge() {
+    const u =
+      modsState.sid === state.server && modsState.data
+        ? modsState.data.mods.filter((m) => m.status === 'update').length
+        : 0;
+    return html`<span class="n">${u ? html`<span class="d">${u} update${u > 1 ? 's' : ''}</span>` : state.env ? getModIds().length : ''}</span>`;
+  },
+});
 /* ---------- launch line ---------- */
 const launchLineState = { srv: null, data: null, err: null, busy: false, timer: null, sig: '' };
 const CHECK_LEVEL_CLASS = { danger: 'bad', warn: 'warn', ok: 'ok', info: '' };
@@ -4757,6 +4755,18 @@ document.addEventListener('click', (e) => {
     if (state.cat !== LAUNCH_PAGE) togglePage(LAUNCH_PAGE);
   }
 });
+
+registerPage({
+  name: LAUNCH_PAGE,
+  group: 'server',
+  order: 5,
+  available: () => state.mode === 'api' && state.server,
+  html: launchPageHtml,
+  wire: wireLaunchPage,
+  badge: launchLineNavBadge,
+  autoRefresh: (isOpen) => setLaunchLineAutoRefresh(isOpen && state.mode === 'api'),
+  headerButton: ['#btnLaunch', 'Launch line'],
+});
 /* ---------- new server wizard ---------- */
 const newServerState = {
   def: null,
@@ -4805,7 +4815,7 @@ async function loadNewServerDefaults() {
 }
 function openNewServerPage() {
   if (state.cat !== NEW_PAGE) {
-    if (!SERVER_PAGES.includes(state.cat)) state.prevCat = state.cat;
+    if (!isPageIn(['server'], state.cat)) state.prevCat = state.cat;
     state.cat = NEW_PAGE;
   }
   fillServerDropdown();
@@ -5106,7 +5116,7 @@ function wireNewServerPage() {
   };
   $('#nwCancel').onclick = () => {
     state.cat =
-      state.prevCat && !SERVER_PAGES.includes(state.prevCat) && state.prevCat !== NEW_PAGE
+      state.prevCat && !isPageIn(['server'], state.prevCat) && state.prevCat !== NEW_PAGE
         ? state.prevCat
         : 'Administration';
     fillServerDropdown();
@@ -5240,11 +5250,26 @@ async function createServer(startAnyway) {
       (j.notes?.length ? '\n' + j.notes.join('\n') : ''),
   );
 }
+
+registerPage({
+  name: NEW_PAGE,
+  group: 'manager',
+  order: 1,
+  label: '＋ New server',
+  available: () => state.mode === 'api',
+  html: newServerPageHtml,
+  wire: wireNewServerPage,
+  load() {
+    if (!newServerState.def && !newServerState.err) loadNewServerDefaults();
+    else if (newServerState.f) checkNewServer();
+  },
+  open: openNewServerPage,
+});
 /* ---------- Discord bot page ---------- */
 const discordState = { data: null, err: null, timer: null, busy: false, form: null };
 function openDiscordPage() {
   if (state.cat !== DISCORD_PAGE) {
-    if (!SERVER_PAGES.includes(state.cat) && !MANAGER_PAGES.includes(state.cat)) state.prevCat = state.cat;
+    if (!isPageIn(['server', 'manager'], state.cat)) state.prevCat = state.cat;
     state.cat = DISCORD_PAGE;
   }
   discordState.form = null;
@@ -5260,10 +5285,7 @@ function leaveManagerPage() {
     render();
     return;
   }
-  state.cat =
-    state.prevCat && !SERVER_PAGES.includes(state.prevCat) && !MANAGER_PAGES.includes(state.prevCat)
-      ? state.prevCat
-      : 'Administration';
+  state.cat = state.prevCat && !isPageIn(['server', 'manager'], state.prevCat) ? state.prevCat : 'Administration';
   render();
   $('#main').scrollTop = 0;
 }
@@ -5527,12 +5549,26 @@ async function saveDiscordSettings() {
     wireDiscordPage();
   }
 }
+
+registerPage({
+  name: DISCORD_PAGE,
+  group: 'manager',
+  order: 2,
+  available: () => state.mode === 'api',
+  html: discordPageHtml,
+  wire: wireDiscordPage,
+  load() {
+    if (!discordState.data) loadDiscordStatus();
+  },
+  open: openDiscordPage,
+  autoRefresh: (isOpen) => setDiscordAutoRefresh(isOpen && state.mode === 'api'),
+});
 /* ---------- Schedules page (daily restart, restart for updates, crash guard, alerts) ---------- */
 const schedulesState = { data: null, err: null, timer: null };
 const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 function openSchedulesPage() {
   if (state.cat !== SCHEDULES_PAGE) {
-    if (!SERVER_PAGES.includes(state.cat) && !MANAGER_PAGES.includes(state.cat)) state.prevCat = state.cat;
+    if (!isPageIn(['server', 'manager'], state.cat)) state.prevCat = state.cat;
     state.cat = SCHEDULES_PAGE;
   }
   render();
@@ -5923,6 +5959,21 @@ function wireSchedulesPage() {
       openDiscordPage();
     };
 }
+
+registerPage({
+  name: SCHEDULES_PAGE,
+  group: 'server',
+  order: 3,
+  available: () => state.mode === 'api' && state.server,
+  html: schedulesPageHtml,
+  wire: wireSchedulesPage,
+  load() {
+    if (!schedulesState.data) loadSchedules();
+  },
+  badge: schedulesNavBadge,
+  open: openSchedulesPage,
+  autoRefresh: (isOpen) => setSchedulesAutoRefresh(isOpen && state.mode === 'api'),
+});
 /* ---------- Crafting costs page (ConfigOverrideItemCraftingCosts in Game.ini) ---------- */
 const CRAFTING_COSTS_KEY = 'ConfigOverrideItemCraftingCosts';
 // Common resources (class names are the game's own identifiers). Anything else (mod resources) is typed in.
@@ -5993,13 +6044,6 @@ function loadGameData(rescan) {
     .finally(() => {
       gameData.loading = false;
     });
-}
-function rerenderGameDataPage() {
-  if (state.cat === CRAFTING_PAGE) rerenderCraftingPage();
-  else if (state.cat === STACK_SIZES_PAGE) rerenderStackSizesPage();
-  else if (state.cat === ENGRAMS_PAGE) rerenderEngramsPage();
-  else if (state.cat === LOOT_PAGE) rerenderLootPage();
-  else if (state.cat === DINO_PAGE) rerenderDinoPage();
 }
 /** One list from the open server's game data (items, stacks, engrams…), empty while it is being read. */
 function gameDataList(key) {
@@ -6436,6 +6480,18 @@ function wireCraftingPage() {
       toast(`Changed ${hit.length} item${hit.length === 1 ? '' : 's'}. Click Save to keep it.`);
     };
 }
+
+registerPage({
+  name: CRAFTING_PAGE,
+  group: 'advanced',
+  order: 1,
+  link: 'crgo',
+  needsFiles: true,
+  needsGameData: true,
+  settingsLinks: true,
+  html: craftingPageHtml,
+  wire: wireCraftingPage,
+});
 /* ---------- Stack sizes page (ConfigOverrideItemMaxQuantity in Game.ini) ---------- */
 const STACK_SIZE_KEY = 'ConfigOverrideItemMaxQuantity';
 const stackSizesState = { q: '', adding: false, pick: '' };
@@ -6718,6 +6774,18 @@ function wireStackSizesPage() {
   const bm = $('#stBulkMul');
   if (bm) bm.onclick = () => bulk('mul');
 }
+
+registerPage({
+  name: STACK_SIZES_PAGE,
+  group: 'advanced',
+  order: 2,
+  link: 'stgo',
+  needsFiles: true,
+  needsGameData: true,
+  settingsLinks: true,
+  html: stackSizesPageHtml,
+  wire: wireStackSizesPage,
+});
 /* ---------- Engrams page (OverrideNamedEngramEntries and EngramEntryAutoUnlocks in Game.ini) ---------- */
 const ENGRAM_KEY = 'OverrideNamedEngramEntries';
 const AUTO_UNLOCK_KEY = 'EngramEntryAutoUnlocks';
@@ -7023,6 +7091,18 @@ function wireEngramsPage() {
       }),
   );
 }
+
+registerPage({
+  name: ENGRAMS_PAGE,
+  group: 'advanced',
+  order: 3,
+  link: 'engo',
+  needsFiles: true,
+  needsGameData: true,
+  settingsLinks: true,
+  html: engramsPageHtml,
+  wire: wireEngramsPage,
+});
 /* ---------- Loot crates page (ConfigOverrideSupplyCrateItems in Game.ini) ---------- */
 const LOOT_KEY = 'ConfigOverrideSupplyCrateItems';
 const lootState = { q: '', open: null, pick: null, pickQ: '', adding: false, chances: new Set() };
@@ -7581,6 +7661,18 @@ function wireLootPage() {
       }),
   );
 }
+
+registerPage({
+  name: LOOT_PAGE,
+  group: 'advanced',
+  order: 4,
+  link: 'ltgo',
+  needsFiles: true,
+  needsGameData: true,
+  settingsLinks: true,
+  html: lootPageHtml,
+  wire: wireLootPage,
+});
 /* ---------- Dino spawns page (Game.ini: DinoSpawnWeightMultipliers, NPCReplacements, ConfigAdd- and
    ConfigSubtractNPCSpawnEntriesContainer) ---------- */
 const MULT_KEY = 'DinoSpawnWeightMultipliers';
@@ -8139,6 +8231,18 @@ function wireDinoPage() {
       }),
   );
 }
+
+registerPage({
+  name: DINO_PAGE,
+  group: 'advanced',
+  order: 5,
+  link: 'dsgo',
+  needsFiles: true,
+  needsGameData: true,
+  settingsLinks: true,
+  html: dinoPageHtml,
+  wire: wireDinoPage,
+});
 /* ---------- live server log ---------- */
 const serverLogState = { es: null, paused: false, held: [], srv: null };
 function setLogStatus(text, cls) {
