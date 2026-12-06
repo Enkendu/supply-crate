@@ -343,7 +343,7 @@ def fmt_time(t: float | None, now: float | None = None) -> str:
 
 # ---------------------------------------------------------------- the scheduler thread
 class SchedulerHost(Protocol):
-    """What the Scheduler needs from the manager (manager.py's Host; fakes in the tests)."""
+    """What the Scheduler needs from the manager (web/host.py's Host; fakes in the tests)."""
 
     def servers(self) -> list[str]:
         """Ids of all servers."""

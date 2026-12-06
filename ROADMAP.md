@@ -110,9 +110,14 @@ JavaScript, CSS, HTML or shell linting. No CHANGELOG, SECURITY.md, `.editorconfi
     console error.
 
 ### D. Python: SOLID structure
-18. **Split `manager.py` (single responsibility).** HTTP server and routing, request handlers grouped by area
+18. ✅ **Split `manager.py` (single responsibility).** HTTP server and routing, request handlers grouped by area
     (servers, files, backups, mods, schedules, Discord, game data), the job runner, and server discovery each get
     their own module.
+    _Done: `manager.py` only starts things (71 lines). `supply_crate/web/`: `base.py` (HTTP checks, JSON,
+    routing, the page), `handlers/` (one module per area: servers, files, logs, players, backups, worlds, game
+    data, mods, Discord, schedules; each with its routes), `jobs.py`, `discovery.py`, `players.py`,
+    `logstream.py`, `host.py`; `context.py` holds the bot, scheduler and game data until D19. Same API,
+    same answers._
 19. **No module globals (dependency inversion).** One `App` object (settings, scheduler, bot, jobs) is made at start
     and handed to the handlers; tests build an `App` with fakes instead of patching module attributes.
 20. **Small interfaces.** `Protocol`s for Docker, RCON, the Discord API, Steam and the clock; the real classes and
