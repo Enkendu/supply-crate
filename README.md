@@ -89,10 +89,12 @@ The tools in `supply_crate/` also run from a terminal in the repo folder (`rcon`
   only connects out to Discord.
 - Away from home? Connect to your home network with a VPN (for example WireGuard) and open the manager as usual.
   Supply Crate has no internet-facing mode, on purpose.
+- Found a security problem? Please report it privately: see [SECURITY.md](SECURITY.md).
 
 ## Development
 
-Code layout, tests and code style are in [CONTRIBUTING.md](CONTRIBUTING.md). Supply Crate was written with the help
+Code layout, tests and code style are in [CONTRIBUTING.md](CONTRIBUTING.md); what changed in each version is in
+[CHANGELOG.md](CHANGELOG.md). Supply Crate was written with the help
 of an AI coding assistant; the author decided what to build, tested every feature on real servers, and reviewed
 every change. Instructions for AI assistants are in [AGENTS.md](AGENTS.md).
 

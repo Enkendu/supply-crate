@@ -1,0 +1,22 @@
+# Editor settings (https://editorconfig.org/): most editors read this file and match the house style.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+
+# Python: 4 spaces, lines up to 120 characters (the same as ruff in pyproject.toml)
+[*.py]
+indent_size = 4
+max_line_length = 120
+
+# JavaScript, CSS and HTML: 2 spaces, up to 120 characters (the same as Prettier in .prettierrc.json)
+[*.{js,css,html}]
+max_line_length = 120
+
+[*.md]
+max_line_length = 120

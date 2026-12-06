@@ -24,9 +24,13 @@ search box, picker and re-render code copied into five pages; adding a page mean
 JavaScript, CSS, HTML or shell linting. No CHANGELOG, SECURITY.md, `.editorconfig` or version tags.
 
 ### A. Tooling and repo basics (low risk, first)
-1. **Repo files.** `CHANGELOG.md` ([Keep a Changelog](https://keepachangelog.com/)), `SECURITY.md` (how to report a
+1. ✅ **Repo files.** `CHANGELOG.md` ([Keep a Changelog](https://keepachangelog.com/)), `SECURITY.md` (how to report a
    problem privately), `.editorconfig`, a version number ([SemVer](https://semver.org/), starting at 0.1.0) with a
    git tag and release notes, GitHub issue and pull-request templates (in `.github/`, added by the maintainer).
+   _Done: `CHANGELOG.md` (0.1.0 lists today's features), `SECURITY.md` (GitHub's private "Report a
+   vulnerability"), `.editorconfig` (matches ruff and Prettier), issue forms (bug, idea; security goes to the
+   private form) and a pull-request checklist; release steps in CONTRIBUTING; version 0.1.0 in `pyproject.toml`,
+   tag `v0.1.0`._
 2. **Stricter Python checks.** More ruff rule sets: `N` naming, `D` docstrings (Google style), `S` security
    (bandit), `PTH` pathlib, `PL` pylint, `C90` complexity, `RET`, `ARG`, `PERF`, `ERA` (commented-out code). mypy
    `--strict`. Fix what they find, or a per-line ignore with the reason. Complexity and length limits are

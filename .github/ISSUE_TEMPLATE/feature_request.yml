@@ -1,0 +1,26 @@
+name: Idea or feature request
+description: Suggest something Supply Crate could do, or do better.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please check ROADMAP.md first: it lists what is planned and what was decided against (for example access
+        from the internet and multi-user logins).
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to do?
+      description: The task or problem, in your own words.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could Supply Crate help?
+      description: Your idea for how it could work. Rough is fine.
+  - type: textarea
+    id: today
+    attributes:
+      label: How do you do it today?
+      description: Any workaround you use now, if there is one.

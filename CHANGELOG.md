@@ -1,0 +1,41 @@
+# Changelog
+
+All notable changes to Supply Crate are listed here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version numbers follow
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html). Until 1.0.0, a minor version (0.x.0) may change how
+things work; the notes say so when it does.
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-05
+
+The first numbered release: everything Supply Crate does today.
+
+### Added
+
+- **Settings editor**: about 270 settings with readable names, grouped by topic and searchable; launch options,
+  per-stat grid, list editor, custom settings and raw text. INI files are edited in place (comments, order and
+  unknown lines kept) and backed up before every save.
+- **Start, stop and restart**: in-game countdown, save, and wait until the save has finished; never cuts a save off.
+  Force stop (no save) for a server stuck in a crash loop. Manual world save, rate-limited.
+- **Launch line**: the running and next-start command line, and a save-format check (the editor and `start.sh`
+  refuse to drop `-newsaveformat` from a world that needs it).
+- **Players & RCON console**: player list, kick, ban and unban, broadcast, console, admin log; live server log.
+- **Backups**: back up now; list, download and restore backups. The world a restore replaces is kept as an undo
+  point; undo points can be deleted after a confirmation.
+- **New server wizard**: name, map, ports picked automatically, passwords, mods and starting settings; writes a
+  standalone server folder that also runs with `./start.sh`. **World import** from another server, a backup or an
+  older server install, and **remove a server** (moved aside, never deleted).
+- **Mods**: details and update status from the Steam Workshop, reorder, add and remove; Workshop search with your
+  own Steam Web API key.
+- **Schedules**: daily restarts and restarts for mod and game updates, with a countdown or waiting until everyone
+  has left. A **crash guard** stops a server that keeps crashing.
+- **Discord bot** (optional): `/status`, `/start` and `/stop`, and alerts for crashes, restarts, updates, starts and
+  stops in one alert channel, each kind with its own switch.
+- **Game-data editors** that read the game's own files: crafting costs, stack sizes, engrams, loot crates and dino
+  spawns.
+- Project files: GPL-3.0-or-later license, README, contributing guide, this changelog, a security policy,
+  `.editorconfig`, and issue and pull-request templates.
+
+[Unreleased]: https://github.com/Enkendu/supply-crate/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/Enkendu/supply-crate/releases/tag/v0.1.0

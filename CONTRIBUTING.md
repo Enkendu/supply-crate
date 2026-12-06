@@ -71,3 +71,15 @@ python3 editor/build.py --check
 ```
 
 GitHub runs all of these on every push.
+
+## Versions and releases
+
+Versions follow [Semantic Versioning](https://semver.org/); the number lives in `pyproject.toml`. Note anything users
+will notice in `CHANGELOG.md` under "Unreleased" as you go. To make a release:
+
+1. Move the "Unreleased" notes into a new section with the version and date, and update the links at the bottom.
+2. Set the same version in `pyproject.toml` and commit both.
+3. Tag the commit (`git tag -a v0.2.0 -m "Supply Crate 0.2.0"`), push the tag, and make a GitHub release from it
+   with that version's changelog section as the notes.
+
+Editors read `.editorconfig` for the basic style (UTF-8, LF line endings, spaces, final newline).
