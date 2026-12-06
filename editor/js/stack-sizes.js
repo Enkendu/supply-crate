@@ -1,4 +1,12 @@
 /* ---------- Stack sizes page (ConfigOverrideItemMaxQuantity in Game.ini) ---------- */
+
+import { GAME_SECTION, GUS_SECTION } from './constants.js';
+import { html } from './html.js';
+import { $, STACK_SIZES_PAGE, formatNumber, state } from './state.js';
+import { addPickerHtml, rerenderPage, wireAddPicker, wirePageLinks, wireSearchBox } from './components.js';
+import { registerPage } from './pages.js';
+import { toast, updateSaveButton } from './settings-pages.js';
+import { gameData, gameDataList, gameDataStatusHtml, itemKind, itemName, wireRescanLink } from './crafting-costs.js';
 const STACK_SIZE_KEY = 'ConfigOverrideItemMaxQuantity';
 const stackSizesState = { q: '', adding: false, pick: '' };
 function parseStackOverride(v) {
@@ -281,14 +289,17 @@ function wireStackSizesPage() {
   if (bm) bm.onclick = () => bulk('mul');
 }
 
-registerPage({
-  name: STACK_SIZES_PAGE,
-  group: 'advanced',
-  order: 2,
-  link: 'stgo',
-  needsFiles: true,
-  needsGameData: true,
-  settingsLinks: true,
-  html: stackSizesPageHtml,
-  wire: wireStackSizesPage,
-});
+/** Register this module's page. Called once by startup.js. */
+export function initStackSizes() {
+  registerPage({
+    name: STACK_SIZES_PAGE,
+    group: 'advanced',
+    order: 2,
+    link: 'stgo',
+    needsFiles: true,
+    needsGameData: true,
+    settingsLinks: true,
+    html: stackSizesPageHtml,
+    wire: wireStackSizesPage,
+  });
+}

@@ -47,13 +47,17 @@ TamingSpeedMultiplier|G|Taming & Breeding|Taming speed|n|1|0|50|0.5
 `file`: `G` GameUserSettings.ini `[ServerSettings]`, `M` Game.ini, `GM` both, `G:Section` another GameUserSettings
 section. `type`: `b` on/off, `n` decimal, `i` whole number, `s` text, `p` password.
 
-The JavaScript in `editor/js/` is one file per area; `index.html` lists them in load order and the build joins them
-into one `<script>`, so a function in one file can call one in another. HTML is only ever set with
+The JavaScript in `editor/js/` is one ES module per area: each imports what it uses from the others
+(`import { html } from './html.js';`) and exports what they use. `index.html` loads the entry module, `startup.js`,
+which imports every page; the build joins the modules into one `<script type="module">` in the order a browser runs
+them (only the plain `import { ... } from './x.js'` and `export function/const/class` forms; see `build.py`). Only
+`startup.js` runs code when it loads: the other modules declare things and export an `init...()` function that
+`startup.js` calls (ESLint checks this). Served by any web server, `editor/index.html` also runs unbuilt. HTML is only ever set with
 `` setHtml(el, html`...`) ``: the `html` tag escapes every `${value}`; `raw()` is for trusted markup only
 (ESLint refuses a direct `innerHTML =`). Parts the pages share (re-render, page links, search boxes, pickers) are
 in `components.js`. Requests to the manager go through `api.js` (`` apiGet(apiPath('servers', id, 'files')) ``,
 `apiPost`, `apiPut`). Each page ends with `registerPage({...})` (see `pages.js`): the menu, page switching and links
-come from there, so a new page is one new file listed in `index.html`. Tests are in `tests/js/` (`npm test`). After
+come from there, so a new page is one new file whose `init...()` registers it, called from `startup.js`. Tests are in `tests/js/` (`npm test`). After
 editing anything in `editor/`:
 
 ```bash

@@ -1,10 +1,10 @@
 // Tests for editor/js/html.js, the safe-HTML helper. Run with: npm test
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
+import { editorSource } from './editor-source.mjs';
 
-const source = readFileSync(new URL('../../editor/js/html.js', import.meta.url), 'utf8');
+const source = editorSource('html.js');
 const page = vm.createContext({});
 vm.runInContext(`${source}\nthis.api = { SafeHtml, html, raw, joinHtml, setHtml, htmlValue };`, page);
 const { SafeHtml, html, raw, joinHtml, setHtml, htmlValue } = page.api;

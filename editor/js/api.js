@@ -18,7 +18,7 @@ class ApiError extends Error {
  * A manager API path from its parts, each one encoded: apiPath('servers', id, 'files') is 'api/servers/<id>/files'.
  * A last argument that is an object adds a query string; its null, undefined and false values are left out.
  */
-function apiPath(...parts) {
+export function apiPath(...parts) {
   const last = parts.at(-1);
   const query = last !== null && typeof last === 'object' ? parts.pop() : {};
   const pairs = Object.entries(query)
@@ -59,8 +59,8 @@ async function apiRequest(path, { method = 'GET', body, timeoutMs = API_TIMEOUT_
   }
 }
 /** GET path from the manager. */
-const apiGet = (path) => apiRequest(path);
+export const apiGet = (path) => apiRequest(path);
 /** POST body (an empty object if not given) to the manager. */
-const apiPost = (path, body = {}) => apiRequest(path, { method: 'POST', body });
+export const apiPost = (path, body = {}) => apiRequest(path, { method: 'POST', body });
 /** PUT body to the manager. */
-const apiPut = (path, body) => apiRequest(path, { method: 'PUT', body });
+export const apiPut = (path, body) => apiRequest(path, { method: 'PUT', body });

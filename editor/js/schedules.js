@@ -1,7 +1,14 @@
 /* ---------- Schedules page (daily restart, restart for updates, crash guard, alerts) ---------- */
-const schedulesState = { data: null, err: null, timer: null };
+
+import { html, joinHtml, setHtml } from './html.js';
+import { $, DISCORD_PAGE, SCHEDULES_PAGE, state } from './state.js';
+import { isPageIn, registerPage, render, renderNav } from './pages.js';
+import { apiGet, apiPath, apiPost, apiPut } from './api.js';
+import { toast } from './settings-pages.js';
+import { openDiscordPage } from './discord.js';
+export const schedulesState = { data: null, err: null, timer: null };
 const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-function openSchedulesPage() {
+export function openSchedulesPage() {
   if (state.cat !== SCHEDULES_PAGE) {
     if (!isPageIn(['server', 'manager'], state.cat)) state.prevCat = state.cat;
     state.cat = SCHEDULES_PAGE;
@@ -33,7 +40,7 @@ function setSchedulesAutoRefresh(on) {
     schedulesState.timer = null;
   }
 }
-async function loadSchedules(quiet) {
+export async function loadSchedules(quiet) {
   try {
     schedulesState.data = await apiGet(apiPath('schedules'));
     schedulesState.err = null;
@@ -157,7 +164,7 @@ function scheduleSummaryHtml() {
     h = html`${h}<br><span class="mdwhy">Restarting now (${x.job.scheduled}).</span>`;
   return h;
 }
-function schedulesAdminRowHtml() {
+export function schedulesAdminRowHtml() {
   if (!schedulesState.data && !schedulesState.err) setTimeout(() => loadSchedules(true), 0);
   return html`<div class="row" style="border-radius:8px;margin-bottom:14px"><div><div class="lab">Schedules &amp; crash guard</div><div class="help">Daily restart, restart for updates, and what happens if this server keeps crashing.</div></div><div class="ctl" style="flex-direction:column;align-items:flex-start;gap:8px"><div id="scSummary">${scheduleSummaryHtml()}</div><button class="btn small" data-scgo>Edit schedules…</button></div><div></div></div>`;
 }
@@ -209,7 +216,7 @@ function scheduleCardHtml(x) {
   )}`;
   return html`${h}</div>`;
 }
-function scheduleAlertsHtml() {
+export function scheduleAlertsHtml() {
   const d = schedulesState.data;
   if (!d)
     return schedulesState.err
@@ -246,7 +253,7 @@ function scheduleAlertsHtml() {
   if (fail) h = html`${h}<div class="note bad">${fail.when}: ${fail.text}</div>`;
   return h;
 }
-function wireScheduleAlerts() {
+export function wireScheduleAlerts() {
   const save = async (body) => {
     try {
       schedulesState.data = await apiPut(apiPath('schedules', 'alerts'), body);
@@ -386,17 +393,20 @@ function wireSchedulesPage() {
     };
 }
 
-registerPage({
-  name: SCHEDULES_PAGE,
-  group: 'server',
-  order: 3,
-  available: () => state.mode === 'api' && state.server,
-  html: schedulesPageHtml,
-  wire: wireSchedulesPage,
-  load() {
-    if (!schedulesState.data) loadSchedules();
-  },
-  badge: schedulesNavBadge,
-  open: openSchedulesPage,
-  autoRefresh: (isOpen) => setSchedulesAutoRefresh(isOpen && state.mode === 'api'),
-});
+/** Register this module's page. Called once by startup.js. */
+export function initSchedules() {
+  registerPage({
+    name: SCHEDULES_PAGE,
+    group: 'server',
+    order: 3,
+    available: () => state.mode === 'api' && state.server,
+    html: schedulesPageHtml,
+    wire: wireSchedulesPage,
+    load() {
+      if (!schedulesState.data) loadSchedules();
+    },
+    badge: schedulesNavBadge,
+    open: openSchedulesPage,
+    autoRefresh: (isOpen) => setSchedulesAutoRefresh(isOpen && state.mode === 'api'),
+  });
+}

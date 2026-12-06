@@ -1,4 +1,44 @@
 /* ---------- rendering ---------- */
+
+import {
+  ACTIVE_EVENTS,
+  CATALOG,
+  CLIENT_SECTIONS,
+  ENV_FIELDS,
+  ENV_OVERRIDES,
+  GAME_SECTION,
+  GUS_SECTION,
+  LAUNCH_FLAGS,
+  LIST_FAMILIES,
+  STAT_NAMES,
+  STAT_ROWS,
+} from './constants.js';
+import { html, setHtml } from './html.js';
+import { EnvFile, IniFile } from './ini-files.js';
+import {
+  $,
+  CATEGORY_ORDER,
+  KNOWN_KEYS,
+  MODS_PAGE,
+  clearSetting,
+  formatArkFloat,
+  formatNumber,
+  guessSettingType,
+  isDefaultValue,
+  isTruthy,
+  labelFromKey,
+  originalSetting,
+  readSetting,
+  setKeepingOriginalText,
+  settingFilesLabel,
+  state,
+  writeSetting,
+} from './state.js';
+import { goToPage, wirePageLinks } from './components.js';
+import { PAGES, registerPage, render, renderNav } from './pages.js';
+import { loadMods, modsState, modsSummaryHtml } from './mods.js';
+import { launchLineAdminNotes, launchLineLiveNote } from './launch-line.js';
+import { openSchedulesPage, schedulesAdminRowHtml } from './schedules.js';
 function matchesSearch(c) {
   if (!state.q) return true;
   const q = state.q.toLowerCase();
@@ -41,7 +81,7 @@ function settingRowHtml(c) {
   return html`<div class="row ${changed ? 'changed' : ''} ${edited ? 'edited' : ''}">\n    <div><div class="lab">${c.l}${tags}</div><div class="key">${c.k} · ${settingFilesLabel(c)}${c.d !== '' ? ` · default ${c.d}` : ''}</div>${help}${envHelp}</div>\n    <div class="ctl">${controlHtml('c:' + c.k, c.t, v, c, false)}</div>\n    <div class="acts">${reset}</div>\n  </div>`;
 }
 
-function launchOptionTokens() {
+export function launchOptionTokens() {
   return (state.env?.get('ARK_EXTRA_OPTS') || '').trim().split(/\s+/).filter(Boolean);
 }
 function parseLaunchOptions() {
@@ -106,7 +146,7 @@ function serverEnvHtml() {
   return html`${h}<h2>Game settings</h2>`;
 }
 
-function settingsPageHtml() {
+export function settingsPageHtml() {
   const list = CATALOG.filter(
     (c) =>
       (state.q ? true : c.c === state.cat) &&
@@ -214,7 +254,7 @@ function rawFilesPageHtml() {
   return h;
 }
 
-function welcomeHtml() {
+export function welcomeHtml() {
   if (state.mode === 'api')
     return html`<div class="welcome"><h2>No servers found</h2><p>Supply Crate looks for folders next to it that contain <code>compose.yaml</code> and a <code>config/</code> folder.</p></div>`;
   return html`<div class="welcome"><h2>Edit your ARK server's settings</h2>\n  <ol>\n    <li>Click <b>Open server folder</b> and choose a server's folder, e.g. <code>ArkServers/Island-Server</code>. (Chrome or Edge; allow edit access when asked.)</li>\n    <li>Change settings. Changed rows turn gold. Use the search box to find anything.</li>\n    <li>Click <b>Save</b>. The previous files are kept in <code>config-backups/</code>.</li>\n    <li>Restart the server so it picks them up: <code>./stop.sh</code> then <code>./start.sh</code>.</li>\n  </ol>\n  <p class="help">Using Firefox? Use <b>Open files…</b> to pick <code>GameUserSettings.ini</code>, <code>Game.ini</code> and optionally <code>server.env</code>. Save will download the edited files for you to copy back.</p></div>`;
@@ -241,7 +281,7 @@ function applyControlValue(id, t, raw) {
   }
 }
 
-function wireSettingsPage() {
+export function wireSettingsPage() {
   for (const p of PAGES) if (p.link) wirePageLinks(`[data-${p.link}]`, p.name);
   const main = $('#main');
   const q = $('#q');
@@ -507,17 +547,17 @@ function wireSettingsPage() {
     };
 }
 
-function changedFiles() {
+export function changedFiles() {
   return ['G', 'M', 'env'].filter((f) => state[f] && state[f].dirty());
 }
-function updateSaveButton() {
+export function updateSaveButton() {
   const n = changedFiles().length;
   const b = $('#save');
   b.disabled = !n;
   b.textContent = n ? `Save (${n} file${n > 1 ? 's' : ''})` : 'Save';
   document.title = (n ? '● ' : '') + 'ARK Server Settings';
 }
-function toast(msg, err) {
+export function toast(msg, err) {
   const t = $('#toast');
   t.textContent = msg;
   t.className = 'toast' + (err ? ' err' : '');
@@ -527,24 +567,28 @@ function toast(msg, err) {
 }
 
 /* ---------- the settings pages (one per catalog category) and the advanced pages kept in this file ---------- */
-for (const cat of CATEGORY_ORDER)
-  registerPage({
-    name: cat,
-    group: 'settings',
-    needsFiles: true,
-    settingsLinks: true,
-    html: settingsPageHtml,
-    badge() {
-      const ch =
-        state.G || state.M ? CATALOG.filter((c) => c.c === cat && !isDefaultValue(c, readSetting(c))).length : 0;
-      const count = CATALOG.filter((c) => c.c === cat && matchesSearch(c)).length;
-      return html`<span>${ch ? html`<span class="d">${ch}✎</span> ` : ''}<span class="n">${count}</span></span>`;
-    },
-  });
-for (const [order, name, pageHtml] of [
-  [6, 'Stats multipliers', statsPageHtml],
-  [7, 'Lists & overrides', listsPageHtml],
-  [8, 'Other settings in your files', otherSettingsPageHtml],
-  [9, 'Raw files', rawFilesPageHtml],
-])
-  registerPage({ name, group: 'advanced', order, needsFiles: true, settingsLinks: true, html: pageHtml });
+
+/** Register the settings pages (one per catalog category) and the advanced pages kept in this file. Called once by startup.js. */
+export function initSettingsPages() {
+  for (const cat of CATEGORY_ORDER)
+    registerPage({
+      name: cat,
+      group: 'settings',
+      needsFiles: true,
+      settingsLinks: true,
+      html: settingsPageHtml,
+      badge() {
+        const ch =
+          state.G || state.M ? CATALOG.filter((c) => c.c === cat && !isDefaultValue(c, readSetting(c))).length : 0;
+        const count = CATALOG.filter((c) => c.c === cat && matchesSearch(c)).length;
+        return html`<span>${ch ? html`<span class="d">${ch}✎</span> ` : ''}<span class="n">${count}</span></span>`;
+      },
+    });
+  for (const [order, name, pageHtml] of [
+    [6, 'Stats multipliers', statsPageHtml],
+    [7, 'Lists & overrides', listsPageHtml],
+    [8, 'Other settings in your files', otherSettingsPageHtml],
+    [9, 'Raw files', rawFilesPageHtml],
+  ])
+    registerPage({ name, group: 'advanced', order, needsFiles: true, settingsLinks: true, html: pageHtml });
+}

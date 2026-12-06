@@ -1,3 +1,48 @@
+/* ---------- the page's entry module: the only one that runs anything when it loads. The other modules only
+   declare things, so the order they load in doesn't matter. This one registers the pages (in menu order),
+   wires the header and starts ---------- */
+
+import './constants.js';
+import './html.js';
+import './ini-files.js';
+import { $, BACKUPS_PAGE, LAUNCH_PAGE, PLAYERS_PAGE } from './state.js';
+import './components.js';
+import { render } from './pages.js';
+import './api.js';
+import { changedFiles, initSettingsPages } from './settings-pages.js';
+import { initLocalFiles } from './local-files.js';
+import { confirmForceStop, initServerMode, runServerAction } from './server-api.js';
+import { initPlayers, togglePage } from './players.js';
+import { initBackups } from './backups.js';
+import { initRemoveServer } from './remove-server.js';
+import { initMods } from './mods.js';
+import { initLaunchLine } from './launch-line.js';
+import { initNewServer } from './new-server.js';
+import { initDiscord } from './discord.js';
+import { initSchedules } from './schedules.js';
+import { initCraftingCosts } from './crafting-costs.js';
+import { initStackSizes } from './stack-sizes.js';
+import { initEngrams } from './engrams.js';
+import { initLootCrates } from './loot-crates.js';
+import { initDinoSpawns } from './dino-spawns.js';
+import { initServerLog } from './server-log.js';
+
+initSettingsPages();
+initLocalFiles();
+initPlayers();
+initBackups();
+initRemoveServer();
+initMods();
+initLaunchLine();
+initNewServer();
+initDiscord();
+initSchedules();
+initCraftingCosts();
+initStackSizes();
+initEngrams();
+initLootCrates();
+initDinoSpawns();
+initServerLog();
 $('#btnPlayers').onclick = () => togglePage(PLAYERS_PAGE);
 $('#btnBackups').onclick = () => togglePage(BACKUPS_PAGE);
 $('#btnLaunch').onclick = () => togglePage(LAUNCH_PAGE);

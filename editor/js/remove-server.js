@@ -1,5 +1,12 @@
 /* ---------- remove a server ---------- */
-const removeState = { busy: false, log: '', done: null, sid: null };
+
+import { html } from './html.js';
+import { $, NEW_PAGE, REMOVE_PAGE, state } from './state.js';
+import { registerPage, render } from './pages.js';
+import { apiGet, apiPath, apiPost } from './api.js';
+import { changedFiles, toast } from './settings-pages.js';
+import { fillServerDropdown, loadServer, refreshServerStatus } from './server-api.js';
+export const removeState = { busy: false, log: '', done: null, sid: null };
 function removePageHtml() {
   const s = state.servers.find((x) => x.id === state.server);
   if (removeState.sid && removeState.sid !== state.server && !removeState.busy) {
@@ -120,13 +127,16 @@ async function removeServer() {
   setTimeout(poll, 1000);
 }
 
-registerPage({
-  name: REMOVE_PAGE,
-  group: 'server',
-  order: 6,
-  label: `${REMOVE_PAGE}…`,
-  navClass: 'rmnav',
-  available: () => state.mode === 'api' && (state.server || removeState.sid),
-  html: removePageHtml,
-  wire: wireRemovePage,
-});
+/** Register this module's page. Called once by startup.js. */
+export function initRemoveServer() {
+  registerPage({
+    name: REMOVE_PAGE,
+    group: 'server',
+    order: 6,
+    label: `${REMOVE_PAGE}…`,
+    navClass: 'rmnav',
+    available: () => state.mode === 'api' && (state.server || removeState.sid),
+    html: removePageHtml,
+    wire: wireRemovePage,
+  });
+}

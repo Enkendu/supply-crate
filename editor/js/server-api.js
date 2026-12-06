@@ -1,5 +1,19 @@
 /* ---------- server mode (when opened through ark-manager.py) ---------- */
-async function initServerMode() {
+
+import { html, setHtml } from './html.js';
+import { EnvFile, IniFile } from './ini-files.js';
+import { $, BACKUPS_PAGE, DISCORD_PAGE, NEW_PAGE, REMOVE_PAGE, state } from './state.js';
+import { isPageIn, render } from './pages.js';
+import { apiGet, apiPath, apiPost, apiPut } from './api.js';
+import { changedFiles, toast, updateSaveButton } from './settings-pages.js';
+import { playersState } from './players.js';
+import { backupsState, loadBackups } from './backups.js';
+import { removeState } from './remove-server.js';
+import { launchLineState, loadLaunchLine } from './launch-line.js';
+import { openNewServerPage } from './new-server.js';
+import { leaveManagerPage, openDiscordPage } from './discord.js';
+import { connectServerLog, openServerLog, serverLogState } from './server-log.js';
+export async function initServerMode() {
   let j;
   try {
     j = await apiGet(apiPath('servers'));
@@ -55,7 +69,7 @@ async function initServerMode() {
   refreshServerStatus();
   return true;
 }
-async function loadServer(id) {
+export async function loadServer(id) {
   try {
     const j = await apiGet(apiPath('servers', id, 'files'));
     state.server = id;
@@ -96,7 +110,7 @@ async function loadServer(id) {
     toast('Could not load server: ' + err.message, true);
   }
 }
-async function saveFilesToServer(files) {
+export async function saveFilesToServer(files) {
   const body = { files: {}, base: {} };
   for (const f of files) {
     body.files[f] = state[f].text();
@@ -134,7 +148,7 @@ async function saveFilesToServer(files) {
     toast('Save failed: ' + err.message, true);
   }
 }
-async function refreshServerStatus() {
+export async function refreshServerStatus() {
   if (state.mode !== 'api') return;
   try {
     const j = await apiGet(apiPath('servers'));
@@ -252,7 +266,7 @@ function describeCrashLoop(s) {
   if (c.failedLoad) r.push('ARK couldn’t load the world in the last 20 minutes (it wrote a FailedAndRestored.bak).');
   return r.join(' ');
 }
-function confirmForceStop(reason) {
+export function confirmForceStop(reason) {
   const s = state.servers.find((x) => x.id === state.server);
   if (!s) return;
   const ls = s.crash?.lastSave,
@@ -272,7 +286,7 @@ function confirmForceStop(reason) {
     return;
   runServerAction('forcestop');
 }
-async function runServerAction(action) {
+export async function runServerAction(action) {
   if (changedFiles().length && action !== 'save' && action !== 'forcestop') {
     if (action !== 'stop' && confirm('You have unsaved changes. Save them first so the server uses them?'))
       await saveFilesToServer(changedFiles());
@@ -299,7 +313,7 @@ async function runServerAction(action) {
     toast(err.message, true);
   }
 }
-function fillServerDropdown(pick) {
+export function fillServerDropdown(pick) {
   const sel = $('#serverSel');
   if (!sel) return;
   setHtml(

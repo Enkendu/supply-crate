@@ -1,4 +1,12 @@
 /* ---------- Engrams page (OverrideNamedEngramEntries and EngramEntryAutoUnlocks in Game.ini) ---------- */
+
+import { GAME_SECTION } from './constants.js';
+import { html } from './html.js';
+import { ENGRAMS_PAGE, isTruthy, state } from './state.js';
+import { addPickerHtml, rerenderPage, wireAddPicker, wirePageLinks, wireSearchBox } from './components.js';
+import { registerPage } from './pages.js';
+import { toast, updateSaveButton } from './settings-pages.js';
+import { gameData, gameDataList, gameDataStatusHtml, wireRescanLink } from './crafting-costs.js';
 const ENGRAM_KEY = 'OverrideNamedEngramEntries';
 const AUTO_UNLOCK_KEY = 'EngramEntryAutoUnlocks';
 const engramsState = { q: '', adding: false, pick: '' };
@@ -304,14 +312,17 @@ function wireEngramsPage() {
   );
 }
 
-registerPage({
-  name: ENGRAMS_PAGE,
-  group: 'advanced',
-  order: 3,
-  link: 'engo',
-  needsFiles: true,
-  needsGameData: true,
-  settingsLinks: true,
-  html: engramsPageHtml,
-  wire: wireEngramsPage,
-});
+/** Register this module's page. Called once by startup.js. */
+export function initEngrams() {
+  registerPage({
+    name: ENGRAMS_PAGE,
+    group: 'advanced',
+    order: 3,
+    link: 'engo',
+    needsFiles: true,
+    needsGameData: true,
+    settingsLinks: true,
+    html: engramsPageHtml,
+    wire: wireEngramsPage,
+  });
+}

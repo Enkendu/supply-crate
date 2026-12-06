@@ -98,9 +98,15 @@ JavaScript, CSS, HTML or shell linting. No CHANGELOG, SECURITY.md, `.editorconfi
     JSON, `ApiError` carries the manager's message and code, and a request stops after 2 minutes (long work runs
     as a job, so this only happens if the manager hangs). Tests in `tests/js/api.test.mjs`; the page sends the same
     requests as before._
-14. **ES modules.** `import`/`export` instead of shared globals: one module per page plus shared modules (api,
+14. ✅ **ES modules.** `import`/`export` instead of shared globals: one module per page plus shared modules (api,
     html, dialog, ini files, ARK values, catalog, state). `build.py` still produces the single page, with no npm
     needed to run it.
+    _Done: every file in `editor/js/` is an ES module that imports what it uses and exports what others use.
+    `index.html` loads `startup.js`, the only module that runs code at load: it calls each module's `init...()`
+    (page registration, fixed controls) in the old order. `build.py` follows the imports from `startup.js` and joins
+    the modules into one `<script type="module">`, refusing missing files or exports, unused modules and clashing
+    names (`tests/test_build.py`). ESLint checks the modules as modules; the JS tests load them with
+    `tests/js/editor-source.mjs`. Every page compared old vs new: same HTML, layout and requests._
 15. **State.** The ten page state objects and the shared `state`/`gameData` get clear owners: each page keeps its
     own state; shared data (open server, INI files, game data) lives in one store with a small, documented API.
 16. **Type-checked JavaScript.** JSDoc types and `// @ts-check`, checked by the TypeScript compiler

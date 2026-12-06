@@ -1,10 +1,25 @@
 /* ---------- Loot crates page (ConfigOverrideSupplyCrateItems in Game.ini) ---------- */
+
+import { GAME_SECTION } from './constants.js';
+import { html, joinHtml } from './html.js';
+import { $, LOOT_PAGE, formatNumber, isTruthy, state } from './state.js';
+import {
+  pickerHits,
+  pickerHtml,
+  pickerRowHtml,
+  rerenderPage,
+  wireClassNameInput,
+  wireSearchBox,
+} from './components.js';
+import { registerPage } from './pages.js';
+import { toast, updateSaveButton } from './settings-pages.js';
+import { gameData, gameDataList, gameDataStatusHtml, itemName, wireRescanLink } from './crafting-costs.js';
 const LOOT_KEY = 'ConfigOverrideSupplyCrateItems';
 const lootState = { q: '', open: null, pick: null, pickQ: '', adding: false, chances: new Set() };
 
 /* ARK's nested values, e.g. (A=1,B="x",C=((D=2),(D=3))). A node is {t:'list', items:[{k, v}]}, {t:'str', s}
    or {t:'raw', s}. Fields this page doesn't know stay in the node, in their place, and are written back as they were. */
-function parseUeValue(text) {
+export function parseUeValue(text) {
   const s = String(text);
   let i = 0;
   const ws = () => {
@@ -49,36 +64,36 @@ function parseUeValue(text) {
   if (i !== s.length) throw new Error('extra text after the value');
   return v;
 }
-function formatUe(n) {
+export function formatUe(n) {
   if (n.t === 'list') return '(' + n.items.map((it) => (it.k ? it.k + '=' : '') + formatUe(it.v)).join(',') + ')';
   return n.t === 'str' ? `"${n.s}"` : n.s;
 }
-const ueRaw = (s) => ({ t: 'raw', s: String(s) });
-const ueStr = (s) => ({ t: 'str', s: String(s).replace(/"/g, "'") });
-const ueBoolNode = (b) => ueRaw(b ? 'True' : 'False');
-const ueNumNode = (v) => ueRaw(formatNumber(v));
+export const ueRaw = (s) => ({ t: 'raw', s: String(s) });
+export const ueStr = (s) => ({ t: 'str', s: String(s).replace(/"/g, "'") });
+export const ueBoolNode = (b) => ueRaw(b ? 'True' : 'False');
+export const ueNumNode = (v) => ueRaw(formatNumber(v));
 function ueField(node, k) {
   return node?.t === 'list' ? node.items.find((it) => it.k && it.k.toLowerCase() === k.toLowerCase())?.v : undefined;
 }
-function ueText(node, k) {
+export function ueText(node, k) {
   const v = ueField(node, k);
   return v && v.t !== 'list' ? v.s : undefined;
 }
-function ueNum(node, k, d) {
+export function ueNum(node, k, d) {
   const t = ueText(node, k),
     v = Number(t);
   return t !== undefined && t !== '' && isFinite(v) ? v : d;
 }
-function ueBool(node, k, d) {
+export function ueBool(node, k, d) {
   const t = ueText(node, k);
   return t === undefined ? d : isTruthy(t);
 }
-function ueSet(node, k, v) {
+export function ueSet(node, k, v) {
   const it = node.items.find((x) => x.k && x.k.toLowerCase() === k.toLowerCase());
   if (it) it.v = v;
   else node.items.push({ k, v });
 }
-function ueList(node, k) {
+export function ueList(node, k) {
   let v = ueField(node, k);
   if (!v || v.t !== 'list') {
     v = { t: 'list', items: [] };
@@ -86,7 +101,7 @@ function ueList(node, k) {
   }
   return v;
 }
-const ueValues = (list) => list.items.map((it) => it.v);
+export const ueValues = (list) => list.items.map((it) => it.v);
 
 /* ---------- overrides in Game.ini ---------- */
 function lootOverrides() {
@@ -105,7 +120,7 @@ function writeLootOverrides(raws) {
   state.M.setAll(GAME_SECTION, LOOT_KEY, raws);
   updateSaveButton();
 }
-const sameCls = (a, b) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
+export const sameCls = (a, b) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
 function editLootOverride(cls, fn) {
   const list = lootOverrides(),
     e = list.find((x) => sameCls(x.cls, cls));
@@ -557,14 +572,17 @@ function wireLootPage() {
   );
 }
 
-registerPage({
-  name: LOOT_PAGE,
-  group: 'advanced',
-  order: 4,
-  link: 'ltgo',
-  needsFiles: true,
-  needsGameData: true,
-  settingsLinks: true,
-  html: lootPageHtml,
-  wire: wireLootPage,
-});
+/** Register this module's page. Called once by startup.js. */
+export function initLootCrates() {
+  registerPage({
+    name: LOOT_PAGE,
+    group: 'advanced',
+    order: 4,
+    link: 'ltgo',
+    needsFiles: true,
+    needsGameData: true,
+    settingsLinks: true,
+    html: lootPageHtml,
+    wire: wireLootPage,
+  });
+}

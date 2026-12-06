@@ -1,6 +1,12 @@
 /* ---------- page registry: every page registers itself once; the menu, page switching, game-data refresh
    and links to pages come from here, so adding a page means adding one file ---------- */
 
+import { html, setHtml } from './html.js';
+import { $, NEW_PAGE, state } from './state.js';
+import { goToPage, rerenderPage } from './components.js';
+import { settingsPageHtml, updateSaveButton, welcomeHtml, wireSettingsPage } from './settings-pages.js';
+import { gameData, loadGameData } from './crafting-costs.js';
+
 /**
  * The registered pages. Each one is an object with:
  *   name           the page's name, shown in the menu and kept in state.cat
@@ -16,7 +22,7 @@
  *   autoRefresh(isOpen)  starts or stops the page's own refresh timer
  *   headerButton   [selector, label] of a header button that says "Settings" while the page is open
  */
-const PAGES = [];
+export const PAGES = [];
 /** Menu groups in menu order: [group, heading, shown now?]. */
 const MENU_GROUPS = [
   ['manager', 'Servers', () => state.mode === 'api'],
@@ -26,7 +32,7 @@ const MENU_GROUPS = [
 ];
 
 /** Add a page (see PAGES). */
-function registerPage(page) {
+export function registerPage(page) {
   PAGES.push({ order: PAGES.length, ...page });
 }
 /** The page called name, or undefined. */
@@ -38,12 +44,12 @@ function pagesIn(group) {
   return PAGES.filter((p) => p.group === group).sort((a, b) => a.order - b.order);
 }
 /** Whether the page called name is in one of the menu groups. */
-function isPageIn(groups, name) {
+export function isPageIn(groups, name) {
   return groups.includes(findPage(name)?.group);
 }
 
 /** The left-hand menu: every group that shows now, with its pages. */
-function renderNav() {
+export function renderNav() {
   let h = html``;
   for (const [group, heading, shown] of MENU_GROUPS) {
     if (!shown()) continue;
@@ -70,7 +76,7 @@ function showPage(page) {
 }
 
 /** Draw the menu and the open page (state.cat). */
-function render() {
+export function render() {
   renderNav();
   for (const p of PAGES) p.autoRefresh?.(state.cat === p.name);
   for (const p of PAGES)
@@ -92,7 +98,7 @@ function render() {
 }
 
 /** Redraw the open page if it uses the game data (called when the game data arrives). */
-function rerenderGameDataPage() {
+export function rerenderGameDataPage() {
   const page = findPage(state.cat);
   if (page?.needsGameData) rerenderPage(page.html, page.wire);
 }

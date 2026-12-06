@@ -1,5 +1,5 @@
 /* ---------- INI model: edits lines in place so comments, order and unknown keys survive ---------- */
-class IniFile {
+export class IniFile {
   constructor(text) {
     this.lines = text
       .replace(/^\uFEFF/, '')
@@ -117,7 +117,7 @@ class IniFile {
       .map((t) => t.slice(1, -1));
   }
 }
-class EnvFile {
+export class EnvFile {
   constructor(text) {
     this.lines = text.replace(/\r\n?/g, '\n').split('\n');
     if (this.lines.at(-1) === '') this.lines.pop();

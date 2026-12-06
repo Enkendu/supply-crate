@@ -1,5 +1,28 @@
 /* ---------- Dino spawns page (Game.ini: DinoSpawnWeightMultipliers, NPCReplacements, ConfigAdd- and
    ConfigSubtractNPCSpawnEntriesContainer) ---------- */
+
+import { GAME_SECTION } from './constants.js';
+import { html, joinHtml } from './html.js';
+import { $, DINO_PAGE, formatNumber, state } from './state.js';
+import { pickerHits, pickerHtml, pickerRowHtml, rerenderPage, wireSearchBox } from './components.js';
+import { registerPage } from './pages.js';
+import { toast, updateSaveButton } from './settings-pages.js';
+import { gameData, gameDataStatusHtml, wireRescanLink } from './crafting-costs.js';
+import {
+  formatUe,
+  parseUeValue,
+  sameCls,
+  ueBool,
+  ueBoolNode,
+  ueList,
+  ueNum,
+  ueNumNode,
+  ueRaw,
+  ueSet,
+  ueStr,
+  ueText,
+  ueValues,
+} from './loot-crates.js';
 const MULT_KEY = 'DinoSpawnWeightMultipliers';
 const REPL_KEY = 'NPCReplacements';
 const ADD_KEY = 'ConfigAddNPCSpawnEntriesContainer';
@@ -557,14 +580,17 @@ function wireDinoPage() {
   );
 }
 
-registerPage({
-  name: DINO_PAGE,
-  group: 'advanced',
-  order: 5,
-  link: 'dsgo',
-  needsFiles: true,
-  needsGameData: true,
-  settingsLinks: true,
-  html: dinoPageHtml,
-  wire: wireDinoPage,
-});
+/** Register this module's page. Called once by startup.js. */
+export function initDinoSpawns() {
+  registerPage({
+    name: DINO_PAGE,
+    group: 'advanced',
+    order: 5,
+    link: 'dsgo',
+    needsFiles: true,
+    needsGameData: true,
+    settingsLinks: true,
+    html: dinoPageHtml,
+    wire: wireDinoPage,
+  });
+}

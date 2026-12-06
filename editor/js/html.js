@@ -15,17 +15,17 @@ function htmlValue(value) {
   return String(value ?? '').replace(/[&<>"']/g, (c) => HTML_ESCAPES[c]);
 }
 /** Tag for template literals: the fixed parts are trusted, every ${value} is escaped (see htmlValue). */
-function html(strings, ...values) {
+export function html(strings, ...values) {
   let out = strings[0];
   values.forEach((v, i) => (out += htmlValue(v) + strings[i + 1]));
   return new SafeHtml(out);
 }
 /** Mark HTML as trusted, e.g. markup from the editor's own constants. Never pass it text from a file or server. */
-const raw = (text) => new SafeHtml(String(text ?? ''));
+export const raw = (text) => new SafeHtml(String(text ?? ''));
 /** Join a list of values with a separator, each escaped unless it is html`` already. */
-const joinHtml = (items, separator) => raw(items.map(htmlValue).join(htmlValue(separator)));
+export const joinHtml = (items, separator) => raw(items.map(htmlValue).join(htmlValue(separator)));
 /** The only way the page sets HTML: el.innerHTML (or outerHTML) from html``; a plain string is a mistake. */
-function setHtml(el, content, property = 'innerHTML') {
+export function setHtml(el, content, property = 'innerHTML') {
   if (!(content instanceof SafeHtml)) throw new TypeError('setHtml needs html`...`: it escapes every value');
   el[property] = content.text;
 }

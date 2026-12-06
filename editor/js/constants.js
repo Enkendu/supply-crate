@@ -1,7 +1,9 @@
-const CATALOG = /*CATALOG*/ [];
-const GUS_SECTION = 'ServerSettings',
-  GAME_SECTION = '/script/shootergame.shootergamemode';
-const STAT_NAMES = [
+/* ---------- fixed values: the settings catalog (filled in by build.py), INI sections, ARK names ---------- */
+
+export const CATALOG = /*CATALOG*/ [];
+export const GUS_SECTION = 'ServerSettings';
+export const GAME_SECTION = '/script/shootergame.shootergamemode';
+export const STAT_NAMES = [
   'Health',
   'Stamina',
   'Torpidity',
@@ -15,7 +17,7 @@ const STAT_NAMES = [
   'Fortitude',
   'Crafting speed',
 ];
-const STAT_ROWS = [
+export const STAT_ROWS = [
   ['PerLevelStatsMultiplier_Player', 'Player: per level'],
   ['PlayerBaseStatMultipliers', 'Player: base stats'],
   ['PerLevelStatsMultiplier_DinoWild', 'Wild dino: per level'],
@@ -23,7 +25,7 @@ const STAT_ROWS = [
   ['PerLevelStatsMultiplier_DinoTamed_Add', 'Tamed dino: taming bonus (add)'],
   ['PerLevelStatsMultiplier_DinoTamed_Affinity', 'Tamed dino: taming bonus (affinity)'],
 ];
-const LIST_FAMILIES = {
+export const LIST_FAMILIES = {
   ConfigOverrideItemCraftingCosts: 'Crafting cost overrides',
   ConfigOverrideSupplyCrateItems: 'Supply crate / loot overrides',
   ConfigOverrideItemMaxQuantity: 'Stack size overrides',
@@ -45,15 +47,15 @@ const LIST_FAMILIES = {
   PreventDinoTameClassNames: 'Untameable dinos',
   ExcludeItemIndices: 'Excluded supply items',
 };
-const CLIENT_SECTIONS = ['/script/shootergame.shootergameusersettings', 'scalabilitygroups'];
-const ENV_FIELDS = [
+export const CLIENT_SECTIONS = ['/script/shootergame.shootergameusersettings', 'scalabilitygroups'];
+export const ENV_FIELDS = [
   ['SESSION_NAME', 'Server name (shown in server list)', 's'],
   ['SERVER_PASSWORD', 'Join password', 'p'],
   ['ADMIN_PASSWORD', 'Admin / RCON password', 'p'],
   ['MAX_PLAYERS', 'Max players', 'i'],
   ['GAME_MOD_IDS', 'Mods (Steam Workshop IDs, in load order)', 'mods'],
 ];
-const LAUNCH_FLAGS = [
+export const LAUNCH_FLAGS = [
   ['-ForceAllowCaveFlyers', 'Allow flyers in caves'],
   ['-EnableIdlePlayerKick', 'Kick idle players', 'Uses “Kick idle players after” below'],
   ['-ForceRespawnDinos', 'Wild dino wipe at every start', 'Respawns all wild dinos each time the server starts'],
@@ -71,7 +73,7 @@ const LAUNCH_FLAGS = [
   ['-UseDynamicConfig', 'Use official dynamic config', 'Lets Wildcard’s live event settings apply'],
   ['-usecache', 'Faster startup (use cache)'],
 ];
-const ACTIVE_EVENTS = [
+export const ACTIVE_EVENTS = [
   ['', 'None'],
   ['WinterWonderland', 'Winter Wonderland'],
   ['Easter', 'Eggcellent Adventure (Easter)'],
@@ -84,7 +86,7 @@ const ACTIVE_EVENTS = [
   ['ExtinctionChronicles', 'Extinction Chronicles'],
   ['PAX', 'PAX'],
 ];
-const ENV_OVERRIDES = {
+export const ENV_OVERRIDES = {
   sessionname: 'SESSION_NAME',
   serverpassword: 'SERVER_PASSWORD',
   serveradminpassword: 'ADMIN_PASSWORD',

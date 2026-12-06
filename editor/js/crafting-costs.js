@@ -1,4 +1,12 @@
 /* ---------- Crafting costs page (ConfigOverrideItemCraftingCosts in Game.ini) ---------- */
+
+import { GAME_SECTION } from './constants.js';
+import { html } from './html.js';
+import { $, CRAFTING_PAGE, formatArkFloat, formatNumber, state } from './state.js';
+import { addPickerHtml, rerenderPage, wireAddPicker, wireSearchBox } from './components.js';
+import { registerPage, rerenderGameDataPage } from './pages.js';
+import { apiGet, apiPath } from './api.js';
+import { toast, updateSaveButton } from './settings-pages.js';
 const CRAFTING_COSTS_KEY = 'ConfigOverrideItemCraftingCosts';
 // Common resources (class names are the game's own identifiers). Anything else (mod resources) is typed in.
 const RESOURCES = [
@@ -38,8 +46,8 @@ const RESOURCES = [
 ].sort((a, b) => a[1].localeCompare(b[1]));
 const RESOURCE_NAMES = Object.fromEntries(RESOURCES);
 const craftingState = { q: '', open: new Set(), adding: false, pick: '' };
-const gameData = { sid: null, data: null, timer: null, loading: false }; // item names + normal recipes from the server's game files
-function loadGameData(rescan) {
+export const gameData = { sid: null, data: null, timer: null, loading: false }; // item names + normal recipes from the server's game files
+export function loadGameData(rescan) {
   if (state.mode !== 'api' || !state.server) return;
   if (gameData.sid !== state.server) {
     gameData.sid = state.server;
@@ -70,11 +78,11 @@ function loadGameData(rescan) {
     });
 }
 /** One list from the open server's game data (items, stacks, engrams…), empty while it is being read. */
-function gameDataList(key) {
+export function gameDataList(key) {
   return gameData.sid === state.server && !gameData.data?.scanning ? gameData.data?.[key] || [] : [];
 }
 /** The "Read them again" link of gameDataStatusHtml. */
-function wireRescanLink() {
+export function wireRescanLink() {
   const rs = $('#gdRescan');
   if (rs)
     rs.onclick = (e) => {
@@ -91,7 +99,7 @@ function gameDataItemName(cls) {
 function normalRecipe(cls) {
   return isGameDataReady() ? gameData.byCls?.[cls] || null : null;
 }
-function itemKind(cls) {
+export function itemKind(cls) {
   const m = cls.match(/^PrimalItem(Structure|Ammo|Resource|Consumable|Armor|Weapon|Costume|Skin)_/);
   return (
     {
@@ -106,7 +114,7 @@ function itemKind(cls) {
     }[m?.[1]] || 'Item'
   );
 }
-function itemName(cls) {
+export function itemName(cls) {
   const g = gameDataItemName(cls);
   if (g) return g;
   if (RESOURCE_NAMES[cls]) return RESOURCE_NAMES[cls];
@@ -187,7 +195,7 @@ function isSameAsNormalRecipe(it, n) {
       .join();
   return a === b;
 }
-function gameDataStatusHtml() {
+export function gameDataStatusHtml() {
   if (state.mode !== 'api') return html``;
   const d = gameData.sid === state.server ? gameData.data : null;
   if (!d)
@@ -505,14 +513,17 @@ function wireCraftingPage() {
     };
 }
 
-registerPage({
-  name: CRAFTING_PAGE,
-  group: 'advanced',
-  order: 1,
-  link: 'crgo',
-  needsFiles: true,
-  needsGameData: true,
-  settingsLinks: true,
-  html: craftingPageHtml,
-  wire: wireCraftingPage,
-});
+/** Register this module's page. Called once by startup.js. */
+export function initCraftingCosts() {
+  registerPage({
+    name: CRAFTING_PAGE,
+    group: 'advanced',
+    order: 1,
+    link: 'crgo',
+    needsFiles: true,
+    needsGameData: true,
+    settingsLinks: true,
+    html: craftingPageHtml,
+    wire: wireCraftingPage,
+  });
+}

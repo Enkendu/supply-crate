@@ -1,5 +1,14 @@
 /* ---------- launch line ---------- */
-const launchLineState = { srv: null, data: null, err: null, busy: false, timer: null, sig: '' };
+
+import { LAUNCH_FLAGS } from './constants.js';
+import { html, joinHtml, setHtml } from './html.js';
+import { $, LAUNCH_PAGE, state } from './state.js';
+import { wirePageLinks } from './components.js';
+import { registerPage, renderNav } from './pages.js';
+import { apiGet, apiPath } from './api.js';
+import { launchOptionTokens, toast } from './settings-pages.js';
+import { togglePage } from './players.js';
+export const launchLineState = { srv: null, data: null, err: null, busy: false, timer: null, sig: '' };
 const CHECK_LEVEL_CLASS = { danger: 'bad', warn: 'warn', ok: 'ok', info: '' };
 function setLaunchLineAutoRefresh(on) {
   if (on && !launchLineState.timer) {
@@ -12,7 +21,7 @@ function setLaunchLineAutoRefresh(on) {
     launchLineState.timer = null;
   }
 }
-async function loadLaunchLine() {
+export async function loadLaunchLine() {
   if (state.mode !== 'api' || !state.server || launchLineState.busy) return;
   launchLineState.busy = true;
   const srv = state.server;
@@ -52,13 +61,13 @@ function launchLineNavBadge() {
     return html`<span class="n" title="Saved launch settings differ from what is running">restart to apply</span>`;
   return html``;
 }
-function launchLineAdminNotes() {
+export function launchLineAdminNotes() {
   const hasNow = launchOptionTokens().some((t) => t.split('=')[0].toLowerCase() === '-newsaveformat');
   const bad = launchLineDangers().filter((c) => !(c.id === 'newsave-missing' && hasNow)); // already fixed in the editor, not saved yet
   return html`<div id="llAdmin">${bad.map((c) => html`<div class="note bad">${c.text} <a href="#" data-golaunch>Open Launch line</a></div>`)}</div>`;
 }
 // Warns while you edit, before saving: the world needs -newsaveformat but the switch is gone (or was just added to a classic world).
-function launchLineLiveNote() {
+export function launchLineLiveNote() {
   const w = launchLineState.data?.world;
   if (!w?.exists || !state.env) return html``;
   const has = launchOptionTokens().some((t) => t.split('=')[0].toLowerCase() === '-newsaveformat');
@@ -187,22 +196,25 @@ function wireLaunchPage() {
   );
   wirePageLinks('[data-goadmin]', 'Administration');
 }
-document.addEventListener('click', (e) => {
-  const a = e.target.closest('[data-golaunch]');
-  if (a) {
-    e.preventDefault();
-    if (state.cat !== LAUNCH_PAGE) togglePage(LAUNCH_PAGE);
-  }
-});
+/** Register the Launch line page and close its copy menus on a click elsewhere. Called once by startup.js. */
+export function initLaunchLine() {
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-golaunch]');
+    if (a) {
+      e.preventDefault();
+      if (state.cat !== LAUNCH_PAGE) togglePage(LAUNCH_PAGE);
+    }
+  });
 
-registerPage({
-  name: LAUNCH_PAGE,
-  group: 'server',
-  order: 5,
-  available: () => state.mode === 'api' && state.server,
-  html: launchPageHtml,
-  wire: wireLaunchPage,
-  badge: launchLineNavBadge,
-  autoRefresh: (isOpen) => setLaunchLineAutoRefresh(isOpen && state.mode === 'api'),
-  headerButton: ['#btnLaunch', 'Launch line'],
-});
+  registerPage({
+    name: LAUNCH_PAGE,
+    group: 'server',
+    order: 5,
+    available: () => state.mode === 'api' && state.server,
+    html: launchPageHtml,
+    wire: wireLaunchPage,
+    badge: launchLineNavBadge,
+    autoRefresh: (isOpen) => setLaunchLineAutoRefresh(isOpen && state.mode === 'api'),
+    headerButton: ['#btnLaunch', 'Launch line'],
+  });
+}

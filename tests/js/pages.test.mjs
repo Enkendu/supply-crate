@@ -1,10 +1,10 @@
 // Tests for the page registry in editor/js/pages.js. Run with: npm test
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
+import { editorSource } from './editor-source.mjs';
 
-const read = (name) => readFileSync(new URL(`../../editor/js/${name}`, import.meta.url), 'utf8');
+const read = editorSource;
 
 /** A fresh page script with a stub #nav, so renderNav can be checked. */
 function loadPages(mode, server) {

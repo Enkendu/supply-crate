@@ -1,6 +1,14 @@
 /* ---------- Discord bot page ---------- */
+
+import { html, setHtml } from './html.js';
+import { $, DISCORD_PAGE, NEW_PAGE, state } from './state.js';
+import { isPageIn, registerPage, render } from './pages.js';
+import { apiGet, apiPath, apiPost, apiPut } from './api.js';
+import { toast } from './settings-pages.js';
+import { fillServerDropdown } from './server-api.js';
+import { loadSchedules, scheduleAlertsHtml, schedulesState, wireScheduleAlerts } from './schedules.js';
 const discordState = { data: null, err: null, timer: null, busy: false, form: null };
-function openDiscordPage() {
+export function openDiscordPage() {
   if (state.cat !== DISCORD_PAGE) {
     if (!isPageIn(['server', 'manager'], state.cat)) state.prevCat = state.cat;
     state.cat = DISCORD_PAGE;
@@ -10,7 +18,7 @@ function openDiscordPage() {
   $('#main').scrollTop = 0;
   loadDiscordStatus();
 }
-function leaveManagerPage() {
+export function leaveManagerPage() {
   // leave a manager-wide page (Discord bot, Schedules) for the server that was open
   if (!state.server) {
     state.cat = NEW_PAGE;
@@ -280,16 +288,19 @@ async function saveDiscordSettings() {
   }
 }
 
-registerPage({
-  name: DISCORD_PAGE,
-  group: 'manager',
-  order: 2,
-  available: () => state.mode === 'api',
-  html: discordPageHtml,
-  wire: wireDiscordPage,
-  load() {
-    if (!discordState.data) loadDiscordStatus();
-  },
-  open: openDiscordPage,
-  autoRefresh: (isOpen) => setDiscordAutoRefresh(isOpen && state.mode === 'api'),
-});
+/** Register this module's page. Called once by startup.js. */
+export function initDiscord() {
+  registerPage({
+    name: DISCORD_PAGE,
+    group: 'manager',
+    order: 2,
+    available: () => state.mode === 'api',
+    html: discordPageHtml,
+    wire: wireDiscordPage,
+    load() {
+      if (!discordState.data) loadDiscordStatus();
+    },
+    open: openDiscordPage,
+    autoRefresh: (isOpen) => setDiscordAutoRefresh(isOpen && state.mode === 'api'),
+  });
+}

@@ -1,10 +1,10 @@
 // Tests for editor/js/api.js, the one place the page talks to the manager. Run with: npm test
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
+import { editorSource } from './editor-source.mjs';
 
-const source = readFileSync(new URL('../../editor/js/api.js', import.meta.url), 'utf8');
+const source = editorSource('api.js');
 
 /** The API module with a fake fetch that answers with reply(url, options). */
 function loadApi(reply) {

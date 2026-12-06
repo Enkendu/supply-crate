@@ -1,4 +1,13 @@
 /* ---------- new server wizard ---------- */
+
+import { html, joinHtml, setHtml } from './html.js';
+import { $, NEW_PAGE, state } from './state.js';
+import { isPageIn, registerPage, render } from './pages.js';
+import { apiGet, apiPath, apiPost } from './api.js';
+import { changedFiles, toast } from './settings-pages.js';
+import { fillServerDropdown, loadServer, refreshServerStatus } from './server-api.js';
+import { findWorld, loadWorlds, worldInfoHtml, worldSelectHtml, worldsState } from './backups.js';
+import { openServerLog } from './server-log.js';
 const newServerState = {
   def: null,
   err: null,
@@ -44,7 +53,7 @@ async function loadNewServerDefaults() {
     if (newServerState.f) checkNewServer();
   }
 }
-function openNewServerPage() {
+export function openNewServerPage() {
   if (state.cat !== NEW_PAGE) {
     if (!isPageIn(['server'], state.cat)) state.prevCat = state.cat;
     state.cat = NEW_PAGE;
@@ -482,17 +491,20 @@ async function createServer(startAnyway) {
   );
 }
 
-registerPage({
-  name: NEW_PAGE,
-  group: 'manager',
-  order: 1,
-  label: '＋ New server',
-  available: () => state.mode === 'api',
-  html: newServerPageHtml,
-  wire: wireNewServerPage,
-  load() {
-    if (!newServerState.def && !newServerState.err) loadNewServerDefaults();
-    else if (newServerState.f) checkNewServer();
-  },
-  open: openNewServerPage,
-});
+/** Register this module's page. Called once by startup.js. */
+export function initNewServer() {
+  registerPage({
+    name: NEW_PAGE,
+    group: 'manager',
+    order: 1,
+    label: '＋ New server',
+    available: () => state.mode === 'api',
+    html: newServerPageHtml,
+    wire: wireNewServerPage,
+    load() {
+      if (!newServerState.def && !newServerState.err) loadNewServerDefaults();
+      else if (newServerState.f) checkNewServer();
+    },
+    open: openNewServerPage,
+  });
+}

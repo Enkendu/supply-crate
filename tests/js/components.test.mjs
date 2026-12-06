@@ -1,10 +1,10 @@
 // Tests for the pure parts of editor/js/components.js. Run with: npm test
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
+import { editorSource } from './editor-source.mjs';
 
-const read = (name) => readFileSync(new URL(`../../editor/js/${name}`, import.meta.url), 'utf8');
+const read = editorSource;
 const page = vm.createContext({ state: { mode: 'api' } });
 vm.runInContext(
   `${read('html.js')}\n${read('components.js')}\nthis.api = { classNameFromText, pickerHits, pickerHtml, pickerRowHtml, addPickerHtml, html };`,

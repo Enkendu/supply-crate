@@ -1,5 +1,10 @@
 /* ---------- live server log ---------- */
-const serverLogState = { es: null, paused: false, held: [], srv: null };
+
+import { setHtml } from './html.js';
+import { $, state } from './state.js';
+import { apiPath, apiPost } from './api.js';
+import { toast } from './settings-pages.js';
+export const serverLogState = { es: null, paused: false, held: [], srv: null };
 function setLogStatus(text, cls) {
   const l = $('#logLive');
   l.textContent = text;
@@ -22,7 +27,7 @@ function appendLogLines(items) {
   while (body.childElementCount > 5000) body.firstElementChild.remove();
   if (atBottom) body.scrollTop = body.scrollHeight;
 }
-function connectServerLog() {
+export function connectServerLog() {
   if (serverLogState.es) serverLogState.es.close();
   serverLogState.srv = state.server;
   $('#logSrv').textContent = state.servers.find((s) => s.id === state.server)?.name || state.server;
@@ -41,7 +46,7 @@ function connectServerLog() {
   };
   es.onerror = () => setLogStatus('reconnecting…', 'off');
 }
-function openServerLog() {
+export function openServerLog() {
   $('#logPanel').hidden = false;
   $('#main').style.paddingBottom = '47vh';
   connectServerLog();
@@ -56,37 +61,41 @@ function closeServerLog() {
     serverLogState.es = null;
   }
 }
-$('#btnLog').onclick = () => ($('#logPanel').hidden ? openServerLog() : closeServerLog());
-$('#logClose').onclick = closeServerLog;
-$('#logClear').onclick = () => {
-  setHtml($('#logBody'), '');
-};
-$('#logPause').onclick = () => {
-  serverLogState.paused = !serverLogState.paused;
-  $('#logPause').textContent = serverLogState.paused ? 'Resume' : 'Pause';
-  if (!serverLogState.paused) {
-    appendLogLines(serverLogState.held);
-    serverLogState.held = [];
-    const b = $('#logBody');
-    b.scrollTop = b.scrollHeight;
-    setLogStatus('live');
-  } else setLogStatus('paused', 'paused');
-};
-$('#logBig').onclick = () => {
-  const p = $('#logPanel');
-  p.classList.toggle('big');
-  $('#logBig').textContent = p.classList.contains('big') ? 'Shrink' : 'Expand';
-};
-$('#logShowS').onchange = (e) => $('#logBody').classList.toggle('hide-s', !e.target.checked);
-$('#logShowM').onchange = (e) => $('#logBody').classList.toggle('hide-m', !e.target.checked);
-$('#logTerm').onclick = async () => {
-  try {
-    const j = await apiPost(apiPath('servers', state.server, 'terminal'));
-    toast(`Opened ${j.terminal} on the server PC.`);
-  } catch (err) {
-    toast(err.message, true);
-  }
-};
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !$('#logPanel').hidden) closeServerLog();
-});
+
+/** Wire the server log panel and its keyboard shortcut. Called once by startup.js. */
+export function initServerLog() {
+  $('#btnLog').onclick = () => ($('#logPanel').hidden ? openServerLog() : closeServerLog());
+  $('#logClose').onclick = closeServerLog;
+  $('#logClear').onclick = () => {
+    setHtml($('#logBody'), '');
+  };
+  $('#logPause').onclick = () => {
+    serverLogState.paused = !serverLogState.paused;
+    $('#logPause').textContent = serverLogState.paused ? 'Resume' : 'Pause';
+    if (!serverLogState.paused) {
+      appendLogLines(serverLogState.held);
+      serverLogState.held = [];
+      const b = $('#logBody');
+      b.scrollTop = b.scrollHeight;
+      setLogStatus('live');
+    } else setLogStatus('paused', 'paused');
+  };
+  $('#logBig').onclick = () => {
+    const p = $('#logPanel');
+    p.classList.toggle('big');
+    $('#logBig').textContent = p.classList.contains('big') ? 'Shrink' : 'Expand';
+  };
+  $('#logShowS').onchange = (e) => $('#logBody').classList.toggle('hide-s', !e.target.checked);
+  $('#logShowM').onchange = (e) => $('#logBody').classList.toggle('hide-m', !e.target.checked);
+  $('#logTerm').onclick = async () => {
+    try {
+      const j = await apiPost(apiPath('servers', state.server, 'terminal'));
+      toast(`Opened ${j.terminal} on the server PC.`);
+    } catch (err) {
+      toast(err.message, true);
+    }
+  };
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !$('#logPanel').hidden) closeServerLog();
+  });
+}

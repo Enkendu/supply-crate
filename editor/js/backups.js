@@ -1,5 +1,14 @@
 /* ---------- backups ---------- */
-const backupsState = { srv: null, data: null, err: null, showAll: {}, busy: false };
+
+import { html, joinHtml, setHtml } from './html.js';
+import { $, BACKUPS_PAGE, REMOVE_PAGE, state } from './state.js';
+import { goToPage } from './components.js';
+import { registerPage, renderNav } from './pages.js';
+import { apiGet, apiPath, apiPost } from './api.js';
+import { changedFiles, toast } from './settings-pages.js';
+import { loadServer, refreshServerStatus } from './server-api.js';
+import { openServerLog } from './server-log.js';
+export const backupsState = { srv: null, data: null, err: null, showAll: {}, busy: false };
 const BK_SECTIONS = [
   [
     'backup',
@@ -49,7 +58,7 @@ function isServerBusy() {
   const s = state.servers.find((x) => x.id === state.server);
   return !!s?.job?.running;
 }
-async function loadBackups() {
+export async function loadBackups() {
   const srv = state.server;
   try {
     const j = await apiGet(apiPath('servers', srv, 'backups'));
@@ -297,8 +306,8 @@ async function restoreBackup(it) {
   }
 }
 /* ---------- worlds to import (shared by the wizard and the Backups page) ---------- */
-const worldsState = { list: null, err: null, loading: null, exclude: undefined, waiters: [] };
-async function loadWorlds(exclude, then) {
+export const worldsState = { list: null, err: null, loading: null, exclude: undefined, waiters: [] };
+export async function loadWorlds(exclude, then) {
   if (then) worldsState.waiters.push(then);
   if (worldsState.loading !== null && worldsState.loading === (exclude || '')) return; // the same list is already on its way
   const key = exclude || '';
@@ -323,7 +332,7 @@ async function loadWorlds(exclude, then) {
 function saveFormatLabel(f) {
   return f === 'new' ? 'new save format (-newsaveformat)' : f === 'classic' ? 'classic save format' : '';
 }
-function worldInfoHtml(src) {
+export function worldInfoHtml(src) {
   if (!src) return html``;
   const bits = [html`Map <b>${src.map}</b>`];
   if (src.time) bits.push('saved ' + formatBackupTime(src.time));
@@ -335,7 +344,7 @@ function worldInfoHtml(src) {
   bits.push(src.mods?.length ? `${src.mods.length} mod${src.mods.length == 1 ? '' : 's'}` : 'no mods');
   return joinHtml(bits, ' · ');
 }
-function worldSelectHtml(id, value, map) {
+export function worldSelectHtml(id, value, map) {
   // map: only worlds for this map can be picked (others shown, disabled)
   if (!worldsState.list) return html``;
   const groups = {};
@@ -351,7 +360,7 @@ function worldSelectHtml(id, value, map) {
   }
   return html`${h}</select>`;
 }
-const findWorld = (id) => (worldsState.list || []).find((s) => s.id === id);
+export const findWorld = (id) => (worldsState.list || []).find((s) => s.id === id);
 
 /* ---------- import a world into this server (Backups page) ---------- */
 const importState = { open: false, src: '', mods: false };
@@ -466,14 +475,17 @@ async function importWorld() {
   }
 }
 
-registerPage({
-  name: BACKUPS_PAGE,
-  group: 'server',
-  order: 4,
-  available: () => state.mode === 'api' && state.server,
-  html: backupsPageHtml,
-  wire: wireBackupsPage,
-  badge: () =>
-    html`<span class="n">${backupsState.data ? backupsState.data.items.filter((i) => i.kind === 'backup').length : ''}</span>`,
-  headerButton: ['#btnBackups', 'Backups'],
-});
+/** Register this module's page. Called once by startup.js. */
+export function initBackups() {
+  registerPage({
+    name: BACKUPS_PAGE,
+    group: 'server',
+    order: 4,
+    available: () => state.mode === 'api' && state.server,
+    html: backupsPageHtml,
+    wire: wireBackupsPage,
+    badge: () =>
+      html`<span class="n">${backupsState.data ? backupsState.data.items.filter((i) => i.kind === 'backup').length : ''}</span>`,
+    headerButton: ['#btnBackups', 'Backups'],
+  });
+}

@@ -1,5 +1,20 @@
 /* ---------- Mods page (Steam Workshop details) ---------- */
-const modsState = { data: null, err: null, loading: false, forIds: null, sid: null, add: '', adding: false, seq: 0 };
+
+import { html, setHtml } from './html.js';
+import { $, MODS_PAGE, state } from './state.js';
+import { registerPage, renderNav } from './pages.js';
+import { apiGet, apiPath, apiPut } from './api.js';
+import { changedFiles, toast, updateSaveButton } from './settings-pages.js';
+export const modsState = {
+  data: null,
+  err: null,
+  loading: false,
+  forIds: null,
+  sid: null,
+  add: '',
+  adding: false,
+  seq: 0,
+};
 const getModIds = () =>
   (state.env?.get('GAME_MOD_IDS') || '')
     .split(',')
@@ -21,7 +36,7 @@ function formatModSize(b) {
 function formatModDate(t) {
   return t ? new Date(t * 1000).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '';
 }
-async function loadMods(refresh) {
+export async function loadMods(refresh) {
   if (!state.server || !state.env) return;
   const ids = getModIds(),
     seq = ++modsState.seq;
@@ -249,7 +264,7 @@ async function addMod() {
   );
   loadMods();
 }
-function modsSummaryHtml() {
+export function modsSummaryHtml() {
   const ids = getModIds();
   if (!ids.length) return html`<span class="help">No mods.</span>`;
   const byId =
@@ -484,26 +499,29 @@ async function saveSteamKey() {
   if (i) i.focus();
 }
 
-registerPage({
-  name: MODS_PAGE,
-  group: 'server',
-  order: 2,
-  available: () => state.mode === 'api' && state.server,
-  html: modsPageHtml,
-  wire: wireModsPage,
-  load() {
-    if (
-      modsState.sid !== state.server ||
-      (!modsState.data && !modsState.loading) ||
-      modsState.forIds !== getModIds().join(',')
-    )
-      loadMods();
-  },
-  badge() {
-    const u =
-      modsState.sid === state.server && modsState.data
-        ? modsState.data.mods.filter((m) => m.status === 'update').length
-        : 0;
-    return html`<span class="n">${u ? html`<span class="d">${u} update${u > 1 ? 's' : ''}</span>` : state.env ? getModIds().length : ''}</span>`;
-  },
-});
+/** Register this module's page. Called once by startup.js. */
+export function initMods() {
+  registerPage({
+    name: MODS_PAGE,
+    group: 'server',
+    order: 2,
+    available: () => state.mode === 'api' && state.server,
+    html: modsPageHtml,
+    wire: wireModsPage,
+    load() {
+      if (
+        modsState.sid !== state.server ||
+        (!modsState.data && !modsState.loading) ||
+        modsState.forIds !== getModIds().join(',')
+      )
+        loadMods();
+    },
+    badge() {
+      const u =
+        modsState.sid === state.server && modsState.data
+          ? modsState.data.mods.filter((m) => m.status === 'update').length
+          : 0;
+      return html`<span class="n">${u ? html`<span class="d">${u} update${u > 1 ? 's' : ''}</span>` : state.env ? getModIds().length : ''}</span>`;
+    },
+  });
+}

@@ -1,5 +1,11 @@
 /* ---------- players & admin console ---------- */
-const playersState = { srv: null, data: null, out: [], hist: [], hi: -1, timer: null, busy: false };
+
+import { html, setHtml } from './html.js';
+import { $, PLAYERS_PAGE, state } from './state.js';
+import { isPageIn, registerPage, render } from './pages.js';
+import { apiGet, apiPath, apiPost } from './api.js';
+import { toast } from './settings-pages.js';
+export const playersState = { srv: null, data: null, out: [], hist: [], hi: -1, timer: null, busy: false };
 const RISKY_COMMAND = /^\s*(destroy|kill|ban|kick|clear|wipe|forcetame|settimeofday|slomo|giveexp)/i;
 function setPlayersAutoRefresh(on) {
   if (on && !playersState.timer) {
@@ -206,7 +212,7 @@ function wirePlayersPage() {
     setHtml($('#conOut'), '');
   };
 }
-function togglePage(page) {
+export function togglePage(page) {
   if (state.cat === page) state.cat = state.prevCat || 'Administration';
   else {
     if (!isPageIn(['server'], state.cat)) state.prevCat = state.cat;
@@ -216,15 +222,18 @@ function togglePage(page) {
   $('#main').scrollTop = 0;
 }
 
-registerPage({
-  name: PLAYERS_PAGE,
-  group: 'server',
-  order: 1,
-  available: () => state.mode === 'api' && state.server,
-  html: playersPageHtml,
-  wire: wirePlayersPage,
-  badge: () =>
-    html`<span class="n">${playersState.data?.online ? playersState.data.players.length + ' online' : ''}</span>`,
-  autoRefresh: setPlayersAutoRefresh,
-  headerButton: ['#btnPlayers', 'Players'],
-});
+/** Register this module's page. Called once by startup.js. */
+export function initPlayers() {
+  registerPage({
+    name: PLAYERS_PAGE,
+    group: 'server',
+    order: 1,
+    available: () => state.mode === 'api' && state.server,
+    html: playersPageHtml,
+    wire: wirePlayersPage,
+    badge: () =>
+      html`<span class="n">${playersState.data?.online ? playersState.data.players.length + ' online' : ''}</span>`,
+    autoRefresh: setPlayersAutoRefresh,
+    headerButton: ['#btnPlayers', 'Players'],
+  });
+}
