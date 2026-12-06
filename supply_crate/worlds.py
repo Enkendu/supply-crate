@@ -24,8 +24,9 @@ import os
 import re
 import shutil
 import sys
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, cast
+from typing import TypedDict, cast
 
 from . import REPO_DIR, StrPath, backups, launchline
 
@@ -109,13 +110,82 @@ def _session(folder: StrPath) -> str:
     return launchline.read_env_file(Path(folder, "server.env")).get("SESSION_NAME") or Path(folder).name
 
 
+# ---------------------------------------------------------------- data shapes
+class WorldStats(TypedDict):
+    """What is in a SavedArks folder for one map: the world's time, size and save format, players and tribes."""
+
+    map: str
+    time: float
+    size: int
+    format: launchline.FormatName
+    version: int | None
+    players: int
+    tribes: int
+    saveGames: bool
+
+
+class SavedConfig(TypedDict):
+    """The session name and mods an old install's GameUserSettings.ini names."""
+
+    session: str | None
+    mods: list[str]
+
+
+class _SourceFields(TypedDict):
+    id: str  # server:<folder>, backup:<folder>:<backup id> or folder:<path>:<map>
+    kind: str  # server, backup or folder
+    group: str
+    map: str
+    time: float
+    size: int
+    format: launchline.FormatName
+    version: int | None
+    full: bool  # with players, tribes and mod data (else the world only)
+    label: str
+    mods: list[str]
+
+
+class WorldSource(_SourceFields, total=False):
+    """A world that can be imported, as the page lists it."""
+
+    server: str
+    note: str
+    path: str
+    players: int
+    tribes: int
+    saveGames: bool
+
+
+# Copies the world into a staging folder: (target map, staging folder, log).
+Stage = Callable[[str, StrPath, backups.Log], None]
+
+
+class ResolvedWorld(TypedDict):
+    """A world source ready to import: what it is, and how to copy it."""
+
+    label: str
+    map: str
+    full: bool
+    mods: list[str]
+    stage: Stage
+
+
+class Imported(TypedDict):
+    """What import_world did: the undo point, the world's save format, launch-option changes, and the world."""
+
+    aside: str | None
+    format: launchline.FormatName
+    changes: list[str]
+    label: str
+
+
 # ---------------------------------------------------------------- describing a world
-def world_stats(arks: StrPath, mp: str) -> dict[str, Any]:
+def world_stats(arks: StrPath, mp: str) -> WorldStats:
     """What is in a SavedArks folder for map mp."""
     arks = Path(arks)
     p = arks / f"{mp}.ark"
     st = p.stat()
-    fmt = launchline.save_format(p) or {"version": None, "format": "unknown"}
+    fmt = launchline.save_format(p) or launchline.SaveFormat(version=None, format="unknown")
     names = [e.name for e in arks.iterdir()]
     return {
         "map": mp,
@@ -129,9 +199,9 @@ def world_stats(arks: StrPath, mp: str) -> dict[str, Any]:
     }
 
 
-def _saved_config(saved: StrPath) -> dict[str, Any]:
+def _saved_config(saved: StrPath) -> SavedConfig:
     """SessionName and ActiveMods from <Saved>/Config/<platform>/GameUserSettings.ini, if there is one."""
-    out: dict[str, Any] = {"session": None, "mods": []}
+    out: SavedConfig = {"session": None, "mods": []}
     for plat in ("WindowsServer", "LinuxServer", "WindowsNoEditor"):
         try:
             text = Path(saved, "Config", plat, "GameUserSettings.ini").read_text(encoding="utf-8-sig", errors="replace")
@@ -185,7 +255,7 @@ def maps_in(arks: StrPath) -> list[str]:
 
 
 # ---------------------------------------------------------------- listing sources
-def _current_world(d: Path, n: str) -> list[dict[str, Any]]:
+def _current_world(d: Path, n: str) -> list[WorldSource]:
     """The current world of the server N in D, as a source (none if it has no world or can't be read)."""
     mp = backups.map_name(d)
     arks = d / backups.ARKS
@@ -195,21 +265,24 @@ def _current_world(d: Path, n: str) -> list[dict[str, Any]]:
         st = world_stats(arks, mp)
     except OSError:
         return []
-    return [
-        dict(
-            st,
-            id=f"server:{n}",
-            kind="server",
-            group="Your servers",
-            server=n,
-            full=True,
-            label=f"{_session(d)}: current world",
-            mods=server_mods(d),
-        )
-    ]
+    # cast: mypy wants the optional keys named in the stats, which never have them
+    source = cast(
+        "WorldSource",
+        {
+            **st,
+            "id": f"server:{n}",
+            "kind": "server",
+            "group": "Your servers",
+            "server": n,
+            "full": True,
+            "label": f"{_session(d)}: current world",
+            "mods": server_mods(d),
+        },
+    )
+    return [source]
 
 
-def _backup_worlds(d: Path, n: str) -> list[dict[str, Any]]:
+def _backup_worlds(d: Path, n: str) -> list[WorldSource]:
     """The newest restorable backups, set-aside worlds and saves of the server N in D, as sources."""
     try:
         items = [
@@ -218,9 +291,9 @@ def _backup_worlds(d: Path, n: str) -> list[dict[str, Any]]:
     except OSError:
         items = []
     mp, name, mods = backups.map_name(d), _session(d), server_mods(d)
-    out = []
+    out: list[WorldSource] = []
     for it in items[:MAX_BACKUPS_PER_SERVER]:
-        e = {
+        e: WorldSource = {
             "id": f"backup:{n}:{it['id']}",
             "kind": "backup",
             "group": f"Backups of {name}",
@@ -236,19 +309,20 @@ def _backup_worlds(d: Path, n: str) -> list[dict[str, Any]]:
             "version": None,
         }
         if it["kind"] in ("save", "bak"):
-            f = launchline.save_format(backups.item_path(d, it)) or {}
-            e.update(format=f.get("format", "unknown"), version=f.get("version"))
+            f = launchline.save_format(backups.item_path(d, it))
+            if f:
+                e["format"], e["version"] = f["format"], f["version"]
         out.append(e)
     return out
 
 
-def _archive_worlds(root: Path) -> list[dict[str, Any]]:
+def _archive_worlds(root: Path) -> list[WorldSource]:
     """The worlds in the Archive folder's old installs (not in a server folder), as sources."""
     base = ark_root(root)
     arch = archive_dir(root)
     if not arch.is_dir():
         return []
-    out = []
+    out: list[WorldSource] = []
     for arks in find_saved_folders(arch):
         saved = arks.parent
         if any(_inside(saved, root / s) for s in _servers(root)):
@@ -261,21 +335,24 @@ def _archive_worlds(root: Path) -> list[dict[str, Any]]:
             except OSError:
                 continue
             out.append(
-                dict(
-                    st,
-                    id=f"folder:{rel}:{mp}",
-                    kind="folder",
-                    group="Old installs (Archive)",
-                    full=True,
-                    label=(f"{cfg['session']} · " if cfg["session"] else "") + rel,
-                    mods=cfg["mods"],
-                    path=str(saved),
+                cast(  # see _current_world
+                    "WorldSource",
+                    {
+                        **st,
+                        "id": f"folder:{rel}:{mp}",
+                        "kind": "folder",
+                        "group": "Old installs (Archive)",
+                        "full": True,
+                        "label": (f"{cfg['session']} · " if cfg["session"] else "") + rel,
+                        "mods": cfg["mods"],
+                        "path": str(saved),
+                    },
                 )
             )
     return out
 
 
-def sources(root: StrPath, exclude: str | None = None, include_archive: bool = True) -> list[dict[str, Any]]:
+def sources(root: StrPath, exclude: str | None = None, include_archive: bool = True) -> list[WorldSource]:
     """Every world that can be imported, grouped: servers, backups, other folders (Archive)."""
     root = Path(root).absolute()
     out = []
@@ -313,7 +390,7 @@ def _copy_world(arks: StrPath, mp: str, saved: StrPath, stage: StrPath, log: bac
     raise backups.BackupError(f"{src_label} kept saving while it was being copied. Try again in a minute.")
 
 
-def _resolve_server(root: Path, n: str) -> dict[str, Any]:
+def _resolve_server(root: Path, n: str) -> ResolvedWorld:
     """resolve() for "server:<N>": the server's current world."""
     if n not in _servers(root):
         raise WorldImportError(f"There is no server called {n}.")
@@ -324,14 +401,14 @@ def _resolve_server(root: Path, n: str) -> dict[str, Any]:
         raise WorldImportError(f"{_session(d)} has no saved world yet.")
     label = f"{_session(d)}'s current world"
 
-    def stage(target_mp: str, st: str, log: backups.Log) -> None:
+    def stage(target_mp: str, st: StrPath, log: backups.Log) -> None:
         _copy_world(arks, mp, d / backups.SAVED, st, log, _session(d))
         _rename_map(mp, target_mp)
 
     return {"label": label, "map": mp, "full": True, "mods": server_mods(d), "stage": stage}
 
 
-def _resolve_backup(root: Path, rest: str) -> dict[str, Any]:
+def _resolve_backup(root: Path, rest: str) -> ResolvedWorld:
     """resolve() for "backup:<server>:<backup id>": a backup, set-aside world or save of a server."""
     n, _, bid = rest.partition(":")
     if n not in _servers(root):
@@ -345,7 +422,7 @@ def _resolve_backup(root: Path, rest: str) -> dict[str, Any]:
         raise WorldImportError(f"{it['name']} can't be imported: {it['note']}")
     mp = backups.map_name(d)
 
-    def stage(target_mp: str, st: str, log: backups.Log) -> None:  # noqa: ARG001  # same signature as the others
+    def stage(target_mp: str, st: StrPath, log: backups.Log) -> None:  # noqa: ARG001  # same signature as the others
         backups._stage(d, it, mp, st)
         _rename_map(mp, target_mp)
 
@@ -358,7 +435,7 @@ def _resolve_backup(root: Path, rest: str) -> dict[str, Any]:
     }
 
 
-def _resolve_folder(root: Path, rest: str) -> dict[str, Any]:
+def _resolve_folder(root: Path, rest: str) -> ResolvedWorld:
     """resolve() for "folder:<path>:<map>": a world in an old install inside the ArkServers folder."""
     rel, _, mp = rest.rpartition(":")
     base = ark_root(root)
@@ -370,7 +447,7 @@ def _resolve_folder(root: Path, rest: str) -> dict[str, Any]:
         raise WorldImportError(f"No {mp}.ark in {rel}/SavedArks.")
     cfg = _saved_config(saved)
 
-    def stage(target_mp: str, st: str, log: backups.Log) -> None:
+    def stage(target_mp: str, st: StrPath, log: backups.Log) -> None:
         _copy_world(arks, mp, saved, st, log, rel)
         _rename_map(mp, target_mp)
 
@@ -380,7 +457,7 @@ def _resolve_folder(root: Path, rest: str) -> dict[str, Any]:
 RESOLVERS = {"server": _resolve_server, "backup": _resolve_backup, "folder": _resolve_folder}
 
 
-def resolve(root: StrPath, source_id: str) -> dict[str, Any]:
+def resolve(root: StrPath, source_id: str) -> ResolvedWorld:
     """{label, map, full, mods, stage(target_map, stage_dir, log)} for a source id. Raises WorldImportError."""
     kind, _, rest = source_id.partition(":")
     if kind not in RESOLVERS:
@@ -475,7 +552,7 @@ def set_mods(folder: StrPath, mods: list[str], log: backups.Log, stamp: str) -> 
 
 
 # ---------------------------------------------------------------- import
-def check(root: StrPath, folder: StrPath, source_id: str) -> tuple[list[str], dict[str, Any] | None]:
+def check(root: StrPath, folder: StrPath, source_id: str) -> tuple[list[str], ResolvedWorld | None]:
     """Problems with importing source_id into folder ([] = fine), plus the resolved source (or None)."""
     try:
         src = resolve(root, source_id)
@@ -495,7 +572,7 @@ def check(root: StrPath, folder: StrPath, source_id: str) -> tuple[list[str], di
 
 def import_world(
     folder: StrPath, source_id: str, root: StrPath | None = None, log: backups.Log = print, copy_mods: bool = False
-) -> dict[str, Any]:
+) -> Imported:
     """Import the world SOURCE_ID into the server FOLDER (stopped), then fit the launch options to it.
 
     With COPY_MODS, also take over the mod list the world was played with. Raises WorldImportError.
@@ -504,7 +581,7 @@ def import_world(
     folder = Path(folder).absolute()
     root = Path(root).absolute() if root else folder.parent
     # src is only None when there are problems, and then this raises
-    probs, src = cast("tuple[list[str], dict[str, Any]]", check(root, folder, source_id))
+    probs, src = cast("tuple[list[str], ResolvedWorld]", check(root, folder, source_id))
     if probs:
         raise WorldImportError("\n".join(probs))
     stamp = backups._now_stamp()
@@ -522,7 +599,8 @@ def import_world(
         raise WorldImportError(str(e)) from e
     mp = backups.map_name(folder)
     world = folder / backups.ARKS / f"{mp}.ark"
-    fmt = (launchline.save_format(world) or {}).get("format", "unknown")
+    found = launchline.save_format(world)
+    fmt: launchline.FormatName = found["format"] if found else "unknown"
     changes = []
     if fmt == "unknown":
         log("WARNING: couldn't tell this world's save format. Check the Launch line page before starting.")
@@ -544,10 +622,10 @@ def import_world(
                 "Add them in the editor's mod list before starting if you want to keep them."
             )
     log(f"Import finished: {src['label']} is now this server's world ({fmt} save format).")
-    return {"aside": res.get("aside"), "format": fmt, "changes": changes, "label": src["label"]}
+    return {"aside": res["aside"], "format": fmt, "changes": changes, "label": src["label"]}
 
 
-def _stage_full(src: dict[str, Any], mp: str, stage: StrPath, log: backups.Log) -> None:
+def _stage_full(src: ResolvedWorld, mp: str, stage: StrPath, log: backups.Log) -> None:
     """stage_fn for replace_world: copy the source's world into STAGE."""
     src["stage"](mp, stage, log)
     if src["full"]:

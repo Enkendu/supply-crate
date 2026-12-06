@@ -26,9 +26,10 @@ import urllib.request
 from collections.abc import Iterable
 from http import HTTPStatus
 from pathlib import Path
-from typing import Any
+from typing import Any, TypedDict
 
 from . import StrPath, launchline
+from .interfaces import ModRow, ServerMods
 
 API = os.environ.get("ARK_STEAM_API", "https://api.steampowered.com")  # the manager in the tests uses a fake
 ARK_APP = 346110  # ARK: Survival Evolved (Workshop items list it as consumer_app_id)
@@ -40,6 +41,58 @@ _lock = threading.Lock()
 def config_dir() -> Path:
     """The manager's settings folder (ARK_MANAGER_CONFIG, or ~/.config/ark-server-manager)."""
     return Path(os.environ.get("ARK_MANAGER_CONFIG") or Path.home() / ".config" / "ark-server-manager")
+
+
+class _DetailsBase(TypedDict):
+    found: bool
+    fetched: float
+
+
+class ModDetails(_DetailsBase, total=False):
+    """A mod's Workshop details as cached (only FOUND and FETCHED when Steam doesn't know it)."""
+
+    title: str | None
+    preview: str | None
+    size: int | None
+    updated: int | None
+    created: int | None
+    app: int | None
+    banned: bool
+    subscriptions: int | None
+
+
+class InstalledMod(TypedDict):
+    """A mod the server has downloaded: the Workshop update time it came from (None if unknown) and its file time."""
+
+    version: int | None
+    time: float | None
+
+
+class SearchItem(TypedDict):
+    """One Workshop search result."""
+
+    id: str
+    title: str
+    preview: str | None
+    size: int | None
+    updated: int | None
+    created: int | None
+    subscriptions: int
+    current: int
+    score: int | None
+    votes: int
+    tags: list[str | None]
+    description: str
+    url: str
+
+
+class SearchResult(TypedDict):
+    """A page of Workshop search results; NEXT: the cursor of the next page (None at the end)."""
+
+    items: list[SearchItem]
+    total: int
+    next: str | None
+    sort: str
 
 
 def cache_path() -> Path:
@@ -70,7 +123,7 @@ def workshop_url(mod_id: str) -> str:
 
 
 # ---------------------------------------------------------------- cache
-def _load_cache() -> dict[str, Any]:
+def _load_cache() -> dict[str, ModDetails]:
     """The details cache as a dict ({} if missing or unreadable)."""
     try:
         with cache_path().open(encoding="utf-8") as f:
@@ -80,7 +133,7 @@ def _load_cache() -> dict[str, Any]:
         return {}
 
 
-def _save_cache(c: dict[str, Any]) -> None:
+def _save_cache(c: dict[str, ModDetails]) -> None:
     """Write the details cache (atomically; errors are ignored, it is only a cache)."""
     try:
         config_dir().mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -93,9 +146,9 @@ def _save_cache(c: dict[str, Any]) -> None:
 
 
 # ---------------------------------------------------------------- Steam
-def _fetch(ids: list[str], api: str = API) -> dict[str, dict[str, Any]]:
+def _fetch(ids: list[str], api: str = API) -> dict[str, ModDetails]:
     """{id: details} from Steam (at api) for up to 100 ids per request. Raises OSError-ish errors on network trouble."""
-    out = {}
+    out: dict[str, ModDetails] = {}
     for i in range(0, len(ids), 100):
         chunk = ids[i : i + 100]
         form = {"itemcount": str(len(chunk))}
@@ -131,7 +184,7 @@ def _fetch(ids: list[str], api: str = API) -> dict[str, dict[str, Any]]:
 
 def details(
     ids: Iterable[str], refresh: bool = False, max_age: float = MAX_AGE, api: str = API
-) -> tuple[dict[str, dict[str, Any]], str | None]:
+) -> tuple[dict[str, ModDetails], str | None]:
     """Return ({id: details}, error or None).
 
     Uses the cache; asks Steam (at api) for missing or old entries (all of them if refresh).
@@ -158,10 +211,10 @@ def details(
 
 
 # ---------------------------------------------------------------- the server's installed copies
-def installed(folder: StrPath) -> dict[str, dict[str, Any]]:
+def installed(folder: StrPath) -> dict[str, InstalledMod]:
     """{id: {"version": workshop update time it was installed from (or None), "time": file time}} for Content/Mods."""
     mods = Path(folder, MODS_DIR)
-    out: dict[str, dict[str, Any]] = {}
+    out: dict[str, InstalledMod] = {}
     try:
         names = [p.name for p in mods.iterdir()]
     except OSError:
@@ -182,7 +235,7 @@ def installed(folder: StrPath) -> dict[str, dict[str, Any]]:
     return out
 
 
-def status(d: dict[str, Any] | None, inst: dict[str, Any] | None) -> tuple[str, str]:
+def status(d: ModDetails | None, inst: InstalledMod | None) -> tuple[str, str]:
     """(key, words) for one mod: what the page shows."""
     if d is None:
         return ("unknown", "Workshop details not loaded yet")
@@ -193,12 +246,13 @@ def status(d: dict[str, Any] | None, inst: dict[str, Any] | None) -> tuple[str, 
     if not inst:
         return ("not-installed", "Not downloaded yet: it downloads on the next start")
     have = inst.get("version") or inst.get("time")
-    if d.get("updated") and have and d["updated"] > have + 60:
+    updated = d.get("updated")
+    if updated and have and updated > have + 60:
         return ("update", "Update available: restart the server to install it")
     return ("ok", "Up to date")
 
 
-def server_mods(folder: StrPath, ids: list[str] | None = None, refresh: bool = False, api: str = API) -> dict[str, Any]:
+def server_mods(folder: StrPath, ids: list[str] | None = None, refresh: bool = False, api: str = API) -> ServerMods:
     """Everything the Mods page needs for one server.
 
     ids: the (maybe unsaved) list from the page; default: the list in server.env. api: Steam's address.
@@ -209,20 +263,21 @@ def server_mods(folder: StrPath, ids: list[str] | None = None, refresh: bool = F
     extra = [i for i in sorted(inst, key=int) if i not in ids]
     det, error = details(ids + extra, refresh=refresh, api=api)
 
-    def item(i: str, pos: int | None) -> dict[str, Any]:
+    def item(i: str, pos: int | None) -> ModRow:
         """One row of the Mods page; POS is its 1-based place in the list (None for extras)."""
-        d = det.get(i)
-        key, words = status(d, inst.get(i))
+        d = det.get(i) or ModDetails(found=False, fetched=0)  # only read with .get below
+        have = inst.get(i)
+        key, words = status(det.get(i), have)
         return {
             "id": i,
             "position": pos,
             "url": workshop_url(i),
-            "title": (d or {}).get("title"),
-            "preview": (d or {}).get("preview"),
-            "size": (d or {}).get("size"),
-            "updated": (d or {}).get("updated"),
+            "title": d.get("title"),
+            "preview": d.get("preview"),
+            "size": d.get("size"),
+            "updated": d.get("updated"),
             "installed": i in inst,
-            "installedVersion": (inst.get(i) or {}).get("version"),
+            "installedVersion": have["version"] if have else None,
             "status": key,
             "statusText": words,
         }
@@ -334,7 +389,7 @@ def _search_params(text: str, qt: int, cursor: str | None, per_page: int) -> dic
     return params
 
 
-def _search_item(d: dict[str, Any]) -> dict[str, Any]:
+def _search_item(d: dict[str, Any]) -> SearchItem:
     """One Workshop item of a search answer, as the Mods page shows it."""
     votes = d.get("vote_data") or {}
     return {
@@ -361,7 +416,7 @@ def search(
     key: str | None = None,
     per_page: int = 20,
     api: str = API,
-) -> dict[str, Any]:
+) -> SearchResult:
     """{items, total, next, sort} for ARK: Survival Evolved Workshop items matching text (Steam at api)."""
     key = key or load_key()
     if not key:
@@ -399,13 +454,13 @@ class SteamWorkshop:
     def __init__(self, api: str | None = None) -> None:
         self.api = API if api is None else api
 
-    def server_mods(self, folder: StrPath, ids: list[str] | None = None, refresh: bool = False) -> dict[str, Any]:
+    def server_mods(self, folder: StrPath, ids: list[str] | None = None, refresh: bool = False) -> ServerMods:
         """The server's mods with their Workshop details (see server_mods)."""
         return server_mods(folder, ids, refresh, self.api)
 
     def details(
         self, ids: Iterable[str], refresh: bool = False, max_age: float = MAX_AGE
-    ) -> tuple[dict[str, dict[str, Any]], str | None]:
+    ) -> tuple[dict[str, ModDetails], str | None]:
         """Details of the mods (see details)."""
         return details(ids, refresh, max_age, self.api)
 
@@ -415,7 +470,7 @@ class SteamWorkshop:
 
     def search(
         self, text: str | None, sort: str = "relevance", cursor: str | None = "*", key: str | None = None
-    ) -> dict[str, Any]:
+    ) -> SearchResult:
         """Workshop items matching text (see search)."""
         return search(text, sort, cursor, key, api=self.api)
 
@@ -448,7 +503,7 @@ def _cmd_info(args: list[str]) -> int:
     if err:
         print("NOTE:", err)
     for i in ids:
-        d = det.get(i) or {}
+        d = det.get(i) or ModDetails(found=False, fetched=0)
         print(f"{i:>11}  {d.get('title') or 'not found'}  updated {_fmt_time(d.get('updated'))}  {workshop_url(i)}")
     return 0
 

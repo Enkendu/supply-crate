@@ -30,7 +30,7 @@ import threading
 import time
 from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
-from typing import Any, NamedTuple, TypedDict
+from typing import Any, NamedTuple, TypeAlias, TypedDict, cast
 
 from . import StrPath, discordbot
 
@@ -206,6 +206,222 @@ class Package(TypedDict):
     header: int
 
 
+# Property values as decoded from a game file: numbers, text, class names, lists, and nested property lists.
+Props: TypeAlias = dict[str, Any]
+# A record read back from the scan cache (JSON); one of the *Record shapes below, plus "path" and "dlc".
+CachedRecord: TypeAlias = dict[str, Any]
+# One ingredient of a recipe: [resource class, amount, whether exactly that resource is needed].
+RecipePart: TypeAlias = list[str | float | bool]
+
+
+class LootEntry(TypedDict):
+    """One entry of a loot set: which items (one is picked by weight), how many, what quality, blueprint chance."""
+
+    name: str
+    weight: float
+    items: list[str]
+    weights: list[float]
+    minQty: float
+    maxQty: float
+    minQ: float
+    maxQ: float
+    bp: bool
+    bpChance: float
+
+
+class _LootSetFields(TypedDict):
+    name: str
+    min: float
+    max: float
+    power: float
+    weight: float
+    noRepeat: bool
+    entries: list[LootEntry]
+
+
+class LootSet(_LootSetFields):
+    """One item set of a crate: how many entries it gives and its entries. REF: a loot-set file that replaces it."""
+
+    ref: str | None
+
+
+class CrateSet(_LootSetFields, total=False):
+    """A crate's item set as the page gets it: FILE is the loot-set file it came from; MISSING one not found."""
+
+    file: str
+    missing: str
+
+
+class _Record(TypedDict):
+    kind: str
+    cls: str
+    parent: str | None
+
+
+class EngramRecord(_Record):
+    """An engram file's own values (None: inherited from the parent engram)."""
+
+    level: int | None
+    points: int | None
+    item: str | None
+    manual: bool | None
+
+
+class CrateRecord(_Record):
+    """A supply crate file's own values (None: inherited from the parent crate)."""
+
+    level: int | None
+    minSets: float | None
+    maxSets: float | None
+    setsPower: float | None
+    noRepeat: bool | None
+    minQ: float | None
+    maxQ: float | None
+    water: bool | None
+    sets: list[LootSet] | None
+    setsRef: str | None
+    extra: list[LootSet] | None
+    set: LootSet | None
+
+
+class LootSetRecord(_Record):
+    """A loot-set file: a list of item sets or a single one that crates point to."""
+
+    sets: list[LootSet] | None
+    set: LootSet | None
+
+
+class DinoRecord(_Record):
+    """A creature file: its name and the tag ARK's per-creature spawn settings use."""
+
+    name: str | None
+    tag: str | None
+
+
+class SpawnEntry(TypedDict):
+    """One entry of a spawn area: a group of creatures (each with its chance to come along) and its weight."""
+
+    name: str
+    weight: float
+    dinos: list[str]
+    chances: list[float]
+
+
+class SpawnLimit(TypedDict):
+    """The most of one creature a spawn area allows, as a share of its creatures."""
+
+    dino: str
+    max: float
+
+
+class SpawnsRecord(_Record):
+    """A spawn area file: its entries and per-creature limits."""
+
+    entries: list[SpawnEntry] | None
+    limits: list[SpawnLimit] | None
+
+
+class ItemRecord(TypedDict):
+    """An item file's own values (None: inherited from the parent item)."""
+
+    cls: str
+    parent: str | None
+    name: str | None
+    recipe: list[RecipePart] | None
+    qty: int | None
+    stack: int | None
+
+
+Record: TypeAlias = EngramRecord | CrateRecord | LootSetRecord | DinoRecord | SpawnsRecord | ItemRecord
+
+
+class ItemSummary(TypedDict):
+    """An item with a recipe, for Crafting costs. OWN: the recipe is set in its own file, not inherited."""
+
+    cls: str
+    name: str
+    dlc: str
+    folder: str
+    recipe: list[RecipePart]
+    own: bool
+
+
+class StackSize(TypedDict):
+    """A named item's stack size, for Stack sizes. SET: set in a file (else the game's default of 1)."""
+
+    cls: str
+    name: str
+    dlc: str
+    stack: int
+    set: bool
+
+
+class EngramSummary(TypedDict):
+    """An engram with its effective level and points. MANUAL: False when a boss unlocks it, not points."""
+
+    cls: str
+    name: str
+    item: str
+    dlc: str
+    level: int
+    points: int
+    manual: bool
+
+
+class _CrateSummaryFields(TypedDict):
+    cls: str
+    dlc: str
+    folder: str
+    level: int
+    minSets: float
+    maxSets: float
+    setsPower: float
+    noRepeat: bool
+    minQ: float
+    maxQ: float
+    water: bool
+    sets: list[CrateSet]
+
+
+class CrateSummary(_CrateSummaryFields, total=False):
+    """A supply crate's loot with inherited values filled in. MISSING: its loot-set file that wasn't found."""
+
+    missing: str
+
+
+class DinoSummary(TypedDict):
+    """A creature: its name and spawn tag ("" when it has none)."""
+
+    cls: str
+    name: str
+    tag: str
+    dlc: str
+
+
+class SpawnSummary(TypedDict):
+    """A spawn area with its entries and limits."""
+
+    cls: str
+    dlc: str
+    entries: list[SpawnEntry]
+    limits: list[SpawnLimit]
+
+
+class Summary(TypedDict):
+    """Everything the game-data pages get for a server."""
+
+    items: list[ItemSummary]
+    names: dict[str, str]
+    stacks: list[StackSize]
+    engrams: list[EngramSummary]
+    crates: list[CrateSummary]
+    dinos: list[DinoSummary]
+    spawns: list[SpawnSummary]
+    scanned: float | None
+    errors: int
+    files: int
+
+
 def _read_version(r: _R) -> int:
     """Check the package tag and read past the version block; returns the UE4 file version."""
     if r.u32() != TAG:
@@ -322,7 +538,7 @@ class _PropReader:
             "NameProperty": lambda: fname(r),
         }
 
-    def read_list(self, limit: int, want: set[str] | None) -> dict[str, Any]:
+    def read_list(self, limit: int, want: set[str] | None) -> Props:
         """Read tagged properties up to byte offset LIMIT; keep only names in WANT (all when None)."""
         out = {}
         while self.r.o < limit:
@@ -382,7 +598,7 @@ class _PropReader:
         return [read() for _ in range(n)]
 
 
-def read_props(pkg: Package, exp: Export, want: Iterable[str] | None = None) -> dict[str, Any]:
+def read_props(pkg: Package, exp: Export, want: Iterable[str] | None = None) -> Props:
     """Tagged properties of one export as {name: value}.
 
     Decoded: simple values, arrays of simple values, the arrays of structs in STRUCT_ARRAYS and the structs in
@@ -392,7 +608,7 @@ def read_props(pkg: Package, exp: Export, want: Iterable[str] | None = None) -> 
     return reader.read_list(exp["off"] + exp["size"], set(want) if want else None)
 
 
-def _class_defaults(data: bytes, want: Iterable[str]) -> tuple[str, str | None, dict[str, Any]] | None:
+def _class_defaults(data: bytes, want: Iterable[str]) -> tuple[str, str | None, Props] | None:
     """(class name, parent class, wanted properties of the class default object), or None if there is none."""
     pkg = read_package(data)
     cdo = next((e for e in pkg["exps"] if e["name"].startswith("Default__") and e["name"].endswith("_C")), None)
@@ -403,7 +619,7 @@ def _class_defaults(data: bytes, want: Iterable[str]) -> tuple[str, str | None, 
     return cls, (_ref(pkg, gen["super"]) if gen else None), read_props(pkg, cdo, want)
 
 
-def read_engram(data: bytes) -> dict[str, Any] | None:
+def read_engram(data: bytes) -> EngramRecord | None:
     """Return {"kind": "engram", "cls", "parent", "level", "points", "item", "manual"}, or None.
 
     A value of None means it is not set in this file (inherited from the parent engram).
@@ -424,17 +640,17 @@ def read_engram(data: bytes) -> dict[str, Any] | None:
     }
 
 
-def _num(d: dict[str, Any], k: str, default: float) -> float:
+def _num(d: Props, k: str, default: float) -> float:
     v = d.get(k)
     return round(float(v), 4) if isinstance(v, (int, float)) and not isinstance(v, bool) else default
 
 
-def _flag(d: dict[str, Any], k: str, default: bool) -> bool:
+def _flag(d: Props, k: str, default: bool) -> bool:
     v = d.get(k)
     return v if isinstance(v, bool) else default
 
 
-def _loot_entry(e: dict[str, Any]) -> dict[str, Any]:
+def _loot_entry(e: Props) -> LootEntry:
     """One entry of a loot set: which items (one is picked by weight), how many, what quality, blueprint chance."""
     items = [x for x in e.get("Items") or [] if x] + [x for x in e.get("ItemClassStrings") or [] if x]
     return {
@@ -451,7 +667,7 @@ def _loot_entry(e: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _loot_set(st: dict[str, Any]) -> dict[str, Any]:
+def _loot_set(st: Props) -> LootSet:
     """One item set of a crate: how many entries it gives and its entries. REF: a loot-set file that replaces it."""
     return {
         "name": st.get("SetName") or "",
@@ -465,7 +681,7 @@ def _loot_set(st: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def read_crate(data: bytes) -> dict[str, Any] | None:
+def read_crate(data: bytes) -> CrateRecord | None:
     """A supply crate (beacon, cave or ocean loot crate): its own values; None means inherited from the parent."""
     got = _class_defaults(data, CRATE_WANT)
     if not got:
@@ -495,7 +711,7 @@ def read_crate(data: bytes) -> dict[str, Any] | None:
     }
 
 
-def read_loot_set(data: bytes) -> dict[str, Any] | None:
+def read_loot_set(data: bytes) -> LootSetRecord | None:
     """A loot-set file: a list of item sets (ItemSets) or a single one (ItemSet) that crates point to."""
     got = _class_defaults(data, ("ItemSets", "ItemSet"))
     if not got:
@@ -516,7 +732,7 @@ def _is_loot_set(base: str) -> bool:
     return base.startswith(LOOT_SET_PREFIXES) or "_LootItemSet" in base
 
 
-def read_dino(data: bytes) -> dict[str, Any] | None:
+def read_dino(data: bytes) -> DinoRecord | None:
     """A creature: its name and the tag ARK's per-creature spawn settings use; None means inherited."""
     got = _class_defaults(data, ("DescriptiveName", "DinoNameTag"))
     if not got:
@@ -525,7 +741,7 @@ def read_dino(data: bytes) -> dict[str, Any] | None:
     return {"kind": "dino", "cls": cls, "parent": parent, "name": p.get("DescriptiveName"), "tag": p.get("DinoNameTag")}
 
 
-def _spawn_entry(e: dict[str, Any]) -> dict[str, Any]:
+def _spawn_entry(e: Props) -> SpawnEntry:
     """One entry of a spawn area: a group of creatures (each with its chance to come along) and its weight."""
     dinos = [x for x in e.get("NPCsToSpawn") or [] if x] + [x for x in e.get("NPCsToSpawnStrings") or [] if x]
     return {
@@ -536,13 +752,13 @@ def _spawn_entry(e: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def read_spawns(data: bytes) -> dict[str, Any] | None:
+def read_spawns(data: bytes) -> SpawnsRecord | None:
     """A spawn area (NPC spawn entries container): its entries and per-creature limits; None means inherited."""
     got = _class_defaults(data, ("NPCSpawnEntries", "NPCSpawnLimits"))
     if not got:
         return None
     cls, parent, p = got
-    limits = None
+    limits: list[SpawnLimit] | None = None
     if "NPCSpawnLimits" in p:
         limits = [
             {
@@ -589,7 +805,7 @@ def read_file(path: StrPath) -> bytes:
         return bytes(buf)
 
 
-def read_asset(path: StrPath, data: bytes) -> dict[str, Any] | None:
+def read_asset(path: StrPath, data: bytes) -> Record | None:
     """The right reader for the file's name: engram, supply crate, loot set or item."""
     base = Path(path).name
     if _is_dino(base):
@@ -605,7 +821,7 @@ def read_asset(path: StrPath, data: bytes) -> dict[str, Any] | None:
     return read_item(data)
 
 
-def read_item(data: bytes) -> dict[str, Any] | None:
+def read_item(data: bytes) -> ItemRecord | None:
     """Return {"cls", "parent", "name", "recipe", "qty", "stack"}, or None if the file is not an item.
 
     A value of None means it is not set in this file (inherited from the parent item).
@@ -614,7 +830,7 @@ def read_item(data: bytes) -> dict[str, Any] | None:
     if not got:
         return None
     cls, parent, p = got
-    recipe: list[list[Any]] | None = None
+    recipe: list[RecipePart] | None = None
     if "BaseCraftingResourceRequirements" in p:
         recipe = []
         for el in p["BaseCraftingResourceRequirements"]:
@@ -684,7 +900,7 @@ def _walk(content: Path) -> Iterator[Path]:
                     yield Path(dp, fn)
 
 
-def scan(folder: StrPath, server_id: str, progress: Callable[[int, int], object] | None = None) -> dict[str, Any]:
+def scan(folder: StrPath, server_id: str, progress: Callable[[int, int], object] | None = None) -> Summary:
     """Read every item of the server's game install (cached per file). Returns the summary dict that the page uses."""
     content = content_dir(folder)
     if not content.is_dir():
@@ -731,7 +947,7 @@ class _Classes:
     """The scanned classes of a cache by class name, with values inherited from parent classes."""
 
     def __init__(self, cache: dict[str, Any]) -> None:
-        self.by_cls: dict[str, dict[str, Any]] = {}
+        self.by_cls: dict[str, CachedRecord] = {}
         for rel, (_, _, item) in cache.get("files", {}).items():
             if item and item.get("cls"):
                 self.by_cls.setdefault(item["cls"], dict(item, path=rel, dlc=_dlc(rel)))
@@ -757,12 +973,12 @@ class _Classes:
             c = self.by_cls[c].get("parent") or ""
         return c
 
-    def of_kind(self, kind: str | None) -> list[tuple[str, dict[str, Any]]]:
+    def of_kind(self, kind: str | None) -> list[tuple[str, CachedRecord]]:
         """(class, item) of every class of KIND ("engram", "crate", "dino", "spawns"; None for items)."""
         return [(cls, it) for cls, it in self.by_cls.items() if (it.get("kind") or None) == kind]
 
 
-def summarize(cache: dict[str, Any]) -> dict[str, Any]:
+def summarize(cache: dict[str, Any]) -> Summary:
     """Items with their effective recipe and stack size, and engrams with their effective level and cost.
 
     A value not set in a file is inherited from the parent class.
@@ -783,9 +999,11 @@ def summarize(cache: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _items(classes: _Classes) -> tuple[list[dict[str, Any]], dict[str, str], list[dict[str, Any]]]:
+def _items(classes: _Classes) -> tuple[list[ItemSummary], dict[str, str], list[StackSize]]:
     """(items with a recipe, {class: name}, stack sizes of the named items), each list sorted by name."""
-    items, names, stacks = [], {}, []
+    items: list[ItemSummary] = []
+    names: dict[str, str] = {}
+    stacks: list[StackSize] = []
     for cls, it in classes.of_kind(None):
         name = classes.effective(cls, "name")
         if name:
@@ -810,9 +1028,9 @@ def _items(classes: _Classes) -> tuple[list[dict[str, Any]], dict[str, str], lis
     return items, names, stacks
 
 
-def _engrams(classes: _Classes, names: dict[str, str]) -> list[dict[str, Any]]:
+def _engrams(classes: _Classes, names: dict[str, str]) -> list[EngramSummary]:
     """The engrams with their effective level, points and item (named from NAMES), sorted by name."""
-    engrams = []
+    engrams: list[EngramSummary] = []
     for cls, it in classes.of_kind("engram"):
         unlocks = classes.effective(cls, "item")
         if not unlocks:  # a base class, not a real engram
@@ -834,16 +1052,16 @@ def _engrams(classes: _Classes, names: dict[str, str]) -> list[dict[str, Any]]:
     return engrams
 
 
-def _crates(classes: _Classes) -> list[dict[str, Any]]:
+def _crates(classes: _Classes) -> list[CrateSummary]:
     """The supply crates with their loot resolved, sorted by DLC and class."""
     crates = [c for cls, it in classes.of_kind("crate") if (c := _resolve_crate(cls, it, classes))]
     crates.sort(key=lambda x: (x["dlc"], x["cls"].lower()))
     return crates
 
 
-def _dinos(classes: _Classes) -> list[dict[str, Any]]:
+def _dinos(classes: _Classes) -> list[DinoSummary]:
     """The creatures with a name or spawn tag, sorted by name."""
-    dinos = []
+    dinos: list[DinoSummary] = []
     for cls, it in classes.of_kind("dino"):
         tag, name = classes.effective(cls, "tag"), classes.effective(cls, "name")
         if tag or name:  # a creature without a tag still gets its name ("" tag: it can't have a spawn multiplier)
@@ -852,9 +1070,9 @@ def _dinos(classes: _Classes) -> list[dict[str, Any]]:
     return dinos
 
 
-def _spawns(classes: _Classes) -> list[dict[str, Any]]:
+def _spawns(classes: _Classes) -> list[SpawnSummary]:
     """The spawn areas (classes under a spawn root) with entries, sorted by DLC and class."""
-    spawns = []
+    spawns: list[SpawnSummary] = []
     for cls, it in classes.of_kind("spawns"):
         root = classes.root(cls)
         entries = classes.effective(cls, "entries")
@@ -868,7 +1086,7 @@ def _spawns(classes: _Classes) -> list[dict[str, Any]]:
 CRATE_ROOTS = ("SupplyCrateBaseBP_C", "PrimalStructureItemContainer_SupplyCrate")
 
 
-def _crate_sets(cls: str, classes: _Classes) -> tuple[list[dict[str, Any]], str | None]:
+def _crate_sets(cls: str, classes: _Classes) -> tuple[list[CrateSet], str | None]:
     """(the crate's item sets with loot-set files filled in, the class of its missing sets file or None).
 
     A set whose loot-set file wasn't found keeps its own entries and gets "missing": <class>.
@@ -878,14 +1096,16 @@ def _crate_sets(cls: str, classes: _Classes) -> tuple[list[dict[str, Any]], str 
         """KEY ("sets" or "set") of the loot-set file REF, following its parents; None if it wasn't read."""
         return classes.effective(ref, key) if ref in classes else None
 
-    def resolve(st: dict[str, Any]) -> dict[str, Any]:
-        ref = st.pop("ref", None)
+    def resolve(st: LootSet) -> CrateSet:
+        """The set ST without its "ref", replaced by the loot-set file it points to when that was found."""
+        ref = st.get("ref")
+        own = cast("CrateSet", {k: v for k, v in st.items() if k != "ref"})
         if not ref:
-            return st
+            return own
         one = from_file(ref, "set")
         if one:
-            return {**{k: v for k, v in one.items() if k != "ref"}, "file": ref}
-        return dict(st, missing=ref)
+            return cast("CrateSet", {**{k: v for k, v in one.items() if k != "ref"}, "file": ref})
+        return {**own, "missing": ref}
 
     sets_ref = classes.effective(cls, "setsRef")
     missing = None
@@ -896,10 +1116,10 @@ def _crate_sets(cls: str, classes: _Classes) -> tuple[list[dict[str, Any]], str 
     else:
         sets = classes.effective(cls, "sets") or []
     extra = classes.effective(cls, "extra") or []
-    return [resolve(dict(x)) for x in sets] + [resolve(dict(x)) for x in extra], missing
+    return [resolve(x) for x in sets] + [resolve(x) for x in extra], missing
 
 
-def _resolve_crate(cls: str, it: dict[str, Any], classes: _Classes) -> dict[str, Any] | None:
+def _resolve_crate(cls: str, it: CachedRecord, classes: _Classes) -> CrateSummary | None:
     """A crate's normal loot with inherited values and loot-set files filled in; None for a base class or non-crate."""
     root = classes.root(cls)
     if root not in CRATE_ROOTS and not root.startswith(CRATE_PREFIXES):
@@ -912,7 +1132,7 @@ def _resolve_crate(cls: str, it: dict[str, Any], classes: _Classes) -> dict[str,
         v = classes.effective(cls, k)
         return default if v is None else v
 
-    out = {
+    out: CrateSummary = {
         "cls": cls,
         "dlc": it["dlc"],
         "folder": posixpath.dirname(it["path"]),
@@ -937,7 +1157,7 @@ def _engram_name(cls: str) -> str:
     return re.sub(r"(?<=[a-z])(?=[A-Z])", " ", base).strip() or cls
 
 
-def load_cached(server_id: str) -> dict[str, Any] | None:
+def load_cached(server_id: str) -> Summary | None:
     """Summary from the cache file, or None if there is none or it is from an older cache version."""
     try:
         with cache_path(server_id).open(encoding="utf-8") as f:
@@ -947,12 +1167,22 @@ def load_cached(server_id: str) -> dict[str, Any] | None:
     return summarize(cache) if cache.get("version") == CACHE_VERSION else None
 
 
+class _ScanState(TypedDict, total=False):
+    """A server's scan: running (with progress), or its result or error."""
+
+    running: bool
+    done: int
+    total: int
+    error: str
+    result: Summary | None
+
+
 class Scanner:
     """Background scans for the manager: one at a time per server, with progress."""
 
     def __init__(self) -> None:
         self.lock = threading.Lock()
-        self.state: dict[str, dict[str, Any]] = {}  # sid -> {"running", "done", "total", "error", "result"}
+        self.state: dict[str, _ScanState] = {}
 
     def get(self, sid: str, folder: StrPath, rescan: bool = False) -> dict[str, Any]:
         """Cached result for a server, or start a background scan and return its progress.
@@ -964,8 +1194,9 @@ class Scanner:
             if st and st.get("running"):
                 return {"scanning": True, "done": st["done"], "total": st["total"]}
             if not rescan:
-                if st and st.get("result"):
-                    return dict(st["result"], scanning=False)
+                result = st.get("result") if st else None
+                if result:
+                    return dict(result, scanning=False)
                 if st and st.get("error"):  # don't start over on every page refresh
                     return {"scanning": False, "items": [], "names": {}, "error": st["error"]}
                 cached = load_cached(sid)
@@ -981,7 +1212,8 @@ class Scanner:
 
         def prog(done: int, total: int) -> None:
             with self.lock:
-                self.state[sid].update(done=done, total=total)
+                st = self.state[sid]
+                st["done"], st["total"] = done, total
 
         try:
             res = scan(folder, sid, prog)

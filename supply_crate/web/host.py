@@ -1,8 +1,8 @@
 """What the scheduler needs from the manager (see schedules.Scheduler)."""
 
 from pathlib import Path
-from typing import Any
 
+from ..interfaces import Job, JobExtra
 from .app import App
 from .discovery import admin_log, container_name, docker_states, read_env, servers
 
@@ -39,13 +39,11 @@ class Host:
             out[sid] = ((ds or {}).get(c) or {}).get("state") if ds is not None else None  # type: ignore[arg-type]  # get(None) is just a miss
         return out
 
-    def job(self, sid: str) -> dict[str, Any] | None:
+    def job(self, sid: str) -> Job | None:
         """The server's job (see Jobs.info)."""
         return self.app.jobs.info(sid)
 
-    def launch(
-        self, sid: str, action: str, cmd: list[str], note: str = "", extra: dict[str, Any] | None = None
-    ) -> dict[str, Any]:
+    def launch(self, sid: str, action: str, cmd: list[str], note: str = "", extra: JobExtra | None = None) -> Job:
         """Start a job for the server (see Jobs.launch); raises JobBusyError."""
         return self.app.jobs.launch(sid, self.folder(sid), action, cmd, note=note, extra=extra)
 

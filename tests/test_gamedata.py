@@ -199,7 +199,7 @@ def build(cls, parent, name=None, recipe=None, wide=False, extra_props=True, sta
     return head + name_tab + imp_tab + exp_tab + blobs
 
 
-def read_item(data: bytes) -> dict[str, Any]:
+def read_item(data: bytes) -> gamedata.ItemRecord:
     """gamedata.read_item for a file that is an item (it returns None for other files)."""
     it = gamedata.read_item(data)
     assert it is not None
@@ -696,7 +696,7 @@ class ScanTest(CheckCase):
         self.check(
             "crates: a loot-set file that wasn't found is reported", c25[2].get("missing") == "LootItemSet_Gone_C"
         )
-        dn = {x["cls"]: x for x in res["dinos"]}
+        dn: dict[str, dict[str, Any]] = {x["cls"]: dict(x) for x in res["dinos"]}
         self.check(
             "dinos: name and tag; a variant inherits the tag; the base class without a tag isn't listed",
             dn.get("Rex_Character_BP_C") == {"cls": "Rex_Character_BP_C", "name": "Rex", "tag": "Rex", "dlc": ""}
@@ -706,7 +706,7 @@ class ScanTest(CheckCase):
             and dn.get("Euryp_Character_C") == {"cls": "Euryp_Character_C", "name": "Eurypterid", "tag": "", "dlc": ""},
             res["dinos"],
         )
-        sp = {x["cls"]: x for x in res["spawns"]}
+        sp: dict[str, dict[str, Any]] = {x["cls"]: dict(x) for x in res["spawns"]}
         beach = sp.get("DinoSpawnEntriesBeach_C") or {}
         self.check(
             "spawns: entries (group, chances, weight), creatures by class name, and limits",
@@ -767,7 +767,7 @@ class ScanTest(CheckCase):
         )
         self.check(
             "load_cached returns the summary",
-            (gamedata.load_cached("Srv") or {}).get("items") and gamedata.load_cached("Nope") is None,
+            bool((cached := gamedata.load_cached("Srv")) and cached["items"]) and gamedata.load_cached("Nope") is None,
         )
         try:
             gamedata.scan(os.path.join(TMP, "NoGame"), "NoGame")

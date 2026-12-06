@@ -30,11 +30,11 @@ import threading
 import time
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any, Protocol, TypedDict
 
 from . import StrPath, discordbot, launchline, module_command, workshop
 from . import rcon as rconlib
-from .interfaces import Clock, DiscordApi, Docker, Rcon, Steam, SystemClock
+from .interfaces import Clock, DiscordApi, Docker, Job, JobExtra, Rcon, Steam, SystemClock
 
 TICK = float(os.environ.get("ARK_SCHEDULE_TICK", "30"))  # seconds between looks at the servers
 MINUTE = float(os.environ.get("ARK_COUNTDOWN_MINUTE", "60"))  # tests make the in-game countdown fast
@@ -87,7 +87,155 @@ def _write_json(path: Path, obj: object) -> None:
     tmp.replace(path)
 
 
-def defaults() -> dict[str, Any]:
+class RestartSettings(TypedDict):
+    """The daily restart: on or off, its time ("05:00") and its days (0 = Monday)."""
+
+    on: bool
+    time: str
+    days: list[int]
+
+
+class UpdateSettings(TypedDict):
+    """The automatic update check: on or off, and every how many minutes."""
+
+    on: bool
+    every: int
+
+
+class ServerSchedule(TypedDict):
+    """One server's schedule settings."""
+
+    restart: RestartSettings
+    updates: UpdateSettings
+    warn: int  # countdown minutes before a scheduled restart
+    players: str  # with players online: "countdown" (restart after it) or "wait" (until they leave)
+    crashGuard: bool
+
+
+class Alerts(TypedDict):
+    """Where alerts go (a Discord channel ID, "" for the bot's channel) and which kinds are on."""
+
+    channelId: str
+    crashes: bool
+    restarts: bool
+    updates: bool
+    starts: bool
+    stops: bool
+    manualRestarts: bool
+
+
+class ScheduleConfig(TypedDict):
+    """The settings file: every server's schedule and the alert settings."""
+
+    servers: dict[str, ServerSchedule]
+    alerts: Alerts
+
+
+class CrashSignals(TypedDict):
+    """Signs of a crash loop (see crash_signals)."""
+
+    loop: bool
+    runs: int  # game starts in the last CRASH_WINDOW seconds
+    crashes: int  # of those, runs that ended by themselves since the container started
+    ends: list[tuple[str, float]]  # rotated logs written since the container started: (name, time)
+    failedLoad: bool
+    lastSave: float | None
+    since: float | None
+    restarts: int
+
+
+class ModUpdate(TypedDict):
+    """A mod with an update waiting."""
+
+    id: str
+    title: str
+
+
+class UpdateCheck(TypedDict):
+    """What an update check found: game (None: couldn't tell) and mod updates, and whether a restart installs them."""
+
+    at: float
+    game: bool | None
+    gameText: str
+    mods: list[ModUpdate]
+    error: str | None
+    updateOnStart: bool
+
+
+class Pending(TypedDict):
+    """A restart waiting for the players to leave."""
+
+    reason: str
+    chat: str
+    since: float
+    players: int
+
+
+class ActiveRestart(TypedDict):
+    """A restart job this scheduler started and follows."""
+
+    started: float
+    reason: str
+    at: float
+
+
+class AwaitUp(TypedDict):
+    """After a restart: waiting for the server to answer again."""
+
+    since: float
+    reason: str
+
+
+class GuardJob(TypedDict):
+    """The crash guard's stop job; FORCE: without saving."""
+
+    started: float
+    force: bool
+
+
+class CrashStop(TypedDict):
+    """When and why the crash guard stopped the server."""
+
+    at: float
+    force: bool
+    why: str
+
+
+class ServerState(TypedDict, total=False):
+    """One server's scheduler state, kept in the state file across manager restarts."""
+
+    pending: Pending
+    active: ActiveRestart
+    awaitUp: AwaitUp
+    guardJob: GuardJob
+    crashStop: CrashStop
+    lastDaily: str  # the day (YYYY-MM-DD) the daily restart last ran or was skipped
+    lastCheck: float
+    lastCheckResult: UpdateCheck
+    lastUpdateKey: str  # the update the server last restarted for
+    lastUpdateAt: float
+    stuckKey: str  # the update already reported as not installed by its restart
+    loopHandled: str  # the crash loop already handled (container start time)
+
+
+class Event(TypedDict):
+    """One line of the Schedules page's event list."""
+
+    t: float
+    sid: str
+    name: str
+    kind: str
+    text: str
+
+
+class SchedulerState(TypedDict):
+    """The state file: every server's state and the recent events."""
+
+    servers: dict[str, ServerState]
+    events: list[Event]
+
+
+def defaults() -> ServerSchedule:
     """Schedule settings for a server that has none yet (everything off except the crash guard)."""
     return {
         "restart": {"on": False, "time": "05:00", "days": [0, 1, 2, 3, 4, 5, 6]},
@@ -98,7 +246,7 @@ def defaults() -> dict[str, Any]:
     }
 
 
-ALERT_DEFAULTS = {
+ALERT_DEFAULTS: Alerts = {
     "channelId": "",
     "crashes": True,
     "restarts": True,
@@ -121,7 +269,7 @@ ACTION_ALERTS = {
 }
 
 
-def _normalize_restart(restart: dict[str, Any], r: dict[str, Any]) -> None:
+def _normalize_restart(restart: RestartSettings, r: dict[str, Any]) -> None:
     """Apply the daily-restart part R of a settings change to RESTART."""
     if "on" in r:
         restart["on"] = bool(r["on"])
@@ -134,7 +282,7 @@ def _normalize_restart(restart: dict[str, Any], r: dict[str, Any]) -> None:
         restart["days"] = sorted({int(x) for x in (r["days"] or []) if str(x).isdigit() and 0 <= int(x) <= 6})
 
 
-def _normalize_updates(updates: dict[str, Any], u: dict[str, Any]) -> None:
+def _normalize_updates(updates: UpdateSettings, u: dict[str, Any]) -> None:
     """Apply the update-check part U of a settings change to UPDATES."""
     if "on" in u:
         updates["on"] = bool(u["on"])
@@ -156,9 +304,9 @@ def _warn_minutes(value: object) -> int:
     return w
 
 
-def normalize(data: object, base: dict[str, Any] | None = None) -> dict[str, Any]:
+def normalize(data: object, base: ServerSchedule | None = None) -> ServerSchedule:
     """Settings for one server from the page (partial is fine); raises ValueError with a readable message."""
-    s: dict[str, Any] = json.loads(json.dumps(base or defaults()))
+    s: ServerSchedule = json.loads(json.dumps(base or defaults()))
     data = data if isinstance(data, dict) else {}
     if isinstance(data.get("restart"), dict):
         _normalize_restart(s["restart"], data["restart"])
@@ -177,9 +325,9 @@ def normalize(data: object, base: dict[str, Any] | None = None) -> dict[str, Any
     return s
 
 
-def normalize_alerts(data: object, base: dict[str, Any] | None = None) -> dict[str, Any]:
+def normalize_alerts(data: object, base: Alerts | None = None) -> Alerts:
     """Alert settings from the page merged into BASE; raises ValueError for a bad channel ID."""
-    a = dict(base or ALERT_DEFAULTS)
+    a = Alerts(**(base or ALERT_DEFAULTS))
     data = data if isinstance(data, dict) else {}
     if "channelId" in data:
         ch = re.sub(r"[<#>]", "", str(data["channelId"] or "")).strip()
@@ -195,10 +343,10 @@ def normalize_alerts(data: object, base: dict[str, Any] | None = None) -> dict[s
     return a
 
 
-def load() -> dict[str, Any]:
+def load() -> ScheduleConfig:
     """All schedule settings: {"servers": {sid: settings}, "alerts": {...}}; bad entries fall back to defaults."""
     j = _read_json(config_path())
-    out = {"servers": {}, "alerts": dict(ALERT_DEFAULTS)}
+    out: ScheduleConfig = {"servers": {}, "alerts": Alerts(**ALERT_DEFAULTS)}
     for sid, s in (j.get("servers") or {}).items():
         try:
             out["servers"][sid] = normalize(s)
@@ -235,7 +383,7 @@ def container_started(ctr: str) -> tuple[float | None, int]:
 
 def crash_signals(
     d: StrPath, state: str | None, base: float | None = None, now: float | None = None, restarts: int = 0
-) -> dict[str, Any]:
+) -> CrashSignals:
     """Signs of a crash loop.
 
     ARK renames ShooterGame.log at every game start, keeping the file time, so a rotated
@@ -243,7 +391,7 @@ def crash_signals(
     A fresh <Map>_FailedAndRestored.bak = ARK couldn't load the world.
     """
     now = now or time.time()
-    out: dict[str, Any] = {
+    out: CrashSignals = {
         "loop": False,
         "runs": 0,
         "crashes": 0,
@@ -269,7 +417,7 @@ def crash_signals(
             if t >= start:
                 out["runs"] += 1
             if base and t > base + 5:
-                out["ends"].append([n, t])
+                out["ends"].append((n, t))
     except OSError:
         pass
     out["crashes"] = sum(1 for _, t in out["ends"] if t >= start)
@@ -313,7 +461,7 @@ def check_game_update(ctr: str) -> tuple[bool | None, str]:
     return None, (last[-1][:200] if last else f"arkmanager exited with {r.returncode}")
 
 
-def _loop_reasons(sig: dict[str, Any], state: str | None, restarts: int) -> str:
+def _loop_reasons(sig: CrashSignals, state: str | None, restarts: int) -> str:
     """Why the server looks stuck in a crash loop, for the alert."""
     why = []
     if state == "restarting" or restarts >= DOCKER_RESTARTS:
@@ -327,7 +475,7 @@ def _loop_reasons(sig: dict[str, Any], state: str | None, restarts: int) -> str:
     return "; ".join(why) or "it keeps crashing"
 
 
-def _update_text(res: dict[str, Any]) -> str:
+def _update_text(res: UpdateCheck) -> str:
     """What an update check RES found, for the alert: the game's text and the updated mods' names."""
     what = []
     if res["game"]:
@@ -364,7 +512,7 @@ def update_on_start(d: StrPath) -> bool:
     return bool(m and m.group(1).lower() == "true")
 
 
-def next_daily(r: dict[str, Any], now: float, last_daily: str | None = None) -> float | None:
+def next_daily(r: RestartSettings, now: float, last_daily: str | None = None) -> float | None:
     """Epoch of the next daily restart, or None."""
     if not r.get("on") or not r.get("days"):
         return None
@@ -411,10 +559,10 @@ class SchedulerHost(Protocol):
     def states(self) -> dict[str, str | None]:
         """{sid: container state} for every server."""
 
-    def job(self, sid: str) -> dict[str, Any] | None:
+    def job(self, sid: str) -> Job | None:
         """The server's running job, or None."""
 
-    def launch(self, sid: str, action: str, cmd: list[str], note: str, extra: dict[str, Any]) -> dict[str, Any]:
+    def launch(self, sid: str, action: str, cmd: list[str], note: str, extra: JobExtra) -> Job:
         """Start a job for the server and return it; raises RuntimeError if it can't start."""
 
     def players(self, sid: str) -> tuple[bool, int]:
@@ -457,9 +605,10 @@ class Scheduler:
         self.bases: dict[str, float | None] = {}
         self.cfg = load()
         st = _read_json(state_path())
-        self.st: dict[str, Any] = {
-            "servers": st.get("servers") if isinstance(st.get("servers"), dict) else {},
-            "events": st.get("events") if isinstance(st.get("events"), list) else [],
+        servers, events = st.get("servers"), st.get("events")
+        self.st: SchedulerState = {
+            "servers": servers if isinstance(servers, dict) else {},
+            "events": events if isinstance(events, list) else [],
         }
         # sid -> rotated logs already reported (not saved: re-learned at start)
         self.seen: dict[str, set[str]] = {}
@@ -469,11 +618,11 @@ class Scheduler:
         self.thread: threading.Thread | None = None
 
     # ---------- settings
-    def settings(self, sid: str) -> dict[str, Any]:
+    def settings(self, sid: str) -> ServerSchedule:
         """One server's schedule settings (defaults if none are saved)."""
         return self.cfg["servers"].get(sid) or defaults()
 
-    def set_settings(self, sid: str, data: object) -> dict[str, Any]:
+    def set_settings(self, sid: str, data: object) -> ServerSchedule:
         """Check and save one server's settings from the page; returns them. Raises ValueError."""
         with self.lock:
             s = normalize(data, self.settings(sid))
@@ -490,18 +639,16 @@ class Scheduler:
             self.save_state()
             return s
 
-    def set_alerts(self, data: object) -> dict[str, Any]:
+    def set_alerts(self, data: object) -> Alerts:
         """Check and save the alert settings; returns them. Raises ValueError."""
         with self.lock:
             self.cfg["alerts"] = normalize_alerts(data, self.cfg["alerts"])
             _write_json(config_path(), self.cfg)
-            alerts: dict[str, Any] = self.cfg["alerts"]
-            return alerts
+            return self.cfg["alerts"]
 
-    def sst(self, sid: str) -> dict[str, Any]:
+    def sst(self, sid: str) -> ServerState:
         """One server's mutable state dict (created empty on first use)."""
-        state: dict[str, Any] = self.st["servers"].setdefault(sid, {})
-        return state
+        return self.st["servers"].setdefault(sid, {})
 
     def save_state(self) -> None:
         """Write the state file (keeping the last 150 events); errors are logged, not raised."""
@@ -634,7 +781,7 @@ class Scheduler:
         base, restarts = self.docker.container_started(ctr) if ctr and state in ("running", "restarting") else (None, 0)
         self.bases[sid] = base
         job = self.host.job(sid)
-        busy = bool(job and job.get("running"))
+        busy = bool(job and job["running"])
         self.watch_jobs(sid, ss, job, state, now)
         self.crash_check(sid, d, s, ss, state, base, restarts, busy, now)
         busy = self._busy(sid)
@@ -645,9 +792,10 @@ class Scheduler:
 
     def _busy(self, sid: str) -> bool:
         """True while a job (start, stop, restart, ...) runs for the server."""
-        return bool((self.host.job(sid) or {}).get("running"))
+        job = self.host.job(sid)
+        return bool(job and job["running"])
 
-    def _follow_pending(self, sid: str, ss: dict[str, Any], state: str | None, busy: bool, now: float) -> None:
+    def _follow_pending(self, sid: str, ss: ServerState, state: str | None, busy: bool, now: float) -> None:
         """A restart waiting for players to leave: drop it when the server stopped, run it when it's empty or late."""
         if state != "running" and ss.get("pending"):  # someone stopped the server by hand: drop what was waiting
             p = ss.pop("pending")
@@ -664,7 +812,7 @@ class Scheduler:
             self.launch_restart(sid, p["reason"], p.get("chat", ""), now, note=f"waited {WAIT_MAX // 3600} hours")
 
     def _daily_restart(
-        self, sid: str, r: dict[str, Any], ss: dict[str, Any], state: str | None, busy: bool, now: float
+        self, sid: str, r: RestartSettings, ss: ServerState, state: str | None, busy: bool, now: float
     ) -> None:
         """The daily restart R: once a day, within DAILY_GRACE of its time on one of its days."""
         if not r["on"]:
@@ -685,7 +833,7 @@ class Scheduler:
             self.trigger(sid, "daily restart", "(daily restart)", now)
 
     def _update_check_due(
-        self, sid: str, u: dict[str, Any], ss: dict[str, Any], state: str | None, base: float | None, now: float
+        self, sid: str, u: UpdateSettings, ss: ServerState, state: str | None, base: float | None, now: float
     ) -> bool:
         """True when the automatic update check U is due: running, nothing else going on, and its time has come."""
         return bool(
@@ -751,15 +899,13 @@ class Scheduler:
             how = "the server isn't answering RCON, so no countdown"
         self.alert(sid, "restart", "🔄", f"Restarting {{name}} ({reason}): {how}.")
 
-    def watch_jobs(
-        self, sid: str, ss: dict[str, Any], job: dict[str, Any] | None, state: str | None, now: float
-    ) -> None:
+    def watch_jobs(self, sid: str, ss: ServerState, job: Job | None, state: str | None, now: float) -> None:
         """Follow restart and crash-guard jobs this scheduler launched, and alert on how they ended."""
         self._follow_restart_job(sid, ss, job, now)
         self._await_up(sid, ss, state, now)
         self._follow_guard_job(sid, ss, job)
 
-    def _follow_restart_job(self, sid: str, ss: dict[str, Any], job: dict[str, Any] | None, now: float) -> None:
+    def _follow_restart_job(self, sid: str, ss: ServerState, job: Job | None, now: float) -> None:
         """The restart this scheduler launched: when it ends, wait for the server to come up, or alert."""
         a = ss.get("active")
         if not a:
@@ -786,7 +932,7 @@ class Scheduler:
                 f"\n```\n{tail[-1500:]}\n```" if tail else "",
             )
 
-    def _await_up(self, sid: str, ss: dict[str, Any], state: str | None, now: float) -> None:
+    def _await_up(self, sid: str, ss: ServerState, state: str | None, now: float) -> None:
         """After a restart: alert when the server answers again, or when it doesn't come back."""
         w = ss.get("awaitUp")
         if not w:
@@ -814,7 +960,7 @@ class Scheduler:
             ss.pop("awaitUp")
             self.alert(sid, "restart", "🔴", f"{{name}} didn't come back after the {w['reason']}: it is stopped.")
 
-    def _follow_guard_job(self, sid: str, ss: dict[str, Any], job: dict[str, Any] | None) -> None:
+    def _follow_guard_job(self, sid: str, ss: ServerState, job: Job | None) -> None:
         """The crash guard's stop: if a safe stop failed, force it; if a forced stop failed, alert."""
         g = ss.get("guardJob")
         if not (g and job and job.get("started") == g["started"] and not job.get("running")):
@@ -830,8 +976,8 @@ class Scheduler:
         self,
         sid: str,
         d: StrPath,
-        s: dict[str, Any],
-        ss: dict[str, Any],
+        s: ServerSchedule,
+        ss: ServerState,
         state: str | None,
         base: float | None,
         restarts: int,
@@ -867,7 +1013,7 @@ class Scheduler:
             force = not online  # can't save without RCON
         self.guard_stop(sid, force, why, sig.get("lastSave"))
 
-    def _report_new_crashes(self, sid: str, sig: dict[str, Any], busy: bool) -> None:
+    def _report_new_crashes(self, sid: str, sig: CrashSignals, busy: bool) -> None:
         """Alert on crashes not seen before (not during a crash loop or a job)."""
         names = {n for n, _ in sig["ends"]}
         if sid not in self.seen:
@@ -883,7 +1029,7 @@ class Scheduler:
                 + (f" ({sig['crashes']} times in the last 20 minutes)." if sig["crashes"] > 1 else "."),
             )
 
-    def _loop_confirmed(self, sid: str, sig: dict[str, Any], busy: bool, now: float) -> bool:
+    def _loop_confirmed(self, sid: str, sig: CrashSignals, busy: bool, now: float) -> bool:
         """True once the server has looked stuck in a crash loop for CONFIRM seconds (and no job runs)."""
         if not sig["loop"] or busy:
             self.loop_since.pop(sid, None)
@@ -954,24 +1100,33 @@ class Scheduler:
             with self.lock:
                 self.checking.discard(sid)
 
-    def _look_for_updates(self, sid: str) -> tuple[dict[str, Any], bool]:
+    def _look_for_updates(self, sid: str) -> tuple[UpdateCheck, bool]:
         """(the check's result, saved as the server's last check; whether the server is running)."""
         d, ctr = self.host.folder(sid), self.host.container(sid)
-        res: dict[str, Any] = {"at": self.clock.time(), "game": None, "gameText": "", "mods": [], "error": None}
+        at = self.clock.time()
+        mods: list[ModUpdate] = []
         try:
-            mods = self.steam.server_mods(d, refresh=True)
-            res["mods"] = [
-                {"id": m["id"], "title": m.get("title") or m["id"]} for m in mods["mods"] if m["status"] == "update"
+            found = self.steam.server_mods(d, refresh=True)
+            mods = [
+                {"id": m["id"], "title": m.get("title") or m["id"]} for m in found["mods"] if m["status"] == "update"
             ]
-            res["error"] = mods.get("error")
+            error = found.get("error")
         except Exception as e:
-            res["error"] = f"Couldn't check the mods: {e}"
+            error = f"Couldn't check the mods: {e}"
         running = self.host.states().get(sid) == "running"
+        game: bool | None = None
         if running and ctr:
-            res["game"], res["gameText"] = self.docker.check_game_update(ctr)
+            game, game_text = self.docker.check_game_update(ctr)
         else:
-            res["gameText"] = "The game can only be checked while the server is running."
-        res["updateOnStart"] = update_on_start(d)
+            game_text = "The game can only be checked while the server is running."
+        res: UpdateCheck = {
+            "at": at,
+            "game": game,
+            "gameText": game_text,
+            "mods": mods,
+            "error": error,
+            "updateOnStart": update_on_start(d),
+        }
         with self.lock:
             ss = self.sst(sid)
             ss["lastCheck"] = res["at"]
@@ -999,7 +1154,7 @@ class Scheduler:
                     )
                 self.save_state()
                 return False
-            if ss.get("pending") or ss.get("active") or (self.host.job(sid) or {}).get("running"):
+            if ss.get("pending") or ss.get("active") or self._busy(sid):
                 return False
             ss["lastUpdateKey"], ss["lastUpdateAt"] = key, self.clock.time()
             return True

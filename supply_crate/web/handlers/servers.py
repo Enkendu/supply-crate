@@ -10,15 +10,14 @@ from ..base import SERVER, HandlerBase, Route, requested_by, warn_minutes
 from ..discovery import container_name, docker_states, read_env, servers
 
 
-def crash_info(d: Path, state: str | None, base: float | None = None) -> dict[str, Any]:
+def crash_info(d: Path, state: str | None, base: float | None = None) -> dict[str, object]:
     """Signs of a crash loop (see schedules.crash_signals).
 
     base is the container's start time as the scheduler saw it, so restarts made with the manager don't count as
     crashes.
     """
     c = schedules.crash_signals(d, state, base)
-    c.pop("ends", None)
-    return c
+    return {k: v for k, v in c.items() if k != "ends"}  # the log names stay here
 
 
 def server_summary(app: App, sid: str, states: dict[str, dict[str, str]] | None) -> dict[str, Any]:

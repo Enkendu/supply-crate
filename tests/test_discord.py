@@ -396,7 +396,7 @@ class DiscordBotTest(CheckCase):
             self.check("check_token: bad token refused", e.status == 401)
         c = discordbot.load_config()
         self.check("no settings -> off", c["enabled"] is False and c["token"] == "")
-        discordbot.save_config(dict(c, token="secret"))
+        discordbot.save_config({**c, "token": "secret"})
         self.check(
             "settings file is private (0600)",
             (os.stat(discordbot.config_path()).st_mode & 0o777) == 0o600
@@ -705,7 +705,7 @@ class DiscordBotTest(CheckCase):
         """No endless retry."""
         stop_manager()
         discordbot.save_config(
-            {"enabled": True, "token": BAD, "allowedUsers": [ME], "allowedRoles": [], "channelId": ""}
+            {"enabled": True, "token": BAD, "access": "list", "allowedUsers": [ME], "allowedRoles": [], "channelId": ""}
         )
         b = discordbot.Bot(discordbot.load_config(), discordbot.Manager(base), discord=discord)
         t = threading.Thread(target=b.run, daemon=True)

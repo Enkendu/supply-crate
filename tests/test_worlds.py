@@ -14,7 +14,6 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
-from typing import Any
 
 from supply_crate import backups, launchline, newserver, worlds
 
@@ -43,7 +42,7 @@ beta: str  # TheIsland, classic world, 1 player
 gamma: str  # Ragnarok, new-format world
 arks: str  # beta's world folder
 win_saved: str  # the Windows-style old install's Saved folder
-bk: list[dict[str, Any]]  # alpha's backups, as import sources
+bk: list[worlds.WorldSource]  # alpha's backups, as import sources
 base: str
 
 
@@ -246,6 +245,7 @@ class WorldsTest(CheckCase):
             Path(os.path.join(alpha, backups.ARKS, "TheIsland.ark")).read_bytes()[2:7] == b"alpha"
             and len([f for f in os.listdir(os.path.join(alpha, backups.ARKS)) if f.endswith(".arkprofile")]) == 3,
         )
+        assert r["aside"] is not None
         aside = os.path.join(beta, r["aside"])
         self.check(
             "old world set aside as undo point",

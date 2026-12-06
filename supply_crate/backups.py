@@ -37,7 +37,7 @@ import tempfile
 import time
 from collections.abc import Callable, Iterable
 from pathlib import Path
-from typing import Any, TypeAlias
+from typing import Literal, TypeAlias, TypedDict
 
 from . import StrPath, launchline
 
@@ -149,15 +149,85 @@ def _now_stamp() -> str:
     return datetime.datetime.now().strftime("%Y-%m-%d_%H.%M.%S")
 
 
+# ---------- data shapes ----------
+ItemKind = Literal["backup", "aside", "save", "bak", "settings"]
+Scope = Literal["full", "world", "settings"]
+
+
+class BackupItem(TypedDict):
+    """One restorable thing on the Backups page.
+
+    KIND: a backup archive, a world set aside by a restore (an undo point), ARK's dated save or .bak copy, or a
+    settings backup. SCOPE: what restoring it puts back (world + players, the world only, or settings files).
+    """
+
+    id: str
+    kind: ItemKind
+    scope: Scope
+    name: str
+    time: float
+    size: int
+    restorable: bool
+    note: str
+
+
+class _CurrentWorldBase(TypedDict):
+    map: str
+    file: str
+    exists: bool
+    warnings: list[str]
+
+
+class CurrentWorld(_CurrentWorldBase, total=False):
+    """The map's world file: whether it exists, its time and size, and warnings about leftover files."""
+
+    time: float
+    size: int
+
+
+class Deleted(TypedDict):
+    """What delete_undo_points removed: the undo points' names and the bytes freed."""
+
+    deleted: list[str]
+    freed: int
+
+
+class _FormatCheckBase(TypedDict):
+    scope: Scope
+    match: bool
+
+
+class FormatCheck(_FormatCheckBase, total=False):
+    """Whether a backup's world fits the next start's launch options; TEXT explains a mismatch."""
+
+    format: launchline.FormatName
+    version: int | None
+    launchHas: bool
+    text: str
+
+
+class SettingsRestored(TypedDict):
+    """The settings files put back, and the folder with the versions they replaced."""
+
+    restored: list[str]
+    previous: str
+
+
+class WorldReplaced(TypedDict):
+    """The undo point holding the world that was replaced (None when there was no world)."""
+
+    aside: str | None
+
+
 # ---------- listing ----------
-def current_world(folder: StrPath) -> dict[str, Any]:
+def current_world(folder: StrPath) -> CurrentWorld:
     """The map's world file: whether it exists, its time and size, and warnings about leftover files."""
     mp = map_name(folder)
     arks = Path(folder, ARKS)
-    out: dict[str, Any] = {"map": mp, "file": f"{mp}.ark", "exists": False, "warnings": []}
+    out: CurrentWorld = {"map": mp, "file": f"{mp}.ark", "exists": False, "warnings": []}
     try:
         st = (arks / f"{mp}.ark").stat()
-        out.update(exists=True, time=st.st_mtime, size=st.st_size)
+        out["exists"], out["time"], out["size"] = True, st.st_mtime, st.st_size
     except OSError:
         pass
     try:
@@ -177,7 +247,7 @@ def current_world(folder: StrPath) -> dict[str, Any]:
     return out
 
 
-def list_items(folder: StrPath) -> list[dict[str, Any]]:
+def list_items(folder: StrPath) -> list[BackupItem]:
     """Everything restorable for this server, newest first."""
     mp = map_name(folder)
     items = [
@@ -190,9 +260,9 @@ def list_items(folder: StrPath) -> list[dict[str, Any]]:
     return items
 
 
-def _backup_archives(folder: StrPath, mp: str) -> list[dict[str, Any]]:
+def _backup_archives(folder: StrPath, mp: str) -> list[BackupItem]:
     """The backup archives (full backups made by the manager or arkmanager)."""
-    items: list[dict[str, Any]] = []
+    items: list[BackupItem] = []
     bdir = Path(folder, BACKUP_DIR)
     if bdir.is_dir():
         for root, _, files in os.walk(bdir):
@@ -221,9 +291,9 @@ def _backup_archives(folder: StrPath, mp: str) -> list[dict[str, Any]]:
     return items
 
 
-def _set_aside(folder: StrPath, mp: str) -> list[dict[str, Any]]:
+def _set_aside(folder: StrPath, mp: str) -> list[BackupItem]:
     """The worlds that restores and imports moved aside (undo points)."""
-    items: list[dict[str, Any]] = []
+    items: list[BackupItem] = []
     adir = Path(folder, ASIDE_DIR)
     if adir.is_dir():
         for p in adir.iterdir():
@@ -254,9 +324,9 @@ def _set_aside(folder: StrPath, mp: str) -> list[dict[str, Any]]:
     return items
 
 
-def _ark_copies(folder: StrPath, mp: str) -> list[dict[str, Any]]:
+def _ark_copies(folder: StrPath, mp: str) -> list[BackupItem]:
     """ARK's own copies of the world in SavedArks: dated saves and .bak files."""
-    items: list[dict[str, Any]] = []
+    items: list[BackupItem] = []
     arks = Path(folder, ARKS)
     if arks.is_dir():
         for p in arks.iterdir():
@@ -295,9 +365,9 @@ def _ark_copies(folder: StrPath, mp: str) -> list[dict[str, Any]]:
     return items
 
 
-def _settings_backups(folder: StrPath) -> list[dict[str, Any]]:
+def _settings_backups(folder: StrPath) -> list[BackupItem]:
     """The settings backups in config-backups/."""
-    items: list[dict[str, Any]] = []
+    items: list[BackupItem] = []
     cdir = Path(folder, CONFIG_BACKUPS)
     if cdir.is_dir():
         for p in cdir.iterdir():
@@ -351,7 +421,7 @@ def _settings_files_in(path: Path) -> list[tuple[Path, str]]:
     return out
 
 
-def find(folder: StrPath, item_id: str) -> dict[str, Any]:
+def find(folder: StrPath, item_id: str) -> BackupItem:
     """The backup item with this id; BackupError if it is gone."""
     for it in list_items(folder):
         if it["id"] == item_id:
@@ -359,7 +429,7 @@ def find(folder: StrPath, item_id: str) -> dict[str, Any]:
     raise BackupError("That backup no longer exists. Reload the list.")
 
 
-def item_path(folder: StrPath, it: dict[str, Any]) -> Path:
+def item_path(folder: StrPath, it: BackupItem) -> Path:
     """Path of a backup item's file or folder."""
     kind, name = it["id"].split(":", 1)
     bases: dict[str, StrPath] = {
@@ -373,7 +443,7 @@ def item_path(folder: StrPath, it: dict[str, Any]) -> Path:
 
 
 # ---------- deleting undo points ----------
-def delete_undo_points(folder: StrPath, ids: Iterable[str], log: Log = print) -> dict[str, Any]:
+def delete_undo_points(folder: StrPath, ids: Iterable[str], log: Log = print) -> Deleted:
     """Permanently delete undo points (saves-set-aside/<time>/).
 
     Nothing else can be deleted this way: every id must be an undo point that exists, and its folder must sit
@@ -406,10 +476,10 @@ def delete_undo_points(folder: StrPath, ids: Iterable[str], log: Log = print) ->
 
 
 # ---------- save format ----------
-_FORMAT_CACHE: dict[tuple[str, float, int], dict[str, Any]] = {}
+_FORMAT_CACHE: dict[tuple[str, float, int], launchline.SaveFormat] = {}
 
 
-def world_format(folder: StrPath, it: dict[str, Any]) -> dict[str, Any]:
+def world_format(folder: StrPath, it: BackupItem) -> launchline.SaveFormat:
     """{"format": "new"|"classic"|"unknown", "version"} of the world inside a backup item.
 
     Reads 2 bytes; for an archive it decompresses up to the world file (a few seconds for a big .tar.bz2), so
@@ -425,7 +495,7 @@ def world_format(folder: StrPath, it: dict[str, Any]) -> dict[str, Any]:
     key = (str(path), st.st_mtime, st.st_size)
     if key in _FORMAT_CACHE:
         return _FORMAT_CACHE[key]
-    out = {"format": "unknown", "version": None}
+    out: launchline.SaveFormat = {"format": "unknown", "version": None}
     if it["kind"] in ("save", "bak", "aside"):
         out = launchline.save_format(path) or out
     elif it["kind"] == "backup":
@@ -438,14 +508,7 @@ def world_format(folder: StrPath, it: dict[str, Any]) -> dict[str, Any]:
                             head = f.read(2)
                         if len(head) == 2:
                             v = int.from_bytes(head, "little", signed=True)
-                            out = {
-                                "version": v,
-                                "format": "new"
-                                if v >= launchline.NEW_FORMAT_MIN
-                                else "classic"
-                                if 1 <= v <= launchline.CLASSIC_FORMAT_MAX
-                                else "unknown",
-                            }
+                            out = {"version": v, "format": launchline.format_name(v)}
                         break
         except (tarfile.TarError, OSError, EOFError):
             pass
@@ -453,14 +516,14 @@ def world_format(folder: StrPath, it: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-def format_check(folder: StrPath, item_id: str) -> dict[str, Any]:
+def format_check(folder: StrPath, item_id: str) -> FormatCheck:
     """Does the backup's world fit the launch options the next start will use? For the restore confirmation."""
     it = find(folder, item_id)
     if it["scope"] == "settings":
         return {"scope": "settings", "match": True}
     w = world_format(folder, it)
     has = launchline.has_flag(launchline.next_line(folder), launchline.NEWSAVE_FLAG)
-    out = {
+    out: FormatCheck = {
         "scope": it["scope"],
         "format": w["format"],
         "version": w["version"],
@@ -469,22 +532,18 @@ def format_check(folder: StrPath, item_id: str) -> dict[str, Any]:
         "text": "",
     }
     if w["format"] == "new" and not has:
-        out.update(
-            match=False,
-            text=(
-                f"This backup's world is in the new save format (version {w['version']}), but the launch "
-                "options don't have -newsaveformat. Restored like that, the server can't load the world: "
-                "it falls back to an older copy and crash-loops (start.sh refuses to start it)."
-            ),
+        out["match"] = False
+        out["text"] = (
+            f"This backup's world is in the new save format (version {w['version']}), but the launch "
+            "options don't have -newsaveformat. Restored like that, the server can't load the world: "
+            "it falls back to an older copy and crash-loops (start.sh refuses to start it)."
         )
     elif w["format"] == "classic" and has:
-        out.update(
-            match=False,
-            text=(
-                f"This backup's world is in the classic save format (version {w['version']}), but the "
-                "launch options have -newsaveformat. ARK would load it and convert it to the new "
-                "format at its next save, for good (one way)."
-            ),
+        out["match"] = False
+        out["text"] = (
+            f"This backup's world is in the classic save format (version {w['version']}), but the "
+            "launch options have -newsaveformat. ARK would load it and convert it to the new "
+            "format at its next save, for good (one way)."
         )
     elif w["format"] == "unknown":
         out["text"] = (
@@ -581,7 +640,9 @@ def _wait_for_save(arks: StrPath, mp: str, log: Log, quiet_secs: float = 10, max
 
 
 # ---------- restore ----------
-def restore(folder: StrPath, item_id: str, log: Log = print, match_format: bool = False) -> dict[str, Any]:
+def restore(
+    folder: StrPath, item_id: str, log: Log = print, match_format: bool = False
+) -> SettingsRestored | WorldReplaced:
     """Restore a backup item: settings files, or the world (the server must be stopped).
 
     With MATCH_FORMAT, a world restore also makes -newsaveformat in server.env fit the restored world.
@@ -603,7 +664,7 @@ def restore(folder: StrPath, item_id: str, log: Log = print, match_format: bool 
     return res
 
 
-def _restore_settings(folder: StrPath, it: dict[str, Any], log: Log) -> dict[str, Any]:
+def _restore_settings(folder: StrPath, it: BackupItem, log: Log) -> SettingsRestored:
     """Put a config-backups entry's files back, keeping the current ones in <time>-before-restore/."""
     files = _settings_files_in(item_path(folder, it))
     stamp = _now_stamp()
@@ -635,7 +696,7 @@ def _atomic_copy(src: Path, dst: Path) -> None:
         raise
 
 
-def _restore_world(folder: StrPath, it: dict[str, Any], log: Log) -> dict[str, Any]:
+def _restore_world(folder: StrPath, it: BackupItem, log: Log) -> WorldReplaced:
     """Restore a world backup item with replace_world."""
     return replace_world(
         folder, it["name"], it["id"], it["scope"] == "full", lambda mp, stage: _stage(folder, it, mp, stage), log
@@ -650,7 +711,7 @@ def replace_world(
     stage_fn: Callable[[str, str], None],
     log: Log,
     create_dirs: bool = False,
-) -> dict[str, Any]:
+) -> WorldReplaced:
     """Put a world in place of the current one, safely. Used by restore and by worlds.py (import).
 
     stage_fn(map_name, staging_dir) must copy <Map>.ark (and for a full restore the .arkprofile/.arktribe files
@@ -801,7 +862,7 @@ def _put_staged_in_place(
         raise
 
 
-def _stage(folder: StrPath, it: dict[str, Any], mp: str, stage: StrPath) -> None:
+def _stage(folder: StrPath, it: BackupItem, mp: str, stage: StrPath) -> None:
     """stage_fn for a backup item: copy its world (and players, tribes, SaveGames) into STAGE."""
     src = item_path(folder, it)
     stage = Path(stage)

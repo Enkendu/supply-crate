@@ -200,8 +200,15 @@ JavaScript, CSS, HTML or shell linting. No CHANGELOG, SECURITY.md, `.editorconfi
     `BadRequestError` (answered with 400 as before). `C901`, `PLR0912` and `PLR0915` are on for the shipped code;
     `tests/test_function_length.py` fails on any function over 60 lines. Old and new code were run side by side on
     the real game files, servers and settings, and on generated inputs: same results._
-22. **Typed data.** Dataclasses or `TypedDict`s for the data passed around inside the code (game-data records,
+22. ✅ **Typed data.** Dataclasses or `TypedDict`s for the data passed around inside the code (game-data records,
     schedules, backups, jobs) instead of `dict[str, Any]`; `Any` only at the JSON edges.
+    _Done: `TypedDict`s for the launch line (`WorldInfo`, `Report`, ...), backups (`BackupItem`, `FormatCheck`,
+    ...), jobs (`interfaces.Job`, `JobExtra`; `Jobs` keeps a dataclass per job), schedules (`ServerSchedule`,
+    `Alerts`, `ServerState`, `CrashSignals`, `UpdateCheck`, ...), game data (the file records and the page's
+    `Summary`), worlds (`WorldSource`, `ResolvedWorld`), the Workshop (`ModDetails`, `interfaces.ServerMods`,
+    `SearchResult`), the new-server `Plan`, the bot's `BotConfig` and the player list. `dict[str, Any]` went from
+    197 uses to 36, all at the JSON edges: page requests and answers, Discord and Steam replies, values read from
+    game files and the scan cache. Same answers: old and new code compared on the real servers and game files._
 23. **Errors and logging.** One small exception family mapped to HTTP answers (bad request 400, not found 404,
     conflict 409); Python's `logging` instead of `print` in the manager and the bot; no silent `except Exception`.
 24. **One settings object.** Paths, ports and environment variables read in one place into a typed settings

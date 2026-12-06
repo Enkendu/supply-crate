@@ -89,14 +89,14 @@ class SettingsTest(CheckCase):
         )
 
     def test_next_daily(self):
-        r = {"on": True, "time": "05:00", "days": [0, 1, 2, 3, 4, 5, 6]}
+        r: schedules.RestartSettings = {"on": True, "time": "05:00", "days": [0, 1, 2, 3, 4, 5, 6]}
         self.check("next_daily: later today", schedules.next_daily(r, at(3, 0)) == at(5, 0))
         self.check("next_daily: due now inside the grace hour", schedules.next_daily(r, at(5, 20)) == at(5, 20))
         self.check(
             "next_daily: done today -> tomorrow", schedules.next_daily(r, at(5, 20), "2026-12-07") == at(5, 0, 1)
         )
-        self.check("next_daily: only Wednesdays", schedules.next_daily(dict(r, days=[2]), at(6, 0)) == at(5, 0, 2))
-        self.check("next_daily: off -> None", schedules.next_daily(dict(r, on=False), at(3, 0)) is None)
+        self.check("next_daily: only Wednesdays", schedules.next_daily({**r, "days": [2]}, at(6, 0)) == at(5, 0, 2))
+        self.check("next_daily: off -> None", schedules.next_daily({**r, "on": False}, at(3, 0)) is None)
 
 
 # ---------------------------------------------------------------- the scheduler with a fake host
@@ -657,7 +657,7 @@ class AlertsTest(CheckCase):
 
     def test_alerts(self):
         _, sc = fresh("z")
-        discordbot.save_config(dict(discordbot.load_config(), token="tok", channelId="111111111111111111"))
+        discordbot.save_config({**discordbot.load_config(), "token": "tok", "channelId": "111111111111111111"})
         posted.clear()
         sc.alert("z", "crash", "💥", "{name} crashed")
         time.sleep(0.3)

@@ -23,7 +23,8 @@ Read this before changing anything in Supply Crate. It applies in every new chat
   `` setHtml(el, html`...`) ``. Give exported functions JSDoc types (`@param`, `@returns`). Every control needs an accessible name and every button a `type` (the browser test runs axe-core).
 - Shell scripts: `set -euo pipefail`, a usage line, and `shellcheck -x scripts/*.sh templates/server/*.sh` clean.
 - New or changed code: type hints and a docstring on public functions, descriptive names, short functions,
-  ruff-clean, and a test.
+  ruff-clean, and a test. Data passed around inside the code gets a `TypedDict` (or a dataclass);
+  `dict[str, Any]` only where JSON comes in or goes out.
 - Running Supply Crate needs only Python's standard library, Bash and Docker. Development tools (ruff, pytest, a
   type checker) are fine; runtime dependencies are not, unless the maintainer agrees.
 

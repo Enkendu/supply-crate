@@ -13,6 +13,7 @@ import tarfile
 import tempfile
 import time
 from pathlib import Path
+from typing import cast
 
 from supply_crate import backups
 
@@ -135,7 +136,7 @@ class RestoreTest(CheckCase):
         ids = {i["id"]: i for i in items}
         self.check(
             "list: real backup present + restorable",
-            ids.get("backup:2026-12-01/main.2026-12-01_21.05.42.tar.bz2", {}).get("restorable") is True,
+            ids["backup:2026-12-01/main.2026-12-01_21.05.42.tar.bz2"]["restorable"] is True,
         )
         self.check(
             "list: tiny backup not restorable",
@@ -302,7 +303,7 @@ class RestoreTest(CheckCase):
             self.check("create refuses with no world", True)
 
     def test_7_settings_restore(self):
-        res = backups.restore(srv, "settings:2026-11-30-10-00-00", L)
+        res = cast("backups.SettingsRestored", backups.restore(srv, "settings:2026-11-30-10-00-00", L))
         self.check(
             "settings restored", Path(os.path.join(srv, "config/GameUserSettings.ini")).read_text().endswith("XP=5\n")
         )

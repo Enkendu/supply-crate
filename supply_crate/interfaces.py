@@ -7,9 +7,55 @@ workshop.SteamWorkshop, SystemClock below); the tests hand in fakes that have th
 
 import time
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any, Protocol, TypedDict
 
 from . import StrPath
+
+
+class JobExtra(TypedDict, total=False):
+    """What the scheduler notes on a job it starts: a scheduled restart's reason, or that the crash guard started it."""
+
+    scheduled: str
+    guard: bool
+
+
+class Job(TypedDict):
+    """A server's current or last job (start, stop, backup ...) as the page and the scheduler see it."""
+
+    action: str
+    started: float
+    running: bool
+    exitCode: int | None
+    log: str  # the end of its log
+    note: str
+    scheduled: str | None
+    guard: bool
+
+
+class ModRow(TypedDict):
+    """One mod of a server as the Mods page shows it. POSITION: its 1-based place in the list (None: not in it)."""
+
+    id: str
+    position: int | None
+    url: str
+    title: str | None
+    preview: str | None
+    size: int | None
+    updated: int | None
+    installed: bool
+    installedVersion: int | None
+    status: str  # ok, update, not-installed, missing, wrong-game or unknown
+    statusText: str
+
+
+class ServerMods(TypedDict):
+    """A server's mods: the list, the installed ones not in it, a Steam error, and how many need attention."""
+
+    mods: list[ModRow]
+    extra: list[ModRow]
+    error: str | None
+    updates: int
+    problems: int
 
 
 class Clock(Protocol):
@@ -99,6 +145,6 @@ class DiscordApi(Protocol):
 class Steam(Protocol):
     """The Steam Workshop details of a server's mods."""
 
-    def server_mods(self, folder: StrPath, ids: list[str] | None = None, refresh: bool = False) -> dict[str, Any]:
-        """{"mods": [...], "error": ...} for the server's mods (see workshop.server_mods)."""
+    def server_mods(self, folder: StrPath, ids: list[str] | None = None, refresh: bool = False) -> ServerMods:
+        """The server's mods with their Workshop details (see workshop.server_mods)."""
         ...

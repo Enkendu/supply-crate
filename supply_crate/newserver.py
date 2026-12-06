@@ -29,7 +29,7 @@ import sys
 import tempfile
 from collections.abc import Callable, Iterable
 from pathlib import Path
-from typing import Any
+from typing import Any, TypedDict
 
 from . import REPO_DIR, StrPath, launchline, worlds
 
@@ -75,6 +75,51 @@ NOT_COPIED_ENV = {
 }
 PASSWORD_RE = re.compile(r"[A-Za-z0-9_.@%+!:-]{1,64}")
 PW_ALPHABET = string.ascii_letters + string.digits
+
+
+class _PlanFields(TypedDict):
+    name: str
+    folder: str
+    path: str
+    map: str
+    world: str
+    worldLabel: str
+    mapModId: str
+    mods: list[str]
+    adminPassword: str
+    joinPassword: str
+    copyFrom: str
+    game: int | None
+    raw: int | None
+    query: int | None
+    rcon: int | None
+    container: str
+    project: str
+
+
+class Plan(_PlanFields, total=False):
+    """A checked wizard request: the new server's name, folder, map, world, mods, passwords, ports and names.
+
+    The ports are None only in a plan with problems. NOTES: what create() did differently than asked.
+    """
+
+    notes: list[str]
+
+
+class PreflightCheck(TypedDict):
+    """One line of the first-start check: level (ok, warn, bad) and text."""
+
+    level: str
+    text: str
+
+
+class Preflight(TypedDict):
+    """The disk and memory check before a first start."""
+
+    ok: bool
+    checks: list[PreflightCheck]
+    diskFreeGB: float | None
+    ramFreeGB: float | None
 
 
 class NewServerError(Exception):
@@ -353,7 +398,7 @@ def _map_problems(map_id: str, map_mod: str) -> list[str]:
     return problems
 
 
-def _world_to_import(root: Path, world: str, map_id: str) -> tuple[dict[str, Any] | None, list[str]]:
+def _world_to_import(root: Path, world: str, map_id: str) -> tuple[worlds.ResolvedWorld | None, list[str]]:
     """(the world WORLD to import, or None when none is given or it can't be found; its problems)."""
     if not world:
         return None, []
@@ -367,7 +412,7 @@ def _world_to_import(root: Path, world: str, map_id: str) -> tuple[dict[str, Any
 
 
 def _mod_list(
-    root: Path, raw_mods: object, world_src: dict[str, Any] | None, copy_from: str, map_mod: str
+    root: Path, raw_mods: object, world_src: worlds.ResolvedWorld | None, copy_from: str, map_mod: str
 ) -> tuple[list[str], list[str]]:
     """(the new server's mods, problems). Not given: the imported world's or the copied server's mods."""
     problems = []
@@ -418,7 +463,7 @@ def _name_clash_problems(root: Path, container: str, project: str) -> list[str]:
     return problems
 
 
-def plan(root: StrPath, req: dict[str, Any], check_host: bool = True) -> tuple[dict[str, Any], list[str]]:
+def plan(root: StrPath, req: dict[str, Any], check_host: bool = True) -> tuple[Plan, list[str]]:
     """Validate a wizard request. Returns (plan dict, [problems]). Never writes anything."""
     root = Path(root).absolute()
     name = " ".join(str(req.get("name") or "").split())
@@ -444,7 +489,7 @@ def plan(root: StrPath, req: dict[str, Any], check_host: bool = True) -> tuple[d
     project = project_from_folder(folder) if folder else ""
     if folder:
         problems += _name_clash_problems(root, container, project)
-    p = {
+    p: Plan = {
         "name": name,
         "folder": folder,
         "path": str(root / folder) if folder else "",
@@ -493,7 +538,7 @@ def _host_tz(root: StrPath) -> str:
     return "UTC"
 
 
-def render_compose(base_text: str, p: dict[str, Any], tz: str | None = None, ids: dict[str, str] | None = None) -> str:
+def render_compose(base_text: str, p: Plan, tz: str | None = None, ids: dict[str, str] | None = None) -> str:
     """compose.yaml for the new server, from the template (or a server copied from) with this server's values."""
     t = base_text.replace("\r\n", "\n")
     lines = t.split("\n")
@@ -543,7 +588,7 @@ def render_compose(base_text: str, p: dict[str, Any], tz: str | None = None, ids
     return t
 
 
-def render_env(base_text: str, p: dict[str, Any]) -> str:
+def render_env(base_text: str, p: Plan) -> str:
     """server.env: the example's (or the copied server's) lines, with this server's name, passwords and mods."""
     vals = {
         "SESSION_NAME": p["name"],
@@ -644,7 +689,7 @@ def ini_set(text: str, section: str, key: str, value: str, add: bool = False) ->
     return "\n".join(lines)
 
 
-def render_gus(base_text: str, p: dict[str, Any], max_players: str) -> str:
+def render_gus(base_text: str, p: Plan, max_players: str) -> str:
     """GameUserSettings.ini for the new server: its name, passwords, ports, mods and max players."""
     t = base_text
     t = ini_set(t, "SessionSettings", "SessionName", p["name"], add=True)
@@ -662,7 +707,7 @@ def render_gus(base_text: str, p: dict[str, Any], max_players: str) -> str:
     return t if t.endswith("\n") else t + "\n"
 
 
-def render_readme(p: dict[str, Any], manager_dir: StrPath) -> str:
+def render_readme(p: Plan, manager_dir: StrPath) -> str:
     """README.md for the new server folder."""
     rcon = f"PYTHONPATH={manager_dir} python3 -m supply_crate.rcon"
     mods = ",".join(p["mods"]) or "none"
@@ -737,7 +782,7 @@ def _base_text(src: Path | None, rel: str, template_rel: str, fallback: str = ""
     return (_read(src / rel) if src else None) or _read(TEMPLATE / template_rel) or fallback
 
 
-def _compose_text(src: Path | None, p: dict[str, Any], tz: str, ids: dict[str, str]) -> tuple[str, list[str]]:
+def _compose_text(src: Path | None, p: Plan, tz: str, ids: dict[str, str]) -> tuple[str, list[str]]:
     """(compose.yaml for the plan P, notes): from the copied server's file, or the template if its layout is odd."""
     tpl_compose = _read(TEMPLATE / "compose.yaml")
     if tpl_compose is None:
@@ -751,7 +796,7 @@ def _compose_text(src: Path | None, p: dict[str, Any], tz: str, ids: dict[str, s
     return render_compose(tpl_compose, p, tz, ids), notes
 
 
-def _server_files(root: Path, p: dict[str, Any]) -> tuple[dict[str, str], list[str]]:
+def _server_files(root: Path, p: Plan) -> tuple[dict[str, str], list[str]]:
     """({relative path: text} of the new server's files, notes) for the plan P."""
     src = root / p["copyFrom"] if p["copyFrom"] else None
     tz = (compose_value(src, "TZ") if src else None) or _host_tz(root)
@@ -771,7 +816,7 @@ def _server_files(root: Path, p: dict[str, Any]) -> tuple[dict[str, str], list[s
     return files, notes
 
 
-def _write_server_folder(root: Path, p: dict[str, Any], files: dict[str, str]) -> None:
+def _write_server_folder(root: Path, p: Plan, files: dict[str, str]) -> None:
     """Write FILES and the start/stop scripts to the plan's folder.
 
     Built in a hidden folder next to the final one, then renamed: the manager never sees a half-made server.
@@ -796,9 +841,7 @@ def _write_server_folder(root: Path, p: dict[str, Any], files: dict[str, str]) -
         raise
 
 
-def create(
-    root: StrPath, req: dict[str, Any], log: Callable[[str], object] = print, check_host: bool = True
-) -> dict[str, Any]:
+def create(root: StrPath, req: dict[str, Any], log: Callable[[str], object] = print, check_host: bool = True) -> Plan:
     """Write the new server folder. Returns the plan. Raises NewServerError with all problems."""
     root = Path(root).absolute()
     p, problems = plan(root, req, check_host=check_host)
@@ -812,9 +855,9 @@ def create(
 
 
 # ---------------------------------------------------------------- before a first start
-def preflight(root: StrPath) -> dict[str, Any]:
-    """Disk and memory check for a first start. {"ok", "checks": [{"level","text"}], "diskFreeGB", "ramFreeGB"}."""
-    checks = []
+def preflight(root: StrPath) -> Preflight:
+    """Disk and memory check for a first start."""
+    checks: list[PreflightCheck] = []
     disk = ram = None
     try:
         disk = shutil.disk_usage(root).free / 1024**3

@@ -24,7 +24,7 @@ import subprocess
 import sys
 from collections.abc import Iterator, Sequence
 from pathlib import Path
-from typing import Any
+from typing import Literal, TypedDict
 
 from . import StrPath
 
@@ -90,6 +90,96 @@ KNOWN_FLAGS = {
     "-clusterid": "Cluster",
     "-clusterdiroverride": "Cluster folder",
 }
+
+
+# ---------------------------------------------------------------- data shapes
+FormatName = Literal["new", "classic", "unknown"]
+
+
+class SaveFormat(TypedDict):
+    """The save format of an .ark file: its save version and what that means."""
+
+    version: int | None
+    format: FormatName
+
+
+class _WorldFile(TypedDict):
+    file: str
+    exists: bool
+
+
+class WorldInfo(_WorldFile, total=False):
+    """The map's .ark save: file name and whether it exists; when it does, its time, size and save format."""
+
+    time: float
+    size: int
+    version: int | None
+    format: FormatName
+
+
+class LoggedLine(TypedDict):
+    """The newest launch line found in ARK's logs: its arguments, log file, time, and how many logs are newer."""
+
+    args: list[str]
+    file: str
+    time: float
+    newer: int
+
+
+class ParsedLine(TypedDict):
+    """A launch line split up: the map, the ?key=value options (value None for a bare key) and the -switches."""
+
+    map: str
+    query: list[tuple[str, str | None]]
+    opts: list[str]
+
+
+# "from" is a Python keyword, so these use the functional form.
+_ChangeBase = TypedDict("_ChangeBase", {"what": str, "from": str | None, "to": str | None})
+
+
+class Change(_ChangeBase, total=False):
+    """One difference between the running and the next launch line; SECRET: the values are hidden."""
+
+    secret: bool
+
+
+class Check(TypedDict):
+    """One message of the save-format check: level (danger, warn, info, ok), a fixed id and its text."""
+
+    level: str
+    id: str
+    text: str
+
+
+class LineView(TypedDict):
+    """One launch line as the page shows it: masked arguments, as text and split up."""
+
+    args: list[str]
+    text: str
+    parsed: ParsedLine
+
+
+class LoggedView(LineView):
+    """The logged launch line as the page shows it, with where and when it was found."""
+
+    file: str
+    time: float
+    newer: int
+
+
+class Report(TypedDict):
+    """Everything the Launch line page shows."""
+
+    world: WorldInfo
+    state: str | None
+    container: str | None
+    next: LineView
+    running: LineView | None
+    logged: LoggedView | None
+    pending: list[Change]
+    checks: list[Check]
+    flags: dict[str, str]
 
 
 # ---------------------------------------------------------------- small helpers
@@ -306,7 +396,7 @@ def running_line(container: str | None, docker: str = "docker") -> list[str] | N
     return argv[1:] if argv and "ShooterGame" in argv[0] else argv
 
 
-def logged_line(folder: StrPath, max_files: int = 40) -> dict[str, Any] | None:
+def logged_line(folder: StrPath, max_files: int = 40) -> LoggedLine | None:
     """Newest 'Commandline:' line in ARK's logs: {"args", "file", "time"} or None."""
     d = Path(folder, LOGS)
     try:
@@ -350,15 +440,15 @@ def split_line(text: str) -> list[str]:
 
 
 # ---------------------------------------------------------------- parse, mask, compare
-def parse(args: Sequence[str] | None) -> dict[str, Any]:
+def parse(args: Sequence[str] | None) -> ParsedLine:
     """Split launch arguments into {"map", "query": [[key, value|None]], "opts": [tokens]}."""
     args = list(args or [])
     url = next((a for a in args if not a.startswith("-")), "")
     parts = url.split("?")
-    query = []
+    query: list[tuple[str, str | None]] = []
     for p in parts[1:]:
         k, sep, v = p.partition("=")
-        query.append([k, v if sep else None])
+        query.append((k, v if sep else None))
     return {"map": parts[0], "query": query, "opts": [a for a in args if a.startswith("-")]}
 
 
@@ -393,10 +483,10 @@ def has_flag(args: Sequence[str] | None, flag: str) -> bool:
     return any(_flagkey(t) == flag.lower() for t in parse(args)["opts"])
 
 
-def diff(old: Sequence[str] | None, new: Sequence[str] | None) -> list[dict[str, Any]]:
+def diff(old: Sequence[str] | None, new: Sequence[str] | None) -> list[Change]:
     """What changes going from old to new (case-insensitive like ARK). Secrets are compared, never shown."""
     a, b = parse(old), parse(new)
-    out = []
+    out: list[Change] = []
     if a["map"].lower() != b["map"].lower():
         out.append({"what": "map", "from": a["map"], "to": b["map"]})
     qa = {k.lower(): (k, v) for k, v in a["query"]}
@@ -426,14 +516,18 @@ def diff(old: Sequence[str] | None, new: Sequence[str] | None) -> list[dict[str,
 
 
 # ---------------------------------------------------------------- save format
-def save_format(path: StrPath) -> dict[str, Any] | None:
+def save_format(path: StrPath) -> SaveFormat | None:
     """{"version", "format": "new"|"classic"|"unknown"} from the first two bytes of an .ark file, or None."""
     head = _read(path, 2)
     if not head or len(head) < 2:
         return None
     v = int.from_bytes(head, "little", signed=True)
-    fmt = "new" if v >= NEW_FORMAT_MIN else "classic" if 1 <= v <= CLASSIC_FORMAT_MAX else "unknown"
-    return {"version": v, "format": fmt}
+    return {"version": v, "format": format_name(v)}
+
+
+def format_name(version: int) -> FormatName:
+    """The save format a save VERSION (the first two bytes of an .ark file) stands for."""
+    return "new" if version >= NEW_FORMAT_MIN else "classic" if 1 <= version <= CLASSIC_FORMAT_MAX else "unknown"
 
 
 def map_name(folder: StrPath) -> str:
@@ -441,19 +535,21 @@ def map_name(folder: StrPath) -> str:
     return container_env(folder).get("SERVER_MAP") or "TheIsland"
 
 
-def world_info(folder: StrPath) -> dict[str, Any]:
+def world_info(folder: StrPath) -> WorldInfo:
     """The map's .ark save: file name, whether it exists, and its time, size and save format."""
     mp = map_name(folder)
     path = Path(folder, ARKS, mp + ".ark")
-    info = {"file": mp + ".ark", "exists": path.is_file()}
+    info: WorldInfo = {"file": mp + ".ark", "exists": path.is_file()}
     if info["exists"]:
         st = path.stat()
-        info.update(time=st.st_mtime, size=st.st_size, **(save_format(path) or {"version": None, "format": "unknown"}))
+        fmt = save_format(path) or SaveFormat(version=None, format="unknown")
+        info["time"], info["size"] = st.st_mtime, st.st_size
+        info["version"], info["format"] = fmt["version"], fmt["format"]
     return info
 
 
 # ---------------------------------------------------------------- the report
-def report(folder: StrPath, state: str | None = None, docker: str = "docker") -> dict[str, Any]:
+def report(folder: StrPath, state: str | None = None, docker: str = "docker") -> Report:
     """Everything the Launch line page shows. state = docker container state ('running', 'exited', None...)."""
     ctr = container_name(folder)
     nxt = next_line(folder)
@@ -481,7 +577,7 @@ def report(folder: StrPath, state: str | None = None, docker: str = "docker") ->
             }
         )
 
-    def view(args: Sequence[str]) -> dict[str, Any]:
+    def view(args: Sequence[str]) -> LineView:
         """One command line as the page shows it: masked args, text and parsed parts."""
         return {"args": masked(args), "text": text_of(masked(args)), "parsed": parse(masked(args))}
 
@@ -491,7 +587,7 @@ def report(folder: StrPath, state: str | None = None, docker: str = "docker") ->
         "container": ctr,
         "next": view(nxt),
         "running": view(run) if run else None,
-        "logged": dict(view(logged["args"]), file=logged["file"], time=logged["time"], newer=logged["newer"])
+        "logged": LoggedView(**view(logged["args"]), file=logged["file"], time=logged["time"], newer=logged["newer"])
         if logged
         else None,
         "pending": pending,
@@ -519,7 +615,7 @@ SAVE_FORMAT_TEXTS = {
 }
 
 
-def save_format_checks(world: dict[str, Any], nxt: Sequence[str], run: Sequence[str] | None) -> list[dict[str, str]]:
+def save_format_checks(world: WorldInfo, nxt: Sequence[str], run: Sequence[str] | None) -> list[Check]:
     """Messages ({level, id, text}) comparing the world's save format with the launch lines.
 
     NXT is the next start's line, RUN the live one (None when not running).
@@ -596,7 +692,7 @@ def _container_state(folder: Path) -> str | None:
     return r.stdout.strip() if r.returncode == 0 else None
 
 
-def _print_report(rep: dict[str, Any]) -> None:
+def _print_report(rep: Report) -> None:
     """The show command's text: world, running or last logged line, next line, checks and pending changes."""
     w = rep["world"]
     print(

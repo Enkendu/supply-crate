@@ -8,6 +8,7 @@ from typing import Any
 
 from ... import module, worlds
 from ... import newserver as newsrv
+from ...interfaces import Job
 from ..base import SERVER, HandlerBase, Route, warn_minutes
 from ..discovery import admin_log, read_env
 
@@ -88,7 +89,8 @@ class WorldHandlers(HandlerBase):
                 p, problems = newsrv.plan(self.root, data)
             except OSError as e:
                 return self.send_json(500, {"error": str(e)})
-            summary = {k: p[k] for k in NEW_SERVER_SUMMARY}
+            fields: dict[str, object] = dict(p)
+            summary = {k: fields[k] for k in NEW_SERVER_SUMMARY}
             if data.get("dryRun"):
                 return self.send_json(200, {"plan": summary, "problems": problems})
             if problems:
@@ -116,11 +118,17 @@ class WorldHandlers(HandlerBase):
             self.client_address[0],
             "created this server" + (f" (settings copied from {p['copyFrom']})" if p["copyFrom"] else ""),
         )
-        out = {"server": p["folder"], "path": p["path"], "plan": summary, "notes": p.get("notes", []), "job": None}
+        out: dict[str, Any] = {
+            "server": p["folder"],
+            "path": p["path"],
+            "plan": summary,
+            "notes": p.get("notes", []),
+            "job": None,
+        }
         out["job"] = self.first_job(p, start)
         return self.send_json(201, out)
 
-    def first_job(self, p: dict[str, Any], start: bool) -> dict[str, Any] | None:
+    def first_job(self, p: newsrv.Plan, start: bool) -> Job | None:
         """After creating a server: copy its world in (then start if asked), or just start it. Returns the job."""
         sid = p["folder"]
         if p.get("world"):  # copy the world in (can take a while: a job), then start if asked

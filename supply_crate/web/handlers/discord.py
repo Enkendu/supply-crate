@@ -84,7 +84,7 @@ class DiscordHandlers(HandlerBase):
             return self.send_json(400, {"error": str(e)})
 
 
-def _apply_access(cfg: dict[str, Any], data: dict[str, Any]) -> None:
+def _apply_access(cfg: discordbot.BotConfig, data: dict[str, Any]) -> None:
     """Who may use the bot, from the page's DATA, into CFG; BadRequestError (400) when a value is wrong."""
     try:
         if "allowedUsers" in data:

@@ -38,7 +38,7 @@ from collections.abc import Callable
 from enum import IntEnum
 from http import HTTPStatus
 from pathlib import Path
-from typing import Any, ClassVar
+from typing import Any, ClassVar, TypeAlias, TypedDict
 
 from .interfaces import Clock, DiscordApi, GatewaySocket, SystemClock
 
@@ -62,6 +62,46 @@ FATAL_CLOSE = {
 }
 
 
+# ---------------------------------------------------------------- data shapes
+class BotConfig(TypedDict):
+    """The bot settings (discord.json).
+
+    ACCESS "list": only ALLOWED_USERS and ALLOWED_ROLES may start and stop servers; "discord": Discord's own
+    permissions decide. CHANNEL_ID: the one channel the bot answers in ("" for any).
+    """
+
+    enabled: bool
+    token: str
+    access: str
+    allowedUsers: list[str]
+    allowedRoles: list[str]
+    channelId: str
+
+
+class TokenInfo(TypedDict):
+    """Who a bot token belongs to, and the link that invites the bot to a Discord server."""
+
+    name: str | None
+    id: str | None
+    appId: str | None
+    invite: str | None
+
+
+class BotStatus(TypedDict):
+    """The connection state shown on the manager page: off, connecting, online or error, with a message."""
+
+    state: str
+    message: str
+    user: str | None
+    since: float | None
+
+
+# An interaction (slash command, button press, autocomplete) as Discord sends it: JSON.
+Interaction: TypeAlias = dict[str, Any]
+# One server of the manager's /api/servers answer: JSON.
+ServerInfo: TypeAlias = dict[str, Any]
+
+
 # ---------------------------------------------------------------- settings
 def config_dir() -> Path:
     """The manager's settings folder (ARK_MANAGER_CONFIG, or ~/.config/ark-server-manager)."""
@@ -73,7 +113,7 @@ def config_path() -> Path:
     return config_dir() / "discord.json"
 
 
-def load_config() -> dict[str, Any]:
+def load_config() -> BotConfig:
     """The bot settings with every key present and of the right type (defaults when there is no file)."""
     try:
         with config_path().open(encoding="utf-8") as f:
@@ -90,7 +130,7 @@ def load_config() -> dict[str, Any]:
     }
 
 
-def save_config(c: dict[str, Any]) -> None:
+def save_config(c: BotConfig) -> None:
     """Write the bot settings, readable only by the user (0600)."""
     config_dir().mkdir(mode=0o700, parents=True, exist_ok=True)
     tmp = config_path().with_name(config_path().name + ".tmp")
@@ -180,7 +220,7 @@ class DiscordError(Exception):
         self.status = status
 
 
-def check_token(token: str, discord: DiscordApi | None = None) -> dict[str, Any]:
+def check_token(token: str, discord: DiscordApi | None = None) -> TokenInfo:
     """{name, id, appId, invite} for a token, or raises DiscordError. discord: the API to ask (the real one)."""
     me = (discord or DiscordRest()).request(token, "GET", "/users/@me", tries=2)
     app_id = app_id_from_token(token) or me.get("id")
@@ -403,12 +443,12 @@ class Manager:
         except (urllib.error.URLError, OSError) as e:
             return 0, {"error": f"Can't reach the manager: {getattr(e, 'reason', e)}"}
 
-    def servers(self) -> list[dict[str, Any]]:
+    def servers(self) -> list[ServerInfo]:
         """The manager's server list (GET /api/servers); RuntimeError if it doesn't answer."""
         st, j = self.call("GET", "/api/servers")
         if st != HTTPStatus.OK:
             raise RuntimeError(j.get("error") or "The manager didn't answer.")
-        servers: list[dict[str, Any]] = j["servers"]
+        servers: list[ServerInfo] = j["servers"]
         return servers
 
 
@@ -427,7 +467,7 @@ class Bot:
 
     def __init__(
         self,
-        cfg: dict[str, Any],
+        cfg: BotConfig,
         manager: Manager,
         log: Callable[[str], object] | None = None,
         discord: DiscordApi | None = None,
@@ -447,7 +487,7 @@ class Bot:
         self.acked = True
         self.guilds: dict[str, str] = {}
         self.registered: set[str] = set()
-        self.status: dict[str, Any] = {"state": "off", "message": "", "user": None, "since": None}
+        self.status: BotStatus = {"state": "off", "message": "", "user": None, "since": None}
         self.events: list[str] = []
         self._log = log or (lambda *_: None)
         self.lock = threading.Lock()
@@ -463,7 +503,7 @@ class Bot:
 
     def set_state(self, state: str, message: str = "") -> None:
         """Set the connection state shown on the manager page."""
-        self.status.update(state=state, message=message, since=self.clock.time())
+        self.status["state"], self.status["message"], self.status["since"] = state, message, self.clock.time()
 
     def info(self) -> dict[str, Any]:
         """Status for the manager page: state, Discord servers, invite link and recent events."""
@@ -675,21 +715,21 @@ class Bot:
         except DiscordError as e:
             self.note(f"Couldn't add the commands to “{self.guilds.get(guild_id, guild_id)}”: {e}")
 
-    def respond(self, it: dict[str, Any], kind: int, data: dict[str, Any] | None = None) -> None:
+    def respond(self, it: Interaction, kind: int, data: dict[str, Any] | None = None) -> None:
         """Answer an interaction (KIND is Discord's interaction callback type)."""
         body: dict[str, Any] = {"type": kind}
         if data is not None:
             body["data"] = data
         self.discord.request(self.token, "POST", f"/interactions/{it['id']}/{it['token']}/callback", body)
 
-    def edit_original(self, it: dict[str, Any], content: str, components: list[Any] | None = None) -> None:
+    def edit_original(self, it: Interaction, content: str, components: list[Any] | None = None) -> None:
         """Change the original answer to an interaction."""
         body: dict[str, Any] = {"content": content[:2000]}
         if components is not None:
             body["components"] = components
         self.discord.request(self.token, "PATCH", f"/webhooks/{self.app_id}/{it['token']}/messages/@original", body)
 
-    def post(self, channel_id: str | None, content: str, it: dict[str, Any] | None = None) -> None:
+    def post(self, channel_id: str | None, content: str, it: Interaction | None = None) -> None:
         """A new message in the channel (works after the 15-minute interaction window); falls back to a follow-up."""
         try:
             self.discord.request(
@@ -712,7 +752,7 @@ class Bot:
                     pass
             self.note(f"Couldn't post in the channel (give the bot 'Send Messages' there): {e}")
 
-    def who(self, it: dict[str, Any]) -> tuple[str, str, list[str]]:
+    def who(self, it: Interaction) -> tuple[str, str, list[str]]:
         """(user id, display name, role ids) of whoever used the interaction."""
         u = (it.get("member") or {}).get("user") or it.get("user") or {}
         return (
@@ -721,7 +761,7 @@ class Bot:
             (it.get("member") or {}).get("roles") or [],
         )
 
-    def allowed(self, it: dict[str, Any]) -> tuple[bool, str]:
+    def allowed(self, it: Interaction) -> tuple[bool, str]:
         """Whether this user may use the commands here, and if not, why (for the reply)."""
         uid, _, roles = self.who(it)
         if not it.get("guild_id"):
@@ -742,11 +782,11 @@ class Bot:
         return False, "You're not on the list of people allowed to use the ARK commands."
 
     @staticmethod
-    def opts(it: dict[str, Any]) -> dict[str, Any]:
+    def opts(it: Interaction) -> dict[str, Any]:
         """The command's options as {name: value}."""
         return {o["name"]: o.get("value") for o in (it.get("data") or {}).get("options") or []}
 
-    def find_server(self, servers: list[dict[str, Any]], value: object) -> dict[str, Any] | None:
+    def find_server(self, servers: list[ServerInfo], value: object) -> ServerInfo | None:
         """The server whose id or name is VALUE, else the one server containing it, else None."""
         v = str(value or "").strip().lower()
         for s in servers:
@@ -756,7 +796,7 @@ class Bot:
         return hits[0] if len(hits) == 1 else None
 
     @staticmethod
-    def label(s: dict[str, Any]) -> str:
+    def label(s: ServerInfo) -> str:
         """A server's state in words for Discord: running, stopped, starting, crash loop? ..."""
         st: Any = s.get("state")  # JSON from the manager
         if s.get("job") and s["job"].get("running"):
@@ -775,7 +815,7 @@ class Bot:
             st, st or "unknown"
         )
 
-    def on_interaction(self, it: dict[str, Any]) -> None:
+    def on_interaction(self, it: Interaction) -> None:
         """Thread body: handle one slash command, autocomplete request or button click."""
         try:
             kind = it.get("type")
@@ -800,11 +840,11 @@ class Bot:
             with contextlib.suppress(Exception):
                 self.edit_original(it, f"Something went wrong: {e}")
 
-    def cmd_unknown(self, it: dict[str, Any]) -> None:
+    def cmd_unknown(self, it: Interaction) -> None:
         """Reply to a command this bot doesn't know."""
         self.respond(it, CallbackType.CHANNEL_MESSAGE, {"content": "Unknown command.", "flags": EPHEMERAL})
 
-    def autocomplete(self, it: dict[str, Any]) -> None:
+    def autocomplete(self, it: Interaction) -> None:
         """Offer server names for the `server` option, likeliest first (stopped ones for /start)."""
         typed = ""
         for o in (it.get("data") or {}).get("options") or []:
@@ -834,7 +874,7 @@ class Bot:
             c.pop("_rank")
         self.respond(it, CallbackType.AUTOCOMPLETE_RESULT, {"choices": choices[:25]})
 
-    def cmd_status(self, it: dict[str, Any]) -> None:
+    def cmd_status(self, it: Interaction) -> None:
         """/status: each server's state and who is online."""
         self.respond(
             it, CallbackType.DEFERRED_CHANNEL_MESSAGE
@@ -860,7 +900,7 @@ class Bot:
             lines.append(f"-# {ram:.1f} GB of memory free on the server PC")
         self.edit_original(it, "\n".join(lines) if servers else "No servers found.")
 
-    def cmd_start(self, it: dict[str, Any]) -> None:
+    def cmd_start(self, it: Interaction) -> None:
         """/start: check the server and free memory, start it, then wait for it to come up."""
         o = self.opts(it)
         self.respond(it, CallbackType.DEFERRED_CHANNEL_MESSAGE)
@@ -900,7 +940,7 @@ class Bot:
         self.watch_start(s, it)
         return None
 
-    def watch_start(self, s: dict[str, Any], it: dict[str, Any]) -> None:
+    def watch_start(self, s: ServerInfo, it: Interaction) -> None:
         """Post in the channel when a started server is up, fails, crash-loops or times out."""
         sid = urllib.parse.quote(s["id"])
         started = self.clock.time()
@@ -938,7 +978,7 @@ class Bot:
                 )
         return None
 
-    def cmd_stop(self, it: dict[str, Any]) -> None:
+    def cmd_stop(self, it: Interaction) -> None:
         """/stop: ask for confirmation with Stop / Cancel buttons."""
         o = self.opts(it)
         try:
@@ -981,7 +1021,7 @@ class Bot:
         )
         return None
 
-    def on_button(self, it: dict[str, Any]) -> None:
+    def on_button(self, it: Interaction) -> None:
         """A Stop / Cancel button: stop the server and follow the stop."""
         cid = (it.get("data") or {}).get("custom_id") or ""
         if cid == "cancel":
@@ -1019,7 +1059,7 @@ class Bot:
         self.watch_stop(sid, name, it)
         return None
 
-    def watch_stop(self, sid: str, name: str, it: dict[str, Any]) -> None:
+    def watch_stop(self, sid: str, name: str, it: Interaction) -> None:
         """Post in the channel when the stop has finished or failed (gives up after 90 minutes)."""
         q = urllib.parse.quote(sid)
         started = self.clock.time()
@@ -1058,7 +1098,7 @@ class Runner:
         self.thread: threading.Thread | None = None
         self.lock = threading.Lock()
 
-    def apply(self, cfg: dict[str, Any] | None = None) -> None:
+    def apply(self, cfg: BotConfig | None = None) -> None:
         """Restart the bot with CFG (default: the saved settings); stop it when disabled."""
         cfg = cfg or load_config()
         with self.lock:

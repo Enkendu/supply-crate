@@ -4,7 +4,7 @@ import re
 import threading
 import time
 from pathlib import Path
-from typing import Any
+from typing import TypedDict
 
 from .. import StrPath
 from .. import rcon as rconlib
@@ -20,9 +20,30 @@ MAX_BROADCAST = 400  # characters in one in-game message
 BLOCKED_COMMANDS = {"doexit", "quit", "exit"}
 
 
-def parse_players(text: str) -> list[dict[str, Any]]:
+class Player(TypedDict):
+    """A player online: their number in the list, name and Steam or Epic ID."""
+
+    n: int
+    name: str
+    id: str
+
+
+class _OnlineFields(TypedDict):
+    online: bool
+    players: list[Player]
+
+
+class Online(_OnlineFields, total=False):
+    """Who is online, CHECKED at that time. RAW: the server's reply; MESSAGE: why there is no list."""
+
+    raw: str
+    message: str
+    checked: float
+
+
+def parse_players(text: str) -> list[Player]:
     """ListPlayers reply -> [{"n": 0, "name": ..., "id": ...}]. Lines look like '0. Some Name, 76561198000000000'."""
-    out = []
+    out: list[Player] = []
     for line in text.splitlines():
         m = re.match(r"\s*(\d+)\.\s+(.*),\s*([0-9A-Za-z]{5,40})\s*$", line)
         if m:
@@ -41,7 +62,7 @@ class Players:
         self.rcon: Rcon = rcon or rconlib.RconConnector()
         self._locks: dict[str, threading.Lock] = {}  # server id -> lock: one RCON connection per server at a time
         self._locks_guard = threading.Lock()
-        self._cache: dict[str, tuple[float, dict[str, Any]]] = {}  # server id -> (time, result)
+        self._cache: dict[str, tuple[float, Online]] = {}  # server id -> (time, result)
 
     def lock(self, sid: str) -> threading.Lock:
         """The lock that keeps a server to one RCON connection at a time."""
@@ -76,7 +97,7 @@ class Players:
         """Drop the cached player list, so the next one is asked fresh."""
         self._cache.pop(sid, None)
 
-    def get(self, sid: str, d: Path) -> dict[str, Any]:
+    def get(self, sid: str, d: Path) -> Online:
         """Who is online (ListPlayers over RCON), cached for PLAYERS_TTL seconds."""
         hit = self._cache.get(sid)
         if hit and time.time() - hit[0] < PLAYERS_TTL:
@@ -84,6 +105,7 @@ class Players:
         ctr = container_name(d)
         state = container_state(ctr) if ctr else None
         # state None means docker isn't reachable or the container doesn't exist yet; just try RCON.
+        res: Online
         if state and state != "running":
             res = {"online": False, "players": [], "message": "The server is stopped."}
         else:

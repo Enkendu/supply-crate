@@ -7,10 +7,11 @@ import subprocess
 import threading
 import time
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 from .. import StrPath
+from ..interfaces import Job, JobExtra
 
 SAVE_COOLDOWN = 60  # seconds between manual saves
 ANNOUNCED_ACTIONS = ("start", "stop", "forcestop", "restart")
@@ -21,6 +22,19 @@ ActionDone = Callable[[str, str, int, str], object]
 
 class JobBusyError(RuntimeError):
     """The server already has a job running (start, stop, backup ...)."""
+
+
+@dataclass
+class _Running:
+    """A job as Jobs keeps it: what it is, its process and its log file."""
+
+    action: str
+    started: float
+    proc: subprocess.Popen[bytes]
+    log: Path
+    note: str
+    scheduled: str | None
+    guard: bool
 
 
 class Jobs:
@@ -35,36 +49,36 @@ class Jobs:
         # Held while checking that a server is free and starting its job. Reentrant, so a handler can hold it
         # while it decides what to run and then call launch.
         self.lock = threading.RLock()
-        self._jobs: dict[str, dict[str, Any]] = {}  # server id -> {"action","started","proc","log",...}
+        self._jobs: dict[str, _Running] = {}  # server id -> its current or last job
         self._last_save: dict[str, float] = {}  # server id -> time the last manual save started
 
-    def info(self, sid: str) -> dict[str, Any] | None:
+    def info(self, sid: str) -> Job | None:
         """The server's current or last job: action, start time, running, exit code, log tail; or None."""
         with self.lock:
             j = self._jobs.get(sid)
             if not j:
                 return None
-            rc = j["proc"].poll()
+            rc = j.proc.poll()
             try:
-                tail = Path(j["log"]).read_text(encoding="utf-8", errors="replace")[-4000:]
+                tail = j.log.read_text(encoding="utf-8", errors="replace")[-4000:]
             except OSError:
                 tail = ""
             return {
-                "action": j["action"],
-                "started": j["started"],
+                "action": j.action,
+                "started": j.started,
                 "running": rc is None,
                 "exitCode": rc,
                 "log": tail,
-                "note": j.get("note", ""),
-                "scheduled": j.get("scheduled"),
-                "guard": bool(j.get("guard")),
+                "note": j.note,
+                "scheduled": j.scheduled,
+                "guard": j.guard,
             }
 
     def running(self, sid: str) -> str | None:
         """The action of the server's job if it is still running, else None."""
         with self.lock:
             j = self._jobs.get(sid)
-            return j["action"] if j and j["proc"].poll() is None else None
+            return j.action if j and j.proc.poll() is None else None
 
     def launch(
         self,
@@ -74,10 +88,10 @@ class Jobs:
         cmd: list[str],
         note: str = "",
         log: StrPath | None = None,
-        extra: dict[str, Any] | None = None,
+        extra: JobExtra | None = None,
         first_line: str | None = None,
         announce_as: str | None = None,
-    ) -> dict[str, Any]:
+    ) -> Job:
         """Run cmd in the server folder as the server's one job; returns its info. Raises JobBusyError.
 
         The log (the folder's manager-last-action.log unless given) starts with first_line, by default
@@ -97,7 +111,10 @@ class Jobs:
                 proc = subprocess.Popen(
                     cmd, cwd=d, stdout=lf, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True
                 )
-            self._jobs[sid] = dict(extra or {}, action=action, started=time.time(), proc=proc, log=log, note=note)
+            extra = extra or {}
+            self._jobs[sid] = _Running(
+                action, time.time(), proc, log, note, extra.get("scheduled"), bool(extra.get("guard"))
+            )
         if announce_as is not None and action in ANNOUNCED_ACTIONS:
             threading.Thread(target=self._announce, args=(sid, action, proc, announce_as), daemon=True).start()
         return self.info(sid)  # type: ignore[return-value]  # the job was just added
@@ -113,10 +130,10 @@ class Jobs:
         """SIGTERM a scheduled restart: it cancels during the countdown and ignores it once stopping has begun."""
         with self.lock:
             j = self._jobs.get(sid)
-            if not j or j["proc"].poll() is not None or not j.get("scheduled"):
+            if not j or j.proc.poll() is not None or not j.scheduled:
                 return False
             try:
-                j["proc"].send_signal(signal.SIGTERM)
+                j.proc.send_signal(signal.SIGTERM)
             except OSError:
                 return False
             return True

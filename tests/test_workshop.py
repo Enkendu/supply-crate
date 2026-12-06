@@ -233,7 +233,8 @@ class WorkshopTest(CheckCase):
         d, err = ws.details(["731604991", "1404697612"], refresh=True)
         self.check(
             "Steam down: cached details still shown, with a note",
-            d.get("731604991", {}).get("title") == "Structures Plus (S+)"
+            "731604991" in d
+            and d["731604991"].get("title") == "Structures Plus (S+)"
             and err
             and "Couldn't reach the Steam Workshop" in err,
             (d, err),
@@ -277,7 +278,7 @@ class WorkshopTest(CheckCase):
         self.check(
             "details on each mod",
             r["mods"][0]["title"] == "Structures Plus (S+)"
-            and r["mods"][0]["preview"].endswith("731604991.jpg")
+            and str(r["mods"][0]["preview"]).endswith("731604991.jpg")
             and r["mods"][0]["url"].endswith("?id=731604991")
             and r["mods"][0]["installedVersion"] == MODS["731604991"][2],
         )

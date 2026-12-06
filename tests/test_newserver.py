@@ -513,7 +513,7 @@ class NewServerTest(CheckCase):
         """The disk check is made independent of this machine's free space."""
         sandbox.setattr(newserver, "NEED_DISK_GB", 0)
         pf = newserver.preflight(root)
-        self.check("preflight ok with 20 GB RAM free", pf["ok"] and pf["ramFreeGB"] > 19, pf)
+        self.check("preflight ok with 20 GB RAM free", pf["ok"] and (pf["ramFreeGB"] or 0) > 19, pf)
         Path(meminfo).write_text("MemAvailable:    4000000 kB\n")
         pf = newserver.preflight(root)
         self.check(
