@@ -19,7 +19,7 @@ Read this before changing anything in Supply Crate. It applies in every new chat
   can't follow code that is right, use `# type: ignore[code]  # why`, never a bare ignore.
 - If you touched `editor/`, rebuild with `python3 editor/build.py`; GitHub checks it with `--check`. Format the
   JavaScript and CSS with `npx prettier --write editor/` (settings in `.prettierrc.json`), and keep `npm run lint`
-  (ESLint, Stylelint, html-validate, Prettier), `npm run typecheck` and `npm test` clean. Set HTML only with
+  (ESLint, Stylelint, html-validate, Prettier), `npm run typecheck`, `npm test` and `npm run test:browser` clean. Set HTML only with
   `` setHtml(el, html`...`) ``. Give exported functions JSDoc types (`@param`, `@returns`).
 - Shell scripts: `set -euo pipefail`, a usage line, and `shellcheck -x scripts/*.sh templates/server/*.sh` clean.
 - New or changed code: type hints and a docstring on public functions, descriptive names, short functions,

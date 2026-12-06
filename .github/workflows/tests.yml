@@ -22,6 +22,9 @@ jobs:
       # The same script contributors run locally (ShellCheck comes with the runner).
       - name: All checks and the tests (fake RCON, Docker, Discord and Steam; nothing real is contacted)
         run: scripts/check.sh
+        env:
+          # The browser test opens every page in the runner's Chrome.
+          SUPPLY_CRATE_TEST_BROWSER: /usr/bin/google-chrome
       - name: Coverage summary
         if: always()
         run: python3 -m coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY" || true

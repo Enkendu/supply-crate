@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Run every check GitHub runs, and the tests, from the repo folder.   Usage: scripts/check.sh [--fix]
 #   --fix   format the Python, JavaScript and CSS first (ruff format, ruff check --fix, prettier --write)
-# Needs ruff, mypy, Node.js (npm ci once) and ShellCheck; coverage.py is used for the tests when it is installed.
+# Needs ruff, mypy, Node.js (npm ci once) and ShellCheck; coverage.py is used for the tests when it is installed,
+# and Firefox or Chrome for the browser test (see tests/browser/pages.test.mjs).
 set -euo pipefail
 case "${1:-}" in
   "") fix=0 ;;
@@ -41,6 +42,8 @@ step "JavaScript types (tsc)"
 npm run --silent typecheck
 step "JavaScript tests (node --test)"
 npm run --silent test
+step "Every page in a browser (skipped without Firefox or Chrome)"
+npm run --silent test:browser
 step "Shell scripts (ShellCheck)"
 shellcheck -x scripts/*.sh templates/server/*.sh
 step "Tests"

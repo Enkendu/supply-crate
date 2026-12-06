@@ -127,9 +127,18 @@ JavaScript, CSS, HTML or shell linting. No CHANGELOG, SECURITY.md, `.editorconfi
     and `noFallthroughCasesInSwitch` are on; full `strict` (about 1,200 more annotations for `noImplicitAny` and
     `strictNullChecks`) is left for later. The checker found that clearing the server log and console, and opening
     the server log panel, had broken in B6 (fixed in its own commit). Every page compared old vs new._
-17. **JavaScript tests.** Unit tests with Node's built-in test runner for the pure modules (INI files, ARK value
+17. ✅ **JavaScript tests.** Unit tests with Node's built-in test runner for the pure modules (INI files, ARK value
     parser, html helper, catalog, share/weight maths), and a browser test that opens every page and fails on any
     console error.
+    _Done: `npm test` has 57 unit tests (was 27): new ones for the INI and server.env files, ARK's nested values
+    (parse, write back unchanged, field helpers), the settings helpers in `state.js` (files, keeping the original
+    text, defaults, formatting), the catalog in the built page (fields, unique keys, types, defaults inside the
+    slider ranges) and the Dino spawns share maths (shares, remove and undo, a new creature at 5%, weight for a
+    share). `npm run test:browser` (`tests/browser/`, puppeteer-core, no browser download) serves the built page
+    with a fake manager (made-up servers and game data), clicks all 29 pages through the manager and the settings
+    pages with uploaded files, opens the server log, and fails on any page or console error; it would have caught
+    the B6 log bug. It finds Firefox or Chrome itself and is skipped without one; `scripts/check.sh` runs both, and
+    GitHub runs the browser test in Chrome._
 
 ### D. Python: SOLID structure
 18. ✅ **Split `manager.py` (single responsibility).** HTTP server and routing, request handlers grouped by area

@@ -64,7 +64,7 @@ plain JavaScript, with types in JSDoc comments (`@param`, `@returns`, `@typedef`
 and shared types such as `Page`, `Setting`, `GameData` and `Html` sit next to their owner and are imported with
 `/** @import { Html } from './html.js' */`. `npm run typecheck` checks them with the TypeScript compiler (settings in
 `tsconfig.json`). Elements are found with `$(selector)` and `$$(selector)` from `state.js`, which the type check knows
-(ESLint refuses a direct `querySelector`). Tests are in `tests/js/` (`npm test`). After
+(ESLint refuses a direct `querySelector`). Tests are in `tests/js/` and `tests/browser/` (see Tests below). After
 editing anything in `editor/`:
 
 ```bash
@@ -93,6 +93,19 @@ coverage run -m unittest && coverage combine && coverage report    # coverage ht
 ```
 
 GitHub fails the run when the total drops below the minimum in `pyproject.toml` (`fail_under`).
+
+The page's JavaScript has two kinds of tests, both with Node's built-in test runner:
+
+```bash
+npm test                 # unit tests in tests/js/: INI files, ARK values, settings, catalog, spawn shares…
+npm run test:browser     # opens every page in Firefox or Chrome and fails on any console error
+```
+
+The unit tests run each module's code the way the page has it (`tests/js/editor-source.mjs`), with small stubs for
+the rest. The browser test (`tests/browser/`) serves the built page with a fake manager that answers with made-up
+servers and game data, clicks every page in the menu (through the manager, then with files from this PC) and checks
+the server log. It finds Firefox or Chrome on its own (or set `SUPPLY_CRATE_TEST_BROWSER` to the program) and is
+skipped when there is none; GitHub runs it in Chrome.
 
 ## Before committing
 

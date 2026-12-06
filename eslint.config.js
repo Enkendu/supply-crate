@@ -55,7 +55,12 @@ export default [
     },
   },
   {
-    files: ['eslint.config.js', 'tests/js/**/*.mjs'],
+    files: ['eslint.config.js', 'tests/js/**/*.mjs', 'tests/browser/**/*.mjs'],
     languageOptions: { sourceType: 'module', globals: globals.node },
+  },
+  {
+    // The browser test runs some of its code inside the page (page.evaluate).
+    files: ['tests/browser/**/*.mjs'],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
 ];

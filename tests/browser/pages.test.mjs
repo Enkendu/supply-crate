@@ -1,0 +1,130 @@
+// Browser test: opens the built page against a fake manager, and with files from this PC, visits every page in the
+// menu and fails on any error in the console. Needs Firefox or Chrome/Chromium (found on its own, or set
+// SUPPLY_CRATE_TEST_BROWSER to its program); without one the test is skipped. Run with: npm run test:browser
+import assert from 'node:assert/strict';
+import { existsSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, before, test } from 'node:test';
+import puppeteer from 'puppeteer-core';
+import { FIXTURE_FILES, startFakeManager } from './fake-manager.mjs';
+
+const CANDIDATES = [
+  '/usr/lib/firefox/firefox',
+  '/usr/bin/firefox',
+  '/usr/bin/google-chrome',
+  '/usr/bin/google-chrome-stable',
+  '/usr/bin/chromium',
+  '/usr/bin/chromium-browser',
+];
+const BROWSER = process.env.SUPPLY_CRATE_TEST_BROWSER || CANDIDATES.find((p) => existsSync(p));
+const skip = BROWSER ? false : 'no Firefox or Chrome found (set SUPPLY_CRATE_TEST_BROWSER)';
+
+let browser;
+before(async () => {
+  if (skip) return;
+  const executablePath = realpathSync(BROWSER);
+  browser = await puppeteer.launch({
+    browser: /firefox/i.test(executablePath) ? 'firefox' : 'chrome',
+    executablePath,
+    headless: true,
+    args: /firefox/i.test(executablePath) ? [] : ['--no-sandbox'],
+  });
+});
+after(() => browser?.close());
+
+/** A new page that collects every script error and console error into errors. */
+async function openPage(url, errors) {
+  const page = await browser.newPage();
+  await page.setViewport({ width: 1400, height: 900 });
+  page.on('pageerror', (err) => errors.push(`page error: ${err.message}`));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') errors.push(`console: ${msg.text()}`);
+  });
+  await page.goto(url);
+  return page;
+}
+
+/** Wait until the fake manager has had no new request for a moment (the page has what it asked for). */
+async function settle(fake, page) {
+  let seen = -1;
+  while (seen !== fake.requests.length) {
+    seen = fake.requests.length;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => r())));
+}
+
+/** Click every page in the menu, in menu order (the menu can change on the way); returns the pages shown. */
+async function visitEveryPage(page, fake) {
+  const shown = [];
+  for (;;) {
+    const next = await page.evaluate(
+      (done) =>
+        [...document.querySelectorAll('#nav a[data-cat]')].map((a) => a.dataset.cat).find((c) => !done.includes(c)),
+      shown,
+    );
+    if (!next) return shown;
+    shown.push(next);
+    await page.evaluate((cat) => document.querySelector(`#nav a[data-cat="${CSS.escape(cat)}"]`).click(), next);
+    await settle(fake, page);
+    const main = await page.evaluate(() => document.querySelector('#main').textContent.trim().length);
+    assert.ok(main > 0, `${next}: the page is empty`);
+  }
+}
+
+test('every page opens without errors through the manager', { skip }, async () => {
+  const fake = await startFakeManager();
+  const errors = [];
+  try {
+    const page = await openPage(fake.url, errors);
+    await page.waitForSelector('#nav a[data-cat="Players & console"]');
+    await settle(fake, page);
+    const shown = await visitEveryPage(page, fake);
+    for (const name of ['Administration', 'Players & console', 'Backups', 'Launch line', 'Mods', 'Schedules'])
+      assert.ok(shown.includes(name), `${name} was not in the menu`);
+    for (const name of ['Discord bot', 'New server', 'Crafting costs', 'Stack sizes', 'Engrams', 'Dino spawns'])
+      assert.ok(shown.includes(name), `${name} was not in the menu`);
+    assert.ok(shown.length >= 25, `only ${shown.length} pages`);
+
+    await page.evaluate(() => document.querySelector('#btnLog').click());
+    await page.waitForFunction(() => document.querySelector('#logBody').textContent.includes('Server started'));
+    await page.close();
+  } finally {
+    await fake.close();
+  }
+  assert.deepEqual(errors, []);
+});
+
+test('every page opens without errors with files from this PC', { skip }, async () => {
+  const fake = await startFakeManager({ api: false });
+  const dir = mkdtempSync(join(tmpdir(), 'supply-crate-test-'));
+  const errors = [];
+  try {
+    const files = [
+      ['GameUserSettings.ini', FIXTURE_FILES.GUS],
+      ['Game.ini', FIXTURE_FILES.GAME],
+      ['server.env', FIXTURE_FILES.ENV],
+    ].map(([name, text]) => {
+      writeFileSync(join(dir, name), text);
+      return join(dir, name);
+    });
+    const page = await openPage(fake.url, errors);
+    await settle(fake, page);
+    const pick = await page.waitForSelector('#filePick');
+    await pick.uploadFile(...files);
+    await page.waitForFunction(() => document.querySelector('#where').textContent.includes('download mode'));
+    const shown = await visitEveryPage(page, fake);
+    assert.ok(shown.includes('Raw files') && shown.includes('Administration'), shown.join(', '));
+    assert.ok(!shown.includes('Players & console'), 'server pages need the manager');
+    await page.close();
+  } finally {
+    await fake.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+  // A page opened without a manager first asks for one; the browser reports that answer (404) as an error.
+  assert.deepEqual(
+    errors.filter((e) => !/404|Not Found/i.test(e)),
+    [],
+  );
+});
