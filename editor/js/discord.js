@@ -1,7 +1,7 @@
 /* ---------- Discord bot page ---------- */
 
 import { html, setHtml } from './html.js';
-import { $, DISCORD_PAGE, NEW_PAGE, state } from './state.js';
+import { $, $$, DISCORD_PAGE, NEW_PAGE, state } from './state.js';
 import { isPageIn, pageToReturnTo, registerPage, rememberPageToReturnTo, render } from './pages.js';
 import { apiGet, apiPath, apiPost, apiPut } from './api.js';
 import { loadSchedulesIfNeeded, scheduleAlertsHtml, wireScheduleAlerts } from './schedules.js';
@@ -9,6 +9,7 @@ import { fillServerDropdown } from './server-api.js';
 import { toast } from './settings-pages.js';
 
 const discordState = { data: null, err: null, timer: null, busy: false, form: null };
+/** Open the Discord bot page (remembering the page to come back to) and load the bot's status. */
 export function openDiscordPage() {
   if (state.cat !== DISCORD_PAGE) {
     rememberPageToReturnTo(['server', 'manager']);
@@ -19,8 +20,11 @@ export function openDiscordPage() {
   $('#main').scrollTop = 0;
   loadDiscordStatus();
 }
+/**
+ * Leave a manager-wide page (Discord bot, Schedules) for the page that was open before, or the New
+ * server page when no server is open.
+ */
 export function leaveManagerPage() {
-  // leave a manager-wide page (Discord bot, Schedules) for the server that was open
   if (!state.server) {
     state.cat = NEW_PAGE;
     fillServerDropdown();
@@ -88,7 +92,7 @@ function refreshDiscordStatusOnly() {
     const l = $('#dcLogBox');
     if (l)
       l.ontoggle = () => {
-        discordState.showLog = l.open;
+        discordState.showLog = l.hasAttribute('open');
       };
   }
 }
@@ -187,7 +191,7 @@ function wireDiscordPage() {
     on.onchange = () => {
       f.enabled = on.checked;
     };
-  document.querySelectorAll('[data-acc]').forEach(
+  $$('[data-acc]').forEach(
     (b) =>
       (b.onclick = () => {
         if (f.access === b.dataset.acc) return;
@@ -201,7 +205,7 @@ function wireDiscordPage() {
   const l = $('#dcLogBox');
   if (l)
     l.ontoggle = () => {
-      discordState.showLog = l.open;
+      discordState.showLog = l.hasAttribute('open');
     };
   const sv = $('#dcSave');
   if (sv) sv.onclick = saveDiscordSettings;

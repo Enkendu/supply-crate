@@ -1,11 +1,21 @@
 /* ---------- shared page parts: re-render, page links, search boxes, pickers ---------- */
 
 import { html, raw, setHtml } from './html.js';
-import { $, state } from './state.js';
+import { $, $$, state } from './state.js';
 import { render } from './pages.js';
 import { toast, wireSettingsPage } from './settings-pages.js';
+/** @import { Html } from './html.js' */
 
-/** Draw the open page again from its state (pageHtml, then wirePage), keeping the scroll position. */
+/**
+ * An entry of a picker list (items, engrams, creatures…).
+ * @typedef {{ name: string, cls: string, dlc?: string }} PickerItem
+ */
+
+/**
+ * Draw the open page again from its state (pageHtml, then wirePage), keeping the scroll position.
+ * @param {() => Html} pageHtml
+ * @param {() => void} wirePage
+ */
 export function rerenderPage(pageHtml, wirePage) {
   const m = $('#main'),
     y = m.scrollTop;
@@ -15,16 +25,23 @@ export function rerenderPage(pageHtml, wirePage) {
   m.scrollTop = y;
 }
 
-/** Open another page at its top. */
+/**
+ * Open another page at its top.
+ * @param {string} name
+ */
 export function goToPage(name) {
   state.cat = name;
   render();
   $('#main').scrollTop = 0;
 }
 
-/** Every link matching selector opens the page called name. */
+/**
+ * Every link matching selector opens the page called name.
+ * @param {string} selector
+ * @param {string} name
+ */
 export function wirePageLinks(selector, name) {
-  document.querySelectorAll(selector).forEach(
+  $$(selector).forEach(
     (a) =>
       (a.onclick = (e) => {
         e.preventDefault();
@@ -33,7 +50,12 @@ export function wirePageLinks(selector, name) {
   );
 }
 
-/** A search box that redraws the page on every key, and keeps its focus and cursor while it does. */
+/**
+ * A search box that redraws the page on every key, and keeps its focus and cursor while it does.
+ * @param {string} selector
+ * @param {(value: string) => void} setValue
+ * @param {() => void} rerender
+ */
 export function wireSearchBox(selector, setValue, rerender) {
   const el = $(selector);
   if (!el) return;
@@ -47,13 +69,27 @@ export function wireSearchBox(selector, setValue, rerender) {
   };
 }
 
-/** The first `limit` entries of list whose text (name, class and DLC unless given) contains the query. */
+/**
+ * The first `limit` entries of list whose text (name, class and DLC unless given) contains the query.
+ * @template {PickerItem} T
+ * @param {T[]} list
+ * @param {string} query
+ * @param {number} limit
+ * @param {(item: T) => string} [text]
+ * @returns {T[]}
+ */
 export function pickerHits(list, query, limit, text = (i) => i.name + ' ' + i.cls + ' ' + (i.dlc || '')) {
   const q = query.trim().toLowerCase();
   return q ? list.filter((i) => text(i).toLowerCase().includes(q)).slice(0, limit) : [];
 }
 
-/** One row of a picker: name, DLC, a detail line (left out when not given), class name and an action button. */
+/**
+ * One row of a picker: name, DLC, a detail line (left out when not given), class name and an action button.
+ * @param {PickerItem} item
+ * @param {Html} action
+ * @param {unknown} [detail]
+ * @returns {Html}
+ */
 export function pickerRowHtml(item, action, detail) {
   const dlc = item.dlc ? html`<span class="chip">${item.dlc}</span>` : '';
   const main =
@@ -66,6 +102,19 @@ export function pickerRowHtml(item, action, detail) {
 /**
  * The picker used for items, engrams and creatures: a search box with buttons, then the matching rows (and
  * `more` under them), or noMatch when the search finds nothing, or hint while the box is empty.
+ * @template {PickerItem} T
+ * @param {object} picker
+ * @param {string} picker.id  the search box's id
+ * @param {string} picker.query  what is in the search box
+ * @param {string} picker.placeholder
+ * @param {string} picker.style  the toolbar's style
+ * @param {Html} picker.buttons  after the search box
+ * @param {T[]} picker.hits
+ * @param {(item: T) => Html} picker.row
+ * @param {Html} picker.noMatch
+ * @param {Html | string} [picker.more]
+ * @param {Html | string} [picker.hint]
+ * @returns {Html}
  */
 export function pickerHtml({ id, query, placeholder, style, buttons, hits, row, noMatch, more = '', hint = '' }) {
   const box = html`<div class="toolbar" style="${style}"><input type="search" id="${id}" placeholder="${placeholder}" value="${query}" spellcheck="false">${buttons}</div>`;
@@ -73,7 +122,11 @@ export function pickerHtml({ id, query, placeholder, style, buttons, hits, row, 
   return html`${box}${query.trim() ? noMatch : hint}`;
 }
 
-/** A class name from what was typed or pasted (also a blueprint path), or '' if it isn't one. */
+/**
+ * A class name from what was typed or pasted (also a blueprint path), or '' if it isn't one.
+ * @param {string} text
+ * @returns {string}
+ */
 function classNameFromText(text) {
   let v = text.trim().replace(/^["']|["']$/g, '');
   const bp = v.match(/([A-Za-z0-9_]+)\.\1(?:_C)?'?$/);
@@ -86,6 +139,10 @@ function classNameFromText(text) {
 /**
  * The "add by class name" box (#<prefix>New and its Add button): calls add(className) when it is one, and
  * onEscape (if given) when Escape is pressed in it.
+ * @param {string} prefix
+ * @param {string} kind  'an item', 'an engram'…, for the message about a bad class name
+ * @param {(className: string) => void} add
+ * @param {() => void} [onEscape]
  */
 export function wireClassNameInput(prefix, kind, add, onEscape) {
   const addTyped = () => {
@@ -110,6 +167,20 @@ export function wireClassNameInput(prefix, kind, add, onEscape) {
  * The "Add an item" box of Crafting costs, Stack sizes and Engrams: search the game's list (ids start with
  * prefix), or type a class name, which always works (mods). noun is "item" or "engram"; classHelp is the line
  * above the class name field.
+ * @template {PickerItem} T
+ * @param {object} opts
+ * @param {string} opts.prefix
+ * @param {string} opts.noun
+ * @param {string} [opts.matchNoun]  in “No … matches”, if not noun
+ * @param {T[]} opts.list  the game's list
+ * @param {Set<string>} opts.have  lower-case class names already on the page
+ * @param {string} opts.query
+ * @param {string} opts.placeholder
+ * @param {string} opts.addedWith  what a new entry starts with, e.g. 'normal recipe'
+ * @param {(item: T) => unknown} opts.detail  the line under a row's name
+ * @param {Html | string} opts.classHelp
+ * @param {string} opts.classPlaceholder
+ * @returns {Html}
  */
 export function addPickerHtml(opts) {
   const { prefix, noun, matchNoun = noun, list, have, query, placeholder, addedWith, detail } = opts;
@@ -147,6 +218,13 @@ export function addPickerHtml(opts) {
 /**
  * Wires the add box of addPickerHtml: the search (pageState.pick), Escape / Close / Cancel, the #<prefix>Add
  * button that opens it (pageState.adding), and adding by class name.
+ * @param {object} picker
+ * @param {string} picker.prefix
+ * @param {{ adding: boolean, pick: string }} picker.pageState  the page's state
+ * @param {() => void} picker.rerender
+ * @param {string} picker.kind  see wireClassNameInput
+ * @param {(className: string) => void} picker.addClassName
+ * @param {() => void} [picker.onClassEscape]
  */
 export function wireAddPicker({ prefix, pageState, rerender, kind, addClassName, onClassEscape }) {
   wireSearchBox(`#${prefix}Pick`, (v) => (pageState.pick = v), rerender);
@@ -160,7 +238,7 @@ export function wireAddPicker({ prefix, pageState, rerender, kind, addClassName,
     pk.onkeydown = (e) => {
       if (e.key === 'Escape') close();
     };
-  document.querySelectorAll(`#${prefix}NewCancel`).forEach((b) => (b.onclick = close));
+  $$(`#${prefix}NewCancel`).forEach((b) => (b.onclick = close));
   const add = $(`#${prefix}Add`);
   if (add)
     add.onclick = () => {

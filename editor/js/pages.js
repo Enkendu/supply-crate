@@ -2,30 +2,46 @@
    and links to pages come from here, so adding a page means adding one file ---------- */
 
 import { html, setHtml } from './html.js';
-import { $, NEW_PAGE, state } from './state.js';
+import { $, $$, NEW_PAGE, state } from './state.js';
 import { goToPage, rerenderPage } from './components.js';
 import { loadGameData, needsGameData } from './game-data.js';
 import { settingsPageHtml, updateSaveButton, welcomeHtml, wireSettingsPage } from './settings-pages.js';
+/** @import { Html } from './html.js' */
 
 /**
- * The registered pages. Each one is an object with:
- *   name           the page's name, shown in the menu and kept in state.cat
- *   group          the menu group (MENU_GROUPS); order sorts the pages inside it
- *   label          menu text if not the name; navClass an extra class; badge() HTML after the label
- *   html()         the page's HTML; wire() its event handlers; load() runs after it is shown (fetch data)
- *   available()    for pages that need the manager: whether they can show now (else the settings show)
- *   needsFiles     shown only once INI files are open (else the welcome page)
- *   needsGameData  reads the game data, which is loaded first and redraws the page when it arrives
- *   settingsLinks  the page has setting rows and links like the settings pages (wireSettingsPage)
- *   link           data-<link> attribute of links to this page on the settings pages
- *   open()         what a menu click does, if not just going to the page
- *   autoRefresh(isOpen)  starts or stops the page's own refresh timer
- *   headerButton   [selector, label] of a header button that says "Settings" while the page is open
- *   serverOpened(id)     another server was opened: drop what the page loaded for the last one
- *   closesOnServer(id)   whether the page closes (back to the settings) when server id is opened
+ * A page of the editor. Every page module registers its pages with registerPage.
+ * @typedef {object} Page
+ * @property {string} name  the page's name, shown in the menu and kept in state.cat
+ * @property {string} group  the menu group (MENU_GROUPS)
+ * @property {number} [order]  sorts the pages inside their group (registration order if not given)
+ * @property {string} [label]  menu text, if not the name
+ * @property {string} [navClass]  an extra class for its menu entry
+ * @property {() => Html} [badge]  HTML after the menu label
+ * @property {() => Html} [html]  the page's HTML
+ * @property {() => void} [wire]  its event handlers, after html()
+ * @property {() => void} [load]  runs after it is shown (to fetch data)
+ * @property {() => unknown} [available]  for pages that need the manager: whether they can show now (else the
+ *   settings show)
+ * @property {boolean} [needsFiles]  shown only once INI files are open (else the welcome page)
+ * @property {boolean} [needsGameData]  reads the game data, which is loaded first and redraws the page when it
+ *   arrives
+ * @property {boolean} [settingsLinks]  the page has setting rows and links like the settings pages (wireSettingsPage)
+ * @property {string} [link]  data-<link> attribute of links to this page on the settings pages
+ * @property {() => void} [open]  what a menu click does, if not just going to the page
+ * @property {(isOpen: boolean) => void} [autoRefresh]  starts or stops the page's own refresh timer
+ * @property {[string, string]} [headerButton]  [selector, label] of a header button that says "Settings" while the
+ *   page is open
+ * @property {(id: string) => void} [serverOpened]  another server was opened: drop what the page loaded for the last
+ *   one
+ * @property {(id: string) => boolean} [closesOnServer]  whether the page closes (back to the settings) when server id
+ *   is opened
  */
+/** @type {Page[]} the registered pages */
 export const PAGES = [];
-/** Menu groups in menu order: [group, heading, shown now?]. */
+/**
+ * Menu groups in menu order: [group, heading, shown now?].
+ * @type {[string, string, () => unknown][]}
+ */
 const MENU_GROUPS = [
   ['manager', 'Servers', () => state.mode === 'api'],
   ['server', 'Server', () => state.mode === 'api' && state.server],
@@ -33,35 +49,60 @@ const MENU_GROUPS = [
   ['advanced', 'Advanced', () => true],
 ];
 
-/** Add a page (see PAGES). */
+/**
+ * Add a page (see PAGES).
+ * @param {Page} page
+ */
 export function registerPage(page) {
   PAGES.push({ order: PAGES.length, ...page });
 }
-/** The page called name, or undefined. */
+/**
+ * The page called name, or undefined.
+ * @param {string} name
+ * @returns {Page | undefined}
+ */
 export function findPage(name) {
   return PAGES.find((p) => p.name === name);
 }
-/** The pages of a menu group, in menu order. */
+/**
+ * The pages of a menu group, in menu order.
+ * @param {string} group
+ * @returns {Page[]}
+ */
 function pagesIn(group) {
   return PAGES.filter((p) => p.group === group).sort((a, b) => a.order - b.order);
 }
-/** Whether the page called name is in one of the menu groups. */
+/**
+ * Whether the page called name is in one of the menu groups.
+ * @param {string[]} groups
+ * @param {string} name
+ * @returns {boolean}
+ */
 export function isPageIn(groups, name) {
   return groups.includes(findPage(name)?.group);
 }
 
 /** The page to go back to when a manager or server page is closed (see rememberPageToReturnTo). */
 const returnTo = { page: null };
-/** Remember the open page to come back to later, unless it is in one of the menu groups skipGroups. */
+/**
+ * Remember the open page to come back to later, unless it is in one of the menu groups skipGroups.
+ * @param {string[]} skipGroups
+ */
 export function rememberPageToReturnTo(skipGroups) {
   if (!isPageIn(skipGroups, state.cat)) returnTo.page = state.cat;
 }
-/** The page remembered by rememberPageToReturnTo, or null. */
+/**
+ * The page remembered by rememberPageToReturnTo, or null.
+ * @returns {string | null}
+ */
 export function pageToReturnTo() {
   return returnTo.page;
 }
 
-/** Tell every page that server id is now the open server. */
+/**
+ * Tell every page that server id is now the open server.
+ * @param {string} id
+ */
 export function tellPagesServerOpened(id) {
   for (const p of PAGES) p.serverOpened?.(id);
 }
@@ -78,9 +119,7 @@ export function renderNav() {
     }
   }
   setHtml($('#nav'), h);
-  $('#nav')
-    .querySelectorAll('a')
-    .forEach((a) => (a.onclick = () => (findPage(a.dataset.cat)?.open ?? (() => goToPage(a.dataset.cat)))()));
+  $$('#nav a').forEach((a) => (a.onclick = () => (findPage(a.dataset.cat)?.open ?? (() => goToPage(a.dataset.cat)))()));
 }
 
 /** Show a page in #main: its HTML, then its handlers, then its data. */

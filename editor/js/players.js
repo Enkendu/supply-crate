@@ -1,7 +1,7 @@
 /* ---------- players & admin console ---------- */
 
 import { html, setHtml } from './html.js';
-import { $, PLAYERS_PAGE, state } from './state.js';
+import { $, $$, PLAYERS_PAGE, state } from './state.js';
 import { pageToReturnTo, registerPage, rememberPageToReturnTo, render } from './pages.js';
 import { apiGet, apiPath, apiPost } from './api.js';
 import { toast } from './settings-pages.js';
@@ -46,7 +46,7 @@ function paintPlayers() {
   $('#plChecked').textContent = playersState.data?.checked
     ? `Updated ${formatSecondsAgo(playersState.data.checked)} · refreshes every 15 s`
     : '';
-  l.querySelectorAll('[data-copy]').forEach(
+  $$('[data-copy]', l).forEach(
     (b) =>
       (b.onclick = async () => {
         const id = playersState.data.players[b.dataset.copy].id;
@@ -58,10 +58,10 @@ function paintPlayers() {
         }
       }),
   );
-  l.querySelectorAll('[data-kick]').forEach(
+  $$('[data-kick]', l).forEach(
     (b) => (b.onclick = () => kickOrBanPlayer('kick', playersState.data.players[b.dataset.kick])),
   );
-  l.querySelectorAll('[data-ban]').forEach(
+  $$('[data-ban]', l).forEach(
     (b) => (b.onclick = () => kickOrBanPlayer('ban', playersState.data.players[b.dataset.ban])),
   );
   const a = $('#nav a[data-cat="' + PLAYERS_PAGE + '"] .n');
@@ -207,12 +207,16 @@ function wirePlayersPage() {
       } else ci.value = playersState.hist[playersState.hi];
     }
   };
-  document.querySelectorAll('[data-quick]').forEach((b) => (b.onclick = () => runConsoleCommand(b.dataset.quick)));
+  $$('[data-quick]').forEach((b) => (b.onclick = () => runConsoleCommand(b.dataset.quick)));
   $('#conClear').onclick = () => {
     playersState.out = [];
     setHtml($('#conOut'), html``);
   };
 }
+/**
+ * Open a server page from its header button, or go back to the page before when it is open already.
+ * @param {string} page
+ */
 export function togglePage(page) {
   if (state.cat === page) state.cat = pageToReturnTo() || 'Administration';
   else {

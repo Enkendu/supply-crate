@@ -49,7 +49,7 @@ $('#btnPlayers').onclick = () => togglePage(PLAYERS_PAGE);
 $('#btnBackups').onclick = () => togglePage(BACKUPS_PAGE);
 $('#btnLaunch').onclick = () => togglePage(LAUNCH_PAGE);
 $('#btnSaveWorld').onclick = (e) => {
-  e.currentTarget.disabled = true;
+  /** @type {HTMLButtonElement} */ (e.currentTarget).disabled = true;
   runServerAction('save');
 };
 $('#btnStart').onclick = () => runServerAction('start');

@@ -8,6 +8,11 @@ import { changedFiles, toast, updateSaveButton } from './settings-pages.js';
 
 /** The folder opened with "Open server folder": its handles, so Save writes the files back (fsAccess). */
 const localFolder = { root: null, cfgDir: null, handles: {}, fsAccess: false };
+/**
+ * The window, with the folder picker that only some browsers have.
+ * @type {Window & { showDirectoryPicker?: (options: object) => Promise<FileSystemDirectoryHandle> }}
+ */
+const pickerWindow = window;
 async function getFileHandleOrNull(dir, name) {
   try {
     return await dir.getFileHandle(name);
@@ -31,13 +36,13 @@ async function writeFile(handle, text) {
 /** Wire the header buttons that open and save INI files. Called once by startup.js. */
 export function initLocalFiles() {
   $('#openDir').onclick = async () => {
-    if (!window.showDirectoryPicker) {
+    if (!pickerWindow.showDirectoryPicker) {
       toast('This browser can’t open folders. Use “Open files…” instead, or use Chrome/Edge.', true);
       return;
     }
     if (changedFiles().length && !confirm('Discard unsaved changes?')) return;
     try {
-      const root = await window.showDirectoryPicker({ mode: 'readwrite', id: 'arkserver' });
+      const root = await pickerWindow.showDirectoryPicker({ mode: 'readwrite', id: 'arkserver' });
       let cfg = root;
       if (
         !(await getFileHandleOrNull(root, 'GameUserSettings.ini')) &&
@@ -78,10 +83,11 @@ export function initLocalFiles() {
     $('#filePick').click();
   };
   $('#filePick').onchange = async (ev) => {
+    const pick = /** @type {HTMLInputElement} */ (ev.target);
     state.G = state.M = state.env = null;
     localFolder.fsAccess = false;
     state.names = { G: 'GameUserSettings.ini', M: 'Game.ini', env: 'server.env' };
-    for (const f of ev.target.files) {
+    for (const f of pick.files) {
       const t = await f.text(),
         n = f.name.toLowerCase();
       if (n.includes('gameusersettings')) state.G = new IniFile(t);
@@ -94,8 +100,8 @@ export function initLocalFiles() {
     }
     if (!state.G) state.G = new IniFile('[ServerSettings]\n');
     if (!state.M) state.M = new IniFile('[/script/shootergame.shootergamemode]\n');
-    $('#where').textContent = [...ev.target.files].map((f) => f.name).join(', ') + ' (download mode)';
-    ev.target.value = '';
+    $('#where').textContent = [...pick.files].map((f) => f.name).join(', ') + ' (download mode)';
+    pick.value = '';
     state.cat = 'Administration';
     render();
   };

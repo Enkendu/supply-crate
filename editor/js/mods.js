@@ -1,10 +1,11 @@
 /* ---------- Mods page (Steam Workshop details) ---------- */
 
 import { html, setHtml } from './html.js';
-import { $, MODS_PAGE, state } from './state.js';
+import { $, $$, MODS_PAGE, state } from './state.js';
 import { registerPage, renderNav } from './pages.js';
 import { apiGet, apiPath, apiPut } from './api.js';
 import { changedFiles, toast, updateSaveButton } from './settings-pages.js';
+/** @import { Html } from './html.js' */
 
 const modsState = {
   data: null,
@@ -175,13 +176,9 @@ function wireModsPage() {
     modsState.forIds = l.join(',');
     rerenderModsPage();
   };
-  document
-    .querySelectorAll('[data-mdup]')
-    .forEach((b) => (b.onclick = () => move(+b.dataset.mdup, +b.dataset.mdup - 1)));
-  document
-    .querySelectorAll('[data-mddown]')
-    .forEach((b) => (b.onclick = () => move(+b.dataset.mddown, +b.dataset.mddown + 1)));
-  document.querySelectorAll('[data-mddel]').forEach(
+  $$('[data-mdup]').forEach((b) => (b.onclick = () => move(+b.dataset.mdup, +b.dataset.mdup - 1)));
+  $$('[data-mddown]').forEach((b) => (b.onclick = () => move(+b.dataset.mddown, +b.dataset.mddown + 1)));
+  $$('[data-mddel]').forEach(
     (b) =>
       (b.onclick = () => {
         const l = getModIds(),
@@ -200,7 +197,7 @@ function wireModsPage() {
         loadMods();
       }),
   );
-  document.querySelectorAll('[data-mdaddx]').forEach(
+  $$('[data-mdaddx]').forEach(
     (b) =>
       (b.onclick = () => {
         const l = getModIds();
@@ -269,6 +266,10 @@ async function addMod() {
   );
   loadMods();
 }
+/**
+ * The open server's mods in load order, with their names when they are known, for Administration.
+ * @returns {Html}
+ */
 export function modsSummaryHtml() {
   const ids = getModIds();
   if (!ids.length) return html`<span class="help">No mods.</span>`;
@@ -469,7 +470,7 @@ function wireModSearch() {
         toast(err.message, true);
       }
     };
-  document.querySelectorAll('[data-msadd]').forEach(
+  $$('[data-msadd]').forEach(
     (b) =>
       (b.onclick = () => {
         const l = getModIds(),

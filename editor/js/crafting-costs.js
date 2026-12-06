@@ -2,7 +2,7 @@
 
 import { GAME_SECTION } from './constants.js';
 import { html } from './html.js';
-import { $, CRAFTING_PAGE, formatArkFloat, formatNumber, state } from './state.js';
+import { $, $$, CRAFTING_PAGE, formatArkFloat, formatNumber, state } from './state.js';
 import { addPickerHtml, rerenderPage, wireAddPicker, wireSearchBox } from './components.js';
 import { registerPage } from './pages.js';
 import {
@@ -54,6 +54,11 @@ const RESOURCES = [
 ].sort((a, b) => a[1].localeCompare(b[1]));
 const RESOURCE_NAMES = Object.fromEntries(RESOURCES);
 const craftingState = { q: '', open: new Set(), adding: false, pick: '' };
+/**
+ * An item's kind from its class name: Structure, Ammo, Resource, Consumable, Armor, Weapon, Skin or Item.
+ * @param {string} cls
+ * @returns {string}
+ */
 export function itemKind(cls) {
   const m = cls.match(/^PrimalItem(Structure|Ammo|Resource|Consumable|Armor|Weapon|Costume|Skin)_/);
   return (
@@ -69,6 +74,11 @@ export function itemKind(cls) {
     }[m?.[1]] || 'Item'
   );
 }
+/**
+ * An item's name: from the game data, the known resources, or made from its class name.
+ * @param {string} cls
+ * @returns {string}
+ */
 export function itemName(cls) {
   const g = gameDataItemName(cls);
   if (g) return g;
@@ -301,7 +311,7 @@ function wireCraftingPage() {
       rerenderCraftingPage();
     },
   });
-  document.querySelectorAll('[data-crpickadd]').forEach(
+  $$('[data-crpickadd]').forEach(
     (b) =>
       (b.onclick = () => {
         const n = normalRecipe(b.dataset.crpickadd);
@@ -320,7 +330,7 @@ function wireCraftingPage() {
         toast(`Added ${n.name} with its normal recipe. Change it, then click Save.`);
       }),
   );
-  document.querySelectorAll('[data-crnormal]').forEach(
+  $$('[data-crnormal]').forEach(
     (b) =>
       (b.onclick = () => {
         const i = Number(b.dataset.crnormal),
@@ -334,7 +344,7 @@ function wireCraftingPage() {
       }),
   );
   const ix = (s) => s.split(':').map(Number);
-  document.querySelectorAll('[data-cropen]').forEach(
+  $$('[data-cropen]').forEach(
     (b) =>
       (b.onclick = () => {
         const i = Number(b.dataset.cropen);
@@ -342,7 +352,7 @@ function wireCraftingPage() {
         rerenderCraftingPage();
       }),
   );
-  document.querySelectorAll('[data-crdel]').forEach(
+  $$('[data-crdel]').forEach(
     (b) =>
       (b.onclick = () => {
         const i = Number(b.dataset.crdel),
@@ -360,7 +370,7 @@ function wireCraftingPage() {
         rerenderCraftingPage();
       }),
   );
-  document.querySelectorAll('[data-crres]').forEach(
+  $$('[data-crres]').forEach(
     (s) =>
       (s.onchange = () => {
         const [i, ri] = ix(s.dataset.crres);
@@ -381,7 +391,7 @@ function wireCraftingPage() {
         });
       }),
   );
-  document.querySelectorAll('[data-cramt]').forEach(
+  $$('[data-cramt]').forEach(
     (n) =>
       (n.onchange = () => {
         const [i, ri] = ix(n.dataset.cramt),
@@ -396,7 +406,7 @@ function wireCraftingPage() {
         });
       }),
   );
-  document.querySelectorAll('[data-crex]').forEach(
+  $$('[data-crex]').forEach(
     (c) =>
       (c.onchange = () => {
         const [i, ri] = ix(c.dataset.crex);
@@ -405,7 +415,7 @@ function wireCraftingPage() {
         });
       }),
   );
-  document.querySelectorAll('[data-crrdel]').forEach(
+  $$('[data-crrdel]').forEach(
     (b) =>
       (b.onclick = () => {
         const [i, ri] = ix(b.dataset.crrdel);
@@ -414,7 +424,7 @@ function wireCraftingPage() {
         });
       }),
   );
-  document.querySelectorAll('[data-crradd]').forEach(
+  $$('[data-crradd]').forEach(
     (b) =>
       (b.onclick = () => {
         const i = Number(b.dataset.crradd);

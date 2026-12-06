@@ -2,7 +2,7 @@
 
 import { GAME_SECTION } from './constants.js';
 import { html, joinHtml } from './html.js';
-import { $, LOOT_PAGE, formatNumber, isTruthy, state } from './state.js';
+import { $, $$, LOOT_PAGE, formatNumber, isTruthy, state } from './state.js';
 import {
   pickerHits,
   pickerHtml,
@@ -26,8 +26,18 @@ import { toast, updateSaveButton } from './settings-pages.js';
 const LOOT_KEY = 'ConfigOverrideSupplyCrateItems';
 const lootState = { q: '', open: null, pick: null, pickQ: '', adding: false, chances: new Set() };
 
-/* ARK's nested values, e.g. (A=1,B="x",C=((D=2),(D=3))). A node is {t:'list', items:[{k, v}]}, {t:'str', s}
-   or {t:'raw', s}. Fields this page doesn't know stay in the node, in their place, and are written back as they were. */
+/**
+ * One of ARK's nested values, e.g. (A=1,B="x",C=((D=2),(D=3))): a list of fields (k is null for an item without a
+ * name), a quoted text, or anything else as it was written. Fields this page doesn't know stay in the node, in their
+ * place, and are written back as they were.
+ * @typedef {{ t: string, items?: { k: string | null, v: UeNode }[], s?: string }} UeNode  t is 'list' (with items),
+ *   'str' or 'raw' (with s)
+ */
+/**
+ * Read one of ARK's nested values. Throws an Error when the text isn't one.
+ * @param {unknown} text
+ * @returns {UeNode}
+ */
 export function parseUeValue(text) {
   const s = String(text);
   let i = 0;
@@ -73,35 +83,98 @@ export function parseUeValue(text) {
   if (i !== s.length) throw new Error('extra text after the value');
   return v;
 }
+/**
+ * A value as ARK writes it, e.g. (A=1,B="x").
+ * @param {UeNode} n
+ * @returns {string}
+ */
 export function formatUe(n) {
   if (n.t === 'list') return '(' + n.items.map((it) => (it.k ? it.k + '=' : '') + formatUe(it.v)).join(',') + ')';
   return n.t === 'str' ? `"${n.s}"` : n.s;
 }
+/**
+ * A value written as it is (a number, True, a class name…).
+ * @param {unknown} s
+ * @returns {UeNode}
+ */
 export const ueRaw = (s) => ({ t: 'raw', s: String(s) });
+/**
+ * A value written in quotes (a quote inside becomes ').
+ * @param {unknown} s
+ * @returns {UeNode}
+ */
 export const ueStr = (s) => ({ t: 'str', s: String(s).replace(/"/g, "'") });
+/**
+ * True or False.
+ * @param {unknown} b
+ * @returns {UeNode}
+ */
 export const ueBoolNode = (b) => ueRaw(b ? 'True' : 'False');
+/**
+ * A number, short (see formatNumber).
+ * @param {unknown} v
+ * @returns {UeNode}
+ */
 export const ueNumNode = (v) => ueRaw(formatNumber(v));
+/**
+ * The value of field k of a list node, or undefined.
+ * @param {UeNode} node
+ * @param {string} k  the field's name (any case)
+ * @returns {UeNode | undefined}
+ */
 function ueField(node, k) {
   return node?.t === 'list' ? node.items.find((it) => it.k && it.k.toLowerCase() === k.toLowerCase())?.v : undefined;
 }
+/**
+ * The text of field k (quotes removed), or undefined when it is missing or a list.
+ * @param {UeNode} node
+ * @param {string} k  the field's name (any case)
+ * @returns {string | undefined}
+ */
 export function ueText(node, k) {
   const v = ueField(node, k);
   return v && v.t !== 'list' ? v.s : undefined;
 }
+/**
+ * Field k as a number, or d when it is missing or not a number.
+ * @param {UeNode} node
+ * @param {string} k  the field's name (any case)
+ * @param {number} d
+ * @returns {number}
+ */
 export function ueNum(node, k, d) {
   const t = ueText(node, k),
     v = Number(t);
   return t !== undefined && t !== '' && isFinite(v) ? v : d;
 }
+/**
+ * Field k as true/false, or d when it is missing.
+ * @param {UeNode} node
+ * @param {string} k  the field's name (any case)
+ * @param {boolean} d
+ * @returns {boolean}
+ */
 export function ueBool(node, k, d) {
   const t = ueText(node, k);
   return t === undefined ? d : isTruthy(t);
 }
+/**
+ * Set field k of a list node to v, in its place, or add it at the end.
+ * @param {UeNode} node
+ * @param {string} k  the field's name (any case)
+ * @param {UeNode} v
+ */
 export function ueSet(node, k, v) {
   const it = node.items.find((x) => x.k && x.k.toLowerCase() === k.toLowerCase());
   if (it) it.v = v;
   else node.items.push({ k, v });
 }
+/**
+ * Field k of a list node as a list, made empty first if it is missing or not a list.
+ * @param {UeNode} node
+ * @param {string} k  the field's name (any case)
+ * @returns {UeNode}
+ */
 export function ueList(node, k) {
   let v = ueField(node, k);
   if (!v || v.t !== 'list') {
@@ -110,6 +183,11 @@ export function ueList(node, k) {
   }
   return v;
 }
+/**
+ * The values of a list node's items.
+ * @param {UeNode} list
+ * @returns {UeNode[]}
+ */
 export const ueValues = (list) => list.items.map((it) => it.v);
 
 /* ---------- overrides in Game.ini ---------- */
@@ -129,6 +207,12 @@ function writeLootOverrides(raws) {
   state.M.setAll(GAME_SECTION, LOOT_KEY, raws);
   updateSaveButton();
 }
+/**
+ * Whether two class names are the same (any case); false when one is missing.
+ * @param {string | null | undefined} a
+ * @param {string | null | undefined} b
+ * @returns {boolean}
+ */
 export const sameCls = (a, b) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
 function editLootOverride(cls, fn) {
   const list = lootOverrides(),
@@ -359,7 +443,7 @@ function crateListRows() {
 function crateChipsHtml(r) {
   const c = r.normal,
     o = r.ov[0];
-  let h = '';
+  let h = html``;
   if (c?.level) h = html`${h}<span class="chip">Needs level ${c.level}</span>`;
   if (c?.dlc) h = html`${h}<span class="chip">${c.dlc}</span>`;
   if (o)
@@ -458,7 +542,7 @@ function wireLootPage() {
   wireSearchBox('#ltQ', (v) => (lootState.q = v), rerenderLootPage);
   wireSearchBox('#ltPickQ', (v) => (lootState.pickQ = v), rerenderLootPage);
   wireRescanLink();
-  const on = (sel, fn) => document.querySelectorAll(sel).forEach((el) => (el.onclick = (e) => fn(el, e)));
+  const on = (sel, fn) => $$(sel).forEach((el) => (el.onclick = (e) => fn(el, e)));
   on('[data-ltopen]', (el) => openLootView(el.dataset.ltopen));
   on('[data-ltback]', (el, e) => {
     e.preventDefault();
@@ -559,7 +643,7 @@ function wireLootPage() {
     }
     addItem(el.dataset.ltpicknew, v);
   });
-  document.querySelectorAll('[data-lf]').forEach(
+  $$('[data-lf]').forEach(
     (el) =>
       (el.onchange = () => {
         let ok = true;

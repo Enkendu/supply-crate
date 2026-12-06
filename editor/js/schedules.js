@@ -1,14 +1,16 @@
 /* ---------- Schedules page (daily restart, restart for updates, crash guard, alerts) ---------- */
 
 import { html, joinHtml, setHtml } from './html.js';
-import { $, DISCORD_PAGE, SCHEDULES_PAGE, state } from './state.js';
+import { $, $$, DISCORD_PAGE, SCHEDULES_PAGE, state } from './state.js';
 import { registerPage, rememberPageToReturnTo, render, renderNav } from './pages.js';
 import { apiGet, apiPath, apiPost, apiPut } from './api.js';
 import { openDiscordPage } from './discord.js';
 import { toast } from './settings-pages.js';
+/** @import { Html } from './html.js' */
 
 const schedulesState = { data: null, err: null, timer: null };
 const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+/** Open the Schedules page (remembering the page to come back to) and load the schedules. */
 export function openSchedulesPage() {
   if (state.cat !== SCHEDULES_PAGE) {
     rememberPageToReturnTo(['server', 'manager']);
@@ -21,15 +23,15 @@ export function openSchedulesPage() {
 function currentServerSchedule() {
   return schedulesState.data?.servers.find((v) => v.id === state.server);
 }
+/** The Schedules menu badge, for the open server: stopped by the crash guard, restarting, waiting or its time. */
 function schedulesNavBadge() {
-  // for the server picked in the dropdown
   const x = currentServerSchedule();
   if (!x) return html``;
   if (x.crashStop && schedulesState.data.now - x.crashStop.at < 86400 && x.state !== 'running' && !x.job?.running)
     return html`<span class="n bad">stopped</span>`;
   if (x.job?.running && x.job.scheduled) return html`<span class="d">restarting</span>`;
   if (x.pending) return html`<span class="d">waiting</span>`;
-  return x.settings.restart.on ? html`<span class="n">${x.settings.restart.time}</span>` : '';
+  return x.settings.restart.on ? html`<span class="n">${x.settings.restart.time}</span>` : html``;
 }
 function setSchedulesAutoRefresh(on) {
   if (on && !schedulesState.timer)
@@ -53,7 +55,7 @@ async function loadSchedules(quiet) {
     schedulesState.err = err.message;
   }
   if (state.cat === SCHEDULES_PAGE) {
-    const a = document.activeElement;
+    const a = /** @type {HTMLInputElement | null} */ (document.activeElement);
     if (
       quiet &&
       schedulesState.data &&
@@ -85,7 +87,7 @@ function rerenderSchedulesPage() {
 function refreshScheduleStatusOnly() {
   // refresh status lines only (someone is typing)
   const x = currentServerSchedule(),
-    el = x && document.querySelector(`[data-scst="${CSS.escape(x.id)}"]`);
+    el = x && $(`[data-scst="${CSS.escape(x.id)}"]`);
   if (el) setHtml(el, scheduleStatusHtml(x));
   const ev = $('#scEvents');
   if (ev) setHtml(ev, scheduleEventsHtml());
@@ -169,6 +171,10 @@ function scheduleSummaryHtml() {
     h = html`${h}<br><span class="mdwhy">Restarting now (${x.job.scheduled}).</span>`;
   return h;
 }
+/**
+ * The Schedules row on Administration: a summary of the open server's schedules and a button.
+ * @returns {Html}
+ */
 export function schedulesAdminRowHtml() {
   if (!schedulesState.data && !schedulesState.err) setTimeout(() => loadSchedules(true), 0);
   return html`<div class="row" style="border-radius:8px;margin-bottom:14px"><div><div class="lab">Schedules &amp; crash guard</div><div class="help">Daily restart, restart for updates, and what happens if this server keeps crashing.</div></div><div class="ctl" style="flex-direction:column;align-items:flex-start;gap:8px"><div id="scSummary">${scheduleSummaryHtml()}</div><button class="btn small" data-scgo>Edit schedules…</button></div><div></div></div>`;
@@ -221,6 +227,10 @@ function scheduleCardHtml(x) {
   )}`;
   return html`${h}</div>`;
 }
+/**
+ * The Discord alert switches (one per kind of alert), for the Discord bot page.
+ * @returns {Html}
+ */
 export function scheduleAlertsHtml() {
   const d = schedulesState.data;
   if (!d)
@@ -258,6 +268,7 @@ export function scheduleAlertsHtml() {
   if (fail) h = html`${h}<div class="note bad">${fail.when}: ${fail.text}</div>`;
   return h;
 }
+/** Wire the alert switches of scheduleAlertsHtml: each change is saved right away. */
 export function wireScheduleAlerts() {
   const save = async (body) => {
     try {
@@ -272,9 +283,7 @@ export function wireScheduleAlerts() {
       wireScheduleAlerts();
     }
   };
-  document
-    .querySelectorAll('#dcAlerts [data-al]')
-    .forEach((el) => (el.onchange = () => save({ [el.dataset.al]: el.checked })));
+  $$('#dcAlerts [data-al]').forEach((el) => (el.onchange = () => save({ [el.dataset.al]: el.checked })));
   const cs = $('#scChSave');
   if (cs) cs.onclick = () => save({ channelId: $('#scCh').value });
   const ch = $('#scCh');
@@ -330,14 +339,15 @@ async function saveSchedules(sid, body) {
   if (state.cat === SCHEDULES_PAGE) rerenderSchedulesPage();
 }
 function wireSchedulesPage() {
-  document.querySelectorAll('.scc').forEach((card) => {
+  $$('.scc').forEach((card) => {
     const sid = card.dataset.sid,
       x = schedulesState.data.servers.find((v) => v.id === sid);
     if (!x) return;
-    card.querySelectorAll('[data-k]').forEach(
+    $$('[data-k]', card).forEach(
       (el) =>
         (el.onchange = () => {
           const k = el.dataset.k;
+          /** @type {string | number | boolean} */
           let v = el.type === 'checkbox' ? el.checked : el.value;
           if (k === 'warn' || k === 'updates.every') v = Number(v);
           if (k === 'restart.time' && !v) return;
@@ -345,7 +355,7 @@ function wireSchedulesPage() {
           saveSchedules(sid, b ? { [a]: { [b]: v } } : { [a]: v });
         }),
     );
-    card.querySelectorAll('[data-day]').forEach(
+    $$('[data-day]', card).forEach(
       (b) =>
         (b.onclick = () => {
           const i = Number(b.dataset.day),
@@ -358,14 +368,14 @@ function wireSchedulesPage() {
           saveSchedules(sid, { restart: { days: [...days] } });
         }),
     );
-    card.querySelectorAll('[data-pl]').forEach(
+    $$('[data-pl]', card).forEach(
       (b) =>
         (b.onclick = () => {
           if (x.settings.players !== b.dataset.pl) saveSchedules(sid, { players: b.dataset.pl });
         }),
     );
   });
-  document.querySelectorAll('[data-check]').forEach(
+  $$('[data-check]').forEach(
     (b) =>
       (b.onclick = async () => {
         try {
@@ -377,7 +387,7 @@ function wireSchedulesPage() {
         }
       }),
   );
-  document.querySelectorAll('[data-cancel]').forEach(
+  $$('[data-cancel]').forEach(
     (b) =>
       (b.onclick = async () => {
         if (!confirm('Cancel this restart? The server keeps running.')) return;
@@ -390,7 +400,7 @@ function wireSchedulesPage() {
         loadSchedules(true);
       }),
   );
-  const td = document.querySelector('[data-todiscord]');
+  const td = $('[data-todiscord]');
   if (td)
     td.onclick = (e) => {
       e.preventDefault();

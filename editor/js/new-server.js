@@ -1,7 +1,7 @@
 /* ---------- new server wizard ---------- */
 
 import { html, joinHtml, setHtml } from './html.js';
-import { $, NEW_PAGE, state } from './state.js';
+import { $, $$, NEW_PAGE, state } from './state.js';
 import { isPageIn, pageToReturnTo, registerPage, rememberPageToReturnTo, render } from './pages.js';
 import { apiGet, apiPath, apiPost } from './api.js';
 import { fillServerDropdown, loadServer, refreshServerStatus, watchJob } from './server-api.js';
@@ -54,6 +54,7 @@ async function loadNewServerDefaults() {
     if (newServerState.f) checkNewServer();
   }
 }
+/** Open the New server page (remembering the page to come back to). */
 export function openNewServerPage() {
   if (state.cat !== NEW_PAGE) {
     rememberPageToReturnTo(['server']);
@@ -255,7 +256,7 @@ function wireNewServerPage() {
   inp('#nwRcon', 'rcon');
   const g = $('#nwGame');
   g.oninput = () => {
-    $('#nwRaw').value = g.value ? Number(g.value) + 1 : '';
+    $('#nwRaw').value = g.value ? String(Number(g.value) + 1) : '';
     setNewServerField('game', g.value);
   };
   const mods = $('#nwMods');
@@ -266,7 +267,7 @@ function wireNewServerPage() {
   };
   if (newServerState.modNamesFor !== newServerState.f.mods) lookUpNewServerModNames();
   $('#nwMap').onchange = (e) => {
-    const v = e.target.value;
+    const v = /** @type {HTMLSelectElement} */ (e.target).value;
     if (v === '__mod') newServerState.f.modMap = true;
     else {
       newServerState.f.modMap = false;
@@ -275,7 +276,7 @@ function wireNewServerPage() {
     setNewServerField('map', newServerState.f.map, true);
   };
   $('#nwCopy').onchange = (e) => {
-    const v = e.target.value,
+    const v = /** @type {HTMLSelectElement} */ (e.target).value,
       src = newServerState.def.servers.find((s) => s.id === v);
     if (
       !newServerState.touched.mods ||
@@ -306,10 +307,10 @@ function wireNewServerPage() {
     }
   };
   $('#nwStart').onchange = (e) => {
-    newServerState.f.start = e.target.checked;
+    newServerState.f.start = /** @type {HTMLInputElement} */ (e.target).checked;
     $('#nwCreate').textContent = createButtonText();
   };
-  document.querySelectorAll('[data-wm]').forEach(
+  $$('[data-wm]').forEach(
     (b) =>
       (b.onclick = () => {
         const v = b.dataset.wm;

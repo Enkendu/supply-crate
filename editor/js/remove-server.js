@@ -117,7 +117,7 @@ async function removeServer() {
       return;
     }
     if (state.cat === REMOVE_PAGE && state.server === sid) {
-      const p = document.querySelector('.rmlog');
+      const p = $('.rmlog');
       if (p) {
         p.textContent = removeState.log || '…';
         p.scrollTop = p.scrollHeight;

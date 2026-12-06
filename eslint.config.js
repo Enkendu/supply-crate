@@ -5,8 +5,9 @@
 import js from '@eslint/js';
 import globals from 'globals';
 
-// HTML goes in through setHtml(el, html`...`) only (editor/js/html.js), so every value is escaped.
-const SAFE_HTML = [
+// Rules for the page's modules. HTML goes in through setHtml(el, html`...`) only (editor/js/html.js), so
+// every value is escaped.
+const PAGE_RULES = [
   {
     selector: 'AssignmentExpression > MemberExpression.left[property.name=/^(innerHTML|outerHTML)$/]',
     message: 'Use setHtml(el, html`...`): it escapes every value.',
@@ -14,6 +15,11 @@ const SAFE_HTML = [
   {
     selector: "CallExpression[callee.property.name='insertAdjacentHTML']",
     message: 'Use setHtml(el, html`...`): it escapes every value.',
+  },
+  // Elements are found with $ and $$ (editor/js/state.js), which the type check knows.
+  {
+    selector: 'CallExpression[callee.property.name=/^querySelector(All)?$/]',
+    message: 'Use $(selector, root) or $$(selector, root) from state.js.',
   },
 ];
 
@@ -28,7 +34,7 @@ export default [
     },
     rules: {
       'no-unused-vars': ['error', { args: 'after-used', caughtErrors: 'none' }],
-      'no-restricted-syntax': ['error', ...SAFE_HTML],
+      'no-restricted-syntax': ['error', ...PAGE_RULES],
     },
   },
   {
@@ -39,7 +45,7 @@ export default [
     rules: {
       'no-restricted-syntax': [
         'error',
-        ...SAFE_HTML,
+        ...PAGE_RULES,
         {
           selector:
             'Program > :not(ImportDeclaration, ExportNamedDeclaration, FunctionDeclaration, ClassDeclaration, VariableDeclaration)',

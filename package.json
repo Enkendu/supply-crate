@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "lint": "eslint . && stylelint editor/style.css && html-validate editor/index.html && prettier --check editor/ tests/js/ *.js *.json .htmlvalidate.json",
-    "test": "node --test tests/js/"
+    "test": "node --test tests/js/",
+    "typecheck": "tsc -p ."
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
@@ -15,7 +16,8 @@
     "html-validate": "11.25.0",
     "prettier": "3.10.2",
     "stylelint": "18.2.0",
-    "stylelint-config-standard": "41.1.0"
+    "stylelint-config-standard": "41.1.0",
+    "typescript": "7.0.2"
   },
   "engines": {
     "node": ">=20"

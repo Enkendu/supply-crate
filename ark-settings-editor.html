@@ -1522,9 +1522,26 @@ header .btn.phone {
 <script type="module">
 /* ---------- fixed values: the settings catalog (filled in by build.py), INI sections, ARK names ---------- */
 
+/**
+ * One setting of the catalog (editor/catalog.txt).
+ * @typedef {object} Setting
+ * @property {string} k  the INI key
+ * @property {string} f  where it is kept: 'G' (GameUserSettings.ini, ServerSettings), 'M' (Game.ini), 'GM' (both),
+ *   or 'G:<section>' (another section of GameUserSettings.ini)
+ * @property {string} c  the settings page (category) it is shown on
+ * @property {string} l  its label
+ * @property {string} t  its type: 'b' true/false, 'i' whole number, 'n' number, 's' text, 'p' password
+ * @property {string} d  the game's default ('' when there is none)
+ * @property {string} [mn]  the slider's lowest value ('' when there is no slider)
+ * @property {string} [mx]  the slider's highest value
+ * @property {string} [st]  the slider's step
+ * @property {string} [h]  help text shown under it
+ */
+/** @type {Setting[]} every setting the settings pages show, in order */
 const CATALOG = [{"k": "SessionName", "f": "G:SessionSettings", "c": "Administration", "l": "Server name (shown in server list)", "t": "s", "d": "", "mn": "", "mx": "", "st": "", "h": "Overridden by SESSION_NAME in server.env"}, {"k": "ServerPassword", "f": "G", "c": "Administration", "l": "Join password", "t": "p", "d": "", "mn": "", "mx": "", "st": "", "h": "Overridden by SERVER_PASSWORD in server.env"}, {"k": "ServerAdminPassword", "f": "G", "c": "Administration", "l": "Admin / RCON password", "t": "p", "d": "", "mn": "", "mx": "", "st": "", "h": "Overridden by ADMIN_PASSWORD in server.env"}, {"k": "SpectatorPassword", "f": "G", "c": "Administration", "l": "Spectator password", "t": "p", "d": "", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "MaxPlayers", "f": "G:/Script/Engine.GameSession", "c": "Administration", "l": "Max players", "t": "i", "d": "70", "mn": "1", "mx": "200", "st": "1", "h": "Overridden by MAX_PLAYERS in server.env"}, {"k": "Message", "f": "G:MessageOfTheDay", "c": "Administration", "l": "Message of the day", "t": "s", "d": "", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "Duration", "f": "G:MessageOfTheDay", "c": "Administration", "l": "Message of the day duration (seconds)", "t": "i", "d": "20", "mn": "0", "mx": "300", "st": "1", "h": ""}, {"k": "RCONEnabled", "f": "G", "c": "Administration", "l": "RCON enabled", "t": "b", "d": "True", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "RCONPort", "f": "G", "c": "Administration", "l": "RCON port", "t": "i", "d": "27020", "mn": "1", "mx": "65535", "st": "1", "h": "Set by RCON_PORT in compose.yaml"}, {"k": "RCONServerGameLogBuffer", "f": "G", "c": "Administration", "l": "RCON game log buffer (lines)", "t": "i", "d": "600", "mn": "0", "mx": "10000", "st": "50", "h": ""}, {"k": "ServerRCONOutputTribeLogs", "f": "G", "c": "Administration", "l": "Send tribe logs to RCON", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "AdminLogging", "f": "G", "c": "Administration", "l": "Log admin commands to chat", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "NotifyAdminCommandsInChat", "f": "GM", "c": "Administration", "l": "Notify admin commands in chat", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "AutoSavePeriodMinutes", "f": "G", "c": "Administration", "l": "Auto-save every (minutes)", "t": "n", "d": "15", "mn": "1", "mx": "120", "st": "1", "h": ""}, {"k": "KickIdlePlayersPeriod", "f": "G", "c": "Administration", "l": "Kick idle players after (seconds)", "t": "i", "d": "3600", "mn": "0", "mx": "86400", "st": "60", "h": "Only works with the “Kick idle players” launch option turned on"}, {"k": "BanListURL", "f": "G", "c": "Administration", "l": "Ban list URL", "t": "s", "d": "", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "CustomDynamicConfigUrl", "f": "G", "c": "Administration", "l": "Dynamic config URL", "t": "s", "d": "", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "CustomLiveTuningUrl", "f": "G", "c": "Administration", "l": "Live tuning URL", "t": "s", "d": "", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "ActiveMods", "f": "G", "c": "Administration", "l": "Active mods (load order)", "t": "s", "d": "", "mn": "", "mx": "", "st": "", "h": "Overridden by GAME_MOD_IDS in server.env"}, {"k": "ShowAnniversaryContent", "f": "G", "c": "Administration", "l": "Show anniversary content", "t": "b", "d": "True", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "ServerPVE", "f": "G", "c": "Rules", "l": "PvE mode", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "ServerHardcore", "f": "G", "c": "Rules", "l": "Hardcore (no respawn with level)", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "DifficultyOffset", "f": "G", "c": "Rules", "l": "Difficulty offset", "t": "n", "d": "0.2", "mn": "0", "mx": "1", "st": "0.05", "h": ""}, {"k": "OverrideOfficialDifficulty", "f": "G", "c": "Rules", "l": "Override official difficulty (5 = max wild level 150)", "t": "n", "d": "0", "mn": "0", "mx": "20", "st": "0.5", "h": ""}, {"k": "PreventTribeAlliances", "f": "G", "c": "Rules", "l": "Prevent tribe alliances", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "MaxNumberOfPlayersInTribe", "f": "M", "c": "Rules", "l": "Max players per tribe (0 = unlimited)", "t": "i", "d": "0", "mn": "0", "mx": "500", "st": "1", "h": ""}, {"k": "MaxAlliancesPerTribe", "f": "M", "c": "Rules", "l": "Max alliances per tribe", "t": "i", "d": "0", "mn": "0", "mx": "100", "st": "1", "h": ""}, {"k": "MaxTribesPerAlliance", "f": "M", "c": "Rules", "l": "Max tribes per alliance", "t": "i", "d": "0", "mn": "0", "mx": "100", "st": "1", "h": ""}, {"k": "MaxTribeLogs", "f": "M", "c": "Rules", "l": "Max tribe log entries", "t": "i", "d": "100", "mn": "0", "mx": "10000", "st": "10", "h": ""}, {"k": "TribeNameChangeCooldown", "f": "M", "c": "Rules", "l": "Tribe rename cooldown (minutes)", "t": "n", "d": "15", "mn": "0", "mx": "1440", "st": "1", "h": ""}, {"k": "TribeSlotReuseCooldown", "f": "GM", "c": "Rules", "l": "Tribe slot reuse cooldown", "t": "n", "d": "0", "mn": "0", "mx": "1440", "st": "1", "h": ""}, {"k": "bPvEDisableFriendlyFire", "f": "M", "c": "Rules", "l": "Disable friendly fire (PvE)", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "bDisableFriendlyFire", "f": "M", "c": "Rules", "l": "Disable friendly fire (PvP)", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "bPvEAllowTribeWar", "f": "M", "c": "Rules", "l": "Allow tribe wars (PvE)", "t": "b", "d": "True", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "bPvEAllowTribeWarCancel", "f": "M", "c": "Rules", "l": "Allow cancelling tribe wars", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "bAutoPvETimer", "f": "M", "c": "Rules", "l": "Automatic PvE schedule", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "bAutoPvEUseSystemTime", "f": "M", "c": "Rules", "l": "PvE schedule uses real clock", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "AutoPvEStartTimeSeconds", "f": "M", "c": "Rules", "l": "PvE schedule start (seconds of day)", "t": "i", "d": "0", "mn": "0", "mx": "86400", "st": "60", "h": ""}, {"k": "AutoPvEStopTimeSeconds", "f": "M", "c": "Rules", "l": "PvE schedule stop (seconds of day)", "t": "i", "d": "0", "mn": "0", "mx": "86400", "st": "60", "h": ""}, {"k": "PreventOfflinePvP", "f": "G", "c": "Rules", "l": "Prevent offline raiding", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "PreventOfflinePvPInterval", "f": "G", "c": "Rules", "l": "Offline raid protection delay (seconds)", "t": "i", "d": "0", "mn": "0", "mx": "86400", "st": "60", "h": ""}, {"k": "PreventOfflinePvPConnectionInvincibleInterval", "f": "M", "c": "Rules", "l": "Invincible after login (seconds)", "t": "n", "d": "5", "mn": "0", "mx": "600", "st": "1", "h": ""}, {"k": "bIncreasePvPRespawnInterval", "f": "M", "c": "Rules", "l": "Increase PvP respawn time", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "IncreasePvPRespawnIntervalBaseAmount", "f": "M", "c": "Rules", "l": "PvP respawn penalty base (seconds)", "t": "n", "d": "60", "mn": "0", "mx": "3600", "st": "5", "h": ""}, {"k": "IncreasePvPRespawnIntervalCheckPeriod", "f": "M", "c": "Rules", "l": "PvP respawn check period (seconds)", "t": "n", "d": "300", "mn": "0", "mx": "3600", "st": "10", "h": ""}, {"k": "IncreasePvPRespawnIntervalMultiplier", "f": "M", "c": "Rules", "l": "PvP respawn penalty multiplier", "t": "n", "d": "2", "mn": "0", "mx": "10", "st": "0.1", "h": ""}, {"k": "PvPZoneStructureDamageMultiplier", "f": "M", "c": "Rules", "l": "Structure damage in caves (PvP)", "t": "n", "d": "6", "mn": "0", "mx": "20", "st": "0.1", "h": ""}, {"k": "AllowCaveBuildingPvE", "f": "G", "c": "Rules", "l": "Allow cave building (PvE)", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "AllowCaveBuildingPvP", "f": "G", "c": "Rules", "l": "Allow cave building (PvP)", "t": "b", "d": "True", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "EnablePVPGamma", "f": "G", "c": "Rules", "l": "Allow gamma command (PvP)", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "DisablePvEGamma", "f": "G", "c": "Rules", "l": "Block gamma command (PvE)", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "PreventDiseases", "f": "G", "c": "Rules", "l": "Prevent diseases", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "NonPermanentDiseases", "f": "G", "c": "Rules", "l": "Diseases cured on respawn", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "bUseSingleplayerSettings", "f": "M", "c": "Rules", "l": "Use singleplayer settings", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "bDisableLootCrates", "f": "M", "c": "Rules", "l": "Disable loot crates", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "RandomSupplyCratePoints", "f": "G", "c": "Rules", "l": "Random supply crate locations", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "AllowCrateSpawnsOnTopOfStructures", "f": "G", "c": "Rules", "l": "Crates can spawn on structures", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "bUseCorpseLocator", "f": "M", "c": "Rules", "l": "Show corpse locator beam", "t": "b", "d": "True", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "UseCorpseLifeSpanMultiplier", "f": "M", "c": "Rules", "l": "Corpse/backpack lifespan multiplier", "t": "n", "d": "1", "mn": "0", "mx": "100", "st": "0.5", "h": ""}, {"k": "ImplantSuicideCD", "f": "G", "c": "Rules", "l": "Implant suicide cooldown (seconds)", "t": "i", "d": "28800", "mn": "0", "mx": "86400", "st": "60", "h": ""}, {"k": "NoUnderMeshKilling", "f": "GM", "c": "Rules", "l": "Don't kill players under the map", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "NoUnderMeshChecking", "f": "GM", "c": "Rules", "l": "Disable under-map checks", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "bDisableGenesisMissions", "f": "M", "c": "Rules", "l": "Disable Genesis missions", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "bDisableWorldBuffs", "f": "M", "c": "Rules", "l": "Disable world buffs", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "bEnableWorldBuffScaling", "f": "M", "c": "Rules", "l": "Scale world buffs", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "bDisablePhotoMode", "f": "M", "c": "Rules", "l": "Disable photo mode", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "PhotoModeRangeLimit", "f": "M", "c": "Rules", "l": "Photo mode range limit", "t": "n", "d": "3000", "mn": "0", "mx": "100000", "st": "100", "h": ""}, {"k": "bShowCreativeMode", "f": "M", "c": "Rules", "l": "Show creative mode button", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "ClampItemStats", "f": "G", "c": "Rules", "l": "Clamp item stats", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "ExtinctionEventTimeInterval", "f": "G", "c": "Rules", "l": "Extinction event interval (seconds, 0 = off)", "t": "i", "d": "0", "mn": "0", "mx": "99999999", "st": "3600", "h": ""}, {"k": "EnableExtraStructurePreventionVolumes", "f": "G", "c": "Rules", "l": "Extra no-build zones", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "GlobalVoiceChat", "f": "G", "c": "Chat & Notifications", "l": "Global voice chat", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "ProximityChat", "f": "G", "c": "Chat & Notifications", "l": "Proximity text chat", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "AlwaysNotifyPlayerLeft", "f": "G", "c": "Chat & Notifications", "l": "Announce players leaving", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "DontAlwaysNotifyPlayerJoined", "f": "G", "c": "Chat & Notifications", "l": "Hide player join messages", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "TribeLogDestroyedEnemyStructures", "f": "G", "c": "Chat & Notifications", "l": "Log destroyed enemy structures", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "AllowHideDamageSourceFromLogs", "f": "G", "c": "Chat & Notifications", "l": "Hide damage source in tribe logs", "t": "b", "d": "True", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "bFilterChat", "f": "G", "c": "Chat & Notifications", "l": "Filter chat", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "bFilterCharacterNames", "f": "G", "c": "Chat & Notifications", "l": "Filter character names", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "bFilterTribeNames", "f": "G", "c": "Chat & Notifications", "l": "Filter tribe names", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "ShowMapPlayerLocation", "f": "G", "c": "HUD & Visuals", "l": "Show player position on map", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "AllowThirdPersonPlayer", "f": "G", "c": "HUD & Visuals", "l": "Allow third person", "t": "b", "d": "True", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "ServerCrosshair", "f": "G", "c": "HUD & Visuals", "l": "Show crosshair", "t": "b", "d": "True", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "ServerForceNoHUD", "f": "G", "c": "HUD & Visuals", "l": "Force HUD off", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "ShowFloatingDamageText", "f": "G", "c": "HUD & Visuals", "l": "Floating damage numbers", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "AllowHitMarkers", "f": "G", "c": "HUD & Visuals", "l": "Hit markers", "t": "b", "d": "True", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "DisableWeatherFog", "f": "G", "c": "HUD & Visuals", "l": "Disable fog", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "PreventSpawnAnimations", "f": "G", "c": "HUD & Visuals", "l": "Skip wake-up animation", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "bUseDinoLevelUpAnimations", "f": "M", "c": "HUD & Visuals", "l": "Dino level-up animations", "t": "b", "d": "True", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "XPMultiplier", "f": "G", "c": "Players", "l": "XP multiplier", "t": "n", "d": "1", "mn": "0", "mx": "20", "st": "0.1", "h": ""}, {"k": "OverrideMaxExperiencePointsPlayer", "f": "GM", "c": "Players", "l": "Max player XP (0 = default)", "t": "i", "d": "0", "mn": "0", "mx": "2147483647", "st": "1000", "h": ""}, {"k": "PlayerDamageMultiplier", "f": "G", "c": "Players", "l": "Player damage", "t": "n", "d": "1", "mn": "0", "mx": "10", "st": "0.1", "h": ""}, {"k": "PlayerResistanceMultiplier", "f": "G", "c": "Players", "l": "Player resistance (lower = tougher)", "t": "n", "d": "1", "mn": "0", "mx": "10", "st": "0.1", "h": ""}, {"k": "PlayerCharacterFoodDrainMultiplier", "f": "G", "c": "Players", "l": "Player food drain", "t": "n", "d": "1", "mn": "0", "mx": "10", "st": "0.05", "h": ""}, {"k": "PlayerCharacterWaterDrainMultiplier", "f": "G", "c": "Players", "l": "Player water drain", "t": "n", "d": "1", "mn": "0", "mx": "10", "st": "0.05", "h": ""}, {"k": "PlayerCharacterStaminaDrainMultiplier", "f": "G", "c": "Players", "l": "Player stamina drain", "t": "n", "d": "1", "mn": "0", "mx": "10", "st": "0.05", "h": ""}, {"k": "PlayerCharacterHealthRecoveryMultiplier", "f": "G", "c": "Players", "l": "Player health regen", "t": "n", "d": "1", "mn": "0", "mx": "10", "st": "0.1", "h": ""}, {"k": "AllowFlyingStaminaRecovery", "f": "G", "c": "Players", "l": "Regain stamina while flying (standing on a flyer)", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "OxygenSwimSpeedStatMultiplier", "f": "G", "c": "Players", "l": "Oxygen → swim speed bonus", "t": "n", "d": "1", "mn": "0", "mx": "20", "st": "0.1", "h": ""}, {"k": "PlayerHarvestingDamageMultiplier", "f": "M", "c": "Players", "l": "Player harvesting damage", "t": "n", "d": "1", "mn": "0", "mx": "20", "st": "0.1", "h": ""}, {"k": "bAllowUnlimitedRespecs", "f": "M", "c": "Players", "l": "Unlimited mindwipes", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "bAllowSpeedLeveling", "f": "M", "c": "Players", "l": "Allow movement speed leveling", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "bAllowFlyerSpeedLeveling", "f": "M", "c": "Players", "l": "Allow flyer speed leveling", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "MaxFallSpeedMultiplier", "f": "M", "c": "Players", "l": "Fall damage speed multiplier", "t": "n", "d": "1", "mn": "0", "mx": "10", "st": "0.1", "h": ""}, {"k": "KillXPMultiplier", "f": "M", "c": "Players", "l": "XP: kills", "t": "n", "d": "1", "mn": "0", "mx": "20", "st": "0.1", "h": ""}, {"k": "HarvestXPMultiplier", "f": "M", "c": "Players", "l": "XP: harvesting", "t": "n", "d": "1", "mn": "0", "mx": "20", "st": "0.1", "h": ""}, {"k": "CraftXPMultiplier", "f": "M", "c": "Players", "l": "XP: crafting", "t": "n", "d": "1", "mn": "0", "mx": "20", "st": "0.1", "h": ""}, {"k": "GenericXPMultiplier", "f": "M", "c": "Players", "l": "XP: generic", "t": "n", "d": "1", "mn": "0", "mx": "20", "st": "0.1", "h": ""}, {"k": "SpecialXPMultiplier", "f": "M", "c": "Players", "l": "XP: special (bosses, explorer notes)", "t": "n", "d": "1", "mn": "0", "mx": "20", "st": "0.1", "h": ""}, {"k": "DinoCountMultiplier", "f": "G", "c": "Wild & Tamed Dinos", "l": "Wild dino count", "t": "n", "d": "1", "mn": "0", "mx": "10", "st": "0.1", "h": ""}, {"k": "DinoDamageMultiplier", "f": "G", "c": "Wild & Tamed Dinos", "l": "Wild dino damage", "t": "n", "d": "1", "mn": "0", "mx": "10", "st": "0.1", "h": ""}, {"k": "DinoResistanceMultiplier", "f": "G", "c": "Wild & Tamed Dinos", "l": "Wild dino resistance (lower = tougher)", "t": "n", "d": "1", "mn": "0", "mx": "10", "st": "0.1", "h": ""}, {"k": "TamedDinoDamageMultiplier", "f": "G", "c": "Wild & Tamed Dinos", "l": "Tamed dino damage", "t": "n", "d": "1", "mn": "0", "mx": "10", "st": "0.1", "h": ""}, {"k": "TamedDinoResistanceMultiplier", "f": "G", "c": "Wild & Tamed Dinos", "l": "Tamed dino resistance (lower = tougher)", "t": "n", "d": "1", "mn": "0", "mx": "10", "st": "0.1", "h": ""}, {"k": "DinoCharacterFoodDrainMultiplier", "f": "G", "c": "Wild & Tamed Dinos", "l": "Dino food drain", "t": "n", "d": "1", "mn": "0", "mx": "10", "st": "0.05", "h": ""}, {"k": "DinoCharacterStaminaDrainMultiplier", "f": "G", "c": "Wild & Tamed Dinos", "l": "Dino stamina drain", "t": "n", "d": "1", "mn": "0", "mx": "10", "st": "0.05", "h": ""}, {"k": "DinoCharacterHealthRecoveryMultiplier", "f": "G", "c": "Wild & Tamed Dinos", "l": "Dino health regen", "t": "n", "d": "1", "mn": "0", "mx": "10", "st": "0.1", "h": ""}, {"k": "TamedDinoCharacterFoodDrainMultiplier", "f": "M", "c": "Wild & Tamed Dinos", "l": "Tamed dino food drain", "t": "n", "d": "1", "mn": "0", "mx": "10", "st": "0.05", "h": ""}, {"k": "WildDinoCharacterFoodDrainMultiplier", "f": "M", "c": "Wild & Tamed Dinos", "l": "Wild dino food drain", "t": "n", "d": "1", "mn": "0", "mx": "10", "st": "0.05", "h": ""}, {"k": "TamedDinoTorporDrainMultiplier", "f": "M", "c": "Wild & Tamed Dinos", "l": "Tamed dino torpor drain", "t": "n", "d": "1", "mn": "0", "mx": "10", "st": "0.05", "h": ""}, {"k": "WildDinoTorporDrainMultiplier", "f": "M", "c": "Wild & Tamed Dinos", "l": "Wild dino torpor drain", "t": "n", "d": "1", "mn": "0", "mx": "10", "st": "0.05", "h": ""}, {"k": "RaidDinoCharacterFoodDrainMultiplier", "f": "G", "c": "Wild & Tamed Dinos", "l": "Raid dino food drain", "t": "n", "d": "1", "mn": "0", "mx": "10", "st": "0.05", "h": ""}, {"k": "DinoHarvestingDamageMultiplier", "f": "M", "c": "Wild & Tamed Dinos", "l": "Dino harvesting damage", "t": "n", "d": "3.2", "mn": "0", "mx": "20", "st": "0.1", "h": ""}, {"k": "DinoTurretDamageMultiplier", "f": "GM", "c": "Wild & Tamed Dinos", "l": "Turret damage to dinos", "t": "n", "d": "1", "mn": "0", "mx": "20", "st": "0.1", "h": ""}, {"k": "ServerAutoForceRespawnWildDinosInterval", "f": "G", "c": "Wild & Tamed Dinos", "l": "Auto wild dino wipe (seconds, 0 = off)", "t": "i", "d": "0", "mn": "0", "mx": "604800", "st": "3600", "h": ""}, {"k": "OverrideMaxExperiencePointsDino", "f": "GM", "c": "Wild & Tamed Dinos", "l": "Max dino XP (0 = default)", "t": "i", "d": "0", "mn": "0", "mx": "2147483647", "st": "1000", "h": ""}, {"k": "MaxTamedDinos", "f": "G", "c": "Wild & Tamed Dinos", "l": "Server tame limit", "t": "i", "d": "5000", "mn": "0", "mx": "100000", "st": "100", "h": ""}, {"k": "MaxPersonalTamedDinos", "f": "G", "c": "Wild & Tamed Dinos", "l": "Per-tribe tame limit (0 = off)", "t": "i", "d": "0", "mn": "0", "mx": "10000", "st": "10", "h": ""}, {"k": "MaxTamedDinos_SoftTameLimit", "f": "G", "c": "Wild & Tamed Dinos", "l": "Soft tame limit (server-wide)", "t": "i", "d": "5000", "mn": "0", "mx": "100000", "st": "100", "h": "Tames over this number are flagged for deletion after the countdown below"}, {"k": "MaxTamedDinos_SoftTameLimit_CountdownForDeletionDuration", "f": "G", "c": "Wild & Tamed Dinos", "l": "Soft tame limit deletion countdown (seconds)", "t": "i", "d": "604800", "mn": "0", "mx": "2592000", "st": "3600", "h": ""}, {"k": "PersonalTamedDinosSaddleStructureCost", "f": "G", "c": "Wild & Tamed Dinos", "l": "Platform saddle counts as N tames", "t": "i", "d": "0", "mn": "0", "mx": "100", "st": "1", "h": ""}, {"k": "DestroyTamesOverTheSoftTameLimit", "f": "G", "c": "Wild & Tamed Dinos", "l": "Destroy tames over the limit", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "DestroyTamesOverLevelClamp", "f": "GM", "c": "Wild & Tamed Dinos", "l": "Destroy tames above level (0 = off)", "t": "i", "d": "0", "mn": "0", "mx": "10000", "st": "1", "h": ""}, {"k": "AllowRaidDinoFeeding", "f": "G", "c": "Wild & Tamed Dinos", "l": "Allow feeding Titanosaurs", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "AllowFlyerCarryPvE", "f": "G", "c": "Wild & Tamed Dinos", "l": "Flyers can carry in PvE", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "bForceCanRideFliers", "f": "M", "c": "Wild & Tamed Dinos", "l": "Force flyers rideable on all maps", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "bAllowUnclaimDinos", "f": "M", "c": "Wild & Tamed Dinos", "l": "Allow unclaiming dinos", "t": "b", "d": "True", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "bDisableDinoTaming", "f": "M", "c": "Wild & Tamed Dinos", "l": "Disable taming", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "bDisableDinoRiding", "f": "M", "c": "Wild & Tamed Dinos", "l": "Disable riding", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "bFlyerPlatformAllowUnalignedDinoBasing", "f": "M", "c": "Wild & Tamed Dinos", "l": "Allow dinos on flyer platforms", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "bPassiveDefensesDamageRiderlessDinos", "f": "M", "c": "Wild & Tamed Dinos", "l": "Spikes damage riderless dinos", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "DisableDinoDecayPvE", "f": "G", "c": "Wild & Tamed Dinos", "l": "Disable dino decay (PvE)", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "PvPDinoDecay", "f": "G", "c": "Wild & Tamed Dinos", "l": "Dino decay in PvP", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "AutoDestroyDecayedDinos", "f": "G", "c": "Wild & Tamed Dinos", "l": "Auto-destroy decayed dinos", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "PvEDinoDecayPeriodMultiplier", "f": "G", "c": "Wild & Tamed Dinos", "l": "Dino decay period (PvE)", "t": "n", "d": "1", "mn": "0", "mx": "100", "st": "0.1", "h": ""}, {"k": "EnableCryoSicknessPVE", "f": "G", "c": "Wild & Tamed Dinos", "l": "Cryo sickness in PvE", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "EnableCryopodNerf", "f": "G", "c": "Wild & Tamed Dinos", "l": "Cryopod nerf", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "CryopodNerfDuration", "f": "G", "c": "Wild & Tamed Dinos", "l": "Cryopod nerf duration (seconds)", "t": "n", "d": "0", "mn": "0", "mx": "600", "st": "1", "h": ""}, {"k": "CryopodNerfDamageMult", "f": "G", "c": "Wild & Tamed Dinos", "l": "Cryopod nerf damage multiplier", "t": "n", "d": "0.01", "mn": "0", "mx": "1", "st": "0.01", "h": ""}, {"k": "CryopodNerfIncomingDamageMultPercent", "f": "G", "c": "Wild & Tamed Dinos", "l": "Cryopod nerf incoming damage", "t": "n", "d": "0", "mn": "0", "mx": "1", "st": "0.01", "h": ""}, {"k": "DisableCryopodEnemyCheck", "f": "G", "c": "Wild & Tamed Dinos", "l": "Allow cryopods near enemies", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "DisableCryopodFridgeRequirement", "f": "G", "c": "Wild & Tamed Dinos", "l": "Cryopods work without fridge", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "PreventMateBoost", "f": "G", "c": "Wild & Tamed Dinos", "l": "Disable mate boost", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "TamingSpeedMultiplier", "f": "G", "c": "Taming & Breeding", "l": "Taming speed", "t": "n", "d": "1", "mn": "0", "mx": "50", "st": "0.5", "h": ""}, {"k": "PassiveTameIntervalMultiplier", "f": "M", "c": "Taming & Breeding", "l": "Passive tame feeding interval", "t": "n", "d": "1", "mn": "0", "mx": "20", "st": "0.1", "h": ""}, {"k": "bDisableDinoBreeding", "f": "M", "c": "Taming & Breeding", "l": "Disable breeding", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "MatingIntervalMultiplier", "f": "M", "c": "Taming & Breeding", "l": "Mating cooldown (lower = sooner)", "t": "n", "d": "1", "mn": "0", "mx": "10", "st": "0.01", "h": ""}, {"k": "MatingSpeedMultiplier", "f": "M", "c": "Taming & Breeding", "l": "Mating speed", "t": "n", "d": "1", "mn": "0", "mx": "50", "st": "0.5", "h": ""}, {"k": "EggHatchSpeedMultiplier", "f": "M", "c": "Taming & Breeding", "l": "Egg hatch speed", "t": "n", "d": "1", "mn": "0", "mx": "100", "st": "0.5", "h": ""}, {"k": "LayEggIntervalMultiplier", "f": "M", "c": "Taming & Breeding", "l": "Egg laying interval (lower = more eggs)", "t": "n", "d": "1", "mn": "0", "mx": "10", "st": "0.1", "h": ""}, {"k": "BabyMatureSpeedMultiplier", "f": "M", "c": "Taming & Breeding", "l": "Baby mature speed", "t": "n", "d": "1", "mn": "0", "mx": "100", "st": "0.5", "h": ""}, {"k": "BabyFoodConsumptionSpeedMultiplier", "f": "M", "c": "Taming & Breeding", "l": "Baby food consumption", "t": "n", "d": "1", "mn": "0", "mx": "10", "st": "0.05", "h": ""}, {"k": "BabyCuddleIntervalMultiplier", "f": "M", "c": "Taming & Breeding", "l": "Imprint interval (lower = more often)", "t": "n", "d": "1", "mn": "0", "mx": "10", "st": "0.01", "h": ""}, {"k": "BabyCuddleGracePeriodMultiplier", "f": "M", "c": "Taming & Breeding", "l": "Imprint grace period", "t": "n", "d": "1", "mn": "0", "mx": "100", "st": "0.5", "h": ""}, {"k": "BabyCuddleLoseImprintQualitySpeedMultiplier", "f": "M", "c": "Taming & Breeding", "l": "Imprint loss speed", "t": "n", "d": "1", "mn": "0", "mx": "10", "st": "0.05", "h": ""}, {"k": "BabyImprintingStatScaleMultiplier", "f": "M", "c": "Taming & Breeding", "l": "Imprint stat bonus", "t": "n", "d": "1", "mn": "0", "mx": "20", "st": "0.1", "h": ""}, {"k": "BabyImprintAmountMultiplier", "f": "M", "c": "Taming & Breeding", "l": "Imprint per cuddle", "t": "n", "d": "1", "mn": "0", "mx": "100", "st": "0.5", "h": ""}, {"k": "AllowAnyoneBabyImprintCuddle", "f": "G", "c": "Taming & Breeding", "l": "Anyone can imprint", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "DisableImprintDinoBuff", "f": "G", "c": "Taming & Breeding", "l": "Disable imprint rider buff", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "HarvestAmountMultiplier", "f": "G", "c": "Environment", "l": "Harvest amount", "t": "n", "d": "1", "mn": "0", "mx": "50", "st": "0.5", "h": ""}, {"k": "HarvestHealthMultiplier", "f": "G", "c": "Environment", "l": "Resource node health", "t": "n", "d": "1", "mn": "0", "mx": "20", "st": "0.1", "h": ""}, {"k": "ResourcesRespawnPeriodMultiplier", "f": "G", "c": "Environment", "l": "Resource respawn time (lower = faster)", "t": "n", "d": "1", "mn": "0", "mx": "10", "st": "0.05", "h": ""}, {"k": "ResourceNoReplenishRadiusPlayers", "f": "M", "c": "Environment", "l": "No-respawn radius around players", "t": "n", "d": "1", "mn": "0", "mx": "10", "st": "0.1", "h": ""}, {"k": "ResourceNoReplenishRadiusStructures", "f": "M", "c": "Environment", "l": "No-respawn radius around structures", "t": "n", "d": "1", "mn": "0", "mx": "10", "st": "0.1", "h": ""}, {"k": "ClampResourceHarvestDamage", "f": "G", "c": "Environment", "l": "Clamp harvest damage", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "UseOptimizedHarvestingHealth", "f": "G", "c": "Environment", "l": "Optimized harvesting", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "DayCycleSpeedScale", "f": "G", "c": "Environment", "l": "Day cycle speed", "t": "n", "d": "1", "mn": "0", "mx": "10", "st": "0.05", "h": ""}, {"k": "DayTimeSpeedScale", "f": "G", "c": "Environment", "l": "Daytime speed", "t": "n", "d": "1", "mn": "0", "mx": "10", "st": "0.05", "h": ""}, {"k": "NightTimeSpeedScale", "f": "G", "c": "Environment", "l": "Nighttime speed", "t": "n", "d": "1", "mn": "0", "mx": "10", "st": "0.05", "h": ""}, {"k": "BaseTemperatureMultiplier", "f": "M", "c": "Environment", "l": "Base temperature", "t": "n", "d": "1", "mn": "0", "mx": "5", "st": "0.05", "h": ""}, {"k": "CropGrowthSpeedMultiplier", "f": "M", "c": "Environment", "l": "Crop growth speed", "t": "n", "d": "1", "mn": "0", "mx": "50", "st": "0.5", "h": ""}, {"k": "CropDecaySpeedMultiplier", "f": "M", "c": "Environment", "l": "Crop decay speed", "t": "n", "d": "1", "mn": "0", "mx": "10", "st": "0.05", "h": ""}, {"k": "PoopIntervalMultiplier", "f": "M", "c": "Environment", "l": "Poop interval", "t": "n", "d": "1", "mn": "0", "mx": "10", "st": "0.05", "h": ""}, {"k": "HairGrowthSpeedMultiplier", "f": "M", "c": "Environment", "l": "Hair growth speed", "t": "n", "d": "1", "mn": "0", "mx": "10", "st": "0.1", "h": ""}, {"k": "GlobalSpoilingTimeMultiplier", "f": "G", "c": "Environment", "l": "Spoil time (higher = slower)", "t": "n", "d": "1", "mn": "0", "mx": "100", "st": "0.5", "h": ""}, {"k": "GlobalItemDecompositionTimeMultiplier", "f": "G", "c": "Environment", "l": "Dropped item lifetime", "t": "n", "d": "1", "mn": "0", "mx": "100", "st": "0.5", "h": ""}, {"k": "GlobalCorpseDecompositionTimeMultiplier", "f": "G", "c": "Environment", "l": "Corpse lifetime", "t": "n", "d": "1", "mn": "0", "mx": "100", "st": "0.5", "h": ""}, {"k": "ClampItemSpoilingTimes", "f": "G", "c": "Environment", "l": "Clamp spoil times", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "FuelConsumptionIntervalMultiplier", "f": "M", "c": "Environment", "l": "Fuel burn interval (higher = lasts longer)", "t": "n", "d": "1", "mn": "0", "mx": "10", "st": "0.05", "h": ""}, {"k": "GlobalPoweredBatteryDurabilityDecreasePerSecond", "f": "M", "c": "Environment", "l": "Battery drain per second", "t": "n", "d": "3", "mn": "0", "mx": "20", "st": "0.1", "h": ""}, {"k": "SupplyCrateLootQualityMultiplier", "f": "M", "c": "Environment", "l": "Supply crate loot quality", "t": "n", "d": "1", "mn": "1", "mx": "5", "st": "0.1", "h": ""}, {"k": "FishingLootQualityMultiplier", "f": "M", "c": "Environment", "l": "Fishing loot quality", "t": "n", "d": "1", "mn": "1", "mx": "5", "st": "0.1", "h": ""}, {"k": "bDisableDefaultMapItemSets", "f": "M", "c": "Environment", "l": "Disable default map item sets", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "AdjustableMutagenSpawnDelayMultiplier", "f": "M", "c": "Environment", "l": "Mutagen spawn delay", "t": "n", "d": "1", "mn": "0", "mx": "10", "st": "0.1", "h": ""}, {"k": "UseFjordurTraversalBuff", "f": "G", "c": "Environment", "l": "Fjordur traversal buff", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "StructureDamageMultiplier", "f": "G", "c": "Structures", "l": "Structure damage", "t": "n", "d": "1", "mn": "0", "mx": "20", "st": "0.1", "h": ""}, {"k": "StructureResistanceMultiplier", "f": "G", "c": "Structures", "l": "Structure resistance (lower = tougher)", "t": "n", "d": "1", "mn": "0", "mx": "20", "st": "0.1", "h": ""}, {"k": "StructureDamageRepairCooldown", "f": "M", "c": "Structures", "l": "Repair cooldown after damage (seconds)", "t": "i", "d": "180", "mn": "0", "mx": "3600", "st": "10", "h": ""}, {"k": "TheMaxStructuresInRange", "f": "G", "c": "Structures", "l": "Max structures in range", "t": "i", "d": "10500", "mn": "0", "mx": "1000000", "st": "100", "h": ""}, {"k": "IgnoreLimitMaxStructuresInRangeTypeFlag", "f": "G", "c": "Structures", "l": "Ignore structure-type range limits", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "StructurePreventResourceRadiusMultiplier", "f": "G", "c": "Structures", "l": "Resource block radius around structures", "t": "n", "d": "1", "mn": "0", "mx": "10", "st": "0.05", "h": ""}, {"k": "PerPlatformMaxStructuresMultiplier", "f": "G", "c": "Structures", "l": "Structures per platform", "t": "n", "d": "1", "mn": "0", "mx": "20", "st": "0.1", "h": ""}, {"k": "MaxPlatformSaddleStructureLimit", "f": "G", "c": "Structures", "l": "Max platform saddles", "t": "i", "d": "75", "mn": "0", "mx": "10000", "st": "5", "h": ""}, {"k": "PlatformSaddleBuildAreaBoundsMultiplier", "f": "G", "c": "Structures", "l": "Platform build area", "t": "n", "d": "1", "mn": "0", "mx": "10", "st": "0.1", "h": ""}, {"k": "bAllowPlatformSaddleMultiFloors", "f": "M", "c": "Structures", "l": "Multi-floor platform saddles", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "MaxGateFrameOnSaddles", "f": "G", "c": "Structures", "l": "Gateways per saddle", "t": "i", "d": "0", "mn": "0", "mx": "100", "st": "1", "h": ""}, {"k": "OverrideStructurePlatformPrevention", "f": "G", "c": "Structures", "l": "Allow turrets on platforms", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "AlwaysAllowStructurePickup", "f": "G", "c": "Structures", "l": "Always allow structure pickup", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "StructurePickupTimeAfterPlacement", "f": "G", "c": "Structures", "l": "Pickup window after placing (seconds)", "t": "n", "d": "30", "mn": "0", "mx": "3600", "st": "1", "h": ""}, {"k": "StructurePickupHoldDuration", "f": "G", "c": "Structures", "l": "Pickup hold time (seconds)", "t": "n", "d": "0.5", "mn": "0", "mx": "10", "st": "0.1", "h": ""}, {"k": "AllowIntegratedSPlusStructures", "f": "G", "c": "Structures", "l": "Integrated S+ structures", "t": "b", "d": "True", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "ForceAllStructureLocking", "f": "G", "c": "Structures", "l": "Lock all structures by default", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "DisableStructureDecayPVE", "f": "G", "c": "Structures", "l": "Disable structure decay (PvE)", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "PvEStructureDecayPeriodMultiplier", "f": "G", "c": "Structures", "l": "Structure decay period (PvE)", "t": "n", "d": "1", "mn": "0", "mx": "100", "st": "0.1", "h": ""}, {"k": "PvPStructureDecay", "f": "G", "c": "Structures", "l": "Structure decay in PvP", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "AutoDestroyOldStructuresMultiplier", "f": "G", "c": "Structures", "l": "Auto-destroy old structures", "t": "n", "d": "0", "mn": "0", "mx": "100", "st": "0.1", "h": ""}, {"k": "FastDecayUnsnappedCoreStructures", "f": "G", "c": "Structures", "l": "Fast decay for unsnapped foundations", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "FastDecayInterval", "f": "GM", "c": "Structures", "l": "Fast decay interval (seconds)", "t": "i", "d": "43200", "mn": "0", "mx": "604800", "st": "600", "h": ""}, {"k": "OnlyAutoDestroyCoreStructures", "f": "G", "c": "Structures", "l": "Auto-destroy only core structures", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "OnlyDecayUnsnappedCoreStructures", "f": "G", "c": "Structures", "l": "Decay only unsnapped core structures", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "DestroyUnconnectedWaterPipes", "f": "G", "c": "Structures", "l": "Destroy unconnected water pipes", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "PvEAllowStructuresAtSupplyDrops", "f": "G", "c": "Structures", "l": "Allow building near supply drops (PvE)", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "AllowMultipleAttachedC4", "f": "G", "c": "Structures", "l": "Allow more than one C4 per target", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "bDisableStructurePlacementCollision", "f": "M", "c": "Structures", "l": "Disable placement collision", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "bIgnoreStructuresPreventionVolumes", "f": "M", "c": "Structures", "l": "Ignore no-build zones", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "bGenesisUseStructuresPreventionVolumes", "f": "M", "c": "Structures", "l": "Genesis no-build zones", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "bLimitTurretsInRange", "f": "M", "c": "Structures", "l": "Limit turrets in range", "t": "b", "d": "True", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "bHardLimitTurretsInRange", "f": "M", "c": "Structures", "l": "Hard turret limit", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "LimitTurretsNum", "f": "M", "c": "Structures", "l": "Max turrets in range", "t": "i", "d": "100", "mn": "0", "mx": "10000", "st": "5", "h": ""}, {"k": "LimitTurretsRange", "f": "M", "c": "Structures", "l": "Turret limit range", "t": "n", "d": "10000", "mn": "0", "mx": "100000", "st": "500", "h": ""}, {"k": "LimitGeneratorsNum", "f": "M", "c": "Structures", "l": "Max generators in range", "t": "i", "d": "3", "mn": "0", "mx": "100", "st": "1", "h": ""}, {"k": "LimitGeneratorsRange", "f": "M", "c": "Structures", "l": "Generator limit range", "t": "n", "d": "15000", "mn": "0", "mx": "100000", "st": "500", "h": ""}, {"k": "LimitNonPlayerDroppedItemsCount", "f": "GM", "c": "Structures", "l": "Max dropped items in range (0 = off)", "t": "i", "d": "0", "mn": "0", "mx": "10000", "st": "10", "h": ""}, {"k": "LimitNonPlayerDroppedItemsRange", "f": "GM", "c": "Structures", "l": "Dropped item limit range", "t": "n", "d": "0", "mn": "0", "mx": "100000", "st": "100", "h": ""}, {"k": "WirelessCraftingRangeOverride", "f": "GM", "c": "Structures", "l": "Wireless crafting range", "t": "n", "d": "2500", "mn": "0", "mx": "100000", "st": "100", "h": ""}, {"k": "bUseTameLimitForStructuresOnly", "f": "M", "c": "Structures", "l": "Tame limit counts structures only", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "bAllowCustomRecipes", "f": "M", "c": "Engrams & Crafting", "l": "Allow custom recipes", "t": "b", "d": "True", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "CustomRecipeEffectivenessMultiplier", "f": "M", "c": "Engrams & Crafting", "l": "Custom recipe effectiveness", "t": "n", "d": "1", "mn": "0", "mx": "10", "st": "0.1", "h": ""}, {"k": "CustomRecipeSkillMultiplier", "f": "M", "c": "Engrams & Crafting", "l": "Custom recipe skill effect", "t": "n", "d": "1", "mn": "0", "mx": "10", "st": "0.1", "h": ""}, {"k": "CraftingSkillBonusMultiplier", "f": "M", "c": "Engrams & Crafting", "l": "Crafting skill bonus", "t": "n", "d": "1", "mn": "0", "mx": "20", "st": "0.1", "h": ""}, {"k": "bAutoUnlockAllEngrams", "f": "M", "c": "Engrams & Crafting", "l": "Auto-unlock all engrams", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "bOnlyAllowSpecifiedEngrams", "f": "M", "c": "Engrams & Crafting", "l": "Only allow listed engrams", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "ItemStackSizeMultiplier", "f": "G", "c": "Engrams & Crafting", "l": "Item stack size", "t": "n", "d": "1", "mn": "0", "mx": "100", "st": "0.5", "h": ""}, {"k": "NoTributeDownloads", "f": "G", "c": "Transfers (Cross-ARK)", "l": "Disable all downloads", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "PreventDownloadSurvivors", "f": "G", "c": "Transfers (Cross-ARK)", "l": "Block survivor downloads", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "PreventDownloadItems", "f": "G", "c": "Transfers (Cross-ARK)", "l": "Block item downloads", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "PreventDownloadDinos", "f": "G", "c": "Transfers (Cross-ARK)", "l": "Block dino downloads", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "PreventUploadSurvivors", "f": "G", "c": "Transfers (Cross-ARK)", "l": "Block survivor uploads", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "PreventUploadItems", "f": "G", "c": "Transfers (Cross-ARK)", "l": "Block item uploads", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "PreventUploadDinos", "f": "G", "c": "Transfers (Cross-ARK)", "l": "Block dino uploads", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "CrossARKAllowForeignDinoDownloads", "f": "G", "c": "Transfers (Cross-ARK)", "l": "Allow non-native dino downloads", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "MinimumDinoReuploadInterval", "f": "G", "c": "Transfers (Cross-ARK)", "l": "Dino re-upload cooldown (seconds)", "t": "n", "d": "0", "mn": "0", "mx": "86400", "st": "60", "h": ""}, {"k": "TributeItemExpirationSeconds", "f": "G", "c": "Transfers (Cross-ARK)", "l": "Uploaded item expiry (seconds)", "t": "i", "d": "86400", "mn": "0", "mx": "99999999", "st": "3600", "h": ""}, {"k": "TributeDinoExpirationSeconds", "f": "G", "c": "Transfers (Cross-ARK)", "l": "Uploaded dino expiry (seconds)", "t": "i", "d": "86400", "mn": "0", "mx": "99999999", "st": "3600", "h": ""}, {"k": "TributeCharacterExpirationSeconds", "f": "G", "c": "Transfers (Cross-ARK)", "l": "Uploaded character expiry (seconds)", "t": "i", "d": "0", "mn": "0", "mx": "99999999", "st": "3600", "h": ""}, {"k": "MaxTributeCharacters", "f": "G", "c": "Transfers (Cross-ARK)", "l": "Max uploaded characters", "t": "i", "d": "10", "mn": "0", "mx": "1000", "st": "1", "h": ""}, {"k": "MaxTributeDinos", "f": "G", "c": "Transfers (Cross-ARK)", "l": "Max uploaded dinos", "t": "i", "d": "20", "mn": "0", "mx": "1000", "st": "1", "h": ""}, {"k": "MaxTributeItems", "f": "G", "c": "Transfers (Cross-ARK)", "l": "Max uploaded items", "t": "i", "d": "50", "mn": "0", "mx": "1000", "st": "1", "h": ""}, {"k": "AllowSharedConnections", "f": "G", "c": "Transfers (Cross-ARK)", "l": "Allow family sharing players", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "bDisableHexagonStore", "f": "M", "c": "Genesis & Map-specific", "l": "Disable hexagon store", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "HexagonCostMultiplier", "f": "M", "c": "Genesis & Map-specific", "l": "Hexagon store prices", "t": "n", "d": "1", "mn": "0", "mx": "10", "st": "0.1", "h": ""}, {"k": "BaseHexagonRewardMultiplier", "f": "M", "c": "Genesis & Map-specific", "l": "Hexagon rewards", "t": "n", "d": "1", "mn": "0", "mx": "50", "st": "0.5", "h": ""}, {"k": "MaxHexagonsPerCharacter", "f": "G", "c": "Genesis & Map-specific", "l": "Max hexagons per character", "t": "i", "d": "2000000000", "mn": "0", "mx": "2147483647", "st": "1000", "h": ""}, {"k": "AllowTekSuitPowersInGenesis", "f": "G", "c": "Genesis & Map-specific", "l": "Tek suit powers in Genesis", "t": "b", "d": "False", "mn": "", "mx": "", "st": "", "h": ""}, {"k": "GreaterRiftActivationMultiplier", "f": "G", "c": "Genesis & Map-specific", "l": "Greater rift activation", "t": "n", "d": "1", "mn": "0", "mx": "10", "st": "0.1", "h": ""}, {"k": "ListenServerTetherDistanceMultiplier", "f": "G", "c": "Genesis & Map-specific", "l": "Non-dedicated tether distance", "t": "n", "d": "1", "mn": "0", "mx": "10", "st": "0.1", "h": ""}];
 const GUS_SECTION = 'ServerSettings';
 const GAME_SECTION = '/script/shootergame.shootergamemode';
+/** @type {string[]} the stats, in the order of ARK's stat lists */
 const STAT_NAMES = [
   'Health',
   'Stamina',
@@ -1539,6 +1556,7 @@ const STAT_NAMES = [
   'Fortitude',
   'Crafting speed',
 ];
+/** @type {[string, string][]} the stat lists in Game.ini: [key, label] */
 const STAT_ROWS = [
   ['PerLevelStatsMultiplier_Player', 'Player: per level'],
   ['PlayerBaseStatMultipliers', 'Player: base stats'],
@@ -1547,6 +1565,7 @@ const STAT_ROWS = [
   ['PerLevelStatsMultiplier_DinoTamed_Add', 'Tamed dino: taming bonus (add)'],
   ['PerLevelStatsMultiplier_DinoTamed_Affinity', 'Tamed dino: taming bonus (affinity)'],
 ];
+/** @type {Record<string, string>} Game.ini keys that are lists, with their labels */
 const LIST_FAMILIES = {
   ConfigOverrideItemCraftingCosts: 'Crafting cost overrides',
   ConfigOverrideSupplyCrateItems: 'Supply crate / loot overrides',
@@ -1569,7 +1588,9 @@ const LIST_FAMILIES = {
   PreventDinoTameClassNames: 'Untameable dinos',
   ExcludeItemIndices: 'Excluded supply items',
 };
+/** @type {string[]} GameUserSettings.ini sections the game client writes (not server settings) */
 const CLIENT_SECTIONS = ['/script/shootergame.shootergameusersettings', 'scalabilitygroups'];
+/** @type {[string, string, string][]} server.env fields shown on Administration: [key, label, type] */
 const ENV_FIELDS = [
   ['SESSION_NAME', 'Server name (shown in server list)', 's'],
   ['SERVER_PASSWORD', 'Join password', 'p'],
@@ -1577,6 +1598,7 @@ const ENV_FIELDS = [
   ['MAX_PLAYERS', 'Max players', 'i'],
   ['GAME_MOD_IDS', 'Mods (Steam Workshop IDs, in load order)', 'mods'],
 ];
+/** @type {([string, string] | [string, string, string])[]} launch switches: [switch, label, help] */
 const LAUNCH_FLAGS = [
   ['-ForceAllowCaveFlyers', 'Allow flyers in caves'],
   ['-EnableIdlePlayerKick', 'Kick idle players', 'Uses “Kick idle players after” below'],
@@ -1595,6 +1617,7 @@ const LAUNCH_FLAGS = [
   ['-UseDynamicConfig', 'Use official dynamic config', 'Lets Wildcard’s live event settings apply'],
   ['-usecache', 'Faster startup (use cache)'],
 ];
+/** @type {[string, string][]} the events a server can run: [name, label] */
 const ACTIVE_EVENTS = [
   ['', 'None'],
   ['WinterWonderland', 'Winter Wonderland'],
@@ -1608,6 +1631,7 @@ const ACTIVE_EVENTS = [
   ['ExtinctionChronicles', 'Extinction Chronicles'],
   ['PAX', 'PAX'],
 ];
+/** @type {Record<string, string>} INI keys (lower case) that server.env overrides, with the server.env key */
 const ENV_OVERRIDES = {
   sessionname: 'SESSION_NAME',
   serverpassword: 'SERVER_PASSWORD',
@@ -1617,7 +1641,9 @@ const ENV_OVERRIDES = {
 };
 /* ---------- safe HTML: html`<b>${value}</b>` escapes every value; raw() marks trusted HTML ---------- */
 
+/** HTML that is safe to put in the page: made by html``, raw() or joinHtml(). */
 class SafeHtml {
+  /** @param {string} text */
   constructor(text) {
     this.text = text;
   }
@@ -1625,31 +1651,60 @@ class SafeHtml {
     return this.text;
   }
 }
+/** @typedef {SafeHtml} Html */
 const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-/** A value as HTML: html`` stays as it is, a list is joined, null and undefined are empty, anything else escaped. */
+/**
+ * A value as HTML: html`` stays as it is, a list is joined, null and undefined are empty, anything else escaped.
+ * @param {unknown} value
+ * @returns {string}
+ */
 function htmlValue(value) {
   if (value instanceof SafeHtml) return value.text;
   if (Array.isArray(value)) return value.map(htmlValue).join('');
   return String(value ?? '').replace(/[&<>"']/g, (c) => HTML_ESCAPES[c]);
 }
-/** Tag for template literals: the fixed parts are trusted, every ${value} is escaped (see htmlValue). */
+/**
+ * Tag for template literals: the fixed parts are trusted, every ${value} is escaped (see htmlValue).
+ * @param {TemplateStringsArray} strings
+ * @param {...unknown} values
+ * @returns {Html}
+ */
 function html(strings, ...values) {
   let out = strings[0];
   values.forEach((v, i) => (out += htmlValue(v) + strings[i + 1]));
   return new SafeHtml(out);
 }
-/** Mark HTML as trusted, e.g. markup from the editor's own constants. Never pass it text from a file or server. */
+/**
+ * Mark HTML as trusted, e.g. markup from the editor's own constants. Never pass it text from a file or server.
+ * @param {unknown} text
+ * @returns {Html}
+ */
 const raw = (text) => new SafeHtml(String(text ?? ''));
-/** Join a list of values with a separator, each escaped unless it is html`` already. */
+/**
+ * Join a list of values with a separator, each escaped unless it is html`` already.
+ * @param {unknown[]} items
+ * @param {unknown} separator
+ * @returns {Html}
+ */
 const joinHtml = (items, separator) => raw(items.map(htmlValue).join(htmlValue(separator)));
-/** The only way the page sets HTML: el.innerHTML (or outerHTML) from html``; a plain string is a mistake. */
+/**
+ * The only way the page sets HTML: el.innerHTML (or outerHTML) from html``; a plain string is a mistake.
+ * @param {Element} el
+ * @param {Html} content
+ * @param {'innerHTML' | 'outerHTML'} [property]
+ */
 function setHtml(el, content, property = 'innerHTML') {
   if (!(content instanceof SafeHtml)) throw new TypeError('setHtml needs html`...`: it escapes every value');
   el[property] = content.text;
 }
 /* ---------- INI model: edits lines in place so comments, order and unknown keys survive ---------- */
 
+/**
+ * An INI file (GameUserSettings.ini or Game.ini) as lines. Keys are found case-insensitively; edits
+ * change only the lines they must, so comments, order and unknown keys are kept.
+ */
 class IniFile {
+  /** @param {string} text  the file's text (a BOM and Windows line ends are dropped) */
   constructor(text) {
     this.lines = text
       .replace(/^\uFEFF/, '')
@@ -1658,12 +1713,25 @@ class IniFile {
     if (this.lines.at(-1) === '') this.lines.pop();
     this.orig = this.text();
   }
+  /**
+   * The file's text now, ending with a line end.
+   * @returns {string}
+   */
   text() {
     return this.lines.join('\n') + '\n';
   }
+  /**
+   * Whether the text differs from `orig` (the text when opened or last saved).
+   * @returns {boolean}
+   */
   dirty() {
     return this.text() !== this.orig;
   }
+  /**
+   * Where section sec is: [its header line, the line after its last], or null.
+   * @param {string} sec
+   * @returns {[number, number] | null}
+   */
   range(sec) {
     let a = -1;
     const s = sec.toLowerCase();
@@ -1676,6 +1744,11 @@ class IniFile {
     }
     return a >= 0 ? [a, this.lines.length] : null;
   }
+  /**
+   * A line's [key, value], or null for a blank, comment or section line.
+   * @param {string} line
+   * @returns {[string, string] | null}
+   */
   static kv(line) {
     const t = line.trim();
     if (!t || t[0] === ';' || t[0] === '#' || t[0] === '[') return null;
@@ -1683,6 +1756,12 @@ class IniFile {
     if (i < 0) return null;
     return [t.slice(0, i).trim(), t.slice(i + 1).trim()];
   }
+  /**
+   * The line numbers of key in section sec.
+   * @param {string} sec
+   * @param {string} key
+   * @returns {number[]}
+   */
   idx(sec, key) {
     const r = this.range(sec);
     if (!r) return [];
@@ -1694,18 +1773,42 @@ class IniFile {
     }
     return out;
   }
+  /**
+   * The value of key in section sec (the first if it is listed more than once), or undefined.
+   * @param {string} sec
+   * @param {string} key
+   * @returns {string | undefined}
+   */
   get(sec, key) {
     const ix = this.idx(sec, key);
     return ix.length ? IniFile.kv(this.lines[ix[0]])[1] : undefined;
   }
+  /**
+   * Every value of key in section sec, in file order.
+   * @param {string} sec
+   * @param {string} key
+   * @returns {string[]}
+   */
   getAll(sec, key) {
     return this.idx(sec, key).map((i) => IniFile.kv(this.lines[i])[1]);
   }
+  /**
+   * Where a new line goes in a section: after its last line that isn't blank.
+   * @param {[number, number]} r  the section's range
+   * @returns {number}
+   */
   insertPoint(r) {
     let e = r[1];
     while (e > r[0] + 1 && !this.lines[e - 1].trim()) e--;
     return e;
   }
+  /**
+   * Set key in section sec to val: changes the first line in place and drops repeats; adds the key
+   * (and the section) when missing.
+   * @param {string} sec
+   * @param {string} key
+   * @param {string | number | boolean} val
+   */
   set(sec, key, val) {
     const ix = this.idx(sec, key);
     if (ix.length) {
@@ -1722,9 +1825,21 @@ class IniFile {
     }
     this.lines.splice(this.insertPoint(r), 0, `${key}=${val}`);
   }
+  /**
+   * Drop every line of key in section sec.
+   * @param {string} sec
+   * @param {string} key
+   */
   remove(sec, key) {
     for (const i of this.idx(sec, key).reverse()) this.lines.splice(i, 1);
   }
+  /**
+   * Make key in section sec a list of values (one line each), changing lines in place when the count
+   * is the same.
+   * @param {string} sec
+   * @param {string} key
+   * @param {string[]} vals
+   */
   setAll(sec, key, vals) {
     const ix = this.idx(sec, key);
     let at;
@@ -1750,6 +1865,11 @@ class IniFile {
     }
     this.lines.splice(at, 0, ...vals.map((v) => `${key}=${v}`));
   }
+  /**
+   * Every [key, value] of section sec, in file order.
+   * @param {string} sec
+   * @returns {[string, string][]}
+   */
   entries(sec) {
     const r = this.range(sec);
     if (!r) return [];
@@ -1760,6 +1880,10 @@ class IniFile {
     }
     return out;
   }
+  /**
+   * The names of the file's sections, in file order.
+   * @returns {string[]}
+   */
   sections() {
     return this.lines
       .map((l) => l.trim())
@@ -1767,25 +1891,50 @@ class IniFile {
       .map((t) => t.slice(1, -1));
   }
 }
+/** A server.env file (KEY=value lines, `export` allowed) as lines; edits change only their own line. */
 class EnvFile {
+  /** @param {string} text  the file's text */
   constructor(text) {
     this.lines = text.replace(/\r\n?/g, '\n').split('\n');
     if (this.lines.at(-1) === '') this.lines.pop();
     this.orig = this.text();
   }
+  /**
+   * The file's text now, ending with a line end.
+   * @returns {string}
+   */
   text() {
     return this.lines.join('\n') + '\n';
   }
+  /**
+   * Whether the text differs from `orig` (the text when opened or last saved).
+   * @returns {boolean}
+   */
   dirty() {
     return this.text() !== this.orig;
   }
+  /**
+   * The line number of key k, or -1.
+   * @param {string} k
+   * @returns {number}
+   */
   find(k) {
     return this.lines.findIndex((l) => l.replace(/^\s*export\s+/, '').startsWith(k + '='));
   }
+  /**
+   * The value of key k (as written, quotes kept), or undefined.
+   * @param {string} k
+   * @returns {string | undefined}
+   */
   get(k) {
     const i = this.find(k);
     return i < 0 ? undefined : this.lines[i].slice(this.lines[i].indexOf('=') + 1);
   }
+  /**
+   * Set key k to v: changes its line, or adds one at the end.
+   * @param {string} k
+   * @param {string} v
+   */
   set(k, v) {
     const i = this.find(k);
     if (i < 0) this.lines.push(`${k}=${v}`);
@@ -1794,6 +1943,48 @@ class EnvFile {
 }
 /* ---------- the shared state, and reading and writing settings in the open files ---------- */
 
+/** @import { Setting } from './constants.js' */
+/** @import { EnvFile } from './ini-files.js' */
+
+/** @typedef {'G' | 'M' | 'env'} FileId  GameUserSettings.ini, Game.ini or server.env */
+/** @typedef {'G' | 'M'} IniFileId  GameUserSettings.ini or Game.ini */
+/**
+ * A server as the manager lists it (GET api/servers).
+ * @typedef {object} ServerSummary
+ * @property {string} id  its folder name
+ * @property {string} name  its session name (the folder name if it has none)
+ * @property {string} container  its Docker container
+ * @property {string} state  the container's state: running, exited, not created, unknown…
+ * @property {string} status  Docker's status text, e.g. "Up 2 hours"
+ * @property {Job | null} job  its current or last job (start, stop, backup…)
+ * @property {boolean} canStart  whether it has start.sh
+ * @property {boolean} canStop  whether it has stop.sh
+ * @property {number} saveCooldown  seconds until "Save world" may run again
+ * @property {CrashSigns} crash  signs of a crash loop
+ */
+/**
+ * A server's current or last job, as the manager reports it.
+ * @typedef {object} Job
+ * @property {string} action  start, stop, restart, save, backup, restore…
+ * @property {number} started  when it started (Unix seconds)
+ * @property {boolean} running  whether it is still running
+ * @property {number | null} exitCode  its exit code once it has finished
+ * @property {string} log  the end of its output
+ * @property {string} note  a line about it, e.g. who asked for it
+ * @property {object | null} scheduled  set when a schedule started it
+ * @property {boolean} guard  whether the crash guard started it
+ */
+/**
+ * Signs of a crash loop, as the manager reports them.
+ * @typedef {object} CrashSigns
+ * @property {boolean} loop  whether the server looks stuck in a crash loop
+ * @property {number} runs  starts counted
+ * @property {number} crashes  of those, the ones that ended in a crash
+ * @property {boolean} failedLoad  whether the world failed to load
+ * @property {number | null} lastSave  when the world was last saved (Unix seconds)
+ * @property {number | null} since  counting from (Unix seconds)
+ * @property {number} restarts  Docker's restart count
+ */
 
 /**
  * The page's shared data: what is open and what is shown. Page modules keep their own data to themselves; only
@@ -1807,6 +1998,13 @@ class EnvFile {
  *                           local-files.js), edited by the settings pages
  *   cat                     the open page's name: pages.js and the pages that open other pages
  *   q, onlyChanged, extraFams   the settings pages' search box, filter and extra list families
+ */
+/**
+ * @type {{
+ *   mode: 'api' | null, servers: ServerSummary[], server: string | null,
+ *   G: IniFile | null, M: IniFile | null, env: EnvFile | null, names: Partial<Record<FileId, string>>,
+ *   warnings: string[], cat: string, q: string, onlyChanged: boolean, extraFams: Set<string>
+ * }}
  */
 const state = {
   mode: null, // 'api' when opened through the manager; null with files from this PC (or none)
@@ -1822,7 +2020,29 @@ const state = {
   onlyChanged: false,
   extraFams: new Set(),
 };
-const $ = (s) => document.querySelector(s);
+/**
+ * The page's elements are typed as form fields (HTMLInputElement) so handlers can read `.value`, `.checked` and
+ * `.dataset` without casts; other elements only use what every HTMLElement has.
+ * @typedef {HTMLInputElement} PageElement
+ */
+/**
+ * The first element matching a CSS selector inside `root` (the whole page by default), or null.
+ * @param {string} selector
+ * @param {ParentNode} [root]
+ * @returns {PageElement | null}
+ */
+// eslint-disable-next-line no-restricted-syntax -- this is the helper the rule points to
+const $ = (selector, root = document) => root.querySelector(selector);
+/**
+ * Every element matching a CSS selector, inside `root` (the whole page by default).
+ * @param {string} selector
+ * @param {ParentNode} [root]
+ * @returns {PageElement[]}
+ */
+const $$ = (selector, root = document) => [
+  // eslint-disable-next-line no-restricted-syntax -- this is the helper the rule points to
+  .../** @type {NodeListOf<PageElement>} */ (root.querySelectorAll(selector)),
+];
 const CATEGORY_ORDER = [...new Set(CATALOG.map((c) => c.c))];
 const KNOWN_KEYS = new Set(CATALOG.map((c) => c.k.toLowerCase()));
 const PLAYERS_PAGE = 'Players & console';
@@ -1839,8 +2059,12 @@ const ENGRAMS_PAGE = 'Engrams';
 const LOOT_PAGE = 'Loot crates';
 const DINO_PAGE = 'Dino spawns';
 
+/**
+ * Where setting c is kept: [[file, section]], Game.ini first for settings kept in both.
+ * @param {Setting} c
+ * @returns {[IniFileId, string][]}
+ */
 function settingLocations(c) {
-  // [[fileId, section]]
   if (c.f.startsWith('G:')) return [['G', c.f.slice(2)]];
   if (c.f === 'GM')
     return [
@@ -1849,11 +2073,20 @@ function settingLocations(c) {
     ];
   return c.f === 'M' ? [['M', GAME_SECTION]] : [['G', GUS_SECTION]];
 }
+/**
+ * The file(s) setting c is kept in, as shown under its name.
+ * @param {Setting} c
+ * @returns {string}
+ */
 function settingFilesLabel(c) {
-  // the file(s) a setting is kept in, as shown under its name
   if (c.f === 'GM') return 'Game.ini + GameUserSettings.ini';
   return c.f === 'M' ? 'Game.ini' : 'GameUserSettings.ini';
 }
+/**
+ * Setting c's value in the open files (the first file that has it), or undefined.
+ * @param {Setting} c
+ * @returns {string | undefined}
+ */
 function readSetting(c) {
   for (const [f, sec] of settingLocations(c)) {
     const v = state[f]?.get(sec, c.k);
@@ -1861,30 +2094,59 @@ function readSetting(c) {
   }
   return undefined;
 }
+/**
+ * Whether two values mean the same to ARK (True = true, 1.0 = 1).
+ * @param {unknown} a
+ * @param {unknown} b
+ * @returns {boolean}
+ */
 function isSameValue(a, b) {
-  a = String(a).trim();
-  b = String(b).trim();
-  if (a === b) return true;
-  if (/^(true|false)$/i.test(a) && /^(true|false)$/i.test(b)) return a.toLowerCase() === b.toLowerCase();
-  const na = Number(a),
-    nb = Number(b);
-  return a !== '' && b !== '' && isFinite(na) && isFinite(nb) && na === nb;
+  const x = String(a).trim(),
+    y = String(b).trim();
+  if (x === y) return true;
+  if (/^(true|false)$/i.test(x) && /^(true|false)$/i.test(y)) return x.toLowerCase() === y.toLowerCase();
+  const nx = Number(x),
+    ny = Number(y);
+  return x !== '' && y !== '' && isFinite(nx) && isFinite(ny) && nx === ny;
 }
+/**
+ * Set key in file f (section sec) to v, keeping the text the file had when opened if it means the
+ * same (so a value changed and changed back doesn't show as an edit).
+ * @param {IniFileId} f
+ * @param {string} sec
+ * @param {string} key
+ * @param {string | number | boolean} v
+ */
 function setKeepingOriginalText(f, sec, key, v) {
   if (!state[f]) return;
   const o = originalIni(f)?.get(sec, key);
   state[f].set(sec, key, o !== undefined && isSameValue(o, v) ? o : v);
 }
+/**
+ * Set setting c to v in every file it is kept in.
+ * @param {Setting} c
+ * @param {string | number | boolean} v
+ */
 function writeSetting(c, v) {
   for (const [f, sec] of settingLocations(c)) setKeepingOriginalText(f, sec, c.k, v);
 }
 const originalIniCache = {};
+/**
+ * File f as it was when opened (or last saved), or null when it isn't open.
+ * @param {IniFileId} f
+ * @returns {IniFile | null}
+ */
 function originalIni(f) {
   const o = state[f]?.orig;
   if (o === undefined) return null;
   if (originalIniCache[f]?.t !== o) originalIniCache[f] = { t: o, ini: new IniFile(o) };
   return originalIniCache[f].ini;
 }
+/**
+ * Setting c's value when the files were opened (or last saved), or undefined.
+ * @param {Setting} c
+ * @returns {string | undefined}
+ */
 function originalSetting(c) {
   for (const [f, sec] of settingLocations(c)) {
     const v = originalIni(f)?.get(sec, c.k);
@@ -1892,19 +2154,44 @@ function originalSetting(c) {
   }
   return undefined;
 }
+/**
+ * Remove setting c from every file it is kept in, so the game's default applies.
+ * @param {Setting} c
+ */
 function clearSetting(c) {
   for (const [f, sec] of settingLocations(c)) state[f]?.remove(sec, c.k);
 }
+/**
+ * Whether an INI value means true (True or 1).
+ * @param {unknown} v
+ * @returns {boolean}
+ */
 const isTruthy = (v) => /^(true|1)$/i.test(String(v).trim());
+/**
+ * A number the way ARK writes it, e.g. 1.500000 (anything else as it is).
+ * @param {unknown} v
+ * @returns {string}
+ */
 function formatArkFloat(v) {
   const n = Number(v);
   return isFinite(n) ? n.toFixed(6) : String(v);
-} // ARK's own format, e.g. 1.500000
+}
+/**
+ * A number short, with at most 6 decimals (anything else as it is).
+ * @param {unknown} v
+ * @returns {string}
+ */
 function formatNumber(v) {
   const n = Number(v);
   if (!isFinite(n)) return String(v);
   return String(+n.toFixed(6));
 }
+/**
+ * Whether v is setting c's default (undefined, not set, counts as the default).
+ * @param {Setting} c
+ * @param {string | undefined} v
+ * @returns {boolean}
+ */
 function isDefaultValue(c, v) {
   if (v === undefined) return true;
   if (c.d === '') return false;
@@ -1912,6 +2199,11 @@ function isDefaultValue(c, v) {
   if (c.t === 'n' || c.t === 'i') return Number(v) === Number(c.d);
   return v === c.d;
 }
+/**
+ * A readable label from an INI key: bAllowFlyers is 'Allow Flyers'.
+ * @param {string} k
+ * @returns {string}
+ */
 function labelFromKey(k) {
   return k
     .replace(/^b(?=[A-Z])/, '')
@@ -1920,6 +2212,11 @@ function labelFromKey(k) {
     .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
     .replace(/^./, (m) => m.toUpperCase());
 }
+/**
+ * The type of a setting not in the catalog, from its value: 'b', 'i', 'n' or 's' (see Setting).
+ * @param {string} v
+ * @returns {string}
+ */
 function guessSettingType(v) {
   if (/^(true|false)$/i.test(v)) return 'b';
   if (/^-?\d+$/.test(v)) return 'i';
@@ -1933,6 +2230,11 @@ const API_TIMEOUT_MS = 120000;
 
 /** An answer from the manager that isn't OK: message is its error text, code and data come from its JSON. */
 class ApiError extends Error {
+  /**
+   * @param {string} message
+   * @param {{ status?: number, code?: string, data?: Record<string, any> }} [details]  the HTTP status, and the
+   *   error code and whole JSON answer from the manager
+   */
   constructor(message, { status = 0, code, data = {} } = {}) {
     super(message);
     this.name = 'ApiError';
@@ -1945,6 +2247,8 @@ class ApiError extends Error {
 /**
  * A manager API path from its parts, each one encoded: apiPath('servers', id, 'files') is 'api/servers/<id>/files'.
  * A last argument that is an object adds a query string; its null, undefined and false values are left out.
+ * @param {...(string | number | Record<string, unknown>)} parts
+ * @returns {string}
  */
 function apiPath(...parts) {
   const last = parts.at(-1);
@@ -1952,12 +2256,17 @@ function apiPath(...parts) {
   const pairs = Object.entries(query)
     .filter(([, v]) => v !== null && v !== undefined && v !== false)
     .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`);
-  return 'api/' + parts.map((p) => encodeURIComponent(p)).join('/') + (pairs.length ? '?' + pairs.join('&') : '');
+  return (
+    'api/' + parts.map((p) => encodeURIComponent(String(p))).join('/') + (pairs.length ? '?' + pairs.join('&') : '')
+  );
 }
 
 /**
  * Send a request to the manager and return its JSON answer. body (if given) is sent as JSON. Throws ApiError when
  * the manager answers with an error or doesn't answer within timeoutMs.
+ * @param {string} path
+ * @param {{ method?: string, body?: unknown, timeoutMs?: number }} [options]
+ * @returns {Promise<any>}  the manager's JSON answer
  */
 async function apiRequest(path, { method = 'GET', body, timeoutMs = API_TIMEOUT_MS } = {}) {
   const abort = new AbortController();
@@ -1986,19 +2295,95 @@ async function apiRequest(path, { method = 'GET', body, timeoutMs = API_TIMEOUT_
     clearTimeout(timer);
   }
 }
-/** GET path from the manager. */
+/**
+ * GET path from the manager.
+ * @param {string} path
+ * @returns {Promise<any>}
+ */
 const apiGet = (path) => apiRequest(path);
-/** POST body (an empty object if not given) to the manager. */
+/**
+ * POST body (an empty object if not given) to the manager.
+ * @param {string} path
+ * @param {unknown} [body]
+ * @returns {Promise<any>}
+ */
 const apiPost = (path, body = {}) => apiRequest(path, { method: 'POST', body });
-/** PUT body to the manager. */
+/**
+ * PUT body to the manager.
+ * @param {string} path
+ * @param {unknown} body
+ * @returns {Promise<any>}
+ */
 const apiPut = (path, body) => apiRequest(path, { method: 'PUT', body });
 /* ---------- the open server's game data: item names, normal recipes, stack sizes, engrams, crates and creatures
    read from its game files by the manager. This module owns it; pages read it through the functions below ---------- */
 
+/** @import { Html } from './html.js' */
 
+/**
+ * An item that can be crafted, with its normal recipe.
+ * @typedef {object} GameItem
+ * @property {string} cls  its class name
+ * @property {string} name
+ * @property {string} dlc  the map or DLC it comes from ('' for the base game)
+ * @property {string} folder  its folder in the game files
+ * @property {[string, number, boolean][]} recipe  [resource class, amount, exact resource only]
+ * @property {boolean} own  whether its own file sets the recipe (not a parent class)
+ */
+/**
+ * An item's normal stack size.
+ * @typedef {{ cls: string, name: string, dlc: string, stack: number, set: boolean }} StackEntry
+ */
+/**
+ * An engram, with its normal level and cost. manual is false for engrams unlocked by beating a boss.
+ * @typedef {{ cls: string, name: string, item: string, dlc: string, level: number, points: number, manual: boolean }} EngramEntry
+ */
+/**
+ * A supply crate's normal loot: level, number of sets and their items (see gamedata.py).
+ * @typedef {{ cls: string, dlc: string, name?: string, level: number, sets: any[] } & Record<string, any>} CrateEntry
+ */
+/**
+ * A creature: tag is its DinoNameTag ('' when it has none).
+ * @typedef {{ cls: string, name: string, tag: string, dlc: string }} DinoEntry
+ */
+/**
+ * A spawn area: what spawns there and the limits.
+ * @typedef {{ cls: string, dlc: string, entries: any[], limits: any[] }} SpawnArea
+ */
+/**
+ * The game data of a server, read from its game files by the manager (GET api/servers/<id>/gamedata). While the
+ * manager reads the files, only scanning, done and total are set.
+ * @typedef {object} GameData
+ * @property {GameItem[]} items
+ * @property {Record<string, string>} names  item names by class
+ * @property {StackEntry[]} stacks
+ * @property {EngramEntry[]} engrams
+ * @property {CrateEntry[]} crates
+ * @property {DinoEntry[]} dinos
+ * @property {SpawnArea[]} spawns
+ * @property {number} [scanned]  when the files were read (Unix seconds)
+ * @property {number} [errors]  files that couldn't be read
+ * @property {number} [files]  files read
+ * @property {boolean} [scanning]  whether the manager is still reading the files
+ * @property {number} [done]  files read so far, while scanning
+ * @property {number} [total]  files to read, while scanning
+ * @property {string} [error]  why the files couldn't be read
+ */
+
+/**
+ * The game data and lookups by class name, for server sid.
+ * @type {{
+ *   sid: string | null, data: GameData | null, timer: ReturnType<typeof setTimeout> | null, loading: boolean,
+ *   byCls?: Record<string, GameItem>, stackBy?: Record<string, StackEntry>, engramBy?: Record<string, EngramEntry>,
+ *   crateBy?: Record<string, CrateEntry>, dinoBy?: Record<string, DinoEntry>, dinoByOf?: GameData
+ * }}
+ */
 const gameData = { sid: null, data: null, timer: null, loading: false };
 
-/** Ask the manager for the open server's game data (read again from the files if rescan); redraws when it comes. */
+/**
+ * Ask the manager for the open server's game data (read again from the files if rescan); redraws when it comes.
+ * @param {boolean} [rescan]
+ */
 function loadGameData(rescan) {
   if (state.mode !== 'api' || !state.server) return;
   if (gameData.sid !== state.server) {
@@ -2022,54 +2407,97 @@ function loadGameData(rescan) {
       rerenderGameDataPage();
     })
     .catch((err) => {
-      gameData.data = { error: err.message, items: [], names: {} };
+      gameData.data = /** @type {GameData} */ ({ error: err.message, items: [], names: {} });
       rerenderGameDataPage();
     })
     .finally(() => {
       gameData.loading = false;
     });
 }
-/** Whether the open server's game data hasn't been asked for yet. */
+/**
+ * Whether the open server's game data hasn't been asked for yet.
+ * @returns {boolean}
+ */
 function needsGameData() {
   return gameData.sid !== state.server || !gameData.data;
 }
-/** The open server's game data once it has been read (null while it is being read, or for another server). */
+/**
+ * The open server's game data once it has been read (null while it is being read, or for another server).
+ * @returns {GameData | null}
+ */
 function currentGameData() {
   return gameData.sid === state.server && !gameData.data?.scanning ? gameData.data : null;
 }
-/** Whether game data (for any server) has arrived and isn't being read any more. */
+/**
+ * Whether game data (for any server) has arrived and isn't being read any more.
+ * @returns {boolean}
+ */
 function gameDataArrived() {
   return Boolean(gameData.data && !gameData.data.scanning);
 }
-/** One list from the open server's game data (items, stacks, engrams…), empty while it is being read. */
+/**
+ * One list from the open server's game data (items, stacks, engrams…), empty while it is being read.
+ * @template {'items' | 'stacks' | 'engrams' | 'crates' | 'dinos' | 'spawns'} K
+ * @param {K} key
+ * @returns {GameData[K]}
+ */
 function gameDataList(key) {
   return currentGameData()?.[key] || [];
 }
-/** Whether the open server's item list has been read and has items. */
+/**
+ * Whether the open server's item list has been read and has items.
+ * @returns {boolean}
+ */
 function isGameDataReady() {
-  return gameData.sid === state.server && gameData.data && !gameData.data.scanning && gameData.data.items?.length;
+  return Boolean(
+    gameData.sid === state.server && gameData.data && !gameData.data.scanning && gameData.data.items?.length,
+  );
 }
-/** The game's name for an item class, or null. */
+/**
+ * The game's name for an item class, or null.
+ * @param {string} cls
+ * @returns {string | null}
+ */
 function gameDataItemName(cls) {
   return (gameData.sid === state.server && gameData.data?.names?.[cls]) || null;
 }
-/** An item's normal recipe from the game files, or null. */
+/**
+ * An item's normal recipe from the game files, or null.
+ * @param {string} cls
+ * @returns {GameItem | null}
+ */
 function normalRecipe(cls) {
   return isGameDataReady() ? gameData.byCls?.[cls] || null : null;
 }
-/** An item's normal stack size entry from the game files, or null. */
+/**
+ * An item's normal stack size entry from the game files, or null.
+ * @param {string} cls
+ * @returns {StackEntry | null}
+ */
 function normalStackSize(cls) {
   return gameData.sid === state.server && gameData.stackBy ? gameData.stackBy[cls] || null : null;
 }
-/** An engram's entry from the game files, or null. */
+/**
+ * An engram's entry from the game files, or null.
+ * @param {string} cls
+ * @returns {EngramEntry | null}
+ */
 function normalEngram(cls) {
   return gameData.sid === state.server && gameData.engramBy ? gameData.engramBy[cls] || null : null;
 }
-/** A supply crate's normal loot from the game files, or null. */
+/**
+ * A supply crate's normal loot from the game files, or null.
+ * @param {string} cls
+ * @returns {CrateEntry | null}
+ */
 function normalCrate(cls) {
   return gameData.sid === state.server && gameData.crateBy ? gameData.crateBy[cls] || null : null;
 }
-/** A creature's entry from the game files (class name in any case), or null. */
+/**
+ * A creature's entry from the game files (class name in any case), or null.
+ * @param {string} cls
+ * @returns {DinoEntry | null}
+ */
 function dinoInfo(cls) {
   const d = currentGameData();
   if (!d) return null;
@@ -2079,7 +2507,10 @@ function dinoInfo(cls) {
   }
   return gameData.dinoBy[String(cls).toLowerCase()] || null;
 }
-/** The line above the game-data pages: still reading, couldn't read, or what was read (with a rescan link). */
+/**
+ * The line above the game-data pages: still reading, couldn't read, or what was read (with a rescan link).
+ * @returns {Html}
+ */
 function gameDataStatusHtml() {
   if (state.mode !== 'api') return html``;
   const d = gameData.sid === state.server ? gameData.data : null;
@@ -2143,7 +2574,7 @@ function paintPlayers() {
   $('#plChecked').textContent = playersState.data?.checked
     ? `Updated ${formatSecondsAgo(playersState.data.checked)} · refreshes every 15 s`
     : '';
-  l.querySelectorAll('[data-copy]').forEach(
+  $$('[data-copy]', l).forEach(
     (b) =>
       (b.onclick = async () => {
         const id = playersState.data.players[b.dataset.copy].id;
@@ -2155,10 +2586,10 @@ function paintPlayers() {
         }
       }),
   );
-  l.querySelectorAll('[data-kick]').forEach(
+  $$('[data-kick]', l).forEach(
     (b) => (b.onclick = () => kickOrBanPlayer('kick', playersState.data.players[b.dataset.kick])),
   );
-  l.querySelectorAll('[data-ban]').forEach(
+  $$('[data-ban]', l).forEach(
     (b) => (b.onclick = () => kickOrBanPlayer('ban', playersState.data.players[b.dataset.ban])),
   );
   const a = $('#nav a[data-cat="' + PLAYERS_PAGE + '"] .n');
@@ -2304,12 +2735,16 @@ function wirePlayersPage() {
       } else ci.value = playersState.hist[playersState.hi];
     }
   };
-  document.querySelectorAll('[data-quick]').forEach((b) => (b.onclick = () => runConsoleCommand(b.dataset.quick)));
+  $$('[data-quick]').forEach((b) => (b.onclick = () => runConsoleCommand(b.dataset.quick)));
   $('#conClear').onclick = () => {
     playersState.out = [];
     setHtml($('#conOut'), html``);
   };
 }
+/**
+ * Open a server page from its header button, or go back to the page before when it is open already.
+ * @param {string} page
+ */
 function togglePage(page) {
   if (state.cat === page) state.cat = pageToReturnTo() || 'Administration';
   else {
@@ -2347,6 +2782,7 @@ function initPlayers() {
 }
 /* ---------- launch line ---------- */
 
+/** @import { Html } from './html.js' */
 
 const launchLineState = { srv: null, data: null, err: null, busy: false, timer: null, sig: '' };
 const CHECK_LEVEL_CLASS = { danger: 'bad', warn: 'warn', ok: 'ok', info: '' };
@@ -2361,6 +2797,11 @@ function setLaunchLineAutoRefresh(on) {
     launchLineState.timer = null;
   }
 }
+/**
+ * Ask the manager for the open server's launch line and save-format check, and redraw what shows it
+ * (the Launch line page, the notes on Administration, the menu badge) when it changed.
+ * @returns {Promise<void>}
+ */
 async function loadLaunchLine() {
   if (state.mode !== 'api' || !state.server || launchLineState.busy) return;
   launchLineState.busy = true;
@@ -2401,12 +2842,20 @@ function launchLineNavBadge() {
     return html`<span class="n" title="Saved launch settings differ from what is running">restart to apply</span>`;
   return html``;
 }
+/**
+ * The launch line's problems, for the top of Administration (with a link to the Launch line page).
+ * @returns {Html}
+ */
 function launchLineAdminNotes() {
   const hasNow = launchOptionTokens().some((t) => t.split('=')[0].toLowerCase() === '-newsaveformat');
   const bad = launchLineDangers().filter((c) => !(c.id === 'newsave-missing' && hasNow)); // already fixed in the editor, not saved yet
   return html`<div id="llAdmin">${bad.map((c) => html`<div class="note bad">${c.text} <a href="#" data-golaunch>Open Launch line</a></div>`)}</div>`;
 }
-// Warns while you edit, before saving: the world needs -newsaveformat but the switch is gone (or was just added to a classic world).
+/**
+ * A warning while you edit, before saving: the world needs -newsaveformat but the switch is gone (or it was just
+ * added to a classic world).
+ * @returns {Html}
+ */
 function launchLineLiveNote() {
   const w = launchLineState.data?.world;
   if (!w?.exists || !state.env) return html``;
@@ -2522,7 +2971,7 @@ function wireLaunchPage() {
       loadLaunchLine();
       toast('Refreshing…');
     };
-  document.querySelectorAll('[data-llcopy]').forEach(
+  $$('[data-llcopy]').forEach(
     (b) =>
       (b.onclick = async () => {
         const t = launchLineState.data[b.dataset.llcopy]?.text || '';
@@ -2548,7 +2997,7 @@ function forgetLaunchLineOfOtherServer(id) {
 /** Register the Launch line page and close its copy menus on a click elsewhere. Called once by startup.js. */
 function initLaunchLine() {
   document.addEventListener('click', (e) => {
-    const a = e.target.closest('[data-golaunch]');
+    const a = /** @type {Element} */ (e.target).closest('[data-golaunch]');
     if (a) {
       e.preventDefault();
       if (state.cat !== LAUNCH_PAGE) togglePage(LAUNCH_PAGE);
@@ -2570,6 +3019,7 @@ function initLaunchLine() {
 }
 /* ---------- Mods page (Steam Workshop details) ---------- */
 
+/** @import { Html } from './html.js' */
 
 const modsState = {
   data: null,
@@ -2740,13 +3190,9 @@ function wireModsPage() {
     modsState.forIds = l.join(',');
     rerenderModsPage();
   };
-  document
-    .querySelectorAll('[data-mdup]')
-    .forEach((b) => (b.onclick = () => move(+b.dataset.mdup, +b.dataset.mdup - 1)));
-  document
-    .querySelectorAll('[data-mddown]')
-    .forEach((b) => (b.onclick = () => move(+b.dataset.mddown, +b.dataset.mddown + 1)));
-  document.querySelectorAll('[data-mddel]').forEach(
+  $$('[data-mdup]').forEach((b) => (b.onclick = () => move(+b.dataset.mdup, +b.dataset.mdup - 1)));
+  $$('[data-mddown]').forEach((b) => (b.onclick = () => move(+b.dataset.mddown, +b.dataset.mddown + 1)));
+  $$('[data-mddel]').forEach(
     (b) =>
       (b.onclick = () => {
         const l = getModIds(),
@@ -2765,7 +3211,7 @@ function wireModsPage() {
         loadMods();
       }),
   );
-  document.querySelectorAll('[data-mdaddx]').forEach(
+  $$('[data-mdaddx]').forEach(
     (b) =>
       (b.onclick = () => {
         const l = getModIds();
@@ -2834,6 +3280,10 @@ async function addMod() {
   );
   loadMods();
 }
+/**
+ * The open server's mods in load order, with their names when they are known, for Administration.
+ * @returns {Html}
+ */
 function modsSummaryHtml() {
   const ids = getModIds();
   if (!ids.length) return html`<span class="help">No mods.</span>`;
@@ -3034,7 +3484,7 @@ function wireModSearch() {
         toast(err.message, true);
       }
     };
-  document.querySelectorAll('[data-msadd]').forEach(
+  $$('[data-msadd]').forEach(
     (b) =>
       (b.onclick = () => {
         const l = getModIds(),
@@ -3121,7 +3571,10 @@ function appendLogLines(items) {
   while (body.childElementCount > 5000) body.firstElementChild.remove();
   if (atBottom) body.scrollTop = body.scrollHeight;
 }
-/** Follow the server id in the log panel, if the panel is open and shows another server. */
+/**
+ * Follow the server id in the log panel, if the panel is open and shows another server.
+ * @param {string} id
+ */
 function followServerLog(id) {
   if (!$('#logPanel').hidden && serverLogState.srv !== id) connectServerLog();
 }
@@ -3144,6 +3597,7 @@ function connectServerLog() {
   };
   es.onerror = () => setLogStatus('reconnecting…', 'off');
 }
+/** Open the server log panel and follow the open server's log. */
 function openServerLog() {
   $('#logPanel').hidden = false;
   $('#main').style.paddingBottom = '47vh';
@@ -3183,8 +3637,10 @@ function initServerLog() {
     p.classList.toggle('big');
     $('#logBig').textContent = p.classList.contains('big') ? 'Shrink' : 'Expand';
   };
-  $('#logShowS').onchange = (e) => $('#logBody').classList.toggle('hide-s', !e.target.checked);
-  $('#logShowM').onchange = (e) => $('#logBody').classList.toggle('hide-m', !e.target.checked);
+  $('#logShowS').onchange = (e) =>
+    $('#logBody').classList.toggle('hide-s', !(/** @type {HTMLInputElement} */ (e.target).checked));
+  $('#logShowM').onchange = (e) =>
+    $('#logBody').classList.toggle('hide-m', !(/** @type {HTMLInputElement} */ (e.target).checked));
   $('#logTerm').onclick = async () => {
     try {
       const j = await apiPost(apiPath('servers', state.server, 'terminal'));
@@ -3201,8 +3657,37 @@ function initServerLog() {
    the pages read it through the functions below ---------- */
 
 
+/** @import { Html } from './html.js' */
+
+/**
+ * A world that can be imported: a server's current world, one of its backups, or a world in another folder.
+ * @typedef {object} World
+ * @property {string} id  e.g. server:<folder> or backup:<folder>:<backup id>
+ * @property {string} kind  server, backup or folder
+ * @property {string} group  the heading it is listed under
+ * @property {string} label
+ * @property {string} map
+ * @property {number} [time]  when it was saved (Unix seconds)
+ * @property {number} [size]  in bytes
+ * @property {number | null} [players]
+ * @property {number | null} [tribes]
+ * @property {boolean} full  whether players and tribes come with it (not only the world)
+ * @property {string} [format]  'new', 'classic' or 'unknown'
+ * @property {string[]} [mods]
+ */
+
+/**
+ * The list and who is waiting for it.
+ * @type {{ list: World[] | null, err: string | null, loading: string | null, exclude: string | null | undefined,
+ *   waiters: (() => void)[] }}
+ */
 const worldsState = { list: null, err: null, loading: null, exclude: undefined, waiters: [] };
-/** Ask the manager for the worlds that can be imported (leaving out the server exclude); then() runs when they come. */
+/**
+ * Ask the manager for the worlds that can be imported (leaving out the server exclude); then() runs when they come.
+ * @param {string | null} exclude
+ * @param {() => void} [then]
+ * @returns {Promise<void>}
+ */
 async function loadWorlds(exclude, then) {
   if (then) worldsState.waiters.push(then);
   if (worldsState.loading !== null && worldsState.loading === (exclude || '')) return; // the same list is already on its way
@@ -3225,15 +3710,25 @@ async function loadWorlds(exclude, then) {
   worldsState.waiters = [];
   w.forEach((f) => f());
 }
-/** Whether the list has come, asked for with the same exclude. */
+/**
+ * Whether the list has come, asked for with the same exclude.
+ * @param {string | null} exclude
+ * @returns {boolean}
+ */
 function worldsListedFor(exclude) {
   return Boolean(worldsState.list) && worldsState.exclude === exclude;
 }
-/** Why the last list couldn't be had, or null. */
+/**
+ * Why the last list couldn't be had, or null.
+ * @returns {string | null}
+ */
 function worldsError() {
   return worldsState.err;
 }
-/** The worlds found (empty before the list has come). */
+/**
+ * The worlds found (empty before the list has come).
+ * @returns {World[]}
+ */
 function worldsList() {
   return worldsState.list || [];
 }
@@ -3241,11 +3736,22 @@ function worldsList() {
 function forgetWorlds() {
   worldsState.list = null;
 }
+/**
+ * How a save format is shown: 'new save format (-newsaveformat)', 'classic save format' or ''.
+ * @param {string} [f]  'new' or 'classic'
+ * @returns {string}
+ */
 function saveFormatLabel(f) {
   return f === 'new' ? 'new save format (-newsaveformat)' : f === 'classic' ? 'classic save format' : '';
 }
+/**
+ * One line about a world: map, when saved, size, players and tribes, save format and mods.
+ * @param {World | null | undefined} src
+ * @returns {Html}
+ */
 function worldInfoHtml(src) {
   if (!src) return html``;
+  /** @type {(Html | string)[]} */
   const bits = [html`Map <b>${src.map}</b>`];
   if (src.time) bits.push('saved ' + formatBackupTime(src.time));
   if (src.size) bits.push(formatBackupSize(src.size));
@@ -3256,8 +3762,15 @@ function worldInfoHtml(src) {
   bits.push(src.mods?.length ? `${src.mods.length} mod${src.mods.length == 1 ? '' : 's'}` : 'no mods');
   return joinHtml(bits, ' · ');
 }
+/**
+ * A select of the worlds by group, with id and value picked; with map, only that map's worlds can be
+ * picked (the others are shown, turned off).
+ * @param {string} id
+ * @param {string} value
+ * @param {string} [map]
+ * @returns {Html}
+ */
 function worldSelectHtml(id, value, map) {
-  // map: only worlds for this map can be picked (others shown, disabled)
   if (!worldsState.list) return html``;
   const groups = {};
   for (const s of worldsState.list) (groups[s.group] = groups[s.group] || []).push(s);
@@ -3272,6 +3785,11 @@ function worldSelectHtml(id, value, map) {
   }
   return html`${h}</select>`;
 }
+/**
+ * The world with this id, or undefined.
+ * @param {string} id
+ * @returns {World | undefined}
+ */
 const findWorld = (id) => (worldsState.list || []).find((s) => s.id === id);
 /* ---------- backups ---------- */
 
@@ -3296,6 +3814,11 @@ const BK_SECTIONS = [
     'Your INI files / server.env from before each Save in the editor. Restoring takes effect on the next start.',
   ],
 ];
+/**
+ * A size in bytes, short: 1.2 GB, 340.0 MB or 12 KB.
+ * @param {number} n
+ * @returns {string}
+ */
 function formatBackupSize(n) {
   return n >= 1e9
     ? (n / 1e9).toFixed(1) + ' GB'
@@ -3303,6 +3826,11 @@ function formatBackupSize(n) {
       ? (n / 1e6).toFixed(1) + ' MB'
       : Math.max(1, Math.round(n / 1e3)) + ' KB';
 }
+/**
+ * A time (Unix seconds) as a local date and time, e.g. 6 Dec 2026, 14:05.
+ * @param {number} t
+ * @returns {string}
+ */
 function formatBackupTime(t) {
   return new Date(t * 1000).toLocaleString([], {
     year: 'numeric',
@@ -3312,6 +3840,11 @@ function formatBackupTime(t) {
     minute: '2-digit',
   });
 }
+/**
+ * How long ago a time (Unix seconds) was: just now, 5 min ago, 3 h ago, 2 days ago.
+ * @param {number} t
+ * @returns {string}
+ */
 function formatTimeAgo(t) {
   const s = Date.now() / 1000 - t;
   return s < 90
@@ -3322,10 +3855,18 @@ function formatTimeAgo(t) {
         ? Math.round(s / 3600) + ' h ago'
         : Math.round(s / 86400) + ' days ago';
 }
+/**
+ * Whether the open server has a job running.
+ * @returns {boolean}
+ */
 function isServerBusy() {
   const s = state.servers.find((x) => x.id === state.server);
   return !!s?.job?.running;
 }
+/**
+ * Ask the manager for the open server's backups and undo points, and redraw the Backups page.
+ * @returns {Promise<void>}
+ */
 async function loadBackups() {
   const srv = state.server;
   try {
@@ -3406,7 +3947,7 @@ function wireBackupsPage() {
     };
   if (!backupsState.data) return;
   $('#bkNow').onclick = createBackup;
-  document.querySelectorAll('[data-more]').forEach(
+  $$('[data-more]').forEach(
     (b) =>
       (b.onclick = () => {
         backupsState.showAll[b.dataset.more] = !backupsState.showAll[b.dataset.more];
@@ -3414,11 +3955,11 @@ function wireBackupsPage() {
         wireBackupsPage();
       }),
   );
-  document.querySelectorAll('[data-restore]').forEach((b) => {
+  $$('[data-restore]').forEach((b) => {
     b.disabled = isServerBusy();
     b.onclick = () => restoreBackup(backupsState.data.items[b.dataset.restore]);
   });
-  document.querySelectorAll('[data-bkdel]').forEach((b) => {
+  $$('[data-bkdel]').forEach((b) => {
     b.disabled = isServerBusy();
     b.onclick = () => {
       const it = backupsState.data.items[b.dataset.bkdel];
@@ -3455,7 +3996,7 @@ function wireBackupsPage() {
         rerenderBackupsPage();
         if (!worldsListedFor(state.server)) loadWorlds(state.server, rerenderBackupsPage);
       }
-      const h = [...document.querySelectorAll('#main h2')].find((x) => x.textContent.startsWith('Import a world'));
+      const h = [...$$('#main h2')].find((x) => x.textContent.startsWith('Import a world'));
       if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
   const rm = $('#bkRemove');
@@ -3758,6 +4299,7 @@ async function loadNewServerDefaults() {
     if (newServerState.f) checkNewServer();
   }
 }
+/** Open the New server page (remembering the page to come back to). */
 function openNewServerPage() {
   if (state.cat !== NEW_PAGE) {
     rememberPageToReturnTo(['server']);
@@ -3959,7 +4501,7 @@ function wireNewServerPage() {
   inp('#nwRcon', 'rcon');
   const g = $('#nwGame');
   g.oninput = () => {
-    $('#nwRaw').value = g.value ? Number(g.value) + 1 : '';
+    $('#nwRaw').value = g.value ? String(Number(g.value) + 1) : '';
     setNewServerField('game', g.value);
   };
   const mods = $('#nwMods');
@@ -3970,7 +4512,7 @@ function wireNewServerPage() {
   };
   if (newServerState.modNamesFor !== newServerState.f.mods) lookUpNewServerModNames();
   $('#nwMap').onchange = (e) => {
-    const v = e.target.value;
+    const v = /** @type {HTMLSelectElement} */ (e.target).value;
     if (v === '__mod') newServerState.f.modMap = true;
     else {
       newServerState.f.modMap = false;
@@ -3979,7 +4521,7 @@ function wireNewServerPage() {
     setNewServerField('map', newServerState.f.map, true);
   };
   $('#nwCopy').onchange = (e) => {
-    const v = e.target.value,
+    const v = /** @type {HTMLSelectElement} */ (e.target).value,
       src = newServerState.def.servers.find((s) => s.id === v);
     if (
       !newServerState.touched.mods ||
@@ -4010,10 +4552,10 @@ function wireNewServerPage() {
     }
   };
   $('#nwStart').onchange = (e) => {
-    newServerState.f.start = e.target.checked;
+    newServerState.f.start = /** @type {HTMLInputElement} */ (e.target).checked;
     $('#nwCreate').textContent = createButtonText();
   };
-  document.querySelectorAll('[data-wm]').forEach(
+  $$('[data-wm]').forEach(
     (b) =>
       (b.onclick = () => {
         const v = b.dataset.wm;
@@ -4213,7 +4755,13 @@ function initNewServer() {
 }
 /* ---------- server mode (when opened through ark-manager.py) ---------- */
 
+/** @import { FileId, Job } from './state.js' */
 
+/**
+ * Opened through the manager: list the servers, show the server buttons and open the last server
+ * (or the New server page when there is none). Called once by startup.js.
+ * @returns {Promise<boolean>}  false when the manager doesn't answer (the page was opened as a file)
+ */
 async function initServerMode() {
   let j;
   try {
@@ -4240,12 +4788,13 @@ async function initServerMode() {
   $('#btnDiscord').onclick = () => (state.cat === DISCORD_PAGE ? leaveManagerPage() : openDiscordPage());
   fillServerDropdown();
   $('#serverSel').onchange = async (e) => {
-    if (e.target.value === '__new') return openNewServerPage();
+    const sel = /** @type {HTMLSelectElement} */ (e.target);
+    if (sel.value === '__new') return openNewServerPage();
     if (changedFiles().length && !confirm('Discard unsaved changes?')) {
       fillServerDropdown();
       return;
     }
-    await loadServer(e.target.value);
+    await loadServer(sel.value);
   };
   if (!j.docker)
     toast(
@@ -4275,10 +4824,19 @@ async function initServerMode() {
 const serverFiles = { base: {} };
 /** The job this page started last (server id + start time): its end is announced by refreshServerStatus. */
 const watchedJob = { key: null };
-/** Announce the end of job (just started on server sid) when the status shows it has finished. */
+/**
+ * Announce the end of job (just started on server sid) when the status shows it has finished.
+ * @param {string} sid
+ * @param {Job} job
+ */
 function watchJob(sid, job) {
   watchedJob.key = sid + job.started;
 }
+/**
+ * Open server id: read its INI files and server.env from the manager and show them.
+ * @param {string} id
+ * @returns {Promise<void>}
+ */
 async function loadServer(id) {
   try {
     const j = await apiGet(apiPath('servers', id, 'files'));
@@ -4306,6 +4864,11 @@ async function loadServer(id) {
     toast('Could not load server: ' + err.message, true);
   }
 }
+/**
+ * Save the changed files to the open server (the manager backs up the old ones first).
+ * @param {FileId[]} files
+ * @returns {Promise<void>}
+ */
 async function saveFilesToServer(files) {
   const body = { files: {}, base: {} };
   for (const f of files) {
@@ -4344,6 +4907,10 @@ async function saveFilesToServer(files) {
     toast('Save failed: ' + err.message, true);
   }
 }
+/**
+ * Ask the manager for every server's state and update the header (status, buttons, job messages).
+ * @returns {Promise<void>}
+ */
 async function refreshServerStatus() {
   if (state.mode !== 'api') return;
   try {
@@ -4462,6 +5029,10 @@ function describeCrashLoop(s) {
   if (c.failedLoad) r.push('ARK couldn’t load the world in the last 20 minutes (it wrote a FailedAndRestored.bak).');
   return r.join(' ');
 }
+/**
+ * Ask before a force stop (no warning, no save), then run it.
+ * @param {string} [reason]  why it is suggested (a crash loop when not given)
+ */
 function confirmForceStop(reason) {
   const s = state.servers.find((x) => x.id === state.server);
   if (!s) return;
@@ -4482,6 +5053,11 @@ function confirmForceStop(reason) {
     return;
   runServerAction('forcestop');
 }
+/**
+ * Run start, stop, restart, save or forcestop on the open server (asking first where needed).
+ * @param {string} action
+ * @returns {Promise<void>}
+ */
 async function runServerAction(action) {
   if (changedFiles().length && action !== 'save' && action !== 'forcestop') {
     if (action !== 'stop' && confirm('You have unsaved changes. Save them first so the server uses them?'))
@@ -4509,6 +5085,10 @@ async function runServerAction(action) {
     toast(err.message, true);
   }
 }
+/**
+ * Fill the server dropdown and pick a server (the open one unless pick is given).
+ * @param {string} [pick]
+ */
 function fillServerDropdown(pick) {
   const sel = $('#serverSel');
   if (!sel) return;
@@ -4522,6 +5102,7 @@ function fillServerDropdown(pick) {
 
 
 const discordState = { data: null, err: null, timer: null, busy: false, form: null };
+/** Open the Discord bot page (remembering the page to come back to) and load the bot's status. */
 function openDiscordPage() {
   if (state.cat !== DISCORD_PAGE) {
     rememberPageToReturnTo(['server', 'manager']);
@@ -4532,8 +5113,11 @@ function openDiscordPage() {
   $('#main').scrollTop = 0;
   loadDiscordStatus();
 }
+/**
+ * Leave a manager-wide page (Discord bot, Schedules) for the page that was open before, or the New
+ * server page when no server is open.
+ */
 function leaveManagerPage() {
-  // leave a manager-wide page (Discord bot, Schedules) for the server that was open
   if (!state.server) {
     state.cat = NEW_PAGE;
     fillServerDropdown();
@@ -4601,7 +5185,7 @@ function refreshDiscordStatusOnly() {
     const l = $('#dcLogBox');
     if (l)
       l.ontoggle = () => {
-        discordState.showLog = l.open;
+        discordState.showLog = l.hasAttribute('open');
       };
   }
 }
@@ -4700,7 +5284,7 @@ function wireDiscordPage() {
     on.onchange = () => {
       f.enabled = on.checked;
     };
-  document.querySelectorAll('[data-acc]').forEach(
+  $$('[data-acc]').forEach(
     (b) =>
       (b.onclick = () => {
         if (f.access === b.dataset.acc) return;
@@ -4714,7 +5298,7 @@ function wireDiscordPage() {
   const l = $('#dcLogBox');
   if (l)
     l.ontoggle = () => {
-      discordState.showLog = l.open;
+      discordState.showLog = l.hasAttribute('open');
     };
   const sv = $('#dcSave');
   if (sv) sv.onclick = saveDiscordSettings;
@@ -4821,9 +5405,11 @@ function initDiscord() {
 }
 /* ---------- Schedules page (daily restart, restart for updates, crash guard, alerts) ---------- */
 
+/** @import { Html } from './html.js' */
 
 const schedulesState = { data: null, err: null, timer: null };
 const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+/** Open the Schedules page (remembering the page to come back to) and load the schedules. */
 function openSchedulesPage() {
   if (state.cat !== SCHEDULES_PAGE) {
     rememberPageToReturnTo(['server', 'manager']);
@@ -4836,15 +5422,15 @@ function openSchedulesPage() {
 function currentServerSchedule() {
   return schedulesState.data?.servers.find((v) => v.id === state.server);
 }
+/** The Schedules menu badge, for the open server: stopped by the crash guard, restarting, waiting or its time. */
 function schedulesNavBadge() {
-  // for the server picked in the dropdown
   const x = currentServerSchedule();
   if (!x) return html``;
   if (x.crashStop && schedulesState.data.now - x.crashStop.at < 86400 && x.state !== 'running' && !x.job?.running)
     return html`<span class="n bad">stopped</span>`;
   if (x.job?.running && x.job.scheduled) return html`<span class="d">restarting</span>`;
   if (x.pending) return html`<span class="d">waiting</span>`;
-  return x.settings.restart.on ? html`<span class="n">${x.settings.restart.time}</span>` : '';
+  return x.settings.restart.on ? html`<span class="n">${x.settings.restart.time}</span>` : html``;
 }
 function setSchedulesAutoRefresh(on) {
   if (on && !schedulesState.timer)
@@ -4868,7 +5454,7 @@ async function loadSchedules(quiet) {
     schedulesState.err = err.message;
   }
   if (state.cat === SCHEDULES_PAGE) {
-    const a = document.activeElement;
+    const a = /** @type {HTMLInputElement | null} */ (document.activeElement);
     if (
       quiet &&
       schedulesState.data &&
@@ -4900,7 +5486,7 @@ function rerenderSchedulesPage() {
 function refreshScheduleStatusOnly() {
   // refresh status lines only (someone is typing)
   const x = currentServerSchedule(),
-    el = x && document.querySelector(`[data-scst="${CSS.escape(x.id)}"]`);
+    el = x && $(`[data-scst="${CSS.escape(x.id)}"]`);
   if (el) setHtml(el, scheduleStatusHtml(x));
   const ev = $('#scEvents');
   if (ev) setHtml(ev, scheduleEventsHtml());
@@ -4984,6 +5570,10 @@ function scheduleSummaryHtml() {
     h = html`${h}<br><span class="mdwhy">Restarting now (${x.job.scheduled}).</span>`;
   return h;
 }
+/**
+ * The Schedules row on Administration: a summary of the open server's schedules and a button.
+ * @returns {Html}
+ */
 function schedulesAdminRowHtml() {
   if (!schedulesState.data && !schedulesState.err) setTimeout(() => loadSchedules(true), 0);
   return html`<div class="row" style="border-radius:8px;margin-bottom:14px"><div><div class="lab">Schedules &amp; crash guard</div><div class="help">Daily restart, restart for updates, and what happens if this server keeps crashing.</div></div><div class="ctl" style="flex-direction:column;align-items:flex-start;gap:8px"><div id="scSummary">${scheduleSummaryHtml()}</div><button class="btn small" data-scgo>Edit schedules…</button></div><div></div></div>`;
@@ -5036,6 +5626,10 @@ function scheduleCardHtml(x) {
   )}`;
   return html`${h}</div>`;
 }
+/**
+ * The Discord alert switches (one per kind of alert), for the Discord bot page.
+ * @returns {Html}
+ */
 function scheduleAlertsHtml() {
   const d = schedulesState.data;
   if (!d)
@@ -5073,6 +5667,7 @@ function scheduleAlertsHtml() {
   if (fail) h = html`${h}<div class="note bad">${fail.when}: ${fail.text}</div>`;
   return h;
 }
+/** Wire the alert switches of scheduleAlertsHtml: each change is saved right away. */
 function wireScheduleAlerts() {
   const save = async (body) => {
     try {
@@ -5087,9 +5682,7 @@ function wireScheduleAlerts() {
       wireScheduleAlerts();
     }
   };
-  document
-    .querySelectorAll('#dcAlerts [data-al]')
-    .forEach((el) => (el.onchange = () => save({ [el.dataset.al]: el.checked })));
+  $$('#dcAlerts [data-al]').forEach((el) => (el.onchange = () => save({ [el.dataset.al]: el.checked })));
   const cs = $('#scChSave');
   if (cs) cs.onclick = () => save({ channelId: $('#scCh').value });
   const ch = $('#scCh');
@@ -5145,14 +5738,15 @@ async function saveSchedules(sid, body) {
   if (state.cat === SCHEDULES_PAGE) rerenderSchedulesPage();
 }
 function wireSchedulesPage() {
-  document.querySelectorAll('.scc').forEach((card) => {
+  $$('.scc').forEach((card) => {
     const sid = card.dataset.sid,
       x = schedulesState.data.servers.find((v) => v.id === sid);
     if (!x) return;
-    card.querySelectorAll('[data-k]').forEach(
+    $$('[data-k]', card).forEach(
       (el) =>
         (el.onchange = () => {
           const k = el.dataset.k;
+          /** @type {string | number | boolean} */
           let v = el.type === 'checkbox' ? el.checked : el.value;
           if (k === 'warn' || k === 'updates.every') v = Number(v);
           if (k === 'restart.time' && !v) return;
@@ -5160,7 +5754,7 @@ function wireSchedulesPage() {
           saveSchedules(sid, b ? { [a]: { [b]: v } } : { [a]: v });
         }),
     );
-    card.querySelectorAll('[data-day]').forEach(
+    $$('[data-day]', card).forEach(
       (b) =>
         (b.onclick = () => {
           const i = Number(b.dataset.day),
@@ -5173,14 +5767,14 @@ function wireSchedulesPage() {
           saveSchedules(sid, { restart: { days: [...days] } });
         }),
     );
-    card.querySelectorAll('[data-pl]').forEach(
+    $$('[data-pl]', card).forEach(
       (b) =>
         (b.onclick = () => {
           if (x.settings.players !== b.dataset.pl) saveSchedules(sid, { players: b.dataset.pl });
         }),
     );
   });
-  document.querySelectorAll('[data-check]').forEach(
+  $$('[data-check]').forEach(
     (b) =>
       (b.onclick = async () => {
         try {
@@ -5192,7 +5786,7 @@ function wireSchedulesPage() {
         }
       }),
   );
-  document.querySelectorAll('[data-cancel]').forEach(
+  $$('[data-cancel]').forEach(
     (b) =>
       (b.onclick = async () => {
         if (!confirm('Cancel this restart? The server keeps running.')) return;
@@ -5205,7 +5799,7 @@ function wireSchedulesPage() {
         loadSchedules(true);
       }),
   );
-  const td = document.querySelector('[data-todiscord]');
+  const td = $('[data-todiscord]');
   if (td)
     td.onclick = (e) => {
       e.preventDefault();
@@ -5232,6 +5826,8 @@ function initSchedules() {
 }
 /* ---------- rendering ---------- */
 
+/** @import { FileId } from './state.js' */
+/** @import { Html } from './html.js' */
 
 function matchesSearch(c) {
   if (!state.q) return true;
@@ -5275,6 +5871,10 @@ function settingRowHtml(c) {
   return html`<div class="row ${changed ? 'changed' : ''} ${edited ? 'edited' : ''}">\n    <div><div class="lab">${c.l}${tags}</div><div class="key">${c.k} · ${settingFilesLabel(c)}${c.d !== '' ? ` · default ${c.d}` : ''}</div>${help}${envHelp}</div>\n    <div class="ctl">${controlHtml('c:' + c.k, c.t, v, c, false)}</div>\n    <div class="acts">${reset}</div>\n  </div>`;
 }
 
+/**
+ * The launch options in server.env (ARK_EXTRA_OPTS), one per entry.
+ * @returns {string[]}
+ */
 function launchOptionTokens() {
   return (state.env?.get('ARK_EXTRA_OPTS') || '').trim().split(/\s+/).filter(Boolean);
 }
@@ -5340,6 +5940,10 @@ function serverEnvHtml() {
   return html`${h}<h2>Game settings</h2>`;
 }
 
+/**
+ * The open settings page (state.cat), or the search results when the search box has text.
+ * @returns {Html}
+ */
 function settingsPageHtml() {
   const list = CATALOG.filter(
     (c) =>
@@ -5448,6 +6052,10 @@ function rawFilesPageHtml() {
   return h;
 }
 
+/**
+ * The page shown before any files are open: how to start.
+ * @returns {Html}
+ */
 function welcomeHtml() {
   if (state.mode === 'api')
     return html`<div class="welcome"><h2>No servers found</h2><p>Supply Crate looks for folders next to it that contain <code>compose.yaml</code> and a <code>config/</code> folder.</p></div>`;
@@ -5475,6 +6083,7 @@ function applyControlValue(id, t, raw) {
   }
 }
 
+/** Wire every control of the settings pages (and their links to other pages). */
 function wireSettingsPage() {
   for (const p of PAGES) if (p.link) wirePageLinks(`[data-${p.link}]`, p.name);
   const main = $('#main');
@@ -5495,7 +6104,7 @@ function wireSettingsPage() {
       state.onlyChanged = oc.checked;
       render();
     };
-  main.querySelectorAll('[data-id]').forEach((el) => {
+  $$('[data-id]', main).forEach((el) => {
     const id = el.dataset.id,
       t = el.dataset.t;
     const ev =
@@ -5503,19 +6112,19 @@ function wireSettingsPage() {
     el.addEventListener(ev, () => {
       const val = el.type === 'checkbox' ? el.checked : el.value;
       if (el.type === 'range') {
-        const n = el.parentElement.querySelector('input[type=number]');
+        const n = $('input[type=number]', el.parentElement);
         if (n) {
           n.value = formatNumber(val);
           n.classList.remove('unset');
         }
       }
       if (el.type === 'number') {
-        const r = el.parentElement.querySelector('input[type=range]');
+        const r = $('input[type=range]', el.parentElement);
         if (r && el.value !== '') r.value = el.value;
         el.classList.remove('unset');
       }
       if (el.type === 'checkbox') {
-        const lbl = el.closest('.ctl').querySelector('.help');
+        const lbl = $('.help', el.closest('.ctl'));
         if (lbl) {
           lbl.textContent = el.checked ? 'On' : 'Off';
           lbl.classList.remove('unset');
@@ -5533,22 +6142,22 @@ function wireSettingsPage() {
       navRefreshTimer = setTimeout(renderNav, 250);
     });
   });
-  main.querySelectorAll('[data-peek]').forEach(
+  $$('[data-peek]', main).forEach(
     (b) =>
       (b.onclick = () => {
-        const i = b.previousElementSibling;
+        const i = /** @type {HTMLInputElement} */ (b.previousElementSibling);
         i.type = i.type === 'password' ? 'text' : 'password';
         b.textContent = i.type === 'password' ? 'Show' : 'Hide';
       }),
   );
-  main.querySelectorAll('[data-reset]').forEach(
+  $$('[data-reset]', main).forEach(
     (b) =>
       (b.onclick = () => {
         clearSetting(CATALOG.find((c) => c.k === b.dataset.reset));
         render();
       }),
   );
-  main.querySelectorAll('[data-odel]').forEach(
+  $$('[data-odel]', main).forEach(
     (b) =>
       (b.onclick = () => {
         const e = otherFileEntries()[Number(b.dataset.odel)];
@@ -5556,7 +6165,7 @@ function wireSettingsPage() {
         render();
       }),
   );
-  main.querySelectorAll('[data-stat]').forEach(
+  $$('[data-stat]', main).forEach(
     (el) =>
       (el.oninput = () => {
         const k = `${el.dataset.stat}[${el.dataset.i}]`;
@@ -5566,7 +6175,7 @@ function wireSettingsPage() {
         updateSaveButton();
       }),
   );
-  main.querySelectorAll('[data-fam]').forEach(
+  $$('[data-fam]', main).forEach(
     (el) =>
       (el.oninput = () => {
         state.M.setAll(
@@ -5580,7 +6189,7 @@ function wireSettingsPage() {
         updateSaveButton();
       }),
   );
-  main.querySelectorAll('[data-famdel]').forEach(
+  $$('[data-famdel]', main).forEach(
     (b) =>
       (b.onclick = () => {
         const k = b.dataset.famdel,
@@ -5601,11 +6210,11 @@ function wireSettingsPage() {
         render();
       }
     };
-  main.querySelectorAll('[data-rawapply]').forEach(
+  $$('[data-rawapply]', main).forEach(
     (b) =>
       (b.onclick = () => {
         const f = b.dataset.rawapply,
-          ta = main.querySelector(`[data-raw="${f}"]`);
+          ta = $(`[data-raw="${f}"]`, main);
         const orig = state[f].orig;
         state[f] = f === 'env' ? new EnvFile(ta.value) : new IniFile(ta.value);
         state[f].orig = orig;
@@ -5614,13 +6223,13 @@ function wireSettingsPage() {
       }),
   );
   // launch options
-  const be = main.querySelector('[data-be]');
+  const be = $('[data-be]', main);
   if (be)
     be.onchange = () => {
       state.env.set('DISABLE_BATTLEYE', be.checked ? 'true' : 'false');
       render();
     };
-  const evSel = main.querySelector('[data-event]');
+  const evSel = $('[data-event]', main);
   if (evSel)
     evSel.onchange = () => {
       const p = parseLaunchOptions();
@@ -5628,7 +6237,7 @@ function wireSettingsPage() {
       writeLaunchOptions(p);
       updateSaveButton();
     };
-  main.querySelectorAll('[data-flag]').forEach(
+  $$('[data-flag]', main).forEach(
     (el) =>
       (el.onchange = () => {
         const p = parseLaunchOptions();
@@ -5638,7 +6247,7 @@ function wireSettingsPage() {
         render();
       }),
   );
-  const ol = main.querySelector('[data-otherlaunch]');
+  const ol = $('[data-otherlaunch]', main);
   if (ol)
     ol.oninput = () => {
       const p = parseLaunchOptions();
@@ -5686,9 +6295,9 @@ function wireSettingsPage() {
     };
   }
   // mods
-  const mg = main.querySelector('[data-mdgo]');
+  const mg = $('[data-mdgo]', main);
   if (mg) mg.onclick = () => goToPage(MODS_PAGE);
-  const sg = main.querySelector('[data-scgo]');
+  const sg = $('[data-scgo]', main);
   if (sg) sg.onclick = openSchedulesPage;
   const modsGet = () =>
     (state.env.get('GAME_MOD_IDS') || '')
@@ -5698,7 +6307,7 @@ function wireSettingsPage() {
   const modsSet = (a) => {
     state.env.set('GAME_MOD_IDS', a.filter(Boolean).join(','));
   };
-  main.querySelectorAll('[data-mod]').forEach(
+  $$('[data-mod]', main).forEach(
     (el) =>
       (el.oninput = () => {
         const a = modsGet();
@@ -5707,7 +6316,7 @@ function wireSettingsPage() {
         updateSaveButton();
       }),
   );
-  main.querySelectorAll('[data-moddel]').forEach(
+  $$('[data-moddel]', main).forEach(
     (b) =>
       (b.onclick = () => {
         const a = modsGet();
@@ -5716,7 +6325,7 @@ function wireSettingsPage() {
         render();
       }),
   );
-  main.querySelectorAll('[data-modup]').forEach(
+  $$('[data-modup]', main).forEach(
     (b) =>
       (b.onclick = () => {
         const a = modsGet(),
@@ -5728,7 +6337,7 @@ function wireSettingsPage() {
         }
       }),
   );
-  const ma = main.querySelector('[data-modadd]');
+  const ma = $('[data-modadd]', main);
   if (ma)
     ma.onclick = () => {
       const id = prompt('Steam Workshop mod ID');
@@ -5741,9 +6350,14 @@ function wireSettingsPage() {
     };
 }
 
+/**
+ * The open files with unsaved changes.
+ * @returns {FileId[]}
+ */
 function changedFiles() {
-  return ['G', 'M', 'env'].filter((f) => state[f] && state[f].dirty());
+  return /** @type {FileId[]} */ (['G', 'M', 'env']).filter((f) => state[f] && state[f].dirty());
 }
+/** Show the number of changed files on the Save button and in the window title. */
 function updateSaveButton() {
   const n = changedFiles().length;
   const b = $('#save');
@@ -5751,13 +6365,20 @@ function updateSaveButton() {
   b.textContent = n ? `Save (${n} file${n > 1 ? 's' : ''})` : 'Save';
   document.title = (n ? '● ' : '') + 'ARK Server Settings';
 }
+/** The timer that hides the toast. */
+let toastTimer;
+/**
+ * Show a short message at the bottom of the page for a few seconds (longer for an error).
+ * @param {string} msg
+ * @param {boolean} [err]
+ */
 function toast(msg, err) {
   const t = $('#toast');
   t.textContent = msg;
   t.className = 'toast' + (err ? ' err' : '');
   t.style.display = 'block';
-  clearTimeout(t._h);
-  t._h = setTimeout(() => (t.style.display = 'none'), err ? 9000 : 4000);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (t.style.display = 'none'), err ? 9000 : 4000);
 }
 
 /* ---------- the settings pages (one per catalog category) and the advanced pages kept in this file ---------- */
@@ -5778,37 +6399,55 @@ function initSettingsPages() {
         return html`<span>${ch ? html`<span class="d">${ch}✎</span> ` : ''}<span class="n">${count}</span></span>`;
       },
     });
-  for (const [order, name, pageHtml] of [
+  /** @type {[number, string, () => Html][]} */
+  const advancedPages = [
     [6, 'Stats multipliers', statsPageHtml],
     [7, 'Lists & overrides', listsPageHtml],
     [8, 'Other settings in your files', otherSettingsPageHtml],
     [9, 'Raw files', rawFilesPageHtml],
-  ])
+  ];
+  for (const [order, name, pageHtml] of advancedPages)
     registerPage({ name, group: 'advanced', order, needsFiles: true, settingsLinks: true, html: pageHtml });
 }
 /* ---------- page registry: every page registers itself once; the menu, page switching, game-data refresh
    and links to pages come from here, so adding a page means adding one file ---------- */
 
+/** @import { Html } from './html.js' */
 
 /**
- * The registered pages. Each one is an object with:
- *   name           the page's name, shown in the menu and kept in state.cat
- *   group          the menu group (MENU_GROUPS); order sorts the pages inside it
- *   label          menu text if not the name; navClass an extra class; badge() HTML after the label
- *   html()         the page's HTML; wire() its event handlers; load() runs after it is shown (fetch data)
- *   available()    for pages that need the manager: whether they can show now (else the settings show)
- *   needsFiles     shown only once INI files are open (else the welcome page)
- *   needsGameData  reads the game data, which is loaded first and redraws the page when it arrives
- *   settingsLinks  the page has setting rows and links like the settings pages (wireSettingsPage)
- *   link           data-<link> attribute of links to this page on the settings pages
- *   open()         what a menu click does, if not just going to the page
- *   autoRefresh(isOpen)  starts or stops the page's own refresh timer
- *   headerButton   [selector, label] of a header button that says "Settings" while the page is open
- *   serverOpened(id)     another server was opened: drop what the page loaded for the last one
- *   closesOnServer(id)   whether the page closes (back to the settings) when server id is opened
+ * A page of the editor. Every page module registers its pages with registerPage.
+ * @typedef {object} Page
+ * @property {string} name  the page's name, shown in the menu and kept in state.cat
+ * @property {string} group  the menu group (MENU_GROUPS)
+ * @property {number} [order]  sorts the pages inside their group (registration order if not given)
+ * @property {string} [label]  menu text, if not the name
+ * @property {string} [navClass]  an extra class for its menu entry
+ * @property {() => Html} [badge]  HTML after the menu label
+ * @property {() => Html} [html]  the page's HTML
+ * @property {() => void} [wire]  its event handlers, after html()
+ * @property {() => void} [load]  runs after it is shown (to fetch data)
+ * @property {() => unknown} [available]  for pages that need the manager: whether they can show now (else the
+ *   settings show)
+ * @property {boolean} [needsFiles]  shown only once INI files are open (else the welcome page)
+ * @property {boolean} [needsGameData]  reads the game data, which is loaded first and redraws the page when it
+ *   arrives
+ * @property {boolean} [settingsLinks]  the page has setting rows and links like the settings pages (wireSettingsPage)
+ * @property {string} [link]  data-<link> attribute of links to this page on the settings pages
+ * @property {() => void} [open]  what a menu click does, if not just going to the page
+ * @property {(isOpen: boolean) => void} [autoRefresh]  starts or stops the page's own refresh timer
+ * @property {[string, string]} [headerButton]  [selector, label] of a header button that says "Settings" while the
+ *   page is open
+ * @property {(id: string) => void} [serverOpened]  another server was opened: drop what the page loaded for the last
+ *   one
+ * @property {(id: string) => boolean} [closesOnServer]  whether the page closes (back to the settings) when server id
+ *   is opened
  */
+/** @type {Page[]} the registered pages */
 const PAGES = [];
-/** Menu groups in menu order: [group, heading, shown now?]. */
+/**
+ * Menu groups in menu order: [group, heading, shown now?].
+ * @type {[string, string, () => unknown][]}
+ */
 const MENU_GROUPS = [
   ['manager', 'Servers', () => state.mode === 'api'],
   ['server', 'Server', () => state.mode === 'api' && state.server],
@@ -5816,35 +6455,60 @@ const MENU_GROUPS = [
   ['advanced', 'Advanced', () => true],
 ];
 
-/** Add a page (see PAGES). */
+/**
+ * Add a page (see PAGES).
+ * @param {Page} page
+ */
 function registerPage(page) {
   PAGES.push({ order: PAGES.length, ...page });
 }
-/** The page called name, or undefined. */
+/**
+ * The page called name, or undefined.
+ * @param {string} name
+ * @returns {Page | undefined}
+ */
 function findPage(name) {
   return PAGES.find((p) => p.name === name);
 }
-/** The pages of a menu group, in menu order. */
+/**
+ * The pages of a menu group, in menu order.
+ * @param {string} group
+ * @returns {Page[]}
+ */
 function pagesIn(group) {
   return PAGES.filter((p) => p.group === group).sort((a, b) => a.order - b.order);
 }
-/** Whether the page called name is in one of the menu groups. */
+/**
+ * Whether the page called name is in one of the menu groups.
+ * @param {string[]} groups
+ * @param {string} name
+ * @returns {boolean}
+ */
 function isPageIn(groups, name) {
   return groups.includes(findPage(name)?.group);
 }
 
 /** The page to go back to when a manager or server page is closed (see rememberPageToReturnTo). */
 const returnTo = { page: null };
-/** Remember the open page to come back to later, unless it is in one of the menu groups skipGroups. */
+/**
+ * Remember the open page to come back to later, unless it is in one of the menu groups skipGroups.
+ * @param {string[]} skipGroups
+ */
 function rememberPageToReturnTo(skipGroups) {
   if (!isPageIn(skipGroups, state.cat)) returnTo.page = state.cat;
 }
-/** The page remembered by rememberPageToReturnTo, or null. */
+/**
+ * The page remembered by rememberPageToReturnTo, or null.
+ * @returns {string | null}
+ */
 function pageToReturnTo() {
   return returnTo.page;
 }
 
-/** Tell every page that server id is now the open server. */
+/**
+ * Tell every page that server id is now the open server.
+ * @param {string} id
+ */
 function tellPagesServerOpened(id) {
   for (const p of PAGES) p.serverOpened?.(id);
 }
@@ -5861,9 +6525,7 @@ function renderNav() {
     }
   }
   setHtml($('#nav'), h);
-  $('#nav')
-    .querySelectorAll('a')
-    .forEach((a) => (a.onclick = () => (findPage(a.dataset.cat)?.open ?? (() => goToPage(a.dataset.cat)))()));
+  $$('#nav a').forEach((a) => (a.onclick = () => (findPage(a.dataset.cat)?.open ?? (() => goToPage(a.dataset.cat)))()));
 }
 
 /** Show a page in #main: its HTML, then its handlers, then its data. */
@@ -5905,8 +6567,18 @@ function rerenderGameDataPage() {
 }
 /* ---------- shared page parts: re-render, page links, search boxes, pickers ---------- */
 
+/** @import { Html } from './html.js' */
 
-/** Draw the open page again from its state (pageHtml, then wirePage), keeping the scroll position. */
+/**
+ * An entry of a picker list (items, engrams, creatures…).
+ * @typedef {{ name: string, cls: string, dlc?: string }} PickerItem
+ */
+
+/**
+ * Draw the open page again from its state (pageHtml, then wirePage), keeping the scroll position.
+ * @param {() => Html} pageHtml
+ * @param {() => void} wirePage
+ */
 function rerenderPage(pageHtml, wirePage) {
   const m = $('#main'),
     y = m.scrollTop;
@@ -5916,16 +6588,23 @@ function rerenderPage(pageHtml, wirePage) {
   m.scrollTop = y;
 }
 
-/** Open another page at its top. */
+/**
+ * Open another page at its top.
+ * @param {string} name
+ */
 function goToPage(name) {
   state.cat = name;
   render();
   $('#main').scrollTop = 0;
 }
 
-/** Every link matching selector opens the page called name. */
+/**
+ * Every link matching selector opens the page called name.
+ * @param {string} selector
+ * @param {string} name
+ */
 function wirePageLinks(selector, name) {
-  document.querySelectorAll(selector).forEach(
+  $$(selector).forEach(
     (a) =>
       (a.onclick = (e) => {
         e.preventDefault();
@@ -5934,7 +6613,12 @@ function wirePageLinks(selector, name) {
   );
 }
 
-/** A search box that redraws the page on every key, and keeps its focus and cursor while it does. */
+/**
+ * A search box that redraws the page on every key, and keeps its focus and cursor while it does.
+ * @param {string} selector
+ * @param {(value: string) => void} setValue
+ * @param {() => void} rerender
+ */
 function wireSearchBox(selector, setValue, rerender) {
   const el = $(selector);
   if (!el) return;
@@ -5948,13 +6632,27 @@ function wireSearchBox(selector, setValue, rerender) {
   };
 }
 
-/** The first `limit` entries of list whose text (name, class and DLC unless given) contains the query. */
+/**
+ * The first `limit` entries of list whose text (name, class and DLC unless given) contains the query.
+ * @template {PickerItem} T
+ * @param {T[]} list
+ * @param {string} query
+ * @param {number} limit
+ * @param {(item: T) => string} [text]
+ * @returns {T[]}
+ */
 function pickerHits(list, query, limit, text = (i) => i.name + ' ' + i.cls + ' ' + (i.dlc || '')) {
   const q = query.trim().toLowerCase();
   return q ? list.filter((i) => text(i).toLowerCase().includes(q)).slice(0, limit) : [];
 }
 
-/** One row of a picker: name, DLC, a detail line (left out when not given), class name and an action button. */
+/**
+ * One row of a picker: name, DLC, a detail line (left out when not given), class name and an action button.
+ * @param {PickerItem} item
+ * @param {Html} action
+ * @param {unknown} [detail]
+ * @returns {Html}
+ */
 function pickerRowHtml(item, action, detail) {
   const dlc = item.dlc ? html`<span class="chip">${item.dlc}</span>` : '';
   const main =
@@ -5967,6 +6665,19 @@ function pickerRowHtml(item, action, detail) {
 /**
  * The picker used for items, engrams and creatures: a search box with buttons, then the matching rows (and
  * `more` under them), or noMatch when the search finds nothing, or hint while the box is empty.
+ * @template {PickerItem} T
+ * @param {object} picker
+ * @param {string} picker.id  the search box's id
+ * @param {string} picker.query  what is in the search box
+ * @param {string} picker.placeholder
+ * @param {string} picker.style  the toolbar's style
+ * @param {Html} picker.buttons  after the search box
+ * @param {T[]} picker.hits
+ * @param {(item: T) => Html} picker.row
+ * @param {Html} picker.noMatch
+ * @param {Html | string} [picker.more]
+ * @param {Html | string} [picker.hint]
+ * @returns {Html}
  */
 function pickerHtml({ id, query, placeholder, style, buttons, hits, row, noMatch, more = '', hint = '' }) {
   const box = html`<div class="toolbar" style="${style}"><input type="search" id="${id}" placeholder="${placeholder}" value="${query}" spellcheck="false">${buttons}</div>`;
@@ -5974,7 +6685,11 @@ function pickerHtml({ id, query, placeholder, style, buttons, hits, row, noMatch
   return html`${box}${query.trim() ? noMatch : hint}`;
 }
 
-/** A class name from what was typed or pasted (also a blueprint path), or '' if it isn't one. */
+/**
+ * A class name from what was typed or pasted (also a blueprint path), or '' if it isn't one.
+ * @param {string} text
+ * @returns {string}
+ */
 function classNameFromText(text) {
   let v = text.trim().replace(/^["']|["']$/g, '');
   const bp = v.match(/([A-Za-z0-9_]+)\.\1(?:_C)?'?$/);
@@ -5987,6 +6702,10 @@ function classNameFromText(text) {
 /**
  * The "add by class name" box (#<prefix>New and its Add button): calls add(className) when it is one, and
  * onEscape (if given) when Escape is pressed in it.
+ * @param {string} prefix
+ * @param {string} kind  'an item', 'an engram'…, for the message about a bad class name
+ * @param {(className: string) => void} add
+ * @param {() => void} [onEscape]
  */
 function wireClassNameInput(prefix, kind, add, onEscape) {
   const addTyped = () => {
@@ -6011,6 +6730,20 @@ function wireClassNameInput(prefix, kind, add, onEscape) {
  * The "Add an item" box of Crafting costs, Stack sizes and Engrams: search the game's list (ids start with
  * prefix), or type a class name, which always works (mods). noun is "item" or "engram"; classHelp is the line
  * above the class name field.
+ * @template {PickerItem} T
+ * @param {object} opts
+ * @param {string} opts.prefix
+ * @param {string} opts.noun
+ * @param {string} [opts.matchNoun]  in “No … matches”, if not noun
+ * @param {T[]} opts.list  the game's list
+ * @param {Set<string>} opts.have  lower-case class names already on the page
+ * @param {string} opts.query
+ * @param {string} opts.placeholder
+ * @param {string} opts.addedWith  what a new entry starts with, e.g. 'normal recipe'
+ * @param {(item: T) => unknown} opts.detail  the line under a row's name
+ * @param {Html | string} opts.classHelp
+ * @param {string} opts.classPlaceholder
+ * @returns {Html}
  */
 function addPickerHtml(opts) {
   const { prefix, noun, matchNoun = noun, list, have, query, placeholder, addedWith, detail } = opts;
@@ -6048,6 +6781,13 @@ function addPickerHtml(opts) {
 /**
  * Wires the add box of addPickerHtml: the search (pageState.pick), Escape / Close / Cancel, the #<prefix>Add
  * button that opens it (pageState.adding), and adding by class name.
+ * @param {object} picker
+ * @param {string} picker.prefix
+ * @param {{ adding: boolean, pick: string }} picker.pageState  the page's state
+ * @param {() => void} picker.rerender
+ * @param {string} picker.kind  see wireClassNameInput
+ * @param {(className: string) => void} picker.addClassName
+ * @param {() => void} [picker.onClassEscape]
  */
 function wireAddPicker({ prefix, pageState, rerender, kind, addClassName, onClassEscape }) {
   wireSearchBox(`#${prefix}Pick`, (v) => (pageState.pick = v), rerender);
@@ -6061,7 +6801,7 @@ function wireAddPicker({ prefix, pageState, rerender, kind, addClassName, onClas
     pk.onkeydown = (e) => {
       if (e.key === 'Escape') close();
     };
-  document.querySelectorAll(`#${prefix}NewCancel`).forEach((b) => (b.onclick = close));
+  $$(`#${prefix}NewCancel`).forEach((b) => (b.onclick = close));
   const add = $(`#${prefix}Add`);
   if (add)
     add.onclick = () => {
@@ -6113,6 +6853,11 @@ const RESOURCES = [
 ].sort((a, b) => a[1].localeCompare(b[1]));
 const RESOURCE_NAMES = Object.fromEntries(RESOURCES);
 const craftingState = { q: '', open: new Set(), adding: false, pick: '' };
+/**
+ * An item's kind from its class name: Structure, Ammo, Resource, Consumable, Armor, Weapon, Skin or Item.
+ * @param {string} cls
+ * @returns {string}
+ */
 function itemKind(cls) {
   const m = cls.match(/^PrimalItem(Structure|Ammo|Resource|Consumable|Armor|Weapon|Costume|Skin)_/);
   return (
@@ -6128,6 +6873,11 @@ function itemKind(cls) {
     }[m?.[1]] || 'Item'
   );
 }
+/**
+ * An item's name: from the game data, the known resources, or made from its class name.
+ * @param {string} cls
+ * @returns {string}
+ */
 function itemName(cls) {
   const g = gameDataItemName(cls);
   if (g) return g;
@@ -6360,7 +7110,7 @@ function wireCraftingPage() {
       rerenderCraftingPage();
     },
   });
-  document.querySelectorAll('[data-crpickadd]').forEach(
+  $$('[data-crpickadd]').forEach(
     (b) =>
       (b.onclick = () => {
         const n = normalRecipe(b.dataset.crpickadd);
@@ -6379,7 +7129,7 @@ function wireCraftingPage() {
         toast(`Added ${n.name} with its normal recipe. Change it, then click Save.`);
       }),
   );
-  document.querySelectorAll('[data-crnormal]').forEach(
+  $$('[data-crnormal]').forEach(
     (b) =>
       (b.onclick = () => {
         const i = Number(b.dataset.crnormal),
@@ -6393,7 +7143,7 @@ function wireCraftingPage() {
       }),
   );
   const ix = (s) => s.split(':').map(Number);
-  document.querySelectorAll('[data-cropen]').forEach(
+  $$('[data-cropen]').forEach(
     (b) =>
       (b.onclick = () => {
         const i = Number(b.dataset.cropen);
@@ -6401,7 +7151,7 @@ function wireCraftingPage() {
         rerenderCraftingPage();
       }),
   );
-  document.querySelectorAll('[data-crdel]').forEach(
+  $$('[data-crdel]').forEach(
     (b) =>
       (b.onclick = () => {
         const i = Number(b.dataset.crdel),
@@ -6419,7 +7169,7 @@ function wireCraftingPage() {
         rerenderCraftingPage();
       }),
   );
-  document.querySelectorAll('[data-crres]').forEach(
+  $$('[data-crres]').forEach(
     (s) =>
       (s.onchange = () => {
         const [i, ri] = ix(s.dataset.crres);
@@ -6440,7 +7190,7 @@ function wireCraftingPage() {
         });
       }),
   );
-  document.querySelectorAll('[data-cramt]').forEach(
+  $$('[data-cramt]').forEach(
     (n) =>
       (n.onchange = () => {
         const [i, ri] = ix(n.dataset.cramt),
@@ -6455,7 +7205,7 @@ function wireCraftingPage() {
         });
       }),
   );
-  document.querySelectorAll('[data-crex]').forEach(
+  $$('[data-crex]').forEach(
     (c) =>
       (c.onchange = () => {
         const [i, ri] = ix(c.dataset.crex);
@@ -6464,7 +7214,7 @@ function wireCraftingPage() {
         });
       }),
   );
-  document.querySelectorAll('[data-crrdel]').forEach(
+  $$('[data-crrdel]').forEach(
     (b) =>
       (b.onclick = () => {
         const [i, ri] = ix(b.dataset.crrdel);
@@ -6473,7 +7223,7 @@ function wireCraftingPage() {
         });
       }),
   );
-  document.querySelectorAll('[data-crradd]').forEach(
+  $$('[data-crradd]').forEach(
     (b) =>
       (b.onclick = () => {
         const i = Number(b.dataset.crradd);
@@ -6536,8 +7286,18 @@ function initCraftingCosts() {
 const LOOT_KEY = 'ConfigOverrideSupplyCrateItems';
 const lootState = { q: '', open: null, pick: null, pickQ: '', adding: false, chances: new Set() };
 
-/* ARK's nested values, e.g. (A=1,B="x",C=((D=2),(D=3))). A node is {t:'list', items:[{k, v}]}, {t:'str', s}
-   or {t:'raw', s}. Fields this page doesn't know stay in the node, in their place, and are written back as they were. */
+/**
+ * One of ARK's nested values, e.g. (A=1,B="x",C=((D=2),(D=3))): a list of fields (k is null for an item without a
+ * name), a quoted text, or anything else as it was written. Fields this page doesn't know stay in the node, in their
+ * place, and are written back as they were.
+ * @typedef {{ t: string, items?: { k: string | null, v: UeNode }[], s?: string }} UeNode  t is 'list' (with items),
+ *   'str' or 'raw' (with s)
+ */
+/**
+ * Read one of ARK's nested values. Throws an Error when the text isn't one.
+ * @param {unknown} text
+ * @returns {UeNode}
+ */
 function parseUeValue(text) {
   const s = String(text);
   let i = 0;
@@ -6583,35 +7343,98 @@ function parseUeValue(text) {
   if (i !== s.length) throw new Error('extra text after the value');
   return v;
 }
+/**
+ * A value as ARK writes it, e.g. (A=1,B="x").
+ * @param {UeNode} n
+ * @returns {string}
+ */
 function formatUe(n) {
   if (n.t === 'list') return '(' + n.items.map((it) => (it.k ? it.k + '=' : '') + formatUe(it.v)).join(',') + ')';
   return n.t === 'str' ? `"${n.s}"` : n.s;
 }
+/**
+ * A value written as it is (a number, True, a class name…).
+ * @param {unknown} s
+ * @returns {UeNode}
+ */
 const ueRaw = (s) => ({ t: 'raw', s: String(s) });
+/**
+ * A value written in quotes (a quote inside becomes ').
+ * @param {unknown} s
+ * @returns {UeNode}
+ */
 const ueStr = (s) => ({ t: 'str', s: String(s).replace(/"/g, "'") });
+/**
+ * True or False.
+ * @param {unknown} b
+ * @returns {UeNode}
+ */
 const ueBoolNode = (b) => ueRaw(b ? 'True' : 'False');
+/**
+ * A number, short (see formatNumber).
+ * @param {unknown} v
+ * @returns {UeNode}
+ */
 const ueNumNode = (v) => ueRaw(formatNumber(v));
+/**
+ * The value of field k of a list node, or undefined.
+ * @param {UeNode} node
+ * @param {string} k  the field's name (any case)
+ * @returns {UeNode | undefined}
+ */
 function ueField(node, k) {
   return node?.t === 'list' ? node.items.find((it) => it.k && it.k.toLowerCase() === k.toLowerCase())?.v : undefined;
 }
+/**
+ * The text of field k (quotes removed), or undefined when it is missing or a list.
+ * @param {UeNode} node
+ * @param {string} k  the field's name (any case)
+ * @returns {string | undefined}
+ */
 function ueText(node, k) {
   const v = ueField(node, k);
   return v && v.t !== 'list' ? v.s : undefined;
 }
+/**
+ * Field k as a number, or d when it is missing or not a number.
+ * @param {UeNode} node
+ * @param {string} k  the field's name (any case)
+ * @param {number} d
+ * @returns {number}
+ */
 function ueNum(node, k, d) {
   const t = ueText(node, k),
     v = Number(t);
   return t !== undefined && t !== '' && isFinite(v) ? v : d;
 }
+/**
+ * Field k as true/false, or d when it is missing.
+ * @param {UeNode} node
+ * @param {string} k  the field's name (any case)
+ * @param {boolean} d
+ * @returns {boolean}
+ */
 function ueBool(node, k, d) {
   const t = ueText(node, k);
   return t === undefined ? d : isTruthy(t);
 }
+/**
+ * Set field k of a list node to v, in its place, or add it at the end.
+ * @param {UeNode} node
+ * @param {string} k  the field's name (any case)
+ * @param {UeNode} v
+ */
 function ueSet(node, k, v) {
   const it = node.items.find((x) => x.k && x.k.toLowerCase() === k.toLowerCase());
   if (it) it.v = v;
   else node.items.push({ k, v });
 }
+/**
+ * Field k of a list node as a list, made empty first if it is missing or not a list.
+ * @param {UeNode} node
+ * @param {string} k  the field's name (any case)
+ * @returns {UeNode}
+ */
 function ueList(node, k) {
   let v = ueField(node, k);
   if (!v || v.t !== 'list') {
@@ -6620,6 +7443,11 @@ function ueList(node, k) {
   }
   return v;
 }
+/**
+ * The values of a list node's items.
+ * @param {UeNode} list
+ * @returns {UeNode[]}
+ */
 const ueValues = (list) => list.items.map((it) => it.v);
 
 /* ---------- overrides in Game.ini ---------- */
@@ -6639,6 +7467,12 @@ function writeLootOverrides(raws) {
   state.M.setAll(GAME_SECTION, LOOT_KEY, raws);
   updateSaveButton();
 }
+/**
+ * Whether two class names are the same (any case); false when one is missing.
+ * @param {string | null | undefined} a
+ * @param {string | null | undefined} b
+ * @returns {boolean}
+ */
 const sameCls = (a, b) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
 function editLootOverride(cls, fn) {
   const list = lootOverrides(),
@@ -6869,7 +7703,7 @@ function crateListRows() {
 function crateChipsHtml(r) {
   const c = r.normal,
     o = r.ov[0];
-  let h = '';
+  let h = html``;
   if (c?.level) h = html`${h}<span class="chip">Needs level ${c.level}</span>`;
   if (c?.dlc) h = html`${h}<span class="chip">${c.dlc}</span>`;
   if (o)
@@ -6968,7 +7802,7 @@ function wireLootPage() {
   wireSearchBox('#ltQ', (v) => (lootState.q = v), rerenderLootPage);
   wireSearchBox('#ltPickQ', (v) => (lootState.pickQ = v), rerenderLootPage);
   wireRescanLink();
-  const on = (sel, fn) => document.querySelectorAll(sel).forEach((el) => (el.onclick = (e) => fn(el, e)));
+  const on = (sel, fn) => $$(sel).forEach((el) => (el.onclick = (e) => fn(el, e)));
   on('[data-ltopen]', (el) => openLootView(el.dataset.ltopen));
   on('[data-ltback]', (el, e) => {
     e.preventDefault();
@@ -7069,7 +7903,7 @@ function wireLootPage() {
     }
     addItem(el.dataset.ltpicknew, v);
   });
-  document.querySelectorAll('[data-lf]').forEach(
+  $$('[data-lf]').forEach(
     (el) =>
       (el.onchange = () => {
         let ok = true;
@@ -7252,7 +8086,7 @@ function dsPickerHtml(target, extra = '') {
 /* ---------- main page ---------- */
 function multRowsHtml() {
   const lines = dsLines(MULT_KEY, 'DinoNameTag');
-  let h = '';
+  let h = html``;
   for (const l of lines) {
     if (!l.node) {
       h = html`${h}<div class="crrow bad"><div class="crmain"><b>Couldn’t read this entry</b> <span class="help">Kept as it is.</span><div class="key">${l.raw}</div></div></div>`;
@@ -7275,7 +8109,7 @@ function multRowsHtml() {
 }
 function replRowsHtml() {
   const lines = dsLines(REPL_KEY, 'FromClassName');
-  let h = '';
+  let h = html``;
   for (const l of lines) {
     if (!l.node) {
       h = html`${h}<div class="crrow bad"><div class="crmain"><b>Couldn’t read this entry</b> <span class="help">Kept as it is.</span><div class="key">${l.raw}</div></div></div>`;
@@ -7494,7 +8328,7 @@ function wireDinoPage() {
   wireSearchBox('#dsQ', (v) => (dsState.q = v), rerenderDinoPage);
   wireSearchBox('#dsPickQ', (v) => (dsState.pickQ = v), rerenderDinoPage);
   wireRescanLink();
-  const on = (sel, fn) => document.querySelectorAll(sel).forEach((el) => (el.onclick = (e) => fn(el, e)));
+  const on = (sel, fn) => $$(sel).forEach((el) => (el.onclick = (e) => fn(el, e)));
   const open = (cls) => {
     dsState.open = cls;
     dsState.pick = null;
@@ -7547,7 +8381,7 @@ function wireDinoPage() {
     if (!/^[A-Za-z0-9_]+_C$/i.test(v)) return toast('Type a creature class name first, like Rex_Character_BP_C.', true);
     pickDino(el.dataset.dspicknew, v);
   });
-  document.querySelectorAll('[data-dsm]').forEach(
+  $$('[data-dsm]').forEach(
     (el) =>
       (el.onchange = () => {
         const k = el.dataset.k;
@@ -7604,7 +8438,7 @@ function wireDinoPage() {
       return en.items.length > 0;
     });
   });
-  document.querySelectorAll('[data-dsshare]').forEach(
+  $$('[data-dsshare]').forEach(
     (el) =>
       (el.onchange = () => {
         const s = Number(el.value),
@@ -7622,7 +8456,7 @@ function wireDinoPage() {
         );
       }),
   );
-  document.querySelectorAll('[data-dslimit]').forEach(
+  $$('[data-dslimit]').forEach(
     (el) =>
       (el.onchange = () => {
         const raw = el.value.trim(),
@@ -7805,7 +8639,7 @@ function normalEngramText(n) {
 }
 function engramNotesHtml() {
   const on = (k) => isTruthy(state.M.get(GAME_SECTION, k) ?? 'False');
-  let h = '';
+  let h = html``;
   if (on('bOnlyAllowSpecifiedEngrams'))
     h = html`${h}<div class="note warn"><b>Only allow listed engrams</b> is on (<a href="#" data-engomain>Engrams &amp; Crafting</a>): players can learn only the engrams on this page that aren’t hidden. Every other engram is gone.</div>`;
   if (on('bAutoUnlockAllEngrams'))
@@ -7871,7 +8705,7 @@ function wireEngramsPage() {
     engramsState.pick = '';
     engramsState.q = '';
     editEngramOverride(cls, () => {});
-    const inp = document.querySelector(`[data-enlevel="${cls}"]`);
+    const inp = $(`[data-enlevel="${cls}"]`);
     if (inp) {
       inp.scrollIntoView({ block: 'center' });
       inp.focus();
@@ -7879,7 +8713,7 @@ function wireEngramsPage() {
     }
     toast(`Added ${engramName(cls)}. Change it, then click Save.`);
   };
-  document.querySelectorAll('[data-enpickadd]').forEach((b) => (b.onclick = () => addCls(b.dataset.enpickadd)));
+  $$('[data-enpickadd]').forEach((b) => (b.onclick = () => addCls(b.dataset.enpickadd)));
   wireAddPicker({
     prefix: 'en',
     pageState: engramsState,
@@ -7900,7 +8734,7 @@ function wireEngramsPage() {
     ['enlevel', 'EngramLevelRequirement', 'level'],
     ['enpoints', 'EngramPointsCost', 'points cost'],
   ])
-    document.querySelectorAll(`[data-${attr}]`).forEach(
+    $$(`[data-${attr}]`).forEach(
       (n) =>
         (n.onchange = () => {
           const v = wholeNumber(n, what);
@@ -7911,28 +8745,26 @@ function wireEngramsPage() {
     ['enhide', 'EngramHidden'],
     ['enprereq', 'RemoveEngramPreReq'],
   ])
-    document
-      .querySelectorAll(`[data-${attr}]`)
-      .forEach(
-        (c) =>
-          (c.onchange = () =>
-            editEngramOverride(c.dataset[attr], (p) => setStructValue(p, key, c.checked ? 'True' : 'False'))),
-      );
-  document.querySelectorAll('[data-enauto]').forEach(
+    $$(`[data-${attr}]`).forEach(
+      (c) =>
+        (c.onchange = () =>
+          editEngramOverride(c.dataset[attr], (p) => setStructValue(p, key, c.checked ? 'True' : 'False'))),
+    );
+  $$('[data-enauto]').forEach(
     (c) =>
       (c.onchange = () => {
         const n = normalEngram(c.dataset.enauto);
         setEngramAutoUnlock(c.dataset.enauto, c.checked ? (n ? n.level : 1) : null);
       }),
   );
-  document.querySelectorAll('[data-enautolevel]').forEach(
+  $$('[data-enautolevel]').forEach(
     (n) =>
       (n.onchange = () => {
         const v = wholeNumber(n, 'level');
         if (v !== null) setEngramAutoUnlock(n.dataset.enautolevel, v);
       }),
   );
-  document.querySelectorAll('[data-ennormal]').forEach(
+  $$('[data-ennormal]').forEach(
     (b) =>
       (b.onclick = () => {
         const n = normalEngram(b.dataset.ennormal);
@@ -7943,7 +8775,7 @@ function wireEngramsPage() {
           });
       }),
   );
-  document.querySelectorAll('[data-endel]').forEach(
+  $$('[data-endel]').forEach(
     (b) =>
       (b.onclick = () => {
         const cls = b.dataset.endel,
@@ -7991,6 +8823,11 @@ function initEngrams() {
 
 /** The folder opened with "Open server folder": its handles, so Save writes the files back (fsAccess). */
 const localFolder = { root: null, cfgDir: null, handles: {}, fsAccess: false };
+/**
+ * The window, with the folder picker that only some browsers have.
+ * @type {Window & { showDirectoryPicker?: (options: object) => Promise<FileSystemDirectoryHandle> }}
+ */
+const pickerWindow = window;
 async function getFileHandleOrNull(dir, name) {
   try {
     return await dir.getFileHandle(name);
@@ -8014,13 +8851,13 @@ async function writeFile(handle, text) {
 /** Wire the header buttons that open and save INI files. Called once by startup.js. */
 function initLocalFiles() {
   $('#openDir').onclick = async () => {
-    if (!window.showDirectoryPicker) {
+    if (!pickerWindow.showDirectoryPicker) {
       toast('This browser can’t open folders. Use “Open files…” instead, or use Chrome/Edge.', true);
       return;
     }
     if (changedFiles().length && !confirm('Discard unsaved changes?')) return;
     try {
-      const root = await window.showDirectoryPicker({ mode: 'readwrite', id: 'arkserver' });
+      const root = await pickerWindow.showDirectoryPicker({ mode: 'readwrite', id: 'arkserver' });
       let cfg = root;
       if (
         !(await getFileHandleOrNull(root, 'GameUserSettings.ini')) &&
@@ -8061,10 +8898,11 @@ function initLocalFiles() {
     $('#filePick').click();
   };
   $('#filePick').onchange = async (ev) => {
+    const pick = /** @type {HTMLInputElement} */ (ev.target);
     state.G = state.M = state.env = null;
     localFolder.fsAccess = false;
     state.names = { G: 'GameUserSettings.ini', M: 'Game.ini', env: 'server.env' };
-    for (const f of ev.target.files) {
+    for (const f of pick.files) {
       const t = await f.text(),
         n = f.name.toLowerCase();
       if (n.includes('gameusersettings')) state.G = new IniFile(t);
@@ -8077,8 +8915,8 @@ function initLocalFiles() {
     }
     if (!state.G) state.G = new IniFile('[ServerSettings]\n');
     if (!state.M) state.M = new IniFile('[/script/shootergame.shootergamemode]\n');
-    $('#where').textContent = [...ev.target.files].map((f) => f.name).join(', ') + ' (download mode)';
-    ev.target.value = '';
+    $('#where').textContent = [...pick.files].map((f) => f.name).join(', ') + ' (download mode)';
+    pick.value = '';
     state.cat = 'Administration';
     render();
   };
@@ -8235,7 +9073,7 @@ async function removeServer() {
       return;
     }
     if (state.cat === REMOVE_PAGE && state.server === sid) {
-      const p = document.querySelector('.rmlog');
+      const p = $('.rmlog');
       if (p) {
         p.textContent = removeState.log || '…';
         p.scrollTop = p.scrollHeight;
@@ -8413,7 +9251,7 @@ function wireStackSizesPage() {
     stackSizesState.pick = '';
     stackSizesState.q = '';
     rerenderStackSizesPage();
-    const inp = document.querySelector(`[data-stmax="${raws.length - 1}"]`);
+    const inp = $(`[data-stmax="${raws.length - 1}"]`);
     if (inp) {
       inp.scrollIntoView({ block: 'center' });
       inp.focus();
@@ -8421,7 +9259,7 @@ function wireStackSizesPage() {
     }
     toast(`Added ${itemName(cls)}. Set its stack size, then click Save.`);
   };
-  document.querySelectorAll('[data-stpickadd]').forEach(
+  $$('[data-stpickadd]').forEach(
     (b) =>
       (b.onclick = () => {
         const n = normalStackSize(b.dataset.stpickadd);
@@ -8438,7 +9276,7 @@ function wireStackSizesPage() {
       addCls(cls, n ? n.stack : 100);
     },
   });
-  document.querySelectorAll('[data-stmax]').forEach(
+  $$('[data-stmax]').forEach(
     (n) =>
       (n.onchange = () => {
         const i = Number(n.dataset.stmax),
@@ -8453,7 +9291,7 @@ function wireStackSizesPage() {
         });
       }),
   );
-  document.querySelectorAll('[data-stign]').forEach(
+  $$('[data-stign]').forEach(
     (c) =>
       (c.onchange = () => {
         editStackOverride(Number(c.dataset.stign), (it) => {
@@ -8461,7 +9299,7 @@ function wireStackSizesPage() {
         });
       }),
   );
-  document.querySelectorAll('[data-stnormal]').forEach(
+  $$('[data-stnormal]').forEach(
     (b) =>
       (b.onclick = () => {
         const i = Number(b.dataset.stnormal),
@@ -8473,7 +9311,7 @@ function wireStackSizesPage() {
           });
       }),
   );
-  document.querySelectorAll('[data-stdel]').forEach(
+  $$('[data-stdel]').forEach(
     (b) =>
       (b.onclick = () => {
         const i = Number(b.dataset.stdel),
@@ -8582,7 +9420,7 @@ $('#btnPlayers').onclick = () => togglePage(PLAYERS_PAGE);
 $('#btnBackups').onclick = () => togglePage(BACKUPS_PAGE);
 $('#btnLaunch').onclick = () => togglePage(LAUNCH_PAGE);
 $('#btnSaveWorld').onclick = (e) => {
-  e.currentTarget.disabled = true;
+  /** @type {HTMLButtonElement} */ (e.currentTarget).disabled = true;
   runServerAction('save');
 };
 $('#btnStart').onclick = () => runServerAction('start');

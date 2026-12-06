@@ -8,8 +8,8 @@ const read = editorSource;
 
 /** A fresh page script with a stub #nav, so renderNav can be checked. */
 function loadPages(mode, server) {
-  const nav = { innerHTML: '', querySelectorAll: () => [] };
-  const page = vm.createContext({ state: { mode, server, cat: 'Mods' }, $: () => nav });
+  const nav = { innerHTML: '' };
+  const page = vm.createContext({ state: { mode, server, cat: 'Mods' }, $: () => nav, $$: () => [] });
   vm.runInContext(
     `${read('html.js')}\n${read('pages.js')}\nthis.api = { registerPage, findPage, pagesIn, isPageIn, renderNav };`,
     page,

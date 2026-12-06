@@ -116,8 +116,17 @@ JavaScript, CSS, HTML or shell linting. No CHANGELOG, SECURITY.md, `.editorconfi
     `closesOnServer`) instead of other modules resetting their state; the job watch, the page to return to and
     the local folder handles moved to the modules that use them. Tests for the game data and worlds modules. Every
     page compared old vs new._
-16. **Type-checked JavaScript.** JSDoc types and `// @ts-check`, checked by the TypeScript compiler
+16. ✅ **Type-checked JavaScript.** JSDoc types and `// @ts-check`, checked by the TypeScript compiler
     (`tsc --noEmit`) in the tests workflow; the code stays plain JavaScript.
+    _Done: `npm run typecheck` runs the TypeScript compiler (7.0, dev only) over `editor/js/` with `tsconfig.json`
+    (`checkJs` covers every file, so no per-file `// @ts-check`); `scripts/check.sh` and GitHub run it. Every
+    exported function has JSDoc `@param`/`@returns` types, and the shared shapes are typedefs next to their owner:
+    `Setting` (the catalog), `ServerSummary`, `Job`, `CrashSigns`, `Page`, `GameData` and its entries, `World`,
+    `UeNode`, `Html`. Elements are found with typed `$`/`$$` helpers (ESLint refuses a direct `querySelector`). On
+    top of the default checks, `strictFunctionTypes`, `strictBindCallApply`, `noImplicitThis`, `noImplicitReturns`
+    and `noFallthroughCasesInSwitch` are on; full `strict` (about 1,200 more annotations for `noImplicitAny` and
+    `strictNullChecks`) is left for later. The checker found that clearing the server log and console, and opening
+    the server log panel, had broken in B6 (fixed in its own commit). Every page compared old vs new._
 17. **JavaScript tests.** Unit tests with Node's built-in test runner for the pure modules (INI files, ARK value
     parser, html helper, catalog, share/weight maths), and a browser test that opens every page and fails on any
     console error.

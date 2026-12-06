@@ -1,6 +1,11 @@
 /* ---------- INI model: edits lines in place so comments, order and unknown keys survive ---------- */
 
+/**
+ * An INI file (GameUserSettings.ini or Game.ini) as lines. Keys are found case-insensitively; edits
+ * change only the lines they must, so comments, order and unknown keys are kept.
+ */
 export class IniFile {
+  /** @param {string} text  the file's text (a BOM and Windows line ends are dropped) */
   constructor(text) {
     this.lines = text
       .replace(/^\uFEFF/, '')
@@ -9,12 +14,25 @@ export class IniFile {
     if (this.lines.at(-1) === '') this.lines.pop();
     this.orig = this.text();
   }
+  /**
+   * The file's text now, ending with a line end.
+   * @returns {string}
+   */
   text() {
     return this.lines.join('\n') + '\n';
   }
+  /**
+   * Whether the text differs from `orig` (the text when opened or last saved).
+   * @returns {boolean}
+   */
   dirty() {
     return this.text() !== this.orig;
   }
+  /**
+   * Where section sec is: [its header line, the line after its last], or null.
+   * @param {string} sec
+   * @returns {[number, number] | null}
+   */
   range(sec) {
     let a = -1;
     const s = sec.toLowerCase();
@@ -27,6 +45,11 @@ export class IniFile {
     }
     return a >= 0 ? [a, this.lines.length] : null;
   }
+  /**
+   * A line's [key, value], or null for a blank, comment or section line.
+   * @param {string} line
+   * @returns {[string, string] | null}
+   */
   static kv(line) {
     const t = line.trim();
     if (!t || t[0] === ';' || t[0] === '#' || t[0] === '[') return null;
@@ -34,6 +57,12 @@ export class IniFile {
     if (i < 0) return null;
     return [t.slice(0, i).trim(), t.slice(i + 1).trim()];
   }
+  /**
+   * The line numbers of key in section sec.
+   * @param {string} sec
+   * @param {string} key
+   * @returns {number[]}
+   */
   idx(sec, key) {
     const r = this.range(sec);
     if (!r) return [];
@@ -45,18 +74,42 @@ export class IniFile {
     }
     return out;
   }
+  /**
+   * The value of key in section sec (the first if it is listed more than once), or undefined.
+   * @param {string} sec
+   * @param {string} key
+   * @returns {string | undefined}
+   */
   get(sec, key) {
     const ix = this.idx(sec, key);
     return ix.length ? IniFile.kv(this.lines[ix[0]])[1] : undefined;
   }
+  /**
+   * Every value of key in section sec, in file order.
+   * @param {string} sec
+   * @param {string} key
+   * @returns {string[]}
+   */
   getAll(sec, key) {
     return this.idx(sec, key).map((i) => IniFile.kv(this.lines[i])[1]);
   }
+  /**
+   * Where a new line goes in a section: after its last line that isn't blank.
+   * @param {[number, number]} r  the section's range
+   * @returns {number}
+   */
   insertPoint(r) {
     let e = r[1];
     while (e > r[0] + 1 && !this.lines[e - 1].trim()) e--;
     return e;
   }
+  /**
+   * Set key in section sec to val: changes the first line in place and drops repeats; adds the key
+   * (and the section) when missing.
+   * @param {string} sec
+   * @param {string} key
+   * @param {string | number | boolean} val
+   */
   set(sec, key, val) {
     const ix = this.idx(sec, key);
     if (ix.length) {
@@ -73,9 +126,21 @@ export class IniFile {
     }
     this.lines.splice(this.insertPoint(r), 0, `${key}=${val}`);
   }
+  /**
+   * Drop every line of key in section sec.
+   * @param {string} sec
+   * @param {string} key
+   */
   remove(sec, key) {
     for (const i of this.idx(sec, key).reverse()) this.lines.splice(i, 1);
   }
+  /**
+   * Make key in section sec a list of values (one line each), changing lines in place when the count
+   * is the same.
+   * @param {string} sec
+   * @param {string} key
+   * @param {string[]} vals
+   */
   setAll(sec, key, vals) {
     const ix = this.idx(sec, key);
     let at;
@@ -101,6 +166,11 @@ export class IniFile {
     }
     this.lines.splice(at, 0, ...vals.map((v) => `${key}=${v}`));
   }
+  /**
+   * Every [key, value] of section sec, in file order.
+   * @param {string} sec
+   * @returns {[string, string][]}
+   */
   entries(sec) {
     const r = this.range(sec);
     if (!r) return [];
@@ -111,6 +181,10 @@ export class IniFile {
     }
     return out;
   }
+  /**
+   * The names of the file's sections, in file order.
+   * @returns {string[]}
+   */
   sections() {
     return this.lines
       .map((l) => l.trim())
@@ -118,25 +192,50 @@ export class IniFile {
       .map((t) => t.slice(1, -1));
   }
 }
+/** A server.env file (KEY=value lines, `export` allowed) as lines; edits change only their own line. */
 export class EnvFile {
+  /** @param {string} text  the file's text */
   constructor(text) {
     this.lines = text.replace(/\r\n?/g, '\n').split('\n');
     if (this.lines.at(-1) === '') this.lines.pop();
     this.orig = this.text();
   }
+  /**
+   * The file's text now, ending with a line end.
+   * @returns {string}
+   */
   text() {
     return this.lines.join('\n') + '\n';
   }
+  /**
+   * Whether the text differs from `orig` (the text when opened or last saved).
+   * @returns {boolean}
+   */
   dirty() {
     return this.text() !== this.orig;
   }
+  /**
+   * The line number of key k, or -1.
+   * @param {string} k
+   * @returns {number}
+   */
   find(k) {
     return this.lines.findIndex((l) => l.replace(/^\s*export\s+/, '').startsWith(k + '='));
   }
+  /**
+   * The value of key k (as written, quotes kept), or undefined.
+   * @param {string} k
+   * @returns {string | undefined}
+   */
   get(k) {
     const i = this.find(k);
     return i < 0 ? undefined : this.lines[i].slice(this.lines[i].indexOf('=') + 1);
   }
+  /**
+   * Set key k to v: changes its line, or adds one at the end.
+   * @param {string} k
+   * @param {string} v
+   */
   set(k, v) {
     const i = this.find(k);
     if (i < 0) this.lines.push(`${k}=${v}`);

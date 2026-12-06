@@ -11,7 +11,13 @@ import { loadLaunchLine } from './launch-line.js';
 import { openNewServerPage } from './new-server.js';
 import { followServerLog, openServerLog } from './server-log.js';
 import { changedFiles, toast, updateSaveButton } from './settings-pages.js';
+/** @import { FileId, Job } from './state.js' */
 
+/**
+ * Opened through the manager: list the servers, show the server buttons and open the last server
+ * (or the New server page when there is none). Called once by startup.js.
+ * @returns {Promise<boolean>}  false when the manager doesn't answer (the page was opened as a file)
+ */
 export async function initServerMode() {
   let j;
   try {
@@ -38,12 +44,13 @@ export async function initServerMode() {
   $('#btnDiscord').onclick = () => (state.cat === DISCORD_PAGE ? leaveManagerPage() : openDiscordPage());
   fillServerDropdown();
   $('#serverSel').onchange = async (e) => {
-    if (e.target.value === '__new') return openNewServerPage();
+    const sel = /** @type {HTMLSelectElement} */ (e.target);
+    if (sel.value === '__new') return openNewServerPage();
     if (changedFiles().length && !confirm('Discard unsaved changes?')) {
       fillServerDropdown();
       return;
     }
-    await loadServer(e.target.value);
+    await loadServer(sel.value);
   };
   if (!j.docker)
     toast(
@@ -73,10 +80,19 @@ export async function initServerMode() {
 const serverFiles = { base: {} };
 /** The job this page started last (server id + start time): its end is announced by refreshServerStatus. */
 const watchedJob = { key: null };
-/** Announce the end of job (just started on server sid) when the status shows it has finished. */
+/**
+ * Announce the end of job (just started on server sid) when the status shows it has finished.
+ * @param {string} sid
+ * @param {Job} job
+ */
 export function watchJob(sid, job) {
   watchedJob.key = sid + job.started;
 }
+/**
+ * Open server id: read its INI files and server.env from the manager and show them.
+ * @param {string} id
+ * @returns {Promise<void>}
+ */
 export async function loadServer(id) {
   try {
     const j = await apiGet(apiPath('servers', id, 'files'));
@@ -104,6 +120,11 @@ export async function loadServer(id) {
     toast('Could not load server: ' + err.message, true);
   }
 }
+/**
+ * Save the changed files to the open server (the manager backs up the old ones first).
+ * @param {FileId[]} files
+ * @returns {Promise<void>}
+ */
 export async function saveFilesToServer(files) {
   const body = { files: {}, base: {} };
   for (const f of files) {
@@ -142,6 +163,10 @@ export async function saveFilesToServer(files) {
     toast('Save failed: ' + err.message, true);
   }
 }
+/**
+ * Ask the manager for every server's state and update the header (status, buttons, job messages).
+ * @returns {Promise<void>}
+ */
 export async function refreshServerStatus() {
   if (state.mode !== 'api') return;
   try {
@@ -260,6 +285,10 @@ function describeCrashLoop(s) {
   if (c.failedLoad) r.push('ARK couldn’t load the world in the last 20 minutes (it wrote a FailedAndRestored.bak).');
   return r.join(' ');
 }
+/**
+ * Ask before a force stop (no warning, no save), then run it.
+ * @param {string} [reason]  why it is suggested (a crash loop when not given)
+ */
 export function confirmForceStop(reason) {
   const s = state.servers.find((x) => x.id === state.server);
   if (!s) return;
@@ -280,6 +309,11 @@ export function confirmForceStop(reason) {
     return;
   runServerAction('forcestop');
 }
+/**
+ * Run start, stop, restart, save or forcestop on the open server (asking first where needed).
+ * @param {string} action
+ * @returns {Promise<void>}
+ */
 export async function runServerAction(action) {
   if (changedFiles().length && action !== 'save' && action !== 'forcestop') {
     if (action !== 'stop' && confirm('You have unsaved changes. Save them first so the server uses them?'))
@@ -307,6 +341,10 @@ export async function runServerAction(action) {
     toast(err.message, true);
   }
 }
+/**
+ * Fill the server dropdown and pick a server (the open one unless pick is given).
+ * @param {string} [pick]
+ */
 export function fillServerDropdown(pick) {
   const sel = $('#serverSel');
   if (!sel) return;

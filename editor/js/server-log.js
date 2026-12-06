@@ -28,7 +28,10 @@ function appendLogLines(items) {
   while (body.childElementCount > 5000) body.firstElementChild.remove();
   if (atBottom) body.scrollTop = body.scrollHeight;
 }
-/** Follow the server id in the log panel, if the panel is open and shows another server. */
+/**
+ * Follow the server id in the log panel, if the panel is open and shows another server.
+ * @param {string} id
+ */
 export function followServerLog(id) {
   if (!$('#logPanel').hidden && serverLogState.srv !== id) connectServerLog();
 }
@@ -51,6 +54,7 @@ function connectServerLog() {
   };
   es.onerror = () => setLogStatus('reconnecting…', 'off');
 }
+/** Open the server log panel and follow the open server's log. */
 export function openServerLog() {
   $('#logPanel').hidden = false;
   $('#main').style.paddingBottom = '47vh';
@@ -90,8 +94,10 @@ export function initServerLog() {
     p.classList.toggle('big');
     $('#logBig').textContent = p.classList.contains('big') ? 'Shrink' : 'Expand';
   };
-  $('#logShowS').onchange = (e) => $('#logBody').classList.toggle('hide-s', !e.target.checked);
-  $('#logShowM').onchange = (e) => $('#logBody').classList.toggle('hide-m', !e.target.checked);
+  $('#logShowS').onchange = (e) =>
+    $('#logBody').classList.toggle('hide-s', !(/** @type {HTMLInputElement} */ (e.target).checked));
+  $('#logShowM').onchange = (e) =>
+    $('#logBody').classList.toggle('hide-m', !(/** @type {HTMLInputElement} */ (e.target).checked));
   $('#logTerm').onclick = async () => {
     try {
       const j = await apiPost(apiPath('servers', state.server, 'terminal'));

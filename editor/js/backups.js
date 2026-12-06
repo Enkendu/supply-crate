@@ -1,7 +1,7 @@
 /* ---------- backups ---------- */
 
 import { html, setHtml } from './html.js';
-import { $, BACKUPS_PAGE, REMOVE_PAGE, state } from './state.js';
+import { $, $$, BACKUPS_PAGE, REMOVE_PAGE, state } from './state.js';
 import { goToPage } from './components.js';
 import { registerPage, renderNav } from './pages.js';
 import { apiGet, apiPath, apiPost } from './api.js';
@@ -40,6 +40,11 @@ const BK_SECTIONS = [
     'Your INI files / server.env from before each Save in the editor. Restoring takes effect on the next start.',
   ],
 ];
+/**
+ * A size in bytes, short: 1.2 GB, 340.0 MB or 12 KB.
+ * @param {number} n
+ * @returns {string}
+ */
 export function formatBackupSize(n) {
   return n >= 1e9
     ? (n / 1e9).toFixed(1) + ' GB'
@@ -47,6 +52,11 @@ export function formatBackupSize(n) {
       ? (n / 1e6).toFixed(1) + ' MB'
       : Math.max(1, Math.round(n / 1e3)) + ' KB';
 }
+/**
+ * A time (Unix seconds) as a local date and time, e.g. 6 Dec 2026, 14:05.
+ * @param {number} t
+ * @returns {string}
+ */
 export function formatBackupTime(t) {
   return new Date(t * 1000).toLocaleString([], {
     year: 'numeric',
@@ -56,6 +66,11 @@ export function formatBackupTime(t) {
     minute: '2-digit',
   });
 }
+/**
+ * How long ago a time (Unix seconds) was: just now, 5 min ago, 3 h ago, 2 days ago.
+ * @param {number} t
+ * @returns {string}
+ */
 function formatTimeAgo(t) {
   const s = Date.now() / 1000 - t;
   return s < 90
@@ -66,10 +81,18 @@ function formatTimeAgo(t) {
         ? Math.round(s / 3600) + ' h ago'
         : Math.round(s / 86400) + ' days ago';
 }
+/**
+ * Whether the open server has a job running.
+ * @returns {boolean}
+ */
 function isServerBusy() {
   const s = state.servers.find((x) => x.id === state.server);
   return !!s?.job?.running;
 }
+/**
+ * Ask the manager for the open server's backups and undo points, and redraw the Backups page.
+ * @returns {Promise<void>}
+ */
 export async function loadBackups() {
   const srv = state.server;
   try {
@@ -150,7 +173,7 @@ function wireBackupsPage() {
     };
   if (!backupsState.data) return;
   $('#bkNow').onclick = createBackup;
-  document.querySelectorAll('[data-more]').forEach(
+  $$('[data-more]').forEach(
     (b) =>
       (b.onclick = () => {
         backupsState.showAll[b.dataset.more] = !backupsState.showAll[b.dataset.more];
@@ -158,11 +181,11 @@ function wireBackupsPage() {
         wireBackupsPage();
       }),
   );
-  document.querySelectorAll('[data-restore]').forEach((b) => {
+  $$('[data-restore]').forEach((b) => {
     b.disabled = isServerBusy();
     b.onclick = () => restoreBackup(backupsState.data.items[b.dataset.restore]);
   });
-  document.querySelectorAll('[data-bkdel]').forEach((b) => {
+  $$('[data-bkdel]').forEach((b) => {
     b.disabled = isServerBusy();
     b.onclick = () => {
       const it = backupsState.data.items[b.dataset.bkdel];
@@ -199,7 +222,7 @@ function wireBackupsPage() {
         rerenderBackupsPage();
         if (!worldsListedFor(state.server)) loadWorlds(state.server, rerenderBackupsPage);
       }
-      const h = [...document.querySelectorAll('#main h2')].find((x) => x.textContent.startsWith('Import a world'));
+      const h = [...$$('#main h2')].find((x) => x.textContent.startsWith('Import a world'));
       if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
   const rm = $('#bkRemove');

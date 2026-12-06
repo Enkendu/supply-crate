@@ -17,6 +17,7 @@ import { html, setHtml } from './html.js';
 import { EnvFile, IniFile } from './ini-files.js';
 import {
   $,
+  $$,
   CATEGORY_ORDER,
   KNOWN_KEYS,
   MODS_PAGE,
@@ -39,6 +40,8 @@ import { PAGES, registerPage, render, renderNav } from './pages.js';
 import { launchLineAdminNotes, launchLineLiveNote } from './launch-line.js';
 import { loadModsIfNeeded, modsSummaryHtml } from './mods.js';
 import { openSchedulesPage, schedulesAdminRowHtml } from './schedules.js';
+/** @import { FileId } from './state.js' */
+/** @import { Html } from './html.js' */
 
 function matchesSearch(c) {
   if (!state.q) return true;
@@ -82,6 +85,10 @@ function settingRowHtml(c) {
   return html`<div class="row ${changed ? 'changed' : ''} ${edited ? 'edited' : ''}">\n    <div><div class="lab">${c.l}${tags}</div><div class="key">${c.k} · ${settingFilesLabel(c)}${c.d !== '' ? ` · default ${c.d}` : ''}</div>${help}${envHelp}</div>\n    <div class="ctl">${controlHtml('c:' + c.k, c.t, v, c, false)}</div>\n    <div class="acts">${reset}</div>\n  </div>`;
 }
 
+/**
+ * The launch options in server.env (ARK_EXTRA_OPTS), one per entry.
+ * @returns {string[]}
+ */
 export function launchOptionTokens() {
   return (state.env?.get('ARK_EXTRA_OPTS') || '').trim().split(/\s+/).filter(Boolean);
 }
@@ -147,6 +154,10 @@ function serverEnvHtml() {
   return html`${h}<h2>Game settings</h2>`;
 }
 
+/**
+ * The open settings page (state.cat), or the search results when the search box has text.
+ * @returns {Html}
+ */
 export function settingsPageHtml() {
   const list = CATALOG.filter(
     (c) =>
@@ -255,6 +266,10 @@ function rawFilesPageHtml() {
   return h;
 }
 
+/**
+ * The page shown before any files are open: how to start.
+ * @returns {Html}
+ */
 export function welcomeHtml() {
   if (state.mode === 'api')
     return html`<div class="welcome"><h2>No servers found</h2><p>Supply Crate looks for folders next to it that contain <code>compose.yaml</code> and a <code>config/</code> folder.</p></div>`;
@@ -282,6 +297,7 @@ function applyControlValue(id, t, raw) {
   }
 }
 
+/** Wire every control of the settings pages (and their links to other pages). */
 export function wireSettingsPage() {
   for (const p of PAGES) if (p.link) wirePageLinks(`[data-${p.link}]`, p.name);
   const main = $('#main');
@@ -302,7 +318,7 @@ export function wireSettingsPage() {
       state.onlyChanged = oc.checked;
       render();
     };
-  main.querySelectorAll('[data-id]').forEach((el) => {
+  $$('[data-id]', main).forEach((el) => {
     const id = el.dataset.id,
       t = el.dataset.t;
     const ev =
@@ -310,19 +326,19 @@ export function wireSettingsPage() {
     el.addEventListener(ev, () => {
       const val = el.type === 'checkbox' ? el.checked : el.value;
       if (el.type === 'range') {
-        const n = el.parentElement.querySelector('input[type=number]');
+        const n = $('input[type=number]', el.parentElement);
         if (n) {
           n.value = formatNumber(val);
           n.classList.remove('unset');
         }
       }
       if (el.type === 'number') {
-        const r = el.parentElement.querySelector('input[type=range]');
+        const r = $('input[type=range]', el.parentElement);
         if (r && el.value !== '') r.value = el.value;
         el.classList.remove('unset');
       }
       if (el.type === 'checkbox') {
-        const lbl = el.closest('.ctl').querySelector('.help');
+        const lbl = $('.help', el.closest('.ctl'));
         if (lbl) {
           lbl.textContent = el.checked ? 'On' : 'Off';
           lbl.classList.remove('unset');
@@ -340,22 +356,22 @@ export function wireSettingsPage() {
       navRefreshTimer = setTimeout(renderNav, 250);
     });
   });
-  main.querySelectorAll('[data-peek]').forEach(
+  $$('[data-peek]', main).forEach(
     (b) =>
       (b.onclick = () => {
-        const i = b.previousElementSibling;
+        const i = /** @type {HTMLInputElement} */ (b.previousElementSibling);
         i.type = i.type === 'password' ? 'text' : 'password';
         b.textContent = i.type === 'password' ? 'Show' : 'Hide';
       }),
   );
-  main.querySelectorAll('[data-reset]').forEach(
+  $$('[data-reset]', main).forEach(
     (b) =>
       (b.onclick = () => {
         clearSetting(CATALOG.find((c) => c.k === b.dataset.reset));
         render();
       }),
   );
-  main.querySelectorAll('[data-odel]').forEach(
+  $$('[data-odel]', main).forEach(
     (b) =>
       (b.onclick = () => {
         const e = otherFileEntries()[Number(b.dataset.odel)];
@@ -363,7 +379,7 @@ export function wireSettingsPage() {
         render();
       }),
   );
-  main.querySelectorAll('[data-stat]').forEach(
+  $$('[data-stat]', main).forEach(
     (el) =>
       (el.oninput = () => {
         const k = `${el.dataset.stat}[${el.dataset.i}]`;
@@ -373,7 +389,7 @@ export function wireSettingsPage() {
         updateSaveButton();
       }),
   );
-  main.querySelectorAll('[data-fam]').forEach(
+  $$('[data-fam]', main).forEach(
     (el) =>
       (el.oninput = () => {
         state.M.setAll(
@@ -387,7 +403,7 @@ export function wireSettingsPage() {
         updateSaveButton();
       }),
   );
-  main.querySelectorAll('[data-famdel]').forEach(
+  $$('[data-famdel]', main).forEach(
     (b) =>
       (b.onclick = () => {
         const k = b.dataset.famdel,
@@ -408,11 +424,11 @@ export function wireSettingsPage() {
         render();
       }
     };
-  main.querySelectorAll('[data-rawapply]').forEach(
+  $$('[data-rawapply]', main).forEach(
     (b) =>
       (b.onclick = () => {
         const f = b.dataset.rawapply,
-          ta = main.querySelector(`[data-raw="${f}"]`);
+          ta = $(`[data-raw="${f}"]`, main);
         const orig = state[f].orig;
         state[f] = f === 'env' ? new EnvFile(ta.value) : new IniFile(ta.value);
         state[f].orig = orig;
@@ -421,13 +437,13 @@ export function wireSettingsPage() {
       }),
   );
   // launch options
-  const be = main.querySelector('[data-be]');
+  const be = $('[data-be]', main);
   if (be)
     be.onchange = () => {
       state.env.set('DISABLE_BATTLEYE', be.checked ? 'true' : 'false');
       render();
     };
-  const evSel = main.querySelector('[data-event]');
+  const evSel = $('[data-event]', main);
   if (evSel)
     evSel.onchange = () => {
       const p = parseLaunchOptions();
@@ -435,7 +451,7 @@ export function wireSettingsPage() {
       writeLaunchOptions(p);
       updateSaveButton();
     };
-  main.querySelectorAll('[data-flag]').forEach(
+  $$('[data-flag]', main).forEach(
     (el) =>
       (el.onchange = () => {
         const p = parseLaunchOptions();
@@ -445,7 +461,7 @@ export function wireSettingsPage() {
         render();
       }),
   );
-  const ol = main.querySelector('[data-otherlaunch]');
+  const ol = $('[data-otherlaunch]', main);
   if (ol)
     ol.oninput = () => {
       const p = parseLaunchOptions();
@@ -493,9 +509,9 @@ export function wireSettingsPage() {
     };
   }
   // mods
-  const mg = main.querySelector('[data-mdgo]');
+  const mg = $('[data-mdgo]', main);
   if (mg) mg.onclick = () => goToPage(MODS_PAGE);
-  const sg = main.querySelector('[data-scgo]');
+  const sg = $('[data-scgo]', main);
   if (sg) sg.onclick = openSchedulesPage;
   const modsGet = () =>
     (state.env.get('GAME_MOD_IDS') || '')
@@ -505,7 +521,7 @@ export function wireSettingsPage() {
   const modsSet = (a) => {
     state.env.set('GAME_MOD_IDS', a.filter(Boolean).join(','));
   };
-  main.querySelectorAll('[data-mod]').forEach(
+  $$('[data-mod]', main).forEach(
     (el) =>
       (el.oninput = () => {
         const a = modsGet();
@@ -514,7 +530,7 @@ export function wireSettingsPage() {
         updateSaveButton();
       }),
   );
-  main.querySelectorAll('[data-moddel]').forEach(
+  $$('[data-moddel]', main).forEach(
     (b) =>
       (b.onclick = () => {
         const a = modsGet();
@@ -523,7 +539,7 @@ export function wireSettingsPage() {
         render();
       }),
   );
-  main.querySelectorAll('[data-modup]').forEach(
+  $$('[data-modup]', main).forEach(
     (b) =>
       (b.onclick = () => {
         const a = modsGet(),
@@ -535,7 +551,7 @@ export function wireSettingsPage() {
         }
       }),
   );
-  const ma = main.querySelector('[data-modadd]');
+  const ma = $('[data-modadd]', main);
   if (ma)
     ma.onclick = () => {
       const id = prompt('Steam Workshop mod ID');
@@ -548,9 +564,14 @@ export function wireSettingsPage() {
     };
 }
 
+/**
+ * The open files with unsaved changes.
+ * @returns {FileId[]}
+ */
 export function changedFiles() {
-  return ['G', 'M', 'env'].filter((f) => state[f] && state[f].dirty());
+  return /** @type {FileId[]} */ (['G', 'M', 'env']).filter((f) => state[f] && state[f].dirty());
 }
+/** Show the number of changed files on the Save button and in the window title. */
 export function updateSaveButton() {
   const n = changedFiles().length;
   const b = $('#save');
@@ -558,13 +579,20 @@ export function updateSaveButton() {
   b.textContent = n ? `Save (${n} file${n > 1 ? 's' : ''})` : 'Save';
   document.title = (n ? '● ' : '') + 'ARK Server Settings';
 }
+/** The timer that hides the toast. */
+let toastTimer;
+/**
+ * Show a short message at the bottom of the page for a few seconds (longer for an error).
+ * @param {string} msg
+ * @param {boolean} [err]
+ */
 export function toast(msg, err) {
   const t = $('#toast');
   t.textContent = msg;
   t.className = 'toast' + (err ? ' err' : '');
   t.style.display = 'block';
-  clearTimeout(t._h);
-  t._h = setTimeout(() => (t.style.display = 'none'), err ? 9000 : 4000);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (t.style.display = 'none'), err ? 9000 : 4000);
 }
 
 /* ---------- the settings pages (one per catalog category) and the advanced pages kept in this file ---------- */
@@ -585,11 +613,13 @@ export function initSettingsPages() {
         return html`<span>${ch ? html`<span class="d">${ch}✎</span> ` : ''}<span class="n">${count}</span></span>`;
       },
     });
-  for (const [order, name, pageHtml] of [
+  /** @type {[number, string, () => Html][]} */
+  const advancedPages = [
     [6, 'Stats multipliers', statsPageHtml],
     [7, 'Lists & overrides', listsPageHtml],
     [8, 'Other settings in your files', otherSettingsPageHtml],
     [9, 'Raw files', rawFilesPageHtml],
-  ])
+  ];
+  for (const [order, name, pageHtml] of advancedPages)
     registerPage({ name, group: 'advanced', order, needsFiles: true, settingsLinks: true, html: pageHtml });
 }

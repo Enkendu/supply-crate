@@ -2,7 +2,7 @@
 
 import { GAME_SECTION } from './constants.js';
 import { html } from './html.js';
-import { ENGRAMS_PAGE, isTruthy, state } from './state.js';
+import { $, $$, ENGRAMS_PAGE, isTruthy, state } from './state.js';
 import { addPickerHtml, rerenderPage, wireAddPicker, wirePageLinks, wireSearchBox } from './components.js';
 import { registerPage } from './pages.js';
 import { gameDataList, gameDataStatusHtml, normalEngram, wireRescanLink } from './game-data.js';
@@ -144,7 +144,7 @@ function normalEngramText(n) {
 }
 function engramNotesHtml() {
   const on = (k) => isTruthy(state.M.get(GAME_SECTION, k) ?? 'False');
-  let h = '';
+  let h = html``;
   if (on('bOnlyAllowSpecifiedEngrams'))
     h = html`${h}<div class="note warn"><b>Only allow listed engrams</b> is on (<a href="#" data-engomain>Engrams &amp; Crafting</a>): players can learn only the engrams on this page that aren’t hidden. Every other engram is gone.</div>`;
   if (on('bAutoUnlockAllEngrams'))
@@ -210,7 +210,7 @@ function wireEngramsPage() {
     engramsState.pick = '';
     engramsState.q = '';
     editEngramOverride(cls, () => {});
-    const inp = document.querySelector(`[data-enlevel="${cls}"]`);
+    const inp = $(`[data-enlevel="${cls}"]`);
     if (inp) {
       inp.scrollIntoView({ block: 'center' });
       inp.focus();
@@ -218,7 +218,7 @@ function wireEngramsPage() {
     }
     toast(`Added ${engramName(cls)}. Change it, then click Save.`);
   };
-  document.querySelectorAll('[data-enpickadd]').forEach((b) => (b.onclick = () => addCls(b.dataset.enpickadd)));
+  $$('[data-enpickadd]').forEach((b) => (b.onclick = () => addCls(b.dataset.enpickadd)));
   wireAddPicker({
     prefix: 'en',
     pageState: engramsState,
@@ -239,7 +239,7 @@ function wireEngramsPage() {
     ['enlevel', 'EngramLevelRequirement', 'level'],
     ['enpoints', 'EngramPointsCost', 'points cost'],
   ])
-    document.querySelectorAll(`[data-${attr}]`).forEach(
+    $$(`[data-${attr}]`).forEach(
       (n) =>
         (n.onchange = () => {
           const v = wholeNumber(n, what);
@@ -250,28 +250,26 @@ function wireEngramsPage() {
     ['enhide', 'EngramHidden'],
     ['enprereq', 'RemoveEngramPreReq'],
   ])
-    document
-      .querySelectorAll(`[data-${attr}]`)
-      .forEach(
-        (c) =>
-          (c.onchange = () =>
-            editEngramOverride(c.dataset[attr], (p) => setStructValue(p, key, c.checked ? 'True' : 'False'))),
-      );
-  document.querySelectorAll('[data-enauto]').forEach(
+    $$(`[data-${attr}]`).forEach(
+      (c) =>
+        (c.onchange = () =>
+          editEngramOverride(c.dataset[attr], (p) => setStructValue(p, key, c.checked ? 'True' : 'False'))),
+    );
+  $$('[data-enauto]').forEach(
     (c) =>
       (c.onchange = () => {
         const n = normalEngram(c.dataset.enauto);
         setEngramAutoUnlock(c.dataset.enauto, c.checked ? (n ? n.level : 1) : null);
       }),
   );
-  document.querySelectorAll('[data-enautolevel]').forEach(
+  $$('[data-enautolevel]').forEach(
     (n) =>
       (n.onchange = () => {
         const v = wholeNumber(n, 'level');
         if (v !== null) setEngramAutoUnlock(n.dataset.enautolevel, v);
       }),
   );
-  document.querySelectorAll('[data-ennormal]').forEach(
+  $$('[data-ennormal]').forEach(
     (b) =>
       (b.onclick = () => {
         const n = normalEngram(b.dataset.ennormal);
@@ -282,7 +280,7 @@ function wireEngramsPage() {
           });
       }),
   );
-  document.querySelectorAll('[data-endel]').forEach(
+  $$('[data-endel]').forEach(
     (b) =>
       (b.onclick = () => {
         const cls = b.dataset.endel,

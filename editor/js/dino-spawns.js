@@ -3,7 +3,7 @@
 
 import { GAME_SECTION } from './constants.js';
 import { html, joinHtml } from './html.js';
-import { $, DINO_PAGE, formatNumber, state } from './state.js';
+import { $, $$, DINO_PAGE, formatNumber, state } from './state.js';
 import { pickerHits, pickerHtml, pickerRowHtml, rerenderPage, wireSearchBox } from './components.js';
 import { registerPage } from './pages.js';
 import { currentGameData, dinoInfo, gameDataStatusHtml, wireRescanLink } from './game-data.js';
@@ -171,7 +171,7 @@ function dsPickerHtml(target, extra = '') {
 /* ---------- main page ---------- */
 function multRowsHtml() {
   const lines = dsLines(MULT_KEY, 'DinoNameTag');
-  let h = '';
+  let h = html``;
   for (const l of lines) {
     if (!l.node) {
       h = html`${h}<div class="crrow bad"><div class="crmain"><b>Couldn’t read this entry</b> <span class="help">Kept as it is.</span><div class="key">${l.raw}</div></div></div>`;
@@ -194,7 +194,7 @@ function multRowsHtml() {
 }
 function replRowsHtml() {
   const lines = dsLines(REPL_KEY, 'FromClassName');
-  let h = '';
+  let h = html``;
   for (const l of lines) {
     if (!l.node) {
       h = html`${h}<div class="crrow bad"><div class="crmain"><b>Couldn’t read this entry</b> <span class="help">Kept as it is.</span><div class="key">${l.raw}</div></div></div>`;
@@ -413,7 +413,7 @@ function wireDinoPage() {
   wireSearchBox('#dsQ', (v) => (dsState.q = v), rerenderDinoPage);
   wireSearchBox('#dsPickQ', (v) => (dsState.pickQ = v), rerenderDinoPage);
   wireRescanLink();
-  const on = (sel, fn) => document.querySelectorAll(sel).forEach((el) => (el.onclick = (e) => fn(el, e)));
+  const on = (sel, fn) => $$(sel).forEach((el) => (el.onclick = (e) => fn(el, e)));
   const open = (cls) => {
     dsState.open = cls;
     dsState.pick = null;
@@ -466,7 +466,7 @@ function wireDinoPage() {
     if (!/^[A-Za-z0-9_]+_C$/i.test(v)) return toast('Type a creature class name first, like Rex_Character_BP_C.', true);
     pickDino(el.dataset.dspicknew, v);
   });
-  document.querySelectorAll('[data-dsm]').forEach(
+  $$('[data-dsm]').forEach(
     (el) =>
       (el.onchange = () => {
         const k = el.dataset.k;
@@ -523,7 +523,7 @@ function wireDinoPage() {
       return en.items.length > 0;
     });
   });
-  document.querySelectorAll('[data-dsshare]').forEach(
+  $$('[data-dsshare]').forEach(
     (el) =>
       (el.onchange = () => {
         const s = Number(el.value),
@@ -541,7 +541,7 @@ function wireDinoPage() {
         );
       }),
   );
-  document.querySelectorAll('[data-dslimit]').forEach(
+  $$('[data-dslimit]').forEach(
     (el) =>
       (el.onchange = () => {
         const raw = el.value.trim(),

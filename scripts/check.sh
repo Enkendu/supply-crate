@@ -37,6 +37,8 @@ step "Settings editor is built from its source"
 python3 editor/build.py --check
 step "JavaScript, CSS and HTML (ESLint, Stylelint, html-validate, Prettier)"
 npm run --silent lint
+step "JavaScript types (tsc)"
+npm run --silent typecheck
 step "JavaScript tests (node --test)"
 npm run --silent test
 step "Shell scripts (ShellCheck)"

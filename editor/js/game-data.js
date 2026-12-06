@@ -2,13 +2,75 @@
    read from its game files by the manager. This module owns it; pages read it through the functions below ---------- */
 
 import { html } from './html.js';
+/** @import { Html } from './html.js' */
 import { $, state } from './state.js';
 import { rerenderGameDataPage } from './pages.js';
 import { apiGet, apiPath } from './api.js';
 
+/**
+ * An item that can be crafted, with its normal recipe.
+ * @typedef {object} GameItem
+ * @property {string} cls  its class name
+ * @property {string} name
+ * @property {string} dlc  the map or DLC it comes from ('' for the base game)
+ * @property {string} folder  its folder in the game files
+ * @property {[string, number, boolean][]} recipe  [resource class, amount, exact resource only]
+ * @property {boolean} own  whether its own file sets the recipe (not a parent class)
+ */
+/**
+ * An item's normal stack size.
+ * @typedef {{ cls: string, name: string, dlc: string, stack: number, set: boolean }} StackEntry
+ */
+/**
+ * An engram, with its normal level and cost. manual is false for engrams unlocked by beating a boss.
+ * @typedef {{ cls: string, name: string, item: string, dlc: string, level: number, points: number, manual: boolean }} EngramEntry
+ */
+/**
+ * A supply crate's normal loot: level, number of sets and their items (see gamedata.py).
+ * @typedef {{ cls: string, dlc: string, name?: string, level: number, sets: any[] } & Record<string, any>} CrateEntry
+ */
+/**
+ * A creature: tag is its DinoNameTag ('' when it has none).
+ * @typedef {{ cls: string, name: string, tag: string, dlc: string }} DinoEntry
+ */
+/**
+ * A spawn area: what spawns there and the limits.
+ * @typedef {{ cls: string, dlc: string, entries: any[], limits: any[] }} SpawnArea
+ */
+/**
+ * The game data of a server, read from its game files by the manager (GET api/servers/<id>/gamedata). While the
+ * manager reads the files, only scanning, done and total are set.
+ * @typedef {object} GameData
+ * @property {GameItem[]} items
+ * @property {Record<string, string>} names  item names by class
+ * @property {StackEntry[]} stacks
+ * @property {EngramEntry[]} engrams
+ * @property {CrateEntry[]} crates
+ * @property {DinoEntry[]} dinos
+ * @property {SpawnArea[]} spawns
+ * @property {number} [scanned]  when the files were read (Unix seconds)
+ * @property {number} [errors]  files that couldn't be read
+ * @property {number} [files]  files read
+ * @property {boolean} [scanning]  whether the manager is still reading the files
+ * @property {number} [done]  files read so far, while scanning
+ * @property {number} [total]  files to read, while scanning
+ * @property {string} [error]  why the files couldn't be read
+ */
+
+/**
+ * The game data and lookups by class name, for server sid.
+ * @type {{
+ *   sid: string | null, data: GameData | null, timer: ReturnType<typeof setTimeout> | null, loading: boolean,
+ *   byCls?: Record<string, GameItem>, stackBy?: Record<string, StackEntry>, engramBy?: Record<string, EngramEntry>,
+ *   crateBy?: Record<string, CrateEntry>, dinoBy?: Record<string, DinoEntry>, dinoByOf?: GameData
+ * }}
+ */
 const gameData = { sid: null, data: null, timer: null, loading: false };
 
-/** Ask the manager for the open server's game data (read again from the files if rescan); redraws when it comes. */
+/**
+ * Ask the manager for the open server's game data (read again from the files if rescan); redraws when it comes.
+ * @param {boolean} [rescan]
+ */
 export function loadGameData(rescan) {
   if (state.mode !== 'api' || !state.server) return;
   if (gameData.sid !== state.server) {
@@ -32,54 +94,97 @@ export function loadGameData(rescan) {
       rerenderGameDataPage();
     })
     .catch((err) => {
-      gameData.data = { error: err.message, items: [], names: {} };
+      gameData.data = /** @type {GameData} */ ({ error: err.message, items: [], names: {} });
       rerenderGameDataPage();
     })
     .finally(() => {
       gameData.loading = false;
     });
 }
-/** Whether the open server's game data hasn't been asked for yet. */
+/**
+ * Whether the open server's game data hasn't been asked for yet.
+ * @returns {boolean}
+ */
 export function needsGameData() {
   return gameData.sid !== state.server || !gameData.data;
 }
-/** The open server's game data once it has been read (null while it is being read, or for another server). */
+/**
+ * The open server's game data once it has been read (null while it is being read, or for another server).
+ * @returns {GameData | null}
+ */
 export function currentGameData() {
   return gameData.sid === state.server && !gameData.data?.scanning ? gameData.data : null;
 }
-/** Whether game data (for any server) has arrived and isn't being read any more. */
+/**
+ * Whether game data (for any server) has arrived and isn't being read any more.
+ * @returns {boolean}
+ */
 export function gameDataArrived() {
   return Boolean(gameData.data && !gameData.data.scanning);
 }
-/** One list from the open server's game data (items, stacks, engrams…), empty while it is being read. */
+/**
+ * One list from the open server's game data (items, stacks, engrams…), empty while it is being read.
+ * @template {'items' | 'stacks' | 'engrams' | 'crates' | 'dinos' | 'spawns'} K
+ * @param {K} key
+ * @returns {GameData[K]}
+ */
 export function gameDataList(key) {
   return currentGameData()?.[key] || [];
 }
-/** Whether the open server's item list has been read and has items. */
+/**
+ * Whether the open server's item list has been read and has items.
+ * @returns {boolean}
+ */
 export function isGameDataReady() {
-  return gameData.sid === state.server && gameData.data && !gameData.data.scanning && gameData.data.items?.length;
+  return Boolean(
+    gameData.sid === state.server && gameData.data && !gameData.data.scanning && gameData.data.items?.length,
+  );
 }
-/** The game's name for an item class, or null. */
+/**
+ * The game's name for an item class, or null.
+ * @param {string} cls
+ * @returns {string | null}
+ */
 export function gameDataItemName(cls) {
   return (gameData.sid === state.server && gameData.data?.names?.[cls]) || null;
 }
-/** An item's normal recipe from the game files, or null. */
+/**
+ * An item's normal recipe from the game files, or null.
+ * @param {string} cls
+ * @returns {GameItem | null}
+ */
 export function normalRecipe(cls) {
   return isGameDataReady() ? gameData.byCls?.[cls] || null : null;
 }
-/** An item's normal stack size entry from the game files, or null. */
+/**
+ * An item's normal stack size entry from the game files, or null.
+ * @param {string} cls
+ * @returns {StackEntry | null}
+ */
 export function normalStackSize(cls) {
   return gameData.sid === state.server && gameData.stackBy ? gameData.stackBy[cls] || null : null;
 }
-/** An engram's entry from the game files, or null. */
+/**
+ * An engram's entry from the game files, or null.
+ * @param {string} cls
+ * @returns {EngramEntry | null}
+ */
 export function normalEngram(cls) {
   return gameData.sid === state.server && gameData.engramBy ? gameData.engramBy[cls] || null : null;
 }
-/** A supply crate's normal loot from the game files, or null. */
+/**
+ * A supply crate's normal loot from the game files, or null.
+ * @param {string} cls
+ * @returns {CrateEntry | null}
+ */
 export function normalCrate(cls) {
   return gameData.sid === state.server && gameData.crateBy ? gameData.crateBy[cls] || null : null;
 }
-/** A creature's entry from the game files (class name in any case), or null. */
+/**
+ * A creature's entry from the game files (class name in any case), or null.
+ * @param {string} cls
+ * @returns {DinoEntry | null}
+ */
 export function dinoInfo(cls) {
   const d = currentGameData();
   if (!d) return null;
@@ -89,7 +194,10 @@ export function dinoInfo(cls) {
   }
   return gameData.dinoBy[String(cls).toLowerCase()] || null;
 }
-/** The line above the game-data pages: still reading, couldn't read, or what was read (with a rescan link). */
+/**
+ * The line above the game-data pages: still reading, couldn't read, or what was read (with a rescan link).
+ * @returns {Html}
+ */
 export function gameDataStatusHtml() {
   if (state.mode !== 'api') return html``;
   const d = gameData.sid === state.server ? gameData.data : null;

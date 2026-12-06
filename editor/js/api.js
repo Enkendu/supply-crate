@@ -5,6 +5,11 @@ const API_TIMEOUT_MS = 120000;
 
 /** An answer from the manager that isn't OK: message is its error text, code and data come from its JSON. */
 class ApiError extends Error {
+  /**
+   * @param {string} message
+   * @param {{ status?: number, code?: string, data?: Record<string, any> }} [details]  the HTTP status, and the
+   *   error code and whole JSON answer from the manager
+   */
   constructor(message, { status = 0, code, data = {} } = {}) {
     super(message);
     this.name = 'ApiError';
@@ -17,6 +22,8 @@ class ApiError extends Error {
 /**
  * A manager API path from its parts, each one encoded: apiPath('servers', id, 'files') is 'api/servers/<id>/files'.
  * A last argument that is an object adds a query string; its null, undefined and false values are left out.
+ * @param {...(string | number | Record<string, unknown>)} parts
+ * @returns {string}
  */
 export function apiPath(...parts) {
   const last = parts.at(-1);
@@ -24,12 +31,17 @@ export function apiPath(...parts) {
   const pairs = Object.entries(query)
     .filter(([, v]) => v !== null && v !== undefined && v !== false)
     .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`);
-  return 'api/' + parts.map((p) => encodeURIComponent(p)).join('/') + (pairs.length ? '?' + pairs.join('&') : '');
+  return (
+    'api/' + parts.map((p) => encodeURIComponent(String(p))).join('/') + (pairs.length ? '?' + pairs.join('&') : '')
+  );
 }
 
 /**
  * Send a request to the manager and return its JSON answer. body (if given) is sent as JSON. Throws ApiError when
  * the manager answers with an error or doesn't answer within timeoutMs.
+ * @param {string} path
+ * @param {{ method?: string, body?: unknown, timeoutMs?: number }} [options]
+ * @returns {Promise<any>}  the manager's JSON answer
  */
 async function apiRequest(path, { method = 'GET', body, timeoutMs = API_TIMEOUT_MS } = {}) {
   const abort = new AbortController();
@@ -58,9 +70,23 @@ async function apiRequest(path, { method = 'GET', body, timeoutMs = API_TIMEOUT_
     clearTimeout(timer);
   }
 }
-/** GET path from the manager. */
+/**
+ * GET path from the manager.
+ * @param {string} path
+ * @returns {Promise<any>}
+ */
 export const apiGet = (path) => apiRequest(path);
-/** POST body (an empty object if not given) to the manager. */
+/**
+ * POST body (an empty object if not given) to the manager.
+ * @param {string} path
+ * @param {unknown} [body]
+ * @returns {Promise<any>}
+ */
 export const apiPost = (path, body = {}) => apiRequest(path, { method: 'POST', body });
-/** PUT body to the manager. */
+/**
+ * PUT body to the manager.
+ * @param {string} path
+ * @param {unknown} body
+ * @returns {Promise<any>}
+ */
 export const apiPut = (path, body) => apiRequest(path, { method: 'PUT', body });

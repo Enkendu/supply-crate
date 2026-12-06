@@ -2,7 +2,7 @@
 
 import { GAME_SECTION, GUS_SECTION } from './constants.js';
 import { html } from './html.js';
-import { $, STACK_SIZES_PAGE, formatNumber, state } from './state.js';
+import { $, $$, STACK_SIZES_PAGE, formatNumber, state } from './state.js';
 import { addPickerHtml, rerenderPage, wireAddPicker, wirePageLinks, wireSearchBox } from './components.js';
 import { registerPage } from './pages.js';
 import { gameDataList, gameDataStatusHtml, normalStackSize, wireRescanLink } from './game-data.js';
@@ -159,7 +159,7 @@ function wireStackSizesPage() {
     stackSizesState.pick = '';
     stackSizesState.q = '';
     rerenderStackSizesPage();
-    const inp = document.querySelector(`[data-stmax="${raws.length - 1}"]`);
+    const inp = $(`[data-stmax="${raws.length - 1}"]`);
     if (inp) {
       inp.scrollIntoView({ block: 'center' });
       inp.focus();
@@ -167,7 +167,7 @@ function wireStackSizesPage() {
     }
     toast(`Added ${itemName(cls)}. Set its stack size, then click Save.`);
   };
-  document.querySelectorAll('[data-stpickadd]').forEach(
+  $$('[data-stpickadd]').forEach(
     (b) =>
       (b.onclick = () => {
         const n = normalStackSize(b.dataset.stpickadd);
@@ -184,7 +184,7 @@ function wireStackSizesPage() {
       addCls(cls, n ? n.stack : 100);
     },
   });
-  document.querySelectorAll('[data-stmax]').forEach(
+  $$('[data-stmax]').forEach(
     (n) =>
       (n.onchange = () => {
         const i = Number(n.dataset.stmax),
@@ -199,7 +199,7 @@ function wireStackSizesPage() {
         });
       }),
   );
-  document.querySelectorAll('[data-stign]').forEach(
+  $$('[data-stign]').forEach(
     (c) =>
       (c.onchange = () => {
         editStackOverride(Number(c.dataset.stign), (it) => {
@@ -207,7 +207,7 @@ function wireStackSizesPage() {
         });
       }),
   );
-  document.querySelectorAll('[data-stnormal]').forEach(
+  $$('[data-stnormal]').forEach(
     (b) =>
       (b.onclick = () => {
         const i = Number(b.dataset.stnormal),
@@ -219,7 +219,7 @@ function wireStackSizesPage() {
           });
       }),
   );
-  document.querySelectorAll('[data-stdel]').forEach(
+  $$('[data-stdel]').forEach(
     (b) =>
       (b.onclick = () => {
         const i = Number(b.dataset.stdel),

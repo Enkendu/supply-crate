@@ -1,7 +1,7 @@
 # Contributing to Supply Crate
 
 Supply Crate needs only Python's standard library, Bash and Docker. The tools below (ruff, mypy, coverage.py, pytest, and Node.js for ESLint,
-Stylelint, html-validate and Prettier)
+Stylelint, html-validate, Prettier and the TypeScript checker)
 are for development only. Please read [AGENTS.md](AGENTS.md) too: its rules apply to people as well.
 
 ## Code layout
@@ -59,7 +59,12 @@ in `components.js`. Each page keeps its own data in its module; only what severa
 the open server and files in `state` (`state.js` lists who changes what), the game data in `game-data.js` and the
 worlds to import in `worlds.js`, each read through small functions. Requests to the manager go through `api.js` (`` apiGet(apiPath('servers', id, 'files')) ``,
 `apiPost`, `apiPut`). Each page ends with `registerPage({...})` (see `pages.js`): the menu, page switching and links
-come from there, so a new page is one new file whose `init...()` registers it, called from `startup.js`. Tests are in `tests/js/` (`npm test`). After
+come from there, so a new page is one new file whose `init...()` registers it, called from `startup.js`. The code stays
+plain JavaScript, with types in JSDoc comments (`@param`, `@returns`, `@typedef`): every exported function has them,
+and shared types such as `Page`, `Setting`, `GameData` and `Html` sit next to their owner and are imported with
+`/** @import { Html } from './html.js' */`. `npm run typecheck` checks them with the TypeScript compiler (settings in
+`tsconfig.json`). Elements are found with `$(selector)` and `$$(selector)` from `state.js`, which the type check knows
+(ESLint refuses a direct `querySelector`). Tests are in `tests/js/` (`npm test`). After
 editing anything in `editor/`:
 
 ```bash
