@@ -52,6 +52,10 @@ STOPPED_GRACE = 120  # seconds a restarted server may stay stopped before that i
 DOCKER_RESTARTS = 2  # Docker restarted the container this often = crash loop
 NAMES_SHOWN = 6  # mod names listed in one alert
 CONFIRM = 50  # a crash loop must still be there this many seconds later before the guard acts
+CRASH_LOG_LINES = 12  # a crash alert shows this many of the last lines of the server log ...
+CRASH_LOG_CHARS = 1200  # ... at most this long in all (a Discord message holds 2,000 characters)
+CRASH_LOG_LINE_CHARS = 200  # each line cut to this length
+FENCE = "`" * 3  # a Discord code block
 EVERY_CHOICES = (30, 60, 120, 240)
 WARN_POINTS = {60, 45, 30, 20, 15, 10, 5, 4, 3, 2, 1}
 ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
@@ -220,7 +224,7 @@ class ServerState(TypedDict, total=False):
     loopHandled: str  # the crash loop already handled (container start time)
 
 
-class Event(TypedDict):
+class _EventFields(TypedDict):
     """One line of the Schedules page's event list."""
 
     t: float
@@ -228,6 +232,12 @@ class Event(TypedDict):
     name: str
     kind: str
     text: str
+
+
+class Event(_EventFields, total=False):
+    """One line of the Schedules page's event list; a crash also has the end of the server log."""
+
+    log: list[str]
 
 
 class SchedulerState(TypedDict):
@@ -436,6 +446,41 @@ def crash_signals(
         or (restarts >= DOCKER_RESTARTS and base and now - base < CRASH_WINDOW)
     )
     return out
+
+
+def log_tail(path: StrPath, lines: int = CRASH_LOG_LINES) -> list[str]:
+    """The last LINES lines of a game log, each at most CRASH_LOG_LINE_CHARS long and CRASH_LOG_CHARS in all.
+
+    Empty lines and control characters are left out; [] when the log can't be read.
+    """
+    try:
+        with Path(path).open("rb") as f:
+            f.seek(0, os.SEEK_END)
+            f.seek(max(0, f.tell() - 64 * 1024))
+            raw = f.read()
+    except OSError:
+        return []
+    text = raw.decode("utf-8", errors="replace").lstrip("\ufeff")
+    clean = [re.sub(r"[\x00-\x1f\x7f]", "", line).strip() for line in text.splitlines()]
+    out = [line[:CRASH_LOG_LINE_CHARS] for line in clean if line][-lines:]
+    while out and sum(len(line) + 1 for line in out) > CRASH_LOG_CHARS:
+        out.pop(0)
+    return out
+
+
+def crash_log(d: StrPath, ends: list[tuple[str, float]]) -> list[str]:
+    """The end of the log of the newest game run that ended by itself (ENDS), else of the current log."""
+    logs = Path(d, "data", "server", "ShooterGame", "Saved", "Logs")
+    name = max(ends, key=lambda e: e[1])[0] if ends else "ShooterGame.log"
+    return log_tail(logs / name)
+
+
+def discord_log_block(lines: list[str]) -> str:
+    """Log lines as a code block for a Discord message ("" without lines)."""
+    if not lines:
+        return ""
+    body = "\n".join(lines).replace(FENCE, "'" * 3)
+    return f"\nLast lines of the server log:\n{FENCE}\n{body}\n{FENCE}"
 
 
 def check_game_update(ctr: str) -> tuple[bool | None, str]:
@@ -668,15 +713,22 @@ class Scheduler:
         cfg = discordbot.load_config()
         return cfg["token"], self.cfg["alerts"].get("channelId") or cfg.get("channelId") or ""
 
-    def alert(self, sid: str, kind: str, emoji: str, text: str, discord_extra: str = "") -> None:
+    def alert(
+        self, sid: str, kind: str, emoji: str, text: str, discord_extra: str = "", log: list[str] | None = None
+    ) -> None:
         """Record an event (shown on the page) and post it in Discord if alerts of this kind are on.
 
         kind: crash, restart, update, start, stop, manual (restart), info. text uses {name} for the server's name.
+        log: the last lines of the server log (a crash), shown with the event and in Discord.
         """
         name = self.host.name(sid) if sid else ""
         plain = text.replace("{name}", name)
+        event: Event = {"t": self.clock.time(), "sid": sid, "name": name, "kind": kind, "text": plain}
+        if log:
+            event["log"] = log
+            discord_extra += discord_log_block(log)
         with self.lock:
-            self.st["events"].append({"t": self.clock.time(), "sid": sid, "name": name, "kind": kind, "text": plain})
+            self.st["events"].append(event)
         self.save_state()
         self._log(f"{sid}: {plain}")
         if sid:
@@ -992,7 +1044,7 @@ class Scheduler:
             self.seen.pop(sid, None)
             self.loop_since.pop(sid, None)
             return
-        self._report_new_crashes(sid, sig, busy)
+        self._report_new_crashes(sid, d, sig, busy)
         if not self._loop_confirmed(sid, sig, busy, now):
             return
         key = str(base) if base else f"t{int(now // CRASH_WINDOW)}"
@@ -1000,6 +1052,7 @@ class Scheduler:
             return
         ss["loopHandled"] = key
         why = _loop_reasons(sig, state, restarts)
+        log = crash_log(d, sig["ends"])
         if not s["crashGuard"]:
             self.alert(
                 sid,
@@ -1007,16 +1060,17 @@ class Scheduler:
                 "🔴",
                 f"{{name}} looks stuck in a crash loop ({why}). The crash guard is off "
                 "for this server, so it was left running.",
+                log=log,
             )
             return
         force = sig["failedLoad"] or state == "restarting"
         if not force:
             online, _ = self.host.players(sid)
             force = not online  # can't save without RCON
-        self.guard_stop(sid, force, why, sig.get("lastSave"))
+        self.guard_stop(sid, force, why, sig.get("lastSave"), log)
 
-    def _report_new_crashes(self, sid: str, sig: CrashSignals, busy: bool) -> None:
-        """Alert on crashes not seen before (not during a crash loop or a job)."""
+    def _report_new_crashes(self, sid: str, d: StrPath, sig: CrashSignals, busy: bool) -> None:
+        """Alert on new crashes (not during a crash loop or a job), with the end of the crashed run's log."""
         names = {n for n, _ in sig["ends"]}
         if sid not in self.seen:
             self.seen[sid] = names  # first look after a (manager) start: don't report old crashes
@@ -1029,6 +1083,7 @@ class Scheduler:
                 "💥",
                 "{name} crashed and restarted itself"
                 + (f" ({sig['crashes']} times in the last 20 minutes)." if sig["crashes"] > 1 else "."),
+                log=crash_log(d, [e for e in sig["ends"] if e[0] in new]),
             )
 
     def _loop_confirmed(self, sid: str, sig: CrashSignals, busy: bool, now: float) -> bool:
@@ -1041,8 +1096,10 @@ class Scheduler:
             return False
         return now - self.loop_since[sid] >= CONFIRM
 
-    def guard_stop(self, sid: str, force: bool, why: str, last_save: float | None = None) -> None:
-        """Stop a crash-looping server (FORCE: without saving) as a manager job, and alert."""
+    def guard_stop(
+        self, sid: str, force: bool, why: str, last_save: float | None = None, log: list[str] | None = None
+    ) -> None:
+        """Stop a crash-looping server (FORCE: without saving) as a manager job, and alert (with LOG, its end)."""
         ss = self.sst(sid)
         cmd = ["bash", "./stop.sh", "--force"] if force else ["bash", "./stop.sh", "0"]
         try:
@@ -1053,6 +1110,7 @@ class Scheduler:
                 "crash",
                 "🔴",
                 f"{{name}} looks stuck in a crash loop ({why}), but the crash guard couldn't stop it: {e}",
+                log=log,
             )
             return
         ss["guardJob"] = {"started": job["started"], "force": force}
@@ -1063,7 +1121,11 @@ class Scheduler:
         else:
             how = "Stopping it safely (saving first)."
         self.alert(
-            sid, "crash", "🛑", f"{{name}} kept crashing ({why}). {how} Check the Server log before starting it again."
+            sid,
+            "crash",
+            "🛑",
+            f"{{name}} kept crashing ({why}). {how} Check the Server log before starting it again.",
+            log=log,
         )
 
     # ---------- update checks

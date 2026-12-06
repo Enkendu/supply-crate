@@ -11,8 +11,12 @@ This is a living document: ✅ = done, **bold** = being worked on next.
 Seven features from the phases below, worked through **in this order**, one at a time. Each: its own commit(s),
 tests, all checks pass, checked on a real server, a CHANGELOG note, and marked ✅ here with a short "_Done:_" note.
 
-1. **Crash alerts with the log.** A crash alert (page and Discord) includes the last lines of the server log
+1. ✅ **Crash alerts with the log.** A crash alert (page and Discord) includes the last lines of the server log
    before the crash.
+   _Done: `schedules.log_tail()` reads the last 12 lines (64 KB from the end; control characters dropped, each
+   line at most 200 characters, 1,200 in all) of the crashed run's rotated log, or the current log for a crash
+   loop without one. Events keep them as `log`; the Schedules page folds them under the event; Discord gets them
+   as a code block._
 2. **`/save` and `/restart` in Discord.** Same rules as the page's buttons: one action per server at a time, so a
    `/stop` or `/restart` that comes during a save waits for it (or is refused) and never cuts it short; `/restart`
    saves and waits for the save to finish before stopping; a second `/save` right after one is refused.

@@ -315,7 +315,11 @@ function scheduleEventsHtml() {
     if (at >= 0) return html`${t.slice(0, at)}<b>${n}</b>${t.slice(at + n.length)}`;
     return html`${n ? html`<b>${n}</b>: ` : ''}${t}`;
   };
-  return html`<table class="bk"><tbody>${ev.map((e) => html`<tr><td class="when shrink">${e.when}</td><td>${line(e)}</td></tr>`)}</tbody></table>`;
+  const log = (e) =>
+    e.log?.length
+      ? html`<details class="mt-4"><summary class="help">Last lines of the server log</summary><pre class="rmlog mt-6">${e.log.join('\n')}</pre></details>`
+      : '';
+  return html`<table class="bk"><tbody>${ev.map((e) => html`<tr><td class="when shrink">${e.when}</td><td>${line(e)}${log(e)}</td></tr>`)}</tbody></table>`;
 }
 function schedulesPageHtml() {
   const name = state.servers.find((x) => x.id === state.server)?.name || state.server;

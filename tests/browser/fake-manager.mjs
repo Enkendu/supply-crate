@@ -300,6 +300,15 @@ const GET = {
     discord: { hasToken: true, commandChannel: '100000000000000001', alertChannel: '100000000000000001' },
     servers: servers.map(scheduleOf),
     events: [
+      {
+        t: NOW - 300,
+        sid: SERVER,
+        name: 'Test Island',
+        kind: 'crash',
+        text: 'Test Island crashed and restarted itself.',
+        when: '5 min ago',
+        log: ['[2026.01.01-10.00.00:000][  0]Saving world...', 'Fatal error: made-up crash'],
+      },
       { t: NOW - 600, sid: SERVER, name: 'Test Island', kind: 'stop', text: 'Stopped by hand', when: '10 min ago' },
     ],
   }),

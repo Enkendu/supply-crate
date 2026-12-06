@@ -150,6 +150,16 @@ test('every page opens without errors through the manager', { skip }, async () =
     await page.evaluate(() => document.querySelector('#btnLog').click());
     await page.waitForFunction(() => document.querySelector('#logBody').textContent.includes('Server started'));
 
+    // A crash event carries the end of the server log, folded away under the event.
+    await page.evaluate(() => document.querySelector('#nav a[data-cat="Schedules"]').click());
+    await settle(fake, page);
+    assert.ok(
+      await page.evaluate(() =>
+        [...document.querySelectorAll('#main details pre')].some((x) => x.textContent.includes('made-up crash')),
+      ),
+      'the crash event has no log lines',
+    );
+
     // The page's own dialog in place of confirm(): Escape answers Cancel, OK goes ahead.
     await page.evaluate(() => document.querySelector('#nav a[data-cat="New server"]').click());
     await settle(fake, page);

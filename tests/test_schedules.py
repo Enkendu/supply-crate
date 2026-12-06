@@ -437,6 +437,48 @@ class CrashGuardTest(CheckCase):
         sc.tick(now + 120)
         self.check("crash loop: handled once per container start", h.launched == [], h.launched)
 
+    def test_crash_alerts_carry_the_end_of_the_log(self):
+        """The crashed run's last log lines go with the alert, on the page and in Discord."""
+        _, sc = fresh("m")
+        discordbot.save_config({**discordbot.load_config(), "token": "tok", "channelId": "111111111111111111"})
+        now = time.time()
+        BASE["ark-m"] = now - 600
+        sc.tick(now)
+        logs = os.path.join(ROOT, "m", "data/server/ShooterGame/Saved/Logs")
+        crashed = os.path.join(logs, "ShooterGame-backup-c1.log")
+        lines = [f"[2026.12.06-10.00.{i:02d}:000][  0]line {i}" for i in range(30)]
+        Path(crashed).write_bytes(
+            b"\xef\xbb\xbf" + "\r\n".join([*lines, "", "Fatal error: ``` boom \x07"]).encode() + b"\r\n"
+        )
+        os.utime(crashed, (now - 300, now - 300))
+        posted.clear()
+        sc.tick(now + 1)
+        ev = sc.st["events"][-1]
+        want = [*lines[-11:], "Fatal error: ``` boom"]
+        self.check("crash event: the last 12 lines, cleaned", ev.get("log") == want, ev)
+        time.sleep(0.3)
+        msg = posted[0][1] if posted else ""
+        self.check(
+            "crash alert in Discord: the lines in one code block",
+            "Last lines of the server log:" in msg and msg.count("```") == 2 and "line 29" in msg and "boom" in msg,
+            msg,
+        )
+        self.check("Discord message fits", len(msg) <= 2000, len(msg))
+
+    def test_log_tail_limits(self):
+        d = os.path.join(TMP, "tail")
+        os.makedirs(d, exist_ok=True)
+        big = os.path.join(d, "big.log")
+        Path(big).write_text("\n".join("x" * 500 for _ in range(40)))
+        tail = schedules.log_tail(big)
+        self.check("each line cut", all(len(x) == schedules.CRASH_LOG_LINE_CHARS for x in tail), [len(x) for x in tail])
+        self.check(
+            "total within the limit", sum(len(x) + 1 for x in tail) <= schedules.CRASH_LOG_CHARS, len("".join(tail))
+        )
+        self.check("missing log: no lines", schedules.log_tail(os.path.join(d, "none.log")) == [])
+        self.check("no rotated log: the current log", schedules.crash_log(os.path.join(d, "nowhere"), []) == [])
+        self.check("no lines: nothing for Discord", schedules.discord_log_block([]) == "")
+
     def test_crash_loop_with_rcon_answering(self):
         h, sc = fresh("l")
         now = time.time()

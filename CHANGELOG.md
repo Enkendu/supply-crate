@@ -7,6 +7,11 @@ things work; the notes say so when it does.
 
 ## [Unreleased]
 
+### Added
+
+- Crash alerts include the last lines of the server log before the crash: under the event on the Schedules page
+  and in the Discord alert.
+
 ### Changed
 
 - The settings page builds all its HTML with a small helper that escapes every value, so text from a server or
