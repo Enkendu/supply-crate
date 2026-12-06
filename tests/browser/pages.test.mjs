@@ -1,13 +1,19 @@
 // Browser test: opens the built page against a fake manager, and with files from this PC, visits every page in the
-// menu and fails on any error in the console. Needs Firefox or Chrome/Chromium (found on its own, or set
-// SUPPLY_CRATE_TEST_BROWSER to its program); without one the test is skipped. Run with: npm run test:browser
+// menu and fails on any error in the console or anything axe-core finds against WCAG 2.1 AA. Needs Firefox or
+// Chrome/Chromium (found on its own, or set SUPPLY_CRATE_TEST_BROWSER to its program); without one the test is
+// skipped. Run with: npm run test:browser
 import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import puppeteer from 'puppeteer-core';
 import { FIXTURE_FILES, startFakeManager } from './fake-manager.mjs';
+
+const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
+/** The WCAG 2.1 A and AA rules of axe-core. */
+const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 
 const CANDIDATES = [
   '/usr/lib/firefox/firefox',
@@ -42,7 +48,16 @@ async function openPage(url, errors) {
     if (msg.type() === 'error') errors.push(`console: ${msg.text()}`);
   });
   await page.goto(url);
+  await page.addScriptTag({ path: AXE });
   return page;
+}
+
+/** What axe-core finds against WCAG 2.1 AA on the page as it is now: "rule: element (help)" lines. */
+async function accessibilityProblems(page) {
+  return page.evaluate(async (tags) => {
+    const r = await window.axe.run(document, { runOnly: { type: 'tag', values: tags } });
+    return r.violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')} (${v.help})`));
+  }, WCAG_AA);
 }
 
 /** Wait until the fake manager has had no new request for a moment (the page has what it asked for). */
@@ -55,8 +70,22 @@ async function settle(fake, page) {
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => r())));
 }
 
-/** Click every page in the menu, in menu order (the menu can change on the way); returns the pages shown. */
-async function visitEveryPage(page, fake) {
+/** Each problem once (the first page it was seen on), as the header and menu repeat on every page. */
+function firstOfEach(problems) {
+  const seen = new Map();
+  for (const p of problems) {
+    const [page, ...rest] = p.split(': ');
+    const key = rest.join(': ');
+    if (!seen.has(key)) seen.set(key, page);
+  }
+  return [...seen].map(([key, page]) => `${page}: ${key}`);
+}
+
+/**
+ * Click every page in the menu, in menu order (the menu can change on the way); returns the pages shown. Adds what
+ * axe-core finds on each page to problems.
+ */
+async function visitEveryPage(page, fake, problems) {
   const shown = [];
   for (;;) {
     const next = await page.evaluate(
@@ -70,17 +99,19 @@ async function visitEveryPage(page, fake) {
     await settle(fake, page);
     const main = await page.evaluate(() => document.querySelector('#main').textContent.trim().length);
     assert.ok(main > 0, `${next}: the page is empty`);
+    for (const p of await accessibilityProblems(page)) problems.push(`${next}: ${p}`);
   }
 }
 
 test('every page opens without errors through the manager', { skip }, async () => {
   const fake = await startFakeManager();
-  const errors = [];
+  const errors = [],
+    problems = [];
   try {
     const page = await openPage(fake.url, errors);
     await page.waitForSelector('#nav a[data-cat="Players & console"]');
     await settle(fake, page);
-    const shown = await visitEveryPage(page, fake);
+    const shown = await visitEveryPage(page, fake, problems);
     for (const name of ['Administration', 'Players & console', 'Backups', 'Launch line', 'Mods', 'Schedules'])
       assert.ok(shown.includes(name), `${name} was not in the menu`);
     for (const name of ['Discord bot', 'New server', 'Crafting costs', 'Stack sizes', 'Engrams', 'Dino spawns'])
@@ -94,12 +125,14 @@ test('every page opens without errors through the manager', { skip }, async () =
     await fake.close();
   }
   assert.deepEqual(errors, []);
+  assert.deepEqual(firstOfEach(problems), []);
 });
 
 test('every page opens without errors with files from this PC', { skip }, async () => {
   const fake = await startFakeManager({ api: false });
   const dir = mkdtempSync(join(tmpdir(), 'supply-crate-test-'));
-  const errors = [];
+  const errors = [],
+    problems = [];
   try {
     const files = [
       ['GameUserSettings.ini', FIXTURE_FILES.GUS],
@@ -114,7 +147,7 @@ test('every page opens without errors with files from this PC', { skip }, async 
     const pick = await page.waitForSelector('#filePick');
     await pick.uploadFile(...files);
     await page.waitForFunction(() => document.querySelector('#where').textContent.includes('download mode'));
-    const shown = await visitEveryPage(page, fake);
+    const shown = await visitEveryPage(page, fake, problems);
     assert.ok(shown.includes('Raw files') && shown.includes('Administration'), shown.join(', '));
     assert.ok(!shown.includes('Players & console'), 'server pages need the manager');
     await page.close();
@@ -127,4 +160,5 @@ test('every page opens without errors with files from this PC', { skip }, async 
     errors.filter((e) => !/404|Not Found/i.test(e)),
     [],
   );
+  assert.deepEqual(firstOfEach(problems), []);
 });

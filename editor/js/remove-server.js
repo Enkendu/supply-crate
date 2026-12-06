@@ -25,10 +25,10 @@ function removePageHtml() {
   if (removeState.sid === state.server && (removeState.busy || removeState.done)) {
     h = html`${h}<h2>${removeState.busy ? 'Removing…' : removeState.done.ok ? 'Removed' : 'Not removed'}</h2><pre class="rmlog">${removeState.log || '…'}</pre>`;
     if (removeState.done && !removeState.done.ok)
-      h = html`${h}<div class="toolbar"><button class="btn" id="rmAgain">Back</button></div>`;
+      h = html`${h}<div class="toolbar"><button type="button" class="btn" id="rmAgain">Back</button></div>`;
     return h;
   }
-  h = html`${h}<div class="row"><div><div class="lab">Warn players</div><div class="help">Minutes of in-game warning before the server stops. ${running ? '' : '(It’s stopped, so this isn’t used.)'}</div></div><div class="ctl"><input type="number" id="rmWarn" min="0" max="60" value="5" style="width:90px" ${running ? '' : 'disabled'}></div><div></div></div>\n  <div class="row"><div><div class="lab">Confirm</div><div class="help">Type the server’s name: <b>${name}</b></div></div><div class="ctl"><input type="text" id="rmName" autocomplete="off" spellcheck="false" placeholder="${name}"></div><div></div></div>\n  <div class="toolbar"><button class="btn danger" id="rmGo" disabled>Remove server</button>${busy ? html`<span class="help">Busy (${s.job.action}); wait for it to finish.</span>` : ''}</div>`;
+  h = html`${h}<div class="row"><div><div class="lab">Warn players</div><div class="help">Minutes of in-game warning before the server stops. ${running ? '' : '(It’s stopped, so this isn’t used.)'}</div></div><div class="ctl"><input type="number" id="rmWarn" aria-label="Warn players (minutes)" min="0" max="60" value="5" style="width:90px" ${running ? '' : 'disabled'}></div><div></div></div>\n  <div class="row"><div><div class="lab">Confirm</div><div class="help">Type the server’s name: <b>${name}</b></div></div><div class="ctl"><input type="text" id="rmName" autocomplete="off" spellcheck="false" placeholder="${name}"></div><div></div></div>\n  <div class="toolbar"><button type="button" class="btn danger" id="rmGo" disabled>Remove server</button>${busy ? html`<span class="help">Busy (${s.job.action}); wait for it to finish.</span>` : ''}</div>`;
   return h;
 }
 function wireRemovePage() {

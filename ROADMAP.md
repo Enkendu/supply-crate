@@ -67,10 +67,16 @@ JavaScript, CSS, HTML or shell linting. No CHANGELOG, SECURITY.md, `.editorconfi
    _Done: `editor/js/html.js` (`` html`...` ``, `raw()`, `joinHtml()`, `setHtml()`); ESLint forbids setting `innerHTML` /
    `outerHTML` or calling `insertAdjacentHTML` directly; `escapeHtml` is gone. Tests in `tests/js/` (`npm test`).
    Every page renders the same as before._
-7. **Accessible pages ([WCAG 2.1 AA](https://www.w3.org/WAI/WCAG21/quickref/) basics).** Every input has a label
+7. ✅ **Accessible pages ([WCAG 2.1 AA](https://www.w3.org/WAI/WCAG21/quickref/) basics).** Every input has a label
    (`<label for>` or `aria-label`), every button a `type`, icon-only buttons an `aria-label`; page landmarks
    (`<header>`, `<nav>`, `<main>`); visible keyboard focus; toasts announced (`role="status"`). Checked with
    [axe-core](https://github.com/dequelabs/axe-core) in a browser test.
+   _Done: the browser test runs axe-core (WCAG 2.1 A and AA rules) on all 29 pages, through the manager and with
+   files, and fails on anything it finds (it found 504 problems first). Every control has an accessible name, every
+   button `type="button"`, icon buttons an `aria-label`; the menu entries are real links (reachable with Tab, the
+   open page marked `aria-current`); a visible focus outline; the toast is a `role="status"` live region; values
+   left at the game default are shown in the muted colour instead of faded (faded text was too low in contrast).
+   Otherwise every page renders and behaves the same._
 8. **One dialog instead of browser pop-ups.** A `<dialog>`-based confirm/notice helper (keyboard and screen-reader
    friendly, matches the page) replaces the 48 `confirm()` / `alert()` calls.
 9. **CSS.** The 142 inline styles become named classes; colours, spacing and radii come from custom properties

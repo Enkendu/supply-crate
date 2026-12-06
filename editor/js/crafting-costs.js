@@ -214,10 +214,10 @@ function craftingPageHtml() {
   if (dups)
     h = html`${h}<div class="note warn">${dups} item${dups > 1 ? 's are' : ' is'} listed more than once. ARK uses only one recipe per item, so keep one entry and remove the others to be sure which one counts. They’re marked in red below.${
       copies
-        ? html`<div style="margin-top:8px"><button class="btn small" id="crDedupe">Remove the ${copies} exact cop${copies === 1 ? 'y' : 'ies'}</button> <span class="help">Identical lines: one of each is kept, so nothing changes in game.</span></div>`
+        ? html`<div style="margin-top:8px"><button type="button" class="btn small" id="crDedupe">Remove the ${copies} exact cop${copies === 1 ? 'y' : 'ies'}</button> <span class="help">Identical lines: one of each is kept, so nothing changes in game.</span></div>`
         : ''
     }</div>`;
-  h = html`${h}<div class="toolbar"><input type="search" id="crQ" placeholder="Search items or resources…" value="${craftingState.q}"><button class="btn primary" id="crAdd">＋ Add an item</button></div>`;
+  h = html`${h}<div class="toolbar"><input type="search" id="crQ" placeholder="Search items or resources…" value="${craftingState.q}"><button type="button" class="btn primary" id="crAdd">＋ Add an item</button></div>`;
   h = html`${h}${gameDataStatusHtml()}`;
   if (craftingState.adding) h = html`${h}${craftingItemPickerHtml(list)}`;
   h = html`${h}<div class="help" style="margin-bottom:8px">${list.length} item${list.length === 1 ? '' : 's'}${q ? ` · ${shown.length} shown` : ''}</div>`;
@@ -225,37 +225,37 @@ function craftingPageHtml() {
   h = html`${h}<div class="crl">`;
   for (const e of shown) {
     if (!e.it) {
-      h = html`${h}<div class="crrow bad"><div class="crmain"><div><b>Couldn’t read this entry</b> <span class="help">It is kept exactly as it is. Edit it on the Lists &amp; overrides page.</span></div><div class="key" style="word-break:break-all">${e.raw}</div></div><div class="crbtns"><button class="btn small" data-crdel="${e.i}">Remove</button></div></div>`;
+      h = html`${h}<div class="crrow bad"><div class="crmain"><div><b>Couldn’t read this entry</b> <span class="help">It is kept exactly as it is. Edit it on the Lists &amp; overrides page.</span></div><div class="key" style="word-break:break-all">${e.raw}</div></div><div class="crbtns"><button type="button" class="btn small" data-crdel="${e.i}">Remove</button></div></div>`;
       continue;
     }
     const it = e.it,
       open = craftingState.open.has(e.i),
       dup = count[it.cls.toLowerCase()] > 1;
-    h = html`${h}<div class="crrow ${open ? 'open' : ''}"><div class="crmain"><div class="crname"><b>${itemName(it.cls)}</b><span class="chip">${itemKind(it.cls)}</span>${dup ? html`<span class="chip bad">Listed ${count[it.cls.toLowerCase()] === 2 ? 'twice' : count[it.cls.toLowerCase()] + ' times'}</span>` : ''}</div>\n      <div class="crcost">${craftingCostHtml(it)}</div><div class="key">${it.cls}</div></div>\n      <div class="crbtns"><button class="btn small ${open ? 'primary' : ''}" data-cropen="${e.i}">${open ? 'Done' : 'Edit'}</button><button class="btn small" data-crdel="${e.i}">Remove</button></div>`;
+    h = html`${h}<div class="crrow ${open ? 'open' : ''}"><div class="crmain"><div class="crname"><b>${itemName(it.cls)}</b><span class="chip">${itemKind(it.cls)}</span>${dup ? html`<span class="chip bad">Listed ${count[it.cls.toLowerCase()] === 2 ? 'twice' : count[it.cls.toLowerCase()] + ' times'}</span>` : ''}</div>\n      <div class="crcost">${craftingCostHtml(it)}</div><div class="key">${it.cls}</div></div>\n      <div class="crbtns"><button type="button" class="btn small ${open ? 'primary' : ''}" data-cropen="${e.i}">${open ? 'Done' : 'Edit'}</button><button type="button" class="btn small" data-crdel="${e.i}">Remove</button></div>`;
     if (open) {
       h = html`${h}<div class="cred">`;
       it.res.forEach((r, ri) => {
-        h = html`${h}<div class="crres"><select class="btn" data-crres="${e.i}:${ri}">${resourceOptionsHtml(r.cls, usedRes)}</select>\n          <input type="number" min="0" step="1" value="${formatNumber(r.amt)}" data-cramt="${e.i}:${ri}" title="How many">\n          <label class="help" title="On: only this exact resource counts. Off: ARK also accepts resources it treats as the same kind."><input type="checkbox" data-crex="${e.i}:${ri}" ${r.exact ? 'checked' : ''}> Exact type only</label>\n          <button class="btn small" data-crrdel="${e.i}:${ri}" title="Remove this resource">✕</button></div>`;
+        h = html`${h}<div class="crres"><select class="btn" data-crres="${e.i}:${ri}">${resourceOptionsHtml(r.cls, usedRes)}</select>\n          <input type="number" min="0" step="1" value="${formatNumber(r.amt)}" data-cramt="${e.i}:${ri}" title="How many">\n          <label class="help" title="On: only this exact resource counts. Off: ARK also accepts resources it treats as the same kind."><input type="checkbox" data-crex="${e.i}:${ri}" ${r.exact ? 'checked' : ''}> Exact type only</label>\n          <button type="button" class="btn small" data-crrdel="${e.i}:${ri}" title="Remove this resource" aria-label="Remove this resource">✕</button></div>`;
       });
       const nr = normalRecipe(it.cls);
       if (nr) {
         const normal = craftingCostHtml({ res: nr.recipe.map(([c, a, x]) => ({ cls: c, amt: a, exact: x })) });
         const same = isSameAsNormalRecipe(it, nr)
           ? html` <span class="chip">Same as yours</span>`
-          : html` <button class="btn small" data-crnormal="${e.i}">Use the normal recipe</button>`;
+          : html` <button type="button" class="btn small" data-crnormal="${e.i}">Use the normal recipe</button>`;
         h = html`${h}<div class="help">Normal recipe: ${normal}${same}</div>`;
       } else if (isGameDataReady())
         h = html`${h}<div class="help">Normal recipe: not found in the game files (mod item, or not craftable).</div>`;
       const wiki = nr
         ? ''
         : html`<a class="btn small" href="https://ark.wiki.gg/index.php?search=${encodeURIComponent(itemName(it.cls))}" target="_blank" rel="noopener" title="Look up the item on the ARK wiki">Look it up on the wiki ↗</a>`;
-      h = html`${h}<div><button class="btn small" data-crradd="${e.i}">＋ Add a resource</button>\n        ${wiki}</div></div>`;
+      h = html`${h}<div><button type="button" class="btn small" data-crradd="${e.i}">＋ Add a resource</button>\n        ${wiki}</div></div>`;
     }
     h = html`${h}</div>`;
   }
   h = html`${h}</div>`;
   if (shown.some((e) => e.it))
-    h = html`${h}<h2>Change many at once</h2><div class="mssec"><div class="toolbar" style="margin:0;flex-wrap:wrap">Multiply the costs of the ${shown.filter((e) => e.it).length} item${shown.filter((e) => e.it).length === 1 ? '' : 's'} shown${q ? ' (matching your search)' : ''} by\n    <input type="number" id="crMul" value="0.5" min="0" step="0.1" style="width:90px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:7px 9px"><button class="btn" id="crMulGo">Apply</button></div>\n    <div class="help" style="margin-top:6px">Amounts are rounded to whole numbers and never drop below 1. Nothing is saved until you click <b>Save</b>.</div></div>`;
+    h = html`${h}<h2>Change many at once</h2><div class="mssec"><div class="toolbar" style="margin:0;flex-wrap:wrap">Multiply the costs of the ${shown.filter((e) => e.it).length} item${shown.filter((e) => e.it).length === 1 ? '' : 's'} shown${q ? ' (matching your search)' : ''} by\n    <input type="number" id="crMul" aria-label="Multiply the costs by" value="0.5" min="0" step="0.1" style="width:90px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:7px 9px"><button type="button" class="btn" id="crMulGo">Apply</button></div>\n    <div class="help" style="margin-top:6px">Amounts are rounded to whole numbers and never drop below 1. Nothing is saved until you click <b>Save</b>.</div></div>`;
   return h;
 }
 /** Adds an entry for the class name typed on the page (one resource, Stone, to change). */

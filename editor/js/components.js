@@ -188,7 +188,7 @@ export function addPickerHtml(opts) {
   const action = (cls) =>
     listed(cls)
       ? html`<span class="help">Already listed</span>`
-      : html`<button class="btn small primary" ${raw(`data-${prefix}pickadd`)}="${cls}">Add</button>`;
+      : html`<button type="button" class="btn small primary" ${raw(`data-${prefix}pickadd`)}="${cls}">Add</button>`;
   let h = html`<div class="mssec"><b>Add an ${noun}</b>`;
   if (list.length) {
     const hits = pickerHits(list, query, 40);
@@ -197,7 +197,7 @@ export function addPickerHtml(opts) {
       query,
       placeholder,
       style: 'margin:6px 0 8px',
-      buttons: html`<button class="btn" id="${prefix}NewCancel">Close</button>`,
+      buttons: html`<button type="button" class="btn" id="${prefix}NewCancel">Close</button>`,
       hits,
       row: (i) => pickerRowHtml(i, action(i.cls), detail(i)),
       noMatch: html`<div class="help">No ${matchNoun} matches “${query}”.</div>`,
@@ -211,8 +211,8 @@ export function addPickerHtml(opts) {
         ? `The ${noun} list isn’t ready yet, but you can add an ${noun} by its class name:`
         : `Add an ${noun} by its class name:`
     }</div><div>`;
-  const cancel = list.length ? '' : html`<button class="btn" id="${prefix}NewCancel">Cancel</button>`;
-  return html`${h}<div class="help" style="margin:6px 0 8px">${opts.classHelp}</div>\n    <div class="toolbar" style="margin:0"><input type="text" id="${prefix}New" placeholder="${opts.classPlaceholder}" spellcheck="false"><button class="btn primary" id="${prefix}NewOk">Add</button>${cancel}</div>${list.length ? html`</details>` : html`</div>`}</div>`;
+  const cancel = list.length ? '' : html`<button type="button" class="btn" id="${prefix}NewCancel">Cancel</button>`;
+  return html`${h}<div class="help" style="margin:6px 0 8px">${opts.classHelp}</div>\n    <div class="toolbar" style="margin:0"><input type="text" id="${prefix}New" placeholder="${opts.classPlaceholder}" spellcheck="false"><button type="button" class="btn primary" id="${prefix}NewOk">Add</button>${cancel}</div>${list.length ? html`</details>` : html`</div>`}</div>`;
 }
 
 /**

@@ -32,7 +32,7 @@
   <main id="main"></main>
 </div>
 <input type="file" id="filePick" multiple accept=".ini,.env" hidden>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="logp" id="logPanel" hidden>
   <div class="logh">
     <b>Server log</b><span class="key" id="logSrv"></span><span class="live" id="logLive">connecting…</span>
@@ -43,7 +43,7 @@
     <button type="button" class="btn small" id="logClear">Clear</button>
     <button type="button" class="btn small" id="logBig">Expand</button>
     <button type="button" class="btn small" id="logTerm" title="Opens a terminal window on the server PC (only when this browser is on that PC)">Open in terminal</button>
-    <button type="button" class="btn small" id="logClose" title="Close">✕</button>
+    <button type="button" class="btn small" id="logClose" title="Close" aria-label="Close">✕</button>
   </div>
   <div class="logb" id="logBody"></div>
 </div>

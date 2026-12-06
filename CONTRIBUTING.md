@@ -98,13 +98,15 @@ The page's JavaScript has two kinds of tests, both with Node's built-in test run
 
 ```bash
 npm test                 # unit tests in tests/js/: INI files, ARK values, settings, catalog, spawn shares…
-npm run test:browser     # opens every page in Firefox or Chrome and fails on any console error
+npm run test:browser     # opens every page in Firefox or Chrome: fails on console errors and accessibility problems
 ```
 
 The unit tests run each module's code the way the page has it (`tests/js/editor-source.mjs`), with small stubs for
 the rest. The browser test (`tests/browser/`) serves the built page with a fake manager that answers with made-up
 servers and game data, clicks every page in the menu (through the manager, then with files from this PC) and checks
-the server log. It finds Firefox or Chrome on its own (or set `SUPPLY_CRATE_TEST_BROWSER` to the program) and is
+the server log. On every page it runs [axe-core](https://github.com/dequelabs/axe-core) against the WCAG 2.1 AA
+rules: give each new control a name (`<label>` or `aria-label`), each button `type="button"`, and an icon-only
+button an `aria-label`. It finds Firefox or Chrome on its own (or set `SUPPLY_CRATE_TEST_BROWSER` to the program) and is
 skipped when there is none; GitHub runs it in Chrome.
 
 ## Before committing

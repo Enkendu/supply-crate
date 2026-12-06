@@ -49,22 +49,22 @@ function matchesSearch(c) {
   return c.l.toLowerCase().includes(q) || c.k.toLowerCase().includes(q) || c.h?.toLowerCase().includes(q);
 }
 
-function controlHtml(id, t, v, c, disabled) {
+function controlHtml(id, t, v, c, disabled, label) {
   const dis = disabled ? 'disabled' : '';
   const unset = v === undefined,
     shown = unset ? (c?.d ?? '') : v;
   if (t === 'b')
-    return html`<label class="sw"><input type="checkbox" data-id="${id}" data-t="b" ${isTruthy(shown) ? 'checked' : ''} ${dis}><span></span></label><span class="help ${unset ? 'unset' : ''}">${isTruthy(shown) ? 'On' : 'Off'}</span>`;
+    return html`<label class="sw"><input type="checkbox" data-id="${id}" data-t="b" aria-label="${label}" ${isTruthy(shown) ? 'checked' : ''} ${dis}><span></span></label><span class="help ${unset ? 'unset' : ''}">${isTruthy(shown) ? 'On' : 'Off'}</span>`;
   if (t === 'n' || t === 'i') {
     const has = c && c.mn !== '' && c.mx !== '';
     const num = shown === '' ? '' : formatNumber(shown);
     const step = t === 'i' ? c?.st || 1 : Number(c?.mx) > 100 && Number(c?.st) > 0.1 ? c.st : 0.1;
     const slider = has
-      ? html`<input type="range" data-id="${id}" data-t="${t}" min="${c.mn}" max="${c.mx}" step="${step}" value="${num === '' ? c.mn : Math.min(Math.max(Number(num), Number(c.mn)), Number(c.mx))}" ${dis}>`
+      ? html`<input type="range" data-id="${id}" data-t="${t}" aria-label="${label} (slider)" min="${c.mn}" max="${c.mx}" step="${step}" value="${num === '' ? c.mn : Math.min(Math.max(Number(num), Number(c.mn)), Number(c.mx))}" ${dis}>`
       : '';
-    return html`${slider}<input type="number" class="${unset ? 'unset' : ''}" data-id="${id}" data-t="${t}" step="${t === 'i' ? 1 : 0.1}" value="${num}" ${dis}>`;
+    return html`${slider}<input type="number" class="${unset ? 'unset' : ''}" data-id="${id}" data-t="${t}" aria-label="${label}" step="${t === 'i' ? 1 : 0.1}" value="${num}" ${dis}>`;
   }
-  return html`<input type="${t === 'p' ? 'password' : 'text'}" class="${unset ? 'unset' : ''}" data-id="${id}" data-t="${t}" value="${shown}" ${dis} ${t === 'p' ? html`autocomplete="off"` : ''}>${t === 'p' ? html`<button class="btn small" data-peek="${id}">Show</button>` : ''}`;
+  return html`<input type="${t === 'p' ? 'password' : 'text'}" class="${unset ? 'unset' : ''}" data-id="${id}" data-t="${t}" aria-label="${label}" value="${shown}" ${dis} ${t === 'p' ? html`autocomplete="off"` : ''}>${t === 'p' ? html`<button type="button" class="btn small" data-peek="${id}">Show</button>` : ''}`;
 }
 
 function settingRowHtml(c) {
@@ -80,9 +80,9 @@ function settingRowHtml(c) {
     : '';
   const reset =
     v !== undefined
-      ? html`<button class="btn small" data-reset="${c.k}" title="Remove from file and use the game default">Use default</button>`
+      ? html`<button type="button" class="btn small" data-reset="${c.k}" title="Remove from file and use the game default">Use default</button>`
       : '';
-  return html`<div class="row ${changed ? 'changed' : ''} ${edited ? 'edited' : ''}">\n    <div><div class="lab">${c.l}${tags}</div><div class="key">${c.k} · ${settingFilesLabel(c)}${c.d !== '' ? ` · default ${c.d}` : ''}</div>${help}${envHelp}</div>\n    <div class="ctl">${controlHtml('c:' + c.k, c.t, v, c, false)}</div>\n    <div class="acts">${reset}</div>\n  </div>`;
+  return html`<div class="row ${changed ? 'changed' : ''} ${edited ? 'edited' : ''}">\n    <div><div class="lab">${c.l}${tags}</div><div class="key">${c.k} · ${settingFilesLabel(c)}${c.d !== '' ? ` · default ${c.d}` : ''}</div>${help}${envHelp}</div>\n    <div class="ctl">${controlHtml('c:' + c.k, c.t, v, c, false, c.l)}</div>\n    <div class="acts">${reset}</div>\n  </div>`;
 }
 
 /**
@@ -115,20 +115,20 @@ function writeLaunchOptions(p) {
 function launchOptionsHtml() {
   const p = parseLaunchOptions(),
     be = isTruthy(state.env.get('DISABLE_BATTLEYE') || 'false');
-  const sw = (attr, on) =>
-    html`<label class="sw"><input type="checkbox" ${attr} ${on ? 'checked' : ''}><span></span></label><span class="help">${on ? 'On' : 'Off'}</span>`;
+  const sw = (attr, on, label) =>
+    html`<label class="sw"><input type="checkbox" ${attr} aria-label="${label}" ${on ? 'checked' : ''}><span></span></label><span class="help">${on ? 'On' : 'Off'}</span>`;
   let h = html`<h2>Launch options (server.env)</h2><div class="note">Switches passed to the server when it starts. They apply after a Restart.${state.mode === 'api' ? html` See the whole command line under <a href="#" data-golaunch>Launch line</a>.` : ''}</div>`;
   h = html`${h}<div id="llLive">${launchLineLiveNote()}</div>`;
-  h = html`${h}<div class="row"><div><div class="lab">Disable BattlEye anti-cheat</div><div class="key">DISABLE_BATTLEYE</div></div><div class="ctl">${sw(html`data-be`, be)}</div><div></div></div>`;
+  h = html`${h}<div class="row"><div><div class="lab">Disable BattlEye anti-cheat</div><div class="key">DISABLE_BATTLEYE</div></div><div class="ctl">${sw(html`data-be`, be, 'Disable BattlEye anti-cheat')}</div><div></div></div>`;
   const evs = [...ACTIVE_EVENTS];
   if (p.event && !evs.some(([v]) => v.toLowerCase() === p.event.toLowerCase())) evs.push([p.event, p.event]);
   const eventOption = ([v, l]) =>
     html`<option value="${v}" ${v.toLowerCase() === p.event.toLowerCase() ? 'selected' : ''}>${l}</option>`;
-  h = html`${h}<div class="row"><div><div class="lab">Active event</div><div class="key">-ActiveEvent</div><div class="help">Seasonal decorations, dinos and loot</div></div><div class="ctl"><select class="btn" data-event>${evs.map(eventOption)}</select></div><div></div></div>`;
+  h = html`${h}<div class="row"><div><div class="lab">Active event</div><div class="key">-ActiveEvent</div><div class="help">Seasonal decorations, dinos and loot</div></div><div class="ctl"><select class="btn" data-event aria-label="Active event">${evs.map(eventOption)}</select></div><div></div></div>`;
   for (const [f, l, hl] of LAUNCH_FLAGS) {
-    h = html`${h}<div class="row"><div><div class="lab">${l}</div><div class="key">${f}</div>${hl ? html`<div class="help">${hl}</div>` : ''}</div><div class="ctl">${sw(html`data-flag="${f}"`, p.flags.has(f))}</div><div></div></div>`;
+    h = html`${h}<div class="row"><div><div class="lab">${l}</div><div class="key">${f}</div>${hl ? html`<div class="help">${hl}</div>` : ''}</div><div class="ctl">${sw(html`data-flag="${f}"`, p.flags.has(f), l)}</div><div></div></div>`;
   }
-  h = html`${h}<div class="row"><div><div class="lab">Other launch options</div><div class="key">ARK_EXTRA_OPTS</div><div class="help">Anything else, separated by spaces, e.g. <code>-clusterid=mycluster</code></div></div><div class="ctl"><input type="text" data-otherlaunch value="${p.other.join(' ')}" spellcheck="false"></div><div></div></div>`;
+  h = html`${h}<div class="row"><div><div class="lab">Other launch options</div><div class="key">ARK_EXTRA_OPTS</div><div class="help">Anything else, separated by spaces, e.g. <code>-clusterid=mycluster</code></div></div><div class="ctl"><input type="text" data-otherlaunch aria-label="Other launch options" value="${p.other.join(' ')}" spellcheck="false"></div><div></div></div>`;
   return h;
 }
 function serverEnvHtml() {
@@ -137,7 +137,7 @@ function serverEnvHtml() {
   for (const [k, l, t] of ENV_FIELDS) {
     const v = state.env.get(k) ?? '';
     if (t === 'mods' && state.mode === 'api') {
-      h = html`${h}<div class="row"><div><div class="lab">${l}</div><div class="key">${k}</div><div class="help">Names, pictures and updates from the Steam Workshop are on the Mods page.</div></div><div class="ctl" style="flex-direction:column;align-items:flex-start;gap:8px"><div id="modSummary">${modsSummaryHtml()}</div><button class="btn small" data-mdgo>Manage mods…</button></div><div></div></div>`;
+      h = html`${h}<div class="row"><div><div class="lab">${l}</div><div class="key">${k}</div><div class="help">Names, pictures and updates from the Steam Workshop are on the Mods page.</div></div><div class="ctl" style="flex-direction:column;align-items:flex-start;gap:8px"><div id="modSummary">${modsSummaryHtml()}</div><button type="button" class="btn small" data-mdgo>Manage mods…</button></div><div></div></div>`;
       loadModsIfNeeded();
     } else if (t === 'mods') {
       const ids = v
@@ -145,10 +145,10 @@ function serverEnvHtml() {
         .map((s) => s.trim())
         .filter(Boolean);
       const modRow = (id, i) =>
-        html`<div class="m"><input type="text" value="${id}" data-mod="${i}"><button class="btn small" data-modup="${i}" title="Move up">↑</button><button class="btn small" data-moddel="${i}" title="Remove">✕</button></div>`;
-      h = html`${h}<div class="row"><div><div class="lab">${l}</div><div class="key">${k}</div><div class="help">First in the list loads first. Find IDs in the Steam Workshop URL.</div></div><div class="ctl"><div class="modlist">${ids.map(modRow)}<div><button class="btn small" data-modadd>+ Add mod</button></div></div></div><div></div></div>`;
+        html`<div class="m"><input type="text" value="${id}" data-mod="${i}" aria-label="Mod ID ${i + 1}"><button type="button" class="btn small" data-modup="${i}" title="Move up" aria-label="Move up">↑</button><button type="button" class="btn small" data-moddel="${i}" title="Remove" aria-label="Remove">✕</button></div>`;
+      h = html`${h}<div class="row"><div><div class="lab">${l}</div><div class="key">${k}</div><div class="help">First in the list loads first. Find IDs in the Steam Workshop URL.</div></div><div class="ctl"><div class="modlist">${ids.map(modRow)}<div><button type="button" class="btn small" data-modadd>+ Add mod</button></div></div></div><div></div></div>`;
     } else
-      h = html`${h}<div class="row"><div><div class="lab">${l}</div><div class="key">${k}</div></div><div class="ctl">${controlHtml('e:' + k, t, v, null, false)}</div><div></div></div>`;
+      h = html`${h}<div class="row"><div><div class="lab">${l}</div><div class="key">${k}</div></div><div class="ctl">${controlHtml('e:' + k, t, v, null, false, l)}</div><div></div></div>`;
   }
   h = html`${h}${launchOptionsHtml()}`;
   return html`${h}<h2>Game settings</h2>`;
@@ -192,7 +192,7 @@ function statsPageHtml() {
     h = html`${h}<tr><td style="white-space:nowrap">${label}<div class="key">${key}</div></td>`;
     for (let i = 0; i < 12; i++) {
       const v = state.M?.get(GAME_SECTION, `${key}[${i}]`);
-      h = html`${h}<td><input type="number" step="0.1" class="${v !== undefined ? 'set' : ''}" data-stat="${key}" data-i="${i}" value="${v !== undefined ? formatNumber(v) : ''}" placeholder="1"></td>`;
+      h = html`${h}<td><input type="number" step="0.1" class="${v !== undefined ? 'set' : ''}" data-stat="${key}" data-i="${i}" aria-label="${label}: ${STAT_NAMES[i]}" value="${v !== undefined ? formatNumber(v) : ''}" placeholder="1"></td>`;
     }
     h = html`${h}</tr>`;
   }
@@ -205,10 +205,10 @@ function listsPageHtml() {
   const shown = Object.keys(LIST_FAMILIES).filter((k) => present.has(k) || state.extraFams.has(k));
   for (const k of shown) {
     const vals = state.M.getAll(GAME_SECTION, k).filter((v) => v !== '');
-    h = html`${h}<div class="fam"><div class="h"><div><b>${LIST_FAMILIES[k]}</b> <span class="key">${k} · ${vals.length} entr${vals.length === 1 ? 'y' : 'ies'}</span></div><button class="btn small" data-famdel="${k}" title="${vals.length ? 'Delete every entry in this list' : 'Remove this empty box'}">${vals.length ? 'Delete list' : 'Remove'}</button></div><textarea rows="${Math.min(14, Math.max(3, vals.length + 1))}" data-fam="${k}" spellcheck="false" wrap="off">${vals.join('\n')}</textarea></div>`;
+    h = html`${h}<div class="fam"><div class="h"><div><b>${LIST_FAMILIES[k]}</b> <span class="key">${k} · ${vals.length} entr${vals.length === 1 ? 'y' : 'ies'}</span></div><button type="button" class="btn small" data-famdel="${k}" title="${vals.length ? 'Delete every entry in this list' : 'Remove this empty box'}">${vals.length ? 'Delete list' : 'Remove'}</button></div><textarea rows="${Math.min(14, Math.max(3, vals.length + 1))}" data-fam="${k}" aria-label="${LIST_FAMILIES[k]}" spellcheck="false" wrap="off">${vals.join('\n')}</textarea></div>`;
   }
   const missing = Object.keys(LIST_FAMILIES).filter((k) => !present.has(k) && !state.extraFams.has(k));
-  h = html`${h}<div class="fam"><div class="h"><b>Add a list</b></div><div class="ctl"><select id="famAdd" class="btn">${missing.map((k) => html`<option value="${k}">${LIST_FAMILIES[k]} (${k})</option>`)}</select><button class="btn" id="famAddBtn">Add</button></div></div>`;
+  h = html`${h}<div class="fam"><div class="h"><b>Add a list</b></div><div class="ctl"><select id="famAdd" class="btn" aria-label="List to add">${missing.map((k) => html`<option value="${k}">${LIST_FAMILIES[k]} (${k})</option>`)}</select><button type="button" class="btn" id="famAddBtn">Add</button></div></div>`;
   return h;
 }
 
@@ -251,17 +251,17 @@ function otherSettingsPageHtml() {
       lastSec = head;
     }
     const t = guessSettingType(e.v);
-    h = html`${h}<div class="row"><div><div class="lab">${labelFromKey(e.k)}</div><div class="key">${e.k}</div></div><div class="ctl">${controlHtml('o:' + i, t, e.v, null, false)}</div><div class="acts"><button class="btn small" data-odel="${i}" title="Remove this line">Remove</button></div></div>`;
+    h = html`${h}<div class="row"><div><div class="lab">${labelFromKey(e.k)}</div><div class="key">${e.k}</div></div><div class="ctl">${controlHtml('o:' + i, t, e.v, null, false, labelFromKey(e.k))}</div><div class="acts"><button type="button" class="btn small" data-odel="${i}" title="Remove this line">Remove</button></div></div>`;
   });
   if (!list.length) h = html`${h}<div class="empty">Nothing extra found.</div>`;
-  h = html`${h}<h2>Add a custom setting</h2><div class="fam"><div class="help" style="margin-bottom:8px">For anything not listed in the editor, such as a mod’s settings or a rare ARK option. Check the exact spelling in the mod’s or ARK’s documentation.</div>\n    <div class="ctl" style="flex-wrap:wrap">\n      <select class="btn" id="cfWhere">\n        <option value="G|ServerSettings">GameUserSettings.ini — [ServerSettings]</option>\n        <option value="M|${GAME_SECTION}">Game.ini — [${GAME_SECTION}]</option>\n        <option value="G|">GameUserSettings.ini — other section…</option>\n        <option value="M|">Game.ini — other section…</option>\n      </select>\n      <input type="text" id="cfSec" placeholder="Section name, e.g. StructuresPlus" style="width:220px" hidden>\n      <input type="text" id="cfKey" placeholder="Setting name" style="width:240px" spellcheck="false">\n      <input type="text" id="cfVal" placeholder="Value" style="width:160px" spellcheck="false">\n      <button class="btn" id="cfAdd">Add</button>\n    </div></div>`;
+  h = html`${h}<h2>Add a custom setting</h2><div class="fam"><div class="help" style="margin-bottom:8px">For anything not listed in the editor, such as a mod’s settings or a rare ARK option. Check the exact spelling in the mod’s or ARK’s documentation.</div>\n    <div class="ctl" style="flex-wrap:wrap">\n      <select class="btn" id="cfWhere" aria-label="File and section">\n        <option value="G|ServerSettings">GameUserSettings.ini — [ServerSettings]</option>\n        <option value="M|${GAME_SECTION}">Game.ini — [${GAME_SECTION}]</option>\n        <option value="G|">GameUserSettings.ini — other section…</option>\n        <option value="M|">Game.ini — other section…</option>\n      </select>\n      <input type="text" id="cfSec" aria-label="Section name" placeholder="Section name, e.g. StructuresPlus" style="width:220px" hidden>\n      <input type="text" id="cfKey" aria-label="Setting name" placeholder="Setting name" style="width:240px" spellcheck="false">\n      <input type="text" id="cfVal" aria-label="Value" placeholder="Value" style="width:160px" spellcheck="false">\n      <button type="button" class="btn" id="cfAdd">Add</button>\n    </div></div>`;
   return h;
 }
 function rawFilesPageHtml() {
   let h = html`<div class="note warn">Direct text editing. Click “Apply text” to load your edits back into the editor.</div>`;
   for (const f of ['G', 'M', 'env'])
     if (state[f]) {
-      h = html`${h}<div class="fam"><div class="h"><b>${state.names[f]}</b><button class="btn small" data-rawapply="${f}">Apply text</button></div><textarea rows="18" data-raw="${f}" spellcheck="false">${state[f].text()}</textarea></div>`;
+      h = html`${h}<div class="fam"><div class="h"><b>${state.names[f]}</b><button type="button" class="btn small" data-rawapply="${f}">Apply text</button></div><textarea rows="18" data-raw="${f}" aria-label="${state.names[f]}" spellcheck="false">${state[f].text()}</textarea></div>`;
     }
   return h;
 }

@@ -102,7 +102,7 @@ function newServerProblemsHtml() {
 }
 function newServerPageHtml() {
   if (newServerState.err && !newServerState.def)
-    return html`<div class="note warn">Couldn’t prepare a new server: ${newServerState.err}</div><div class="toolbar"><button class="btn" id="nwReload">Try again</button></div>`;
+    return html`<div class="note warn">Couldn’t prepare a new server: ${newServerState.err}</div><div class="toolbar"><button type="button" class="btn" id="nwReload">Try again</button></div>`;
   if (!newServerState.def || !newServerState.f) return html`<div class="empty">Checking ports and free space…</div>`;
   const f = newServerState.f,
     d = newServerState.def;
@@ -123,7 +123,7 @@ function newServerPageHtml() {
   const wsrc = f.worldMode === 'import' ? findWorld(f.world) : null,
     lock = !!wsrc;
   const imp = f.worldMode === 'import';
-  let wctl = html`<button class="btn ${imp ? '' : 'primary'}" data-wm="">New world</button><button class="btn ${imp ? 'primary' : ''}" data-wm="import">Import a world</button>`;
+  let wctl = html`<button type="button" class="btn ${imp ? '' : 'primary'}" data-wm="">New world</button><button type="button" class="btn ${imp ? 'primary' : ''}" data-wm="import">Import a world</button>`;
   if (imp) wctl = html`${wctl}<div style="flex-basis:100%;height:0"></div>`;
   if (f.worldMode === 'import')
     wctl = html`${wctl}${
@@ -148,7 +148,7 @@ function newServerPageHtml() {
     lock
       ? `Set by the world you’re importing.`
       : 'Mod maps: choose “Mod map” and give the map’s name and its Workshop ID.',
-    html`<select class="btn" id="nwMap" ${lock ? 'disabled' : ''}>${d.maps.map(mapOption)}<option value="__mod" ${f.modMap ? 'selected' : ''}>Mod map…</option></select>`,
+    html`<select class="btn" id="nwMap" aria-label="Map" ${lock ? 'disabled' : ''}>${d.maps.map(mapOption)}<option value="__mod" ${f.modMap ? 'selected' : ''}>Mod map…</option></select>`,
   )}`;
   if (f.modMap)
     h = html`${h}${row(
@@ -165,7 +165,7 @@ function newServerPageHtml() {
       ? `Copies ${src.name}’s GameUserSettings.ini, Game.ini, max players, launch options ` +
           `and Docker settings. Never copied: passwords, ports, the world, players or tribes.`
       : 'Fresh settings: the game’s defaults. Change anything afterwards in the editor.',
-    html`<select class="btn" id="nwCopy"><option value="">Game defaults</option>${d.servers.map(copyOption)}</select>`,
+    html`<select class="btn" id="nwCopy" aria-label="Copy the settings from"><option value="">Game defaults</option>${d.servers.map(copyOption)}</select>`,
   )}`;
   h = html`${h}${row(
     'Mods',
@@ -176,26 +176,26 @@ function newServerPageHtml() {
   h = html`${h}${row(
     'Admin password',
     html`For admin commands in game and RCON (the manager uses it). Generated for you; it’s saved in <code>server.env</code>.`,
-    html`<input type="text" id="nwAdmin" value="${f.adminPassword}" spellcheck="false" autocomplete="off"><button class="btn small" id="nwAdminGen">New</button>`,
+    html`<input type="text" id="nwAdmin" aria-label="Admin password" value="${f.adminPassword}" spellcheck="false" autocomplete="off"><button type="button" class="btn small" id="nwAdminGen">New</button>`,
   )}`;
   h = html`${h}${row(
     'Join password',
     'Players need this to join. Empty = anyone can join.',
-    html`<input type="text" id="nwJoin" value="${f.joinPassword}" placeholder="(none)" spellcheck="false" autocomplete="off"><button class="btn small" id="nwJoinGen">Generate</button>`,
+    html`<input type="text" id="nwJoin" value="${f.joinPassword}" placeholder="(none)" spellcheck="false" autocomplete="off"><button type="button" class="btn small" id="nwJoinGen">Generate</button>`,
   )}`;
   h = html`${h}<h2>Ports</h2>`;
   h = html`${h}${row(
     'Ports',
     'Picked so they don’t clash with your other servers or anything running on this PC. To play from the internet, forward the game, raw and query ports (UDP) on your router. Never forward RCON.',
-    html`<label class="nwp">Game<input type="number" id="nwGame" value="${f.game}" min="1024" max="65534"></label><label class="nwp">Raw (game+1)<input type="number" id="nwRaw" value="${(Number(f.game) || 0) + 1 || ''}" disabled></label><label class="nwp">Query<input type="number" id="nwQuery" value="${f.query}" min="1024" max="65534"></label><label class="nwp">RCON<input type="number" id="nwRcon" value="${f.rcon}" min="1024" max="65534"></label><button class="btn small" id="nwPorts">Pick free ports</button>`,
+    html`<label class="nwp">Game<input type="number" id="nwGame" value="${f.game}" min="1024" max="65534"></label><label class="nwp">Raw (game+1)<input type="number" id="nwRaw" value="${(Number(f.game) || 0) + 1 || ''}" disabled></label><label class="nwp">Query<input type="number" id="nwQuery" value="${f.query}" min="1024" max="65534"></label><label class="nwp">RCON<input type="number" id="nwRcon" value="${f.rcon}" min="1024" max="65534"></label><button type="button" class="btn small" id="nwPorts">Pick free ports</button>`,
   )}`;
   h = html`${h}<h2>Start</h2>`;
   h = html`${h}${row(
     'Start it now',
     html`The first start downloads the game files and mods (about 20 GB or more) and can take a long time. You can also start it later with Start or <code>./start.sh</code>.`,
-    html`<label class="sw"><input type="checkbox" id="nwStart" ${f.start ? 'checked' : ''}><span></span></label><div class="nwpre">${preflightChecksHtml()}</div>`,
+    html`<label class="sw"><input type="checkbox" id="nwStart" aria-label="Start it now" ${f.start ? 'checked' : ''}><span></span></label><div class="nwpre">${preflightChecksHtml()}</div>`,
   )}`;
-  h = html`${h}<div id="nwProblems" style="margin-top:16px">${newServerProblemsHtml()}</div>\n  <div class="toolbar"><button class="btn primary" id="nwCreate" ${newServerState.busy ? 'disabled' : ''}>${newServerState.busy ? 'Creating…' : createButtonText()}</button><button class="btn" id="nwReset">Start over</button><span style="flex:1"></span><button class="btn small" id="nwCancel">Cancel</button></div>`;
+  h = html`${h}<div id="nwProblems" style="margin-top:16px">${newServerProblemsHtml()}</div>\n  <div class="toolbar"><button type="button" class="btn primary" id="nwCreate" ${newServerState.busy ? 'disabled' : ''}>${newServerState.busy ? 'Creating…' : createButtonText()}</button><button type="button" class="btn" id="nwReset">Start over</button><span style="flex:1"></span><button type="button" class="btn small" id="nwCancel">Cancel</button></div>`;
   return h;
 }
 function setNewServerField(k, v, rerender) {

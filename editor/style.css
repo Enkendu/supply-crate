@@ -43,6 +43,12 @@ textarea {
   color: inherit;
 }
 
+/* Where the keyboard is: shown for keyboard use only, not on mouse clicks. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 header {
   position: sticky;
   top: 0;
@@ -327,7 +333,7 @@ h2 {
 }
 
 .ctl .unset {
-  opacity: 0.55;
+  color: var(--muted);
 }
 
 .sw {

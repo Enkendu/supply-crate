@@ -12,6 +12,10 @@ things work; the notes say so when it does.
 - The settings page builds all its HTML with a small helper that escapes every value, so text from a server or
   a file can never turn into markup.
 - A request to the manager that gets no answer stops after 2 minutes with a message, instead of waiting forever.
+- The settings page works better with the keyboard and screen readers: the menu can be reached with Tab, the
+  control that has the keyboard shows an outline, every control has a name a screen reader can read out, and
+  messages at the bottom of the page are announced. Settings left at the game default are shown in a muted colour
+  instead of faded, which was hard to read.
 
 ### Fixed
 

@@ -115,11 +115,17 @@ export function renderNav() {
     h = html`${h}<h3>${heading}</h3>`;
     for (const p of pagesIn(group)) {
       const on = state.cat === p.name ? 'on' : '';
-      h = html`${h}<a class="${p.navClass ? `${p.navClass} ${on}` : on}" data-cat="${p.name}"><span>${p.label ?? p.name}</span>${p.badge ? p.badge() : ''}</a>`;
+      h = html`${h}<a href="#" class="${p.navClass ? `${p.navClass} ${on}` : on}" data-cat="${p.name}" ${on ? html`aria-current="page"` : ''}><span>${p.label ?? p.name}</span>${p.badge ? p.badge() : ''}</a>`;
     }
   }
   setHtml($('#nav'), h);
-  $$('#nav a').forEach((a) => (a.onclick = () => (findPage(a.dataset.cat)?.open ?? (() => goToPage(a.dataset.cat)))()));
+  $$('#nav a').forEach(
+    (a) =>
+      (a.onclick = (e) => {
+        e.preventDefault();
+        (findPage(a.dataset.cat)?.open ?? (() => goToPage(a.dataset.cat)))();
+      }),
+  );
 }
 
 /** Show a page in #main: its HTML, then its handlers, then its data. */

@@ -59,6 +59,8 @@ test('a menu entry has its label, class, badge and "on" when open', () => {
   registerPage({ name: 'Mods', group: 'server', badge: () => '<3>' });
   registerPage({ name: 'Remove', group: 'server', label: 'Remove…', navClass: 'rmnav' });
   renderNav();
-  assert.ok(nav.innerHTML.includes('<a class="on" data-cat="Mods"><span>Mods</span>&lt;3&gt;</a>'));
-  assert.ok(nav.innerHTML.includes('<a class="rmnav " data-cat="Remove"><span>Remove…</span></a>'));
+  assert.ok(
+    nav.innerHTML.includes('<a href="#" class="on" data-cat="Mods" aria-current="page"><span>Mods</span>&lt;3&gt;</a>'),
+  );
+  assert.ok(nav.innerHTML.includes('<a href="#" class="rmnav " data-cat="Remove" ><span>Remove…</span></a>'));
 });

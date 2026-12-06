@@ -106,7 +106,7 @@ function scheduleStatusHtml(x) {
     s = x.settings;
   if (x.job?.running && x.job.scheduled)
     L.push(
-      html`<div class="note warn"><b>Restarting now</b> (${x.job.scheduled}). Follow along in the Server log. <button class="btn small" data-cancel="${x.id}">Cancel restart</button> <span class="help">Works during the countdown.</span></div>`,
+      html`<div class="note warn"><b>Restarting now</b> (${x.job.scheduled}). Follow along in the Server log. <button type="button" class="btn small" data-cancel="${x.id}">Cancel restart</button> <span class="help">Works during the countdown.</span></div>`,
     );
   if (x.job?.running && x.job.guard)
     L.push(
@@ -114,7 +114,7 @@ function scheduleStatusHtml(x) {
     );
   if (x.pending)
     L.push(
-      html`<div class="note warn"><b>Waiting for ${x.pending.players} player${x.pending.players == 1 ? '' : 's'} to leave</b> before the ${x.pending.reason} (since ${x.pending.sinceText}; after 6 hours it restarts with the countdown). <button class="btn small" data-cancel="${x.id}">Cancel this restart</button></div>`,
+      html`<div class="note warn"><b>Waiting for ${x.pending.players} player${x.pending.players == 1 ? '' : 's'} to leave</b> before the ${x.pending.reason} (since ${x.pending.sinceText}; after 6 hours it restarts with the countdown). <button type="button" class="btn small" data-cancel="${x.id}">Cancel this restart</button></div>`,
     );
   if (x.awaitUp)
     L.push(
@@ -177,31 +177,31 @@ function scheduleSummaryHtml() {
  */
 export function schedulesAdminRowHtml() {
   if (!schedulesState.data && !schedulesState.err) setTimeout(() => loadSchedules(true), 0);
-  return html`<div class="row" style="border-radius:8px;margin-bottom:14px"><div><div class="lab">Schedules &amp; crash guard</div><div class="help">Daily restart, restart for updates, and what happens if this server keeps crashing.</div></div><div class="ctl" style="flex-direction:column;align-items:flex-start;gap:8px"><div id="scSummary">${scheduleSummaryHtml()}</div><button class="btn small" data-scgo>Edit schedules…</button></div><div></div></div>`;
+  return html`<div class="row" style="border-radius:8px;margin-bottom:14px"><div><div class="lab">Schedules &amp; crash guard</div><div class="help">Daily restart, restart for updates, and what happens if this server keeps crashing.</div></div><div class="ctl" style="flex-direction:column;align-items:flex-start;gap:8px"><div id="scSummary">${scheduleSummaryHtml()}</div><button type="button" class="btn small" data-scgo>Edit schedules…</button></div><div></div></div>`;
 }
 function scheduleCardHtml(x) {
   const s = x.settings,
     id = x.id;
   const row = (lab, help, ctl, extra = '') =>
     html`<div class="row"><div><div class="lab">${lab}</div>${help ? html`<div class="help">${help}</div>` : ''}</div><div class="ctl nwctl">${ctl}</div><div>${extra}</div></div>`;
-  const sw = (k, on) =>
-    html`<label class="sw"><input type="checkbox" data-k="${k}" ${on ? 'checked' : ''}><span></span></label>`;
+  const sw = (k, on, label) =>
+    html`<label class="sw"><input type="checkbox" data-k="${k}" aria-label="${label}" ${on ? 'checked' : ''}><span></span></label>`;
   const opt = (vals, cur, lab) =>
     vals.map((v) => html`<option value="${v}" ${v == cur ? 'selected' : ''}>${lab(v)}</option>`);
   let h = html`<div class="scc" data-sid="${id}"><div class="scst" data-scst="${id}">${scheduleStatusHtml(x)}</div>`;
   const dayButton = (d, i) => {
     const on = s.restart.days.includes(i);
-    return html`<button class="btn small ${on ? 'primary' : ''}" data-day="${i}" title="${on ? 'Restarts on' : 'No restart on'} ${d}">${d}</button>`;
+    return html`<button type="button" class="btn small ${on ? 'primary' : ''}" data-day="${i}" title="${on ? 'Restarts on' : 'No restart on'} ${d}">${d}</button>`;
   };
   h = html`${h}${row(
     'Daily restart',
     'The world is saved, then the server starts again and installs game and mod updates on the way up.',
-    html`${sw('restart.on', s.restart.on)}<span class="help">at</span><input type="time" class="tin sct" data-k="restart.time" value="${s.restart.time}"><span class="scdays">${DAY_NAMES.map(dayButton)}</span>`,
+    html`${sw('restart.on', s.restart.on, 'Daily restart')}<span class="help">at</span><input type="time" class="tin sct" data-k="restart.time" aria-label="Restart time" value="${s.restart.time}"><span class="scdays">${DAY_NAMES.map(dayButton)}</span>`,
   )}`;
   h = html`${h}${row(
     'Restart when an update comes out',
     'Looks for mod updates on the Steam Workshop and asks the server about game updates. Restarts only while it’s running, never in the first 15 minutes after a start.',
-    html`${sw('updates.on', s.updates.on)}<span class="help">check every</span><select class="btn" data-k="updates.every">${opt([30, 60, 120, 240], s.updates.every, (v) => (v < 60 ? v + ' min' : v / 60 + ' hour' + (v > 60 ? 's' : '')))}</select><button class="btn small" data-check="${id}">Check now</button><div style="flex-basis:100%">${scheduleCheckHtml(x)}</div>${
+    html`${sw('updates.on', s.updates.on, 'Restart when an update comes out')}<span class="help">check every</span><select class="btn" data-k="updates.every" aria-label="Check every">${opt([30, 60, 120, 240], s.updates.every, (v) => (v < 60 ? v + ' min' : v / 60 + ' hour' + (v > 60 ? 's' : '')))}</select><button type="button" class="btn small" data-check="${id}">Check now</button><div style="flex-basis:100%">${scheduleCheckHtml(x)}</div>${
       x.updateOnStart
         ? ''
         : html`<div class="note warn" style="flex-basis:100%;margin:0">This server’s compose.yaml has <code>UPDATE_ON_START</code> off, so a restart doesn’t install updates. Update restarts are skipped for it.</div>`
@@ -210,7 +210,7 @@ function scheduleCardHtml(x) {
   h = html`${h}${row(
     'Countdown in game',
     'Players see “Server restarting in N minutes” in chat. Skipped when nobody is online.',
-    html`<select class="btn" data-k="warn">${opt([0, 1, 2, 5, 10, 15, 20, 30, 45, 60], s.warn, (v) => (v ? v + ' minute' + (v > 1 ? 's' : '') : 'No countdown'))}</select>`,
+    html`<select class="btn" data-k="warn" aria-label="Countdown in game">${opt([0, 1, 2, 5, 10, 15, 20, 30, 45, 60], s.warn, (v) => (v ? v + ' minute' + (v > 1 ? 's' : '') : 'No countdown'))}</select>`,
   )}`;
   const wait = s.players === 'wait';
   h = html`${h}${row(
@@ -218,12 +218,12 @@ function scheduleCardHtml(x) {
     wait
       ? 'Waits until nobody is on, then restarts. After 6 hours of waiting it restarts with the countdown anyway.'
       : 'Players get the countdown, then the server restarts.',
-    html`<button class="btn ${wait ? '' : 'primary'}" data-pl="countdown">Restart after the countdown</button><button class="btn ${wait ? 'primary' : ''}" data-pl="wait">Wait until everyone has left</button>`,
+    html`<button type="button" class="btn ${wait ? '' : 'primary'}" data-pl="countdown">Restart after the countdown</button><button type="button" class="btn ${wait ? 'primary' : ''}" data-pl="wait">Wait until everyone has left</button>`,
   )}`;
   h = html`${h}${row(
     'Crash guard',
     'Stops this server if it keeps crashing (the game crashed twice in 20 minutes, the world didn’t load, or Docker keeps restarting it), so it doesn’t crash-loop all night. It isn’t saved when the world didn’t load: a save could write the fallback world over yours.',
-    html`${sw('crashGuard', s.crashGuard)}<span class="help">${s.crashGuard ? 'On' : 'Off: you still get an alert'}</span>`,
+    html`${sw('crashGuard', s.crashGuard, 'Crash guard')}<span class="help">${s.crashGuard ? 'On' : 'Off: you still get an alert'}</span>`,
   )}`;
   return html`${h}</div>`;
 }
@@ -244,13 +244,13 @@ export function scheduleAlertsHtml() {
   const row = (lab, help, ctl) =>
     html`<div class="row"><div><div class="lab">${lab}</div>${help ? html`<div class="help">${help}</div>` : ''}</div><div class="ctl nwctl">${ctl}</div><div></div></div>`;
   const sw = (k, on, l) =>
-    html`<label style="display:flex;gap:8px;align-items:center"><label class="sw"><input type="checkbox" data-al="${k}" ${on ? 'checked' : ''}><span></span></label>${l}</label>`;
+    html`<label style="display:flex;gap:8px;align-items:center"><label class="sw"><input type="checkbox" data-al="${k}" aria-label="${l}" ${on ? 'checked' : ''}><span></span></label>${l}</label>`;
   let h = html`${intro}${row(
     'Channel for alerts',
     d.discord.commandChannel
       ? 'Empty = the channel the commands are limited to (above).'
       : 'A channel ID (right-click the channel → Copy Channel ID). The bot needs View Channel and Send Messages there.',
-    html`<input type="text" class="tin" id="scCh" value="${a.channelId}" placeholder="${d.discord.commandChannel ? 'Same as the commands channel' : 'Channel ID'}" spellcheck="false"><button class="btn small" id="scChSave">Save</button><button class="btn small" id="scTest" ${d.discord.alertChannel ? '' : 'disabled'}>Send a test message</button>`,
+    html`<input type="text" class="tin" id="scCh" aria-label="Channel for alerts" value="${a.channelId}" placeholder="${d.discord.commandChannel ? 'Same as the commands channel' : 'Channel ID'}" spellcheck="false"><button type="button" class="btn small" id="scChSave">Save</button><button type="button" class="btn small" id="scTest" ${d.discord.alertChannel ? '' : 'disabled'}>Send a test message</button>`,
   )}`;
   h = html`${h}${row(
     'Post in Discord',

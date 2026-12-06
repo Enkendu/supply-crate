@@ -117,16 +117,16 @@ function backupsTableHtml(kind) {
   let h = html`<table class="bk"><thead><tr><th>When</th><th class="w">What</th><th>Size</th><th></th></tr></thead><tbody>`;
   for (const it of rows) {
     const i = backupsState.data.items.indexOf(it);
-    h = html`${h}<tr class="${it.restorable ? '' : 'no'}"><td><div class="when">${formatBackupTime(it.time)}</div><div class="ago">${formatTimeAgo(it.time)}</div></td>\n      <td class="w">${it.note}<div class="nm">${it.name}</div></td><td class="sz">${formatBackupSize(it.size)}</td>\n      <td class="a"><a class="btn small" href="${apiPath('servers', state.server, 'backups', 'download', { id: it.id })}" download title="Download a copy to this device">Download</a>\n      ${it.restorable ? html`<button class="btn small" data-restore="${i}">Restore</button>` : ''}${kind === 'aside' ? html` <button class="btn small danger" data-bkdel="${i}" title="Permanently delete this undo point">Delete</button>` : ''}</td></tr>`;
+    h = html`${h}<tr class="${it.restorable ? '' : 'no'}"><td><div class="when">${formatBackupTime(it.time)}</div><div class="ago">${formatTimeAgo(it.time)}</div></td>\n      <td class="w">${it.note}<div class="nm">${it.name}</div></td><td class="sz">${formatBackupSize(it.size)}</td>\n      <td class="a"><a class="btn small" href="${apiPath('servers', state.server, 'backups', 'download', { id: it.id })}" download title="Download a copy to this device">Download</a>\n      ${it.restorable ? html`<button type="button" class="btn small" data-restore="${i}">Restore</button>` : ''}${kind === 'aside' ? html` <button type="button" class="btn small danger" data-bkdel="${i}" title="Permanently delete this undo point">Delete</button>` : ''}</td></tr>`;
   }
   h = html`${h}</tbody></table>`;
   if (all.length > LIM)
-    h = html`${h}<div class="toolbar"><button class="btn small" data-more="${kind}">${backupsState.showAll[kind] ? 'Show fewer' : `Show all ${all.length}`}</button></div>`;
+    h = html`${h}<div class="toolbar"><button type="button" class="btn small" data-more="${kind}">${backupsState.showAll[kind] ? 'Show fewer' : `Show all ${all.length}`}</button></div>`;
   return h;
 }
 function backupsPageHtml() {
   if (backupsState.err && !backupsState.data)
-    return html`<div class="note warn">Couldn’t load backups: ${backupsState.err}</div><div class="toolbar"><button class="btn" id="bkReload">Try again</button></div>`;
+    return html`<div class="note warn">Couldn’t load backups: ${backupsState.err}</div><div class="toolbar"><button type="button" class="btn" id="bkReload">Try again</button></div>`;
   if (!backupsState.data) return html`<div class="empty">Loading backups…</div>`;
   const d = backupsState.data,
     c = d.current,
@@ -140,7 +140,7 @@ function backupsPageHtml() {
   }`;
   h = html`${h}<span style="flex:1"></span><span class="chip ${running ? 'run' : 'off'}">${running ? 'Running' : 'Stopped'}</span></div>`;
   for (const w of c.warnings) h = html`${h}<div class="note warn">${w}</div>`;
-  h = html`${h}<div class="toolbar"><button class="btn primary" id="bkNow" ${busy || !c.exists ? 'disabled' : ''}>Back up now</button>\n    <span class="help">${running ? 'Saves the world first (players keep playing), then writes a backup.' : 'Writes a backup of the saved world.'}</span>\n    <span style="flex:1"></span><button class="btn small" id="bkImportJump" ${busy ? 'disabled' : ''}>Import a world…</button><button class="btn small" id="bkReload">Refresh</button></div>`;
+  h = html`${h}<div class="toolbar"><button type="button" class="btn primary" id="bkNow" ${busy || !c.exists ? 'disabled' : ''}>Back up now</button>\n    <span class="help">${running ? 'Saves the world first (players keep playing), then writes a backup.' : 'Writes a backup of the saved world.'}</span>\n    <span style="flex:1"></span><button type="button" class="btn small" id="bkImportJump" ${busy ? 'disabled' : ''}>Import a world…</button><button type="button" class="btn small" id="bkReload">Refresh</button></div>`;
   if (busy)
     h = html`${h}<div class="note">The server is busy (${state.servers.find((x) => x.id === state.server)?.job?.action || 'working'}). Restore is available again when it finishes. Follow along in the Server log.</div>`;
   for (const [kind, title, help] of BK_SECTIONS) {
@@ -150,13 +150,13 @@ function backupsPageHtml() {
     if (kind === 'aside' && n > 1) {
       const old = d.items.filter((i) => i.kind === 'aside').slice(1),
         tot = old.reduce((a, i) => a + i.size, 0);
-      h = html`${h}<div class="toolbar"><button class="btn small danger" id="bkDelOld" ${busy ? 'disabled' : ''}>Delete older undo points…</button><span class="help">Keeps the newest one; frees ${formatBackupSize(tot)}.</span></div>`;
+      h = html`${h}<div class="toolbar"><button type="button" class="btn small danger" id="bkDelOld" ${busy ? 'disabled' : ''}>Delete older undo points…</button><span class="help">Keeps the newest one; frees ${formatBackupSize(tot)}.</span></div>`;
     }
     h = html`${h}${n ? backupsTableHtml(kind) : html`<div class="empty" style="padding:16px 0">No backups yet.</div>`}`;
   }
   h = html`${h}${importSectionHtml()}`;
   h = html`${h}<div class="note" style="margin-top:18px">A restore never deletes anything: the current world is moved to <code>saves-set-aside/</code> in the server folder and shows up above under <b>Undo points</b>, where it stays until you delete it. Backups live in <code>data/backup/</code>; arkmanager removes the oldest ones when they pass <code>MAX_BACKUP_SIZE_MB</code> in compose.yaml.</div>`;
-  h = html`${h}<div class="toolbar" style="margin-top:22px"><button class="btn small danger" id="bkRemove">Remove this server…</button><span class="help">Takes it out of the manager and moves its folder to Archive/. Nothing is deleted.</span></div>`;
+  h = html`${h}<div class="toolbar" style="margin-top:22px"><button type="button" class="btn small danger" id="bkRemove">Remove this server…</button><span class="help">Takes it out of the manager and moves its folder to Archive/. Nothing is deleted.</span></div>`;
   return h;
 }
 function wireBackupsPage() {
@@ -348,9 +348,9 @@ function importSectionHtml() {
     mp = backupsState.data.current.map;
   let h = html`<h2>Import a world <span class="help">Bring in a world from another server, any server’s backup, or an old install in Archive/.</span></h2>`;
   if (!importState.open)
-    return html`${h}<div class="toolbar"><button class="btn" id="imOpen" ${busy ? 'disabled' : ''}>Import a world…</button><span class="help">Only worlds for ${mp} can go into this server.</span></div>`;
+    return html`${h}<div class="toolbar"><button type="button" class="btn" id="imOpen" ${busy ? 'disabled' : ''}>Import a world…</button><span class="help">Only worlds for ${mp} can go into this server.</span></div>`;
   if (worldsError())
-    return html`${h}<div class="note warn">Couldn’t look for worlds: ${worldsError()}</div><div class="toolbar"><button class="btn" id="imRetry">Try again</button></div>`;
+    return html`${h}<div class="note warn">Couldn’t look for worlds: ${worldsError()}</div><div class="toolbar"><button type="button" class="btn" id="imRetry">Try again</button></div>`;
   if (!worldsListedFor(state.server))
     return html`${h}<div class="empty" style="padding:16px 0">Looking for worlds…</div>`;
   const n = worldsList().filter((s) => s.map === mp).length,
@@ -362,7 +362,7 @@ function importSectionHtml() {
     if (src.mods?.length)
       h = html`${h}<div class="row"><div><div class="lab">Mods</div><div class="help">The mods this world was played with: ${src.mods.join(', ')}. Items, dinos and structures from mods this server doesn’t load disappear when the world loads.</div></div><div class="ctl"><label class="sw"><input type="checkbox" id="imMods" ${importState.mods ? 'checked' : ''}><span></span></label><span class="help">Use this mod list</span></div><div></div></div>`;
   }
-  h = html`${h}<div class="toolbar"><button class="btn primary" id="imGo" ${!src || busy ? 'disabled' : ''}>Import</button><button class="btn" id="imClose">Cancel</button>\n    <span class="help">${running ? 'The server warns players, saves and stops first. ' : ''}Your current world is moved to <code>saves-set-aside/</code> first (an undo point), never deleted.</span></div>`;
+  h = html`${h}<div class="toolbar"><button type="button" class="btn primary" id="imGo" ${!src || busy ? 'disabled' : ''}>Import</button><button type="button" class="btn" id="imClose">Cancel</button>\n    <span class="help">${running ? 'The server warns players, saves and stops first. ' : ''}Your current world is moved to <code>saves-set-aside/</code> first (an undo point), never deleted.</span></div>`;
   return h;
 }
 function wireImportSection() {
