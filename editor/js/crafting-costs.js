@@ -76,6 +76,19 @@ function rerenderGameDataPage() {
   else if (state.cat === LOOT_PAGE) rerenderLootPage();
   else if (state.cat === DINO_PAGE) rerenderDinoPage();
 }
+/** One list from the open server's game data (items, stacks, engrams…), empty while it is being read. */
+function gameDataList(key) {
+  return gameData.sid === state.server && !gameData.data?.scanning ? gameData.data?.[key] || [] : [];
+}
+/** The "Read them again" link of gameDataStatusHtml. */
+function wireRescanLink() {
+  const rs = $('#gdRescan');
+  if (rs)
+    rs.onclick = (e) => {
+      e.preventDefault();
+      loadGameData(true);
+    };
+}
 function isGameDataReady() {
   return gameData.sid === state.server && gameData.data && !gameData.data.scanning && gameData.data.items?.length;
 }
@@ -162,12 +175,7 @@ function editCraftingOverride(i, fn) {
   rerenderCraftingPage();
 }
 function rerenderCraftingPage() {
-  const m = $('#main'),
-    y = m.scrollTop;
-  setHtml(m, craftingPageHtml());
-  wireSettingsPage();
-  wireCraftingPage();
-  m.scrollTop = y;
+  rerenderPage(craftingPageHtml, wireCraftingPage);
 }
 function craftingCostHtml(it) {
   return it.res.length
@@ -198,38 +206,20 @@ function gameDataStatusHtml() {
   return html`<div class="help" style="margin-bottom:10px">Item names, normal recipes and stack sizes come from this server’s game files (${(d.stacks || []).length} items, ${(d.items || []).length} craftable${d.errors ? `, ${d.errors} files unreadable` : ''}). <a href="#" id="gdRescan">Read them again</a> after a game update.</div>`;
 }
 function craftingItemPickerHtml(list) {
-  const have = new Set(list.filter((e) => e.it).map((e) => e.it.cls.toLowerCase()));
-  let h = html`<div class="mssec"><b>Add an item</b>`;
-  if (isGameDataReady()) {
-    const q = craftingState.pick.trim().toLowerCase();
-    const hits = q
-      ? gameData.data.items
-          .filter((i) => (i.name + ' ' + i.cls + ' ' + (i.dlc || '')).toLowerCase().includes(q))
-          .slice(0, 40)
-      : [];
-    h = html`${h}<div class="toolbar" style="margin:6px 0 8px"><input type="search" id="crPick" placeholder="Search the game’s items, e.g. stone wall, tranq, generator…" value="${craftingState.pick}" spellcheck="false"><button class="btn" id="crNewCancel">Close</button></div>`;
-    if (q && !hits.length) h = html`${h}<div class="help">No craftable item matches “${craftingState.pick}”.</div>`;
-    const pickRow = (i) => {
-      const dlc = i.dlc ? html`<span class="chip">${i.dlc}</span>` : '';
-      const normal = craftingCostHtml({ res: i.recipe.map(([c, a, e]) => ({ cls: c, amt: a, exact: e })) });
-      const add = have.has(i.cls.toLowerCase())
-        ? html`<span class="help">Already listed</span>`
-        : html`<button class="btn small primary" data-crpickadd="${i.cls}">Add</button>`;
-      return html`<div class="crprow"><div class="crmain"><div class="crname"><b>${i.name}</b>${dlc}</div><div class="help">Normal: ${normal}</div><div class="key">${i.cls}</div></div>\n        <div class="crbtns">${add}</div></div>`;
-    };
-    if (hits.length)
-      h = html`${h}<div class="crpick">${hits.map(pickRow)}</div>${hits.length === 40 ? html`<div class="help">Showing the first 40. Type more to narrow it down.</div>` : ''}`;
-    if (!q)
-      h = html`${h}<div class="help">Type part of the item’s name. It’s added with its normal recipe, ready to change.</div>`;
-    h = html`${h}<details style="margin-top:10px"><summary class="help" style="cursor:pointer">Mod item, or not in this list? Add it by class name</summary>`;
-  } else
-    h = html`${h}<div class="help" style="margin:6px 0 8px">${
-      state.mode === 'api'
-        ? 'The item list isn’t ready yet, but you can add an item by its class name:'
-        : 'Add an item by its class name:'
-    }</div><div>`;
-  h = html`${h}<div class="help" style="margin:6px 0 8px">The class name looks like <code>PrimalItemStructure_StoneWall_C</code>. A mod’s page or description usually lists them. A pasted blueprint path works too.</div>\n    <div class="toolbar" style="margin:0"><input type="text" id="crNew" placeholder="PrimalItem…_C" spellcheck="false"><button class="btn primary" id="crNewOk">Add</button>${isGameDataReady() ? '' : html`<button class="btn" id="crNewCancel">Cancel</button>`}</div>`;
-  return html`${h}${isGameDataReady() ? html`</details>` : html`</div>`}</div>`;
+  return addPickerHtml({
+    prefix: 'cr',
+    noun: 'item',
+    matchNoun: 'craftable item',
+    list: gameDataList('items'),
+    have: new Set(list.filter((e) => e.it).map((e) => e.it.cls.toLowerCase())),
+    query: craftingState.pick,
+    placeholder: 'Search the game’s items, e.g. stone wall, tranq, generator…',
+    addedWith: 'normal recipe',
+    detail: (i) =>
+      html`Normal: ${craftingCostHtml({ res: i.recipe.map(([c, a, e]) => ({ cls: c, amt: a, exact: e })) })}`,
+    classHelp: html`The class name looks like <code>PrimalItemStructure_StoneWall_C</code>. A mod’s page or description usually lists them. A pasted blueprint path works too.`,
+    classPlaceholder: 'PrimalItem…_C',
+  });
 }
 function resourceOptionsHtml(cur, extra) {
   const otherOption = (c) => html`<option value="${c}" ${c === cur ? 'selected' : ''}>${itemName(c)}</option>`;
@@ -313,17 +303,27 @@ function craftingPageHtml() {
     h = html`${h}<h2>Change many at once</h2><div class="mssec"><div class="toolbar" style="margin:0;flex-wrap:wrap">Multiply the costs of the ${shown.filter((e) => e.it).length} item${shown.filter((e) => e.it).length === 1 ? '' : 's'} shown${q ? ' (matching your search)' : ''} by\n    <input type="number" id="crMul" value="0.5" min="0" step="0.1" style="width:90px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:7px 9px"><button class="btn" id="crMulGo">Apply</button></div>\n    <div class="help" style="margin-top:6px">Amounts are rounded to whole numbers and never drop below 1. Nothing is saved until you click <b>Save</b>.</div></div>`;
   return h;
 }
+/** Adds an entry for the class name typed on the page (one resource, Stone, to change). */
+function addCraftingItem(cls) {
+  const list = craftingOverrides();
+  if (list.some((e) => e.it && e.it.cls.toLowerCase() === cls.toLowerCase())) {
+    toast(`${itemName(cls)} already has an entry: edit that one.`, true);
+    craftingState.q = itemName(cls);
+    craftingState.adding = false;
+    rerenderCraftingPage();
+    return;
+  }
+  const raws = list.map((x) => x.raw);
+  raws.push(formatCraftingOverride({ cls: cls, res: [{ cls: 'PrimalItemResource_Stone_C', amt: 1, exact: false }] }));
+  writeCraftingOverrides(raws);
+  craftingState.adding = false;
+  craftingState.q = '';
+  craftingState.open = new Set([raws.length - 1]);
+  rerenderCraftingPage();
+  toast(`Added ${itemName(cls)}. Set its resources, then click Save.`);
+}
 function wireCraftingPage() {
-  const q = $('#crQ');
-  if (q)
-    q.oninput = () => {
-      craftingState.q = q.value;
-      const pos = q.selectionStart;
-      rerenderCraftingPage();
-      const n = $('#crQ');
-      n.focus();
-      n.setSelectionRange(pos, pos);
-    };
+  wireSearchBox('#crQ', (v) => (craftingState.q = v), rerenderCraftingPage);
   const dd = $('#crDedupe');
   if (dd)
     dd.onclick = () => {
@@ -344,44 +344,18 @@ function wireCraftingPage() {
       rerenderCraftingPage();
       toast(`Removed ${gone} exact cop${gone === 1 ? 'y' : 'ies'}. Click Save to keep it.`);
     };
-  const add = $('#crAdd');
-  if (add)
-    add.onclick = () => {
-      craftingState.adding = true;
-      rerenderCraftingPage();
-      ($('#crPick') || $('#crNew'))?.focus();
-    };
-  const nc = $('#crNewCancel');
-  if (nc)
-    nc.onclick = () => {
+  wireRescanLink();
+  wireAddPicker({
+    prefix: 'cr',
+    pageState: craftingState,
+    rerender: rerenderCraftingPage,
+    kind: 'an item',
+    addClassName: addCraftingItem,
+    onClassEscape: () => {
       craftingState.adding = false;
-      craftingState.pick = '';
       rerenderCraftingPage();
-    };
-  const rs = $('#gdRescan');
-  if (rs)
-    rs.onclick = (e) => {
-      e.preventDefault();
-      loadGameData(true);
-    };
-  const pk = $('#crPick');
-  if (pk) {
-    pk.oninput = () => {
-      craftingState.pick = pk.value;
-      const pos = pk.selectionStart;
-      rerenderCraftingPage();
-      const n = $('#crPick');
-      n.focus();
-      n.setSelectionRange(pos, pos);
-    };
-    pk.onkeydown = (e) => {
-      if (e.key === 'Escape') {
-        craftingState.adding = false;
-        craftingState.pick = '';
-        rerenderCraftingPage();
-      }
-    };
-  }
+    },
+  });
   document.querySelectorAll('[data-crpickadd]').forEach(
     (b) =>
       (b.onclick = () => {
@@ -414,46 +388,6 @@ function wireCraftingPage() {
         toast('Normal recipe filled in. Click Save to keep it.');
       }),
   );
-  const addNew = () => {
-    let v = $('#crNew')
-      .value.trim()
-      .replace(/^["']|["']$/g, '');
-    const bp = v.match(/([A-Za-z0-9_]+)\.\1(?:_C)?'?$/);
-    if (bp) v = bp[1]; // Blueprint'/Game/.../X.X'
-    v = v.replace(/^.*[/.]/, '');
-    if (v && !/_C$/.test(v)) v += '_C';
-    if (!/^[A-Za-z0-9_]+_C$/.test(v)) {
-      toast('That doesn’t look like an item class name (letters, numbers and _ ending in _C).', true);
-      return;
-    }
-    const list = craftingOverrides();
-    if (list.some((e) => e.it && e.it.cls.toLowerCase() === v.toLowerCase())) {
-      toast(`${itemName(v)} already has an entry: edit that one.`, true);
-      craftingState.q = itemName(v);
-      craftingState.adding = false;
-      rerenderCraftingPage();
-      return;
-    }
-    const raws = list.map((x) => x.raw);
-    raws.push(formatCraftingOverride({ cls: v, res: [{ cls: 'PrimalItemResource_Stone_C', amt: 1, exact: false }] }));
-    writeCraftingOverrides(raws);
-    craftingState.adding = false;
-    craftingState.q = '';
-    craftingState.open = new Set([raws.length - 1]);
-    rerenderCraftingPage();
-    toast(`Added ${itemName(v)}. Set its resources, then click Save.`);
-  };
-  const ok = $('#crNewOk');
-  if (ok) ok.onclick = addNew;
-  const nw = $('#crNew');
-  if (nw)
-    nw.onkeydown = (e) => {
-      if (e.key === 'Enter') addNew();
-      if (e.key === 'Escape') {
-        craftingState.adding = false;
-        rerenderCraftingPage();
-      }
-    };
   const ix = (s) => s.split(':').map(Number);
   document.querySelectorAll('[data-cropen]').forEach(
     (b) =>

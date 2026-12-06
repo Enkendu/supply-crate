@@ -135,22 +135,23 @@ function areaState(cls) {
 
 /* ---------- creature picker ---------- */
 function dsPickerHtml(target, extra = '') {
-  const all = dsData()?.dinos || [],
-    q = dsState.pickQ.trim().toLowerCase();
-  const hits = q
-    ? all
-        .filter((d) => (d.name + ' ' + d.cls + ' ' + d.tag + ' ' + (d.dlc || '')).toLowerCase().includes(q))
-        .slice(0, 30)
-    : [];
-  let h = html`<div class="mssec" style="margin:6px 0 10px">${extra}<div class="toolbar" style="margin:0 0 6px"><input type="search" id="dsPickQ" placeholder="${all.length ? 'Search creatures, e.g. rex, raptor, wyvern…' : 'Creature class name, e.g. Rex_Character_BP_C'}" value="${dsState.pickQ}" spellcheck="false"><button class="btn" data-dspicknew="${target}" title="Use what you typed as a class name">Add by class name</button><button class="btn" id="dsPickClose">Close</button></div>`;
-  if (hits.length)
-    h = html`${h}<div class="crpick">${hits.map(
-      (d) =>
-        html`<div class="crprow"><div class="crmain"><b>${d.name}</b>${d.dlc ? html` <span class="chip">${d.dlc}</span>` : ''}<div class="key">${d.cls}</div></div><div class="crbtns"><button class="btn small primary" data-dspick="${target}" data-cls="${d.cls}">Pick</button></div></div>`,
-    )}</div>`;
-  else if (q)
-    h = html`${h}<div class="help">No creature matches. Mod creature? Type its class name and click <b>Add by class name</b>.</div>`;
-  return html`${h}</div>`;
+  const all = dsData()?.dinos || [];
+  return html`<div class="mssec" style="margin:6px 0 10px">${extra}${pickerHtml({
+    id: 'dsPickQ',
+    query: dsState.pickQ,
+    placeholder: all.length
+      ? 'Search creatures, e.g. rex, raptor, wyvern…'
+      : 'Creature class name, e.g. Rex_Character_BP_C',
+    style: 'margin:0 0 6px',
+    buttons: html`<button class="btn" data-dspicknew="${target}" title="Use what you typed as a class name">Add by class name</button><button class="btn" id="dsPickClose">Close</button>`,
+    hits: pickerHits(all, dsState.pickQ, 30, (d) => d.name + ' ' + d.cls + ' ' + d.tag + ' ' + (d.dlc || '')),
+    row: (d) =>
+      pickerRowHtml(
+        d,
+        html`<button class="btn small primary" data-dspick="${target}" data-cls="${d.cls}">Pick</button>`,
+      ),
+    noMatch: html`<div class="help">No creature matches. Mod creature? Type its class name and click <b>Add by class name</b>.</div>`,
+  })}</div>`;
 }
 
 /* ---------- main page ---------- */
@@ -289,12 +290,7 @@ function dinoPageHtml() {
   return dsState.open ? areaViewHtml(dsState.open) : dinoMainHtml();
 }
 function rerenderDinoPage() {
-  const m = $('#main'),
-    y = m.scrollTop;
-  setHtml(m, dinoPageHtml());
-  wireSettingsPage();
-  wireDinoPage();
-  m.scrollTop = y;
+  rerenderPage(dinoPageHtml, wireDinoPage);
 }
 
 /* ---------- changes ---------- */
@@ -400,26 +396,9 @@ function pickDino(target, cls) {
   if (target === 'area') return addToArea(dsState.open, cls);
 }
 function wireDinoPage() {
-  const keepFocus = (id, set) => {
-    const el = $(id);
-    if (el)
-      el.oninput = () => {
-        set(el.value);
-        const pos = el.selectionStart;
-        rerenderDinoPage();
-        const n = $(id);
-        n.focus();
-        n.setSelectionRange(pos, pos);
-      };
-  };
-  keepFocus('#dsQ', (v) => (dsState.q = v));
-  keepFocus('#dsPickQ', (v) => (dsState.pickQ = v));
-  const rs = $('#gdRescan');
-  if (rs)
-    rs.onclick = (e) => {
-      e.preventDefault();
-      loadGameData(true);
-    };
+  wireSearchBox('#dsQ', (v) => (dsState.q = v), rerenderDinoPage);
+  wireSearchBox('#dsPickQ', (v) => (dsState.pickQ = v), rerenderDinoPage);
+  wireRescanLink();
   const on = (sel, fn) => document.querySelectorAll(sel).forEach((el) => (el.onclick = (e) => fn(el, e)));
   const open = (cls) => {
     dsState.open = cls;

@@ -80,9 +80,12 @@ JavaScript, CSS, HTML or shell linting. No CHANGELOG, SECURITY.md, `.editorconfi
     manager's own page (same-origin check). Tests for each.
 
 ### C. The page's JavaScript: modules and SOLID
-11. **Shared components (don't repeat yourself).** One search box that keeps focus while typing, one picker (items,
+11. ✅ **Shared components (don't repeat yourself).** One search box that keeps focus while typing, one picker (items,
     engrams, creatures), one page re-render helper and one link helper, used by Crafting costs, Stack sizes,
     Engrams, Loot crates and Dino spawns.
+    _Done: `editor/js/components.js`: `rerenderPage`, `goToPage` / `wirePageLinks`, `wireSearchBox`, `pickerHits`,
+    `pickerHtml` / `pickerRowHtml`, the "Add an item" box (`addPickerHtml`, `wireAddPicker`) and
+    `classNameFromText`; tests in `tests/js/components.test.mjs`. Every page and picker behaves as before._
 12. **Page registry (open/closed).** Each page registers itself once (name, menu group, render, wire, needs game
     data); the menu, page switching, game-data refresh and links come from the registry. Adding a page = adding one
     file.

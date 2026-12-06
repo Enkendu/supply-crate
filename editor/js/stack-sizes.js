@@ -36,12 +36,7 @@ function editStackOverride(i, fn) {
   rerenderStackSizesPage();
 }
 function rerenderStackSizesPage() {
-  const m = $('#main'),
-    y = m.scrollTop;
-  setHtml(m, stackSizesPageHtml());
-  wireSettingsPage();
-  wireStackSizesPage();
-  m.scrollTop = y;
+  rerenderPage(stackSizesPageHtml, wireStackSizesPage);
 }
 function stackSizeMultiplier() {
   const v = Number(state.G?.get(GUS_SECTION, 'ItemStackSizeMultiplier'));
@@ -65,36 +60,18 @@ function matchesStackSearch(e, q) {
   );
 }
 function stackItemPickerHtml(list) {
-  const have = new Set(list.filter((e) => e.it).map((e) => e.it.cls.toLowerCase()));
-  let h = html`<div class="mssec"><b>Add an item</b>`;
-  const items = gameData.sid === state.server && !gameData.data?.scanning ? gameData.data?.stacks || [] : [];
-  if (items.length) {
-    const q = stackSizesState.pick.trim().toLowerCase();
-    const hits = q
-      ? items.filter((i) => (i.name + ' ' + i.cls + ' ' + (i.dlc || '')).toLowerCase().includes(q)).slice(0, 40)
-      : [];
-    h = html`${h}<div class="toolbar" style="margin:6px 0 8px"><input type="search" id="stPick" placeholder="Search the game’s items, e.g. stone, element, narcotic…" value="${stackSizesState.pick}" spellcheck="false"><button class="btn" id="stNewCancel">Close</button></div>`;
-    if (q && !hits.length) h = html`${h}<div class="help">No item matches “${stackSizesState.pick}”.</div>`;
-    const pickRow = (i) => {
-      const dlc = i.dlc ? html`<span class="chip">${i.dlc}</span>` : '';
-      const add = have.has(i.cls.toLowerCase())
-        ? html`<span class="help">Already listed</span>`
-        : html`<button class="btn small primary" data-stpickadd="${i.cls}">Add</button>`;
-      return html`<div class="crprow"><div class="crmain"><div class="crname"><b>${i.name}</b>${dlc}</div><div class="help">Normal stack: ${formatInteger(i.stack)}</div><div class="key">${i.cls}</div></div>\n      <div class="crbtns">${add}</div></div>`;
-    };
-    if (hits.length)
-      h = html`${h}<div class="crpick">${hits.map(pickRow)}</div>${hits.length === 40 ? html`<div class="help">Showing the first 40. Type more to narrow it down.</div>` : ''}`;
-    if (!q)
-      h = html`${h}<div class="help">Type part of the item’s name. It’s added with its normal stack size, ready to change.</div>`;
-    h = html`${h}<details style="margin-top:10px"><summary class="help" style="cursor:pointer">Mod item, or not in this list? Add it by class name</summary>`;
-  } else
-    h = html`${h}<div class="help" style="margin:6px 0 8px">${
-      state.mode === 'api'
-        ? 'The item list isn’t ready yet, but you can add an item by its class name:'
-        : 'Add an item by its class name:'
-    }</div><div>`;
-  h = html`${h}<div class="help" style="margin:6px 0 8px">The class name looks like <code>PrimalItemResource_Stone_C</code>. A pasted blueprint path works too.</div>\n    <div class="toolbar" style="margin:0"><input type="text" id="stNew" placeholder="PrimalItem…_C" spellcheck="false"><button class="btn primary" id="stNewOk">Add</button>${items.length ? '' : html`<button class="btn" id="stNewCancel">Cancel</button>`}</div>`;
-  return html`${h}${items.length ? html`</details>` : html`</div>`}</div>`;
+  return addPickerHtml({
+    prefix: 'st',
+    noun: 'item',
+    list: gameDataList('stacks'),
+    have: new Set(list.filter((e) => e.it).map((e) => e.it.cls.toLowerCase())),
+    query: stackSizesState.pick,
+    placeholder: 'Search the game’s items, e.g. stone, element, narcotic…',
+    addedWith: 'normal stack size',
+    detail: (i) => `Normal stack: ${formatInteger(i.stack)}`,
+    classHelp: html`The class name looks like <code>PrimalItemResource_Stone_C</code>. A pasted blueprint path works too.`,
+    classPlaceholder: 'PrimalItem…_C',
+  });
 }
 function stackSizesPageHtml() {
   if (!state.M) return html`<div class="empty">Open a server (or its Game.ini) first.</div>`;
@@ -155,63 +132,9 @@ function stackSizesPageHtml() {
   return h;
 }
 function wireStackSizesPage() {
-  const q = $('#stQ');
-  if (q)
-    q.oninput = () => {
-      stackSizesState.q = q.value;
-      const pos = q.selectionStart;
-      rerenderStackSizesPage();
-      const n = $('#stQ');
-      n.focus();
-      n.setSelectionRange(pos, pos);
-    };
-  const gm = document.querySelector('[data-stgomult]');
-  if (gm)
-    gm.onclick = (e) => {
-      e.preventDefault();
-      state.cat = 'Engrams & Crafting';
-      render();
-      $('#main').scrollTop = 0;
-    };
-  const rs = $('#gdRescan');
-  if (rs)
-    rs.onclick = (e) => {
-      e.preventDefault();
-      loadGameData(true);
-    };
-  const add = $('#stAdd');
-  if (add)
-    add.onclick = () => {
-      stackSizesState.adding = true;
-      rerenderStackSizesPage();
-      ($('#stPick') || $('#stNew'))?.focus();
-    };
-  document.querySelectorAll('#stNewCancel').forEach(
-    (b) =>
-      (b.onclick = () => {
-        stackSizesState.adding = false;
-        stackSizesState.pick = '';
-        rerenderStackSizesPage();
-      }),
-  );
-  const pk = $('#stPick');
-  if (pk) {
-    pk.oninput = () => {
-      stackSizesState.pick = pk.value;
-      const pos = pk.selectionStart;
-      rerenderStackSizesPage();
-      const n = $('#stPick');
-      n.focus();
-      n.setSelectionRange(pos, pos);
-    };
-    pk.onkeydown = (e) => {
-      if (e.key === 'Escape') {
-        stackSizesState.adding = false;
-        stackSizesState.pick = '';
-        rerenderStackSizesPage();
-      }
-    };
-  }
+  wireSearchBox('#stQ', (v) => (stackSizesState.q = v), rerenderStackSizesPage);
+  wirePageLinks('[data-stgomult]', 'Engrams & Crafting');
+  wireRescanLink();
   const addCls = (cls, max) => {
     const list = stackOverrides();
     if (list.some((e) => e.it && e.it.cls.toLowerCase() === cls.toLowerCase())) {
@@ -243,28 +166,16 @@ function wireStackSizesPage() {
         addCls(b.dataset.stpickadd, n ? n.stack : 100);
       }),
   );
-  const addNew = () => {
-    let v = $('#stNew')
-      .value.trim()
-      .replace(/^["']|["']$/g, '');
-    const bp = v.match(/([A-Za-z0-9_]+)\.\1(?:_C)?'?$/);
-    if (bp) v = bp[1];
-    v = v.replace(/^.*[/.]/, '');
-    if (v && !/_C$/.test(v)) v += '_C';
-    if (!/^[A-Za-z0-9_]+_C$/.test(v)) {
-      toast('That doesn’t look like an item class name (letters, numbers and _ ending in _C).', true);
-      return;
-    }
-    const n = normalStackSize(v);
-    addCls(v, n ? n.stack : 100);
-  };
-  const ok = $('#stNewOk');
-  if (ok) ok.onclick = addNew;
-  const nw = $('#stNew');
-  if (nw)
-    nw.onkeydown = (e) => {
-      if (e.key === 'Enter') addNew();
-    };
+  wireAddPicker({
+    prefix: 'st',
+    pageState: stackSizesState,
+    rerender: rerenderStackSizesPage,
+    kind: 'an item',
+    addClassName: (cls) => {
+      const n = normalStackSize(cls);
+      addCls(cls, n ? n.stack : 100);
+    },
+  });
   document.querySelectorAll('[data-stmax]').forEach(
     (n) =>
       (n.onchange = () => {

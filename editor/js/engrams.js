@@ -111,47 +111,24 @@ function setEngramAutoUnlock(cls, level) {
   rerenderEngramsPage();
 }
 function rerenderEngramsPage() {
-  const m = $('#main'),
-    y = m.scrollTop;
-  setHtml(m, engramsPageHtml());
-  wireSettingsPage();
-  wireEngramsPage();
-  m.scrollTop = y;
+  rerenderPage(engramsPageHtml, wireEngramsPage);
 }
 function matchesEngramSearch(r, q) {
   return !q || (engramName(r.cls) + ' ' + r.cls).toLowerCase().includes(q);
 }
 function engramPickerHtml(rows) {
-  const have = new Set(rows.map((r) => r.cls.toLowerCase()));
-  let h = html`<div class="mssec"><b>Add an engram</b>`;
-  const list = gameData.sid === state.server && !gameData.data?.scanning ? gameData.data?.engrams || [] : [];
-  if (list.length) {
-    const q = engramsState.pick.trim().toLowerCase();
-    const hits = q
-      ? list.filter((i) => (i.name + ' ' + i.cls + ' ' + (i.dlc || '')).toLowerCase().includes(q)).slice(0, 40)
-      : [];
-    h = html`${h}<div class="toolbar" style="margin:6px 0 8px"><input type="search" id="enPick" placeholder="Search the game’s engrams, e.g. campfire, saddle, metal…" value="${engramsState.pick}" spellcheck="false"><button class="btn" id="enNewCancel">Close</button></div>`;
-    if (q && !hits.length) h = html`${h}<div class="help">No engram matches “${engramsState.pick}”.</div>`;
-    const pickRow = (i) => {
-      const dlc = i.dlc ? html`<span class="chip">${i.dlc}</span>` : '';
-      const add = have.has(i.cls.toLowerCase())
-        ? html`<span class="help">Already listed</span>`
-        : html`<button class="btn small primary" data-enpickadd="${i.cls}">Add</button>`;
-      return html`<div class="crprow"><div class="crmain"><div class="crname"><b>${i.name}</b>${dlc}</div><div class="help">${normalEngramText(i)}</div><div class="key">${i.cls}</div></div>\n      <div class="crbtns">${add}</div></div>`;
-    };
-    if (hits.length)
-      h = html`${h}<div class="crpick">${hits.map(pickRow)}</div>${hits.length === 40 ? html`<div class="help">Showing the first 40. Type more to narrow it down.</div>` : ''}`;
-    if (!q)
-      h = html`${h}<div class="help">Type part of the engram’s name. It’s added with its normal level and cost, ready to change.</div>`;
-    h = html`${h}<details style="margin-top:10px"><summary class="help" style="cursor:pointer">Mod engram, or not in this list? Add it by class name</summary>`;
-  } else
-    h = html`${h}<div class="help" style="margin:6px 0 8px">${
-      state.mode === 'api'
-        ? 'The engram list isn’t ready yet, but you can add an engram by its class name:'
-        : 'Add an engram by its class name:'
-    }</div><div>`;
-  h = html`${h}<div class="help" style="margin:6px 0 8px">The class name looks like <code>EngramEntry_Campfire_C</code>. A pasted blueprint path works too.</div>\n    <div class="toolbar" style="margin:0"><input type="text" id="enNew" placeholder="EngramEntry_…_C" spellcheck="false"><button class="btn primary" id="enNewOk">Add</button>${list.length ? '' : html`<button class="btn" id="enNewCancel">Cancel</button>`}</div>`;
-  return html`${h}${list.length ? html`</details>` : html`</div>`}</div>`;
+  return addPickerHtml({
+    prefix: 'en',
+    noun: 'engram',
+    list: gameDataList('engrams'),
+    have: new Set(rows.map((r) => r.cls.toLowerCase())),
+    query: engramsState.pick,
+    placeholder: 'Search the game’s engrams, e.g. campfire, saddle, metal…',
+    addedWith: 'normal level and cost',
+    detail: normalEngramText,
+    classHelp: html`The class name looks like <code>EngramEntry_Campfire_C</code>. A pasted blueprint path works too.`,
+    classPlaceholder: 'EngramEntry_…_C',
+  });
 }
 function normalEngramText(n) {
   return n.manual
@@ -211,53 +188,9 @@ function engramsPageHtml() {
   return h;
 }
 function wireEngramsPage() {
-  const keepFocus = (id, setter) => {
-    const el = $(id);
-    if (!el) return;
-    el.oninput = () => {
-      setter(el.value);
-      const pos = el.selectionStart;
-      rerenderEngramsPage();
-      const n = $(id);
-      n.focus();
-      n.setSelectionRange(pos, pos);
-    };
-  };
-  keepFocus('#enQ', (v) => (engramsState.q = v));
-  keepFocus('#enPick', (v) => (engramsState.pick = v));
-  const close = () => {
-    engramsState.adding = false;
-    engramsState.pick = '';
-    rerenderEngramsPage();
-  };
-  const pk = $('#enPick');
-  if (pk)
-    pk.onkeydown = (e) => {
-      if (e.key === 'Escape') close();
-    };
-  document.querySelectorAll('#enNewCancel').forEach((b) => (b.onclick = close));
-  document.querySelectorAll('[data-engomain]').forEach(
-    (a) =>
-      (a.onclick = (e) => {
-        e.preventDefault();
-        state.cat = 'Engrams & Crafting';
-        render();
-        $('#main').scrollTop = 0;
-      }),
-  );
-  const rs = $('#gdRescan');
-  if (rs)
-    rs.onclick = (e) => {
-      e.preventDefault();
-      loadGameData(true);
-    };
-  const add = $('#enAdd');
-  if (add)
-    add.onclick = () => {
-      engramsState.adding = true;
-      rerenderEngramsPage();
-      ($('#enPick') || $('#enNew'))?.focus();
-    };
+  wireSearchBox('#enQ', (v) => (engramsState.q = v), rerenderEngramsPage);
+  wirePageLinks('[data-engomain]', 'Engrams & Crafting');
+  wireRescanLink();
   const addCls = (cls) => {
     if (engramRows().rows.some((r) => r.cls.toLowerCase() === cls.toLowerCase())) {
       toast(`${engramName(cls)} is already listed: change that one.`, true);
@@ -279,27 +212,13 @@ function wireEngramsPage() {
     toast(`Added ${engramName(cls)}. Change it, then click Save.`);
   };
   document.querySelectorAll('[data-enpickadd]').forEach((b) => (b.onclick = () => addCls(b.dataset.enpickadd)));
-  const addNew = () => {
-    let v = $('#enNew')
-      .value.trim()
-      .replace(/^["']|["']$/g, '');
-    const bp = v.match(/([A-Za-z0-9_]+)\.\1(?:_C)?'?$/);
-    if (bp) v = bp[1];
-    v = v.replace(/^.*[/.]/, '');
-    if (v && !/_C$/.test(v)) v += '_C';
-    if (!/^[A-Za-z0-9_]+_C$/.test(v)) {
-      toast('That doesn’t look like an engram class name (letters, numbers and _ ending in _C).', true);
-      return;
-    }
-    addCls(v);
-  };
-  const ok = $('#enNewOk');
-  if (ok) ok.onclick = addNew;
-  const nw = $('#enNew');
-  if (nw)
-    nw.onkeydown = (e) => {
-      if (e.key === 'Enter') addNew();
-    };
+  wireAddPicker({
+    prefix: 'en',
+    pageState: engramsState,
+    rerender: rerenderEngramsPage,
+    kind: 'an engram',
+    addClassName: addCls,
+  });
   const wholeNumber = (n, what) => {
     const v = Number(n.value);
     if (n.value.trim() === '' || !Number.isInteger(v) || v < 0 || v > 100000) {

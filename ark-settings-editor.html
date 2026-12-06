@@ -1923,6 +1923,173 @@ function guessSettingType(v) {
   if (/^-?\d*\.\d+$/.test(v)) return 'n';
   return 's';
 }
+/* ---------- shared page parts: re-render, page links, search boxes, pickers ---------- */
+
+/** Draw the open page again from its state (pageHtml, then wirePage), keeping the scroll position. */
+function rerenderPage(pageHtml, wirePage) {
+  const m = $('#main'),
+    y = m.scrollTop;
+  setHtml(m, pageHtml());
+  wireSettingsPage();
+  wirePage();
+  m.scrollTop = y;
+}
+
+/** Open another page at its top. */
+function goToPage(name) {
+  state.cat = name;
+  render();
+  $('#main').scrollTop = 0;
+}
+
+/** Every link matching selector opens the page called name. */
+function wirePageLinks(selector, name) {
+  document.querySelectorAll(selector).forEach(
+    (a) =>
+      (a.onclick = (e) => {
+        e.preventDefault();
+        goToPage(name);
+      }),
+  );
+}
+
+/** A search box that redraws the page on every key, and keeps its focus and cursor while it does. */
+function wireSearchBox(selector, setValue, rerender) {
+  const el = $(selector);
+  if (!el) return;
+  el.oninput = () => {
+    setValue(el.value);
+    const pos = el.selectionStart;
+    rerender();
+    const n = $(selector);
+    n.focus();
+    n.setSelectionRange(pos, pos);
+  };
+}
+
+/** The first `limit` entries of list whose text (name, class and DLC unless given) contains the query. */
+function pickerHits(list, query, limit, text = (i) => i.name + ' ' + i.cls + ' ' + (i.dlc || '')) {
+  const q = query.trim().toLowerCase();
+  return q ? list.filter((i) => text(i).toLowerCase().includes(q)).slice(0, limit) : [];
+}
+
+/** One row of a picker: name, DLC, a detail line (left out when not given), class name and an action button. */
+function pickerRowHtml(item, action, detail) {
+  const dlc = item.dlc ? html`<span class="chip">${item.dlc}</span>` : '';
+  const main =
+    detail === undefined
+      ? html`<b>${item.name}</b>${dlc ? html` ${dlc}` : ''}`
+      : html`<div class="crname"><b>${item.name}</b>${dlc}</div><div class="help">${detail}</div>`;
+  return html`<div class="crprow"><div class="crmain">${main}<div class="key">${item.cls}</div></div><div class="crbtns">${action}</div></div>`;
+}
+
+/**
+ * The picker used for items, engrams and creatures: a search box with buttons, then the matching rows (and
+ * `more` under them), or noMatch when the search finds nothing, or hint while the box is empty.
+ */
+function pickerHtml({ id, query, placeholder, style, buttons, hits, row, noMatch, more = '', hint = '' }) {
+  const box = html`<div class="toolbar" style="${style}"><input type="search" id="${id}" placeholder="${placeholder}" value="${query}" spellcheck="false">${buttons}</div>`;
+  if (hits.length) return html`${box}<div class="crpick">${hits.map(row)}</div>${more}`;
+  return html`${box}${query.trim() ? noMatch : hint}`;
+}
+
+/** A class name from what was typed or pasted (also a blueprint path), or '' if it isn't one. */
+function classNameFromText(text) {
+  let v = text.trim().replace(/^["']|["']$/g, '');
+  const bp = v.match(/([A-Za-z0-9_]+)\.\1(?:_C)?'?$/);
+  if (bp) v = bp[1]; // Blueprint'/Game/.../X.X'
+  v = v.replace(/^.*[/.]/, '');
+  if (v && !/_C$/.test(v)) v += '_C';
+  return /^[A-Za-z0-9_]+_C$/.test(v) ? v : '';
+}
+
+/**
+ * The "add by class name" box (#<prefix>New and its Add button): calls add(className) when it is one, and
+ * onEscape (if given) when Escape is pressed in it.
+ */
+function wireClassNameInput(prefix, kind, add, onEscape) {
+  const addTyped = () => {
+    const v = classNameFromText($(`#${prefix}New`).value);
+    if (!v) {
+      toast(`That doesn’t look like ${kind} class name (letters, numbers and _ ending in _C).`, true);
+      return;
+    }
+    add(v);
+  };
+  const ok = $(`#${prefix}NewOk`);
+  if (ok) ok.onclick = addTyped;
+  const nw = $(`#${prefix}New`);
+  if (nw)
+    nw.onkeydown = (e) => {
+      if (e.key === 'Enter') addTyped();
+      if (e.key === 'Escape') onEscape?.();
+    };
+}
+
+/**
+ * The "Add an item" box of Crafting costs, Stack sizes and Engrams: search the game's list (ids start with
+ * prefix), or type a class name, which always works (mods). noun is "item" or "engram"; classHelp is the line
+ * above the class name field.
+ */
+function addPickerHtml(opts) {
+  const { prefix, noun, matchNoun = noun, list, have, query, placeholder, addedWith, detail } = opts;
+  const listed = (cls) => have.has(cls.toLowerCase());
+  const action = (cls) =>
+    listed(cls)
+      ? html`<span class="help">Already listed</span>`
+      : html`<button class="btn small primary" ${raw(`data-${prefix}pickadd`)}="${cls}">Add</button>`;
+  let h = html`<div class="mssec"><b>Add an ${noun}</b>`;
+  if (list.length) {
+    const hits = pickerHits(list, query, 40);
+    h = html`${h}${pickerHtml({
+      id: `${prefix}Pick`,
+      query,
+      placeholder,
+      style: 'margin:6px 0 8px',
+      buttons: html`<button class="btn" id="${prefix}NewCancel">Close</button>`,
+      hits,
+      row: (i) => pickerRowHtml(i, action(i.cls), detail(i)),
+      noMatch: html`<div class="help">No ${matchNoun} matches “${query}”.</div>`,
+      more: hits.length === 40 ? html`<div class="help">Showing the first 40. Type more to narrow it down.</div>` : '',
+      hint: html`<div class="help">Type part of the ${noun}’s name. It’s added with its ${addedWith}, ready to change.</div>`,
+    })}`;
+    h = html`${h}<details style="margin-top:10px"><summary class="help" style="cursor:pointer">Mod ${noun}, or not in this list? Add it by class name</summary>`;
+  } else
+    h = html`${h}<div class="help" style="margin:6px 0 8px">${
+      state.mode === 'api'
+        ? `The ${noun} list isn’t ready yet, but you can add an ${noun} by its class name:`
+        : `Add an ${noun} by its class name:`
+    }</div><div>`;
+  const cancel = list.length ? '' : html`<button class="btn" id="${prefix}NewCancel">Cancel</button>`;
+  return html`${h}<div class="help" style="margin:6px 0 8px">${opts.classHelp}</div>\n    <div class="toolbar" style="margin:0"><input type="text" id="${prefix}New" placeholder="${opts.classPlaceholder}" spellcheck="false"><button class="btn primary" id="${prefix}NewOk">Add</button>${cancel}</div>${list.length ? html`</details>` : html`</div>`}</div>`;
+}
+
+/**
+ * Wires the add box of addPickerHtml: the search (pageState.pick), Escape / Close / Cancel, the #<prefix>Add
+ * button that opens it (pageState.adding), and adding by class name.
+ */
+function wireAddPicker({ prefix, pageState, rerender, kind, addClassName, onClassEscape }) {
+  wireSearchBox(`#${prefix}Pick`, (v) => (pageState.pick = v), rerender);
+  const close = () => {
+    pageState.adding = false;
+    pageState.pick = '';
+    rerender();
+  };
+  const pk = $(`#${prefix}Pick`);
+  if (pk)
+    pk.onkeydown = (e) => {
+      if (e.key === 'Escape') close();
+    };
+  document.querySelectorAll(`#${prefix}NewCancel`).forEach((b) => (b.onclick = close));
+  const add = $(`#${prefix}Add`);
+  if (add)
+    add.onclick = () => {
+      pageState.adding = true;
+      rerender();
+      ($(`#${prefix}Pick`) || $(`#${prefix}New`))?.focus();
+    };
+  wireClassNameInput(prefix, kind, addClassName, onClassEscape);
+}
 /* ---------- rendering ---------- */
 function renderNav() {
   const count = (cat) => CATALOG.filter((c) => c.c === cat && matchesSearch(c)).length;
@@ -2332,51 +2499,11 @@ function applyControlValue(id, t, raw) {
 }
 
 function wireSettingsPage() {
-  document.querySelectorAll('[data-crgo]').forEach(
-    (a) =>
-      (a.onclick = (e) => {
-        e.preventDefault();
-        state.cat = CRAFTING_PAGE;
-        render();
-        $('#main').scrollTop = 0;
-      }),
-  );
-  document.querySelectorAll('[data-stgo]').forEach(
-    (a) =>
-      (a.onclick = (e) => {
-        e.preventDefault();
-        state.cat = STACK_SIZES_PAGE;
-        render();
-        $('#main').scrollTop = 0;
-      }),
-  );
-  document.querySelectorAll('[data-engo]').forEach(
-    (a) =>
-      (a.onclick = (e) => {
-        e.preventDefault();
-        state.cat = ENGRAMS_PAGE;
-        render();
-        $('#main').scrollTop = 0;
-      }),
-  );
-  document.querySelectorAll('[data-ltgo]').forEach(
-    (a) =>
-      (a.onclick = (e) => {
-        e.preventDefault();
-        state.cat = LOOT_PAGE;
-        render();
-        $('#main').scrollTop = 0;
-      }),
-  );
-  document.querySelectorAll('[data-dsgo]').forEach(
-    (a) =>
-      (a.onclick = (e) => {
-        e.preventDefault();
-        state.cat = DINO_PAGE;
-        render();
-        $('#main').scrollTop = 0;
-      }),
-  );
+  wirePageLinks('[data-crgo]', CRAFTING_PAGE);
+  wirePageLinks('[data-stgo]', STACK_SIZES_PAGE);
+  wirePageLinks('[data-engo]', ENGRAMS_PAGE);
+  wirePageLinks('[data-ltgo]', LOOT_PAGE);
+  wirePageLinks('[data-dsgo]', DINO_PAGE);
   const main = $('#main');
   const q = $('#q');
   if (q) {
@@ -2587,12 +2714,7 @@ function wireSettingsPage() {
   }
   // mods
   const mg = main.querySelector('[data-mdgo]');
-  if (mg)
-    mg.onclick = () => {
-      state.cat = MODS_PAGE;
-      render();
-      $('#main').scrollTop = 0;
-    };
+  if (mg) mg.onclick = () => goToPage(MODS_PAGE);
   const sg = main.querySelector('[data-scgo]');
   if (sg) sg.onclick = openSchedulesPage;
   const modsGet = () =>
@@ -3535,12 +3657,7 @@ function wireBackupsPage() {
       if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
   const rm = $('#bkRemove');
-  if (rm)
-    rm.onclick = () => {
-      state.cat = REMOVE_PAGE;
-      render();
-      $('#main').scrollTop = 0;
-    };
+  if (rm) rm.onclick = () => goToPage(REMOVE_PAGE);
 }
 async function deleteBackups(items, msg) {
   if (!confirm(msg)) return;
@@ -4631,15 +4748,7 @@ function wireLaunchPage() {
         }
       }),
   );
-  document.querySelectorAll('[data-goadmin]').forEach(
-    (a) =>
-      (a.onclick = (e) => {
-        e.preventDefault();
-        state.cat = 'Administration';
-        render();
-        $('#main').scrollTop = 0;
-      }),
-  );
+  wirePageLinks('[data-goadmin]', 'Administration');
 }
 document.addEventListener('click', (e) => {
   const a = e.target.closest('[data-golaunch]');
@@ -5892,6 +6001,19 @@ function rerenderGameDataPage() {
   else if (state.cat === LOOT_PAGE) rerenderLootPage();
   else if (state.cat === DINO_PAGE) rerenderDinoPage();
 }
+/** One list from the open server's game data (items, stacks, engrams…), empty while it is being read. */
+function gameDataList(key) {
+  return gameData.sid === state.server && !gameData.data?.scanning ? gameData.data?.[key] || [] : [];
+}
+/** The "Read them again" link of gameDataStatusHtml. */
+function wireRescanLink() {
+  const rs = $('#gdRescan');
+  if (rs)
+    rs.onclick = (e) => {
+      e.preventDefault();
+      loadGameData(true);
+    };
+}
 function isGameDataReady() {
   return gameData.sid === state.server && gameData.data && !gameData.data.scanning && gameData.data.items?.length;
 }
@@ -5978,12 +6100,7 @@ function editCraftingOverride(i, fn) {
   rerenderCraftingPage();
 }
 function rerenderCraftingPage() {
-  const m = $('#main'),
-    y = m.scrollTop;
-  setHtml(m, craftingPageHtml());
-  wireSettingsPage();
-  wireCraftingPage();
-  m.scrollTop = y;
+  rerenderPage(craftingPageHtml, wireCraftingPage);
 }
 function craftingCostHtml(it) {
   return it.res.length
@@ -6014,38 +6131,20 @@ function gameDataStatusHtml() {
   return html`<div class="help" style="margin-bottom:10px">Item names, normal recipes and stack sizes come from this server’s game files (${(d.stacks || []).length} items, ${(d.items || []).length} craftable${d.errors ? `, ${d.errors} files unreadable` : ''}). <a href="#" id="gdRescan">Read them again</a> after a game update.</div>`;
 }
 function craftingItemPickerHtml(list) {
-  const have = new Set(list.filter((e) => e.it).map((e) => e.it.cls.toLowerCase()));
-  let h = html`<div class="mssec"><b>Add an item</b>`;
-  if (isGameDataReady()) {
-    const q = craftingState.pick.trim().toLowerCase();
-    const hits = q
-      ? gameData.data.items
-          .filter((i) => (i.name + ' ' + i.cls + ' ' + (i.dlc || '')).toLowerCase().includes(q))
-          .slice(0, 40)
-      : [];
-    h = html`${h}<div class="toolbar" style="margin:6px 0 8px"><input type="search" id="crPick" placeholder="Search the game’s items, e.g. stone wall, tranq, generator…" value="${craftingState.pick}" spellcheck="false"><button class="btn" id="crNewCancel">Close</button></div>`;
-    if (q && !hits.length) h = html`${h}<div class="help">No craftable item matches “${craftingState.pick}”.</div>`;
-    const pickRow = (i) => {
-      const dlc = i.dlc ? html`<span class="chip">${i.dlc}</span>` : '';
-      const normal = craftingCostHtml({ res: i.recipe.map(([c, a, e]) => ({ cls: c, amt: a, exact: e })) });
-      const add = have.has(i.cls.toLowerCase())
-        ? html`<span class="help">Already listed</span>`
-        : html`<button class="btn small primary" data-crpickadd="${i.cls}">Add</button>`;
-      return html`<div class="crprow"><div class="crmain"><div class="crname"><b>${i.name}</b>${dlc}</div><div class="help">Normal: ${normal}</div><div class="key">${i.cls}</div></div>\n        <div class="crbtns">${add}</div></div>`;
-    };
-    if (hits.length)
-      h = html`${h}<div class="crpick">${hits.map(pickRow)}</div>${hits.length === 40 ? html`<div class="help">Showing the first 40. Type more to narrow it down.</div>` : ''}`;
-    if (!q)
-      h = html`${h}<div class="help">Type part of the item’s name. It’s added with its normal recipe, ready to change.</div>`;
-    h = html`${h}<details style="margin-top:10px"><summary class="help" style="cursor:pointer">Mod item, or not in this list? Add it by class name</summary>`;
-  } else
-    h = html`${h}<div class="help" style="margin:6px 0 8px">${
-      state.mode === 'api'
-        ? 'The item list isn’t ready yet, but you can add an item by its class name:'
-        : 'Add an item by its class name:'
-    }</div><div>`;
-  h = html`${h}<div class="help" style="margin:6px 0 8px">The class name looks like <code>PrimalItemStructure_StoneWall_C</code>. A mod’s page or description usually lists them. A pasted blueprint path works too.</div>\n    <div class="toolbar" style="margin:0"><input type="text" id="crNew" placeholder="PrimalItem…_C" spellcheck="false"><button class="btn primary" id="crNewOk">Add</button>${isGameDataReady() ? '' : html`<button class="btn" id="crNewCancel">Cancel</button>`}</div>`;
-  return html`${h}${isGameDataReady() ? html`</details>` : html`</div>`}</div>`;
+  return addPickerHtml({
+    prefix: 'cr',
+    noun: 'item',
+    matchNoun: 'craftable item',
+    list: gameDataList('items'),
+    have: new Set(list.filter((e) => e.it).map((e) => e.it.cls.toLowerCase())),
+    query: craftingState.pick,
+    placeholder: 'Search the game’s items, e.g. stone wall, tranq, generator…',
+    addedWith: 'normal recipe',
+    detail: (i) =>
+      html`Normal: ${craftingCostHtml({ res: i.recipe.map(([c, a, e]) => ({ cls: c, amt: a, exact: e })) })}`,
+    classHelp: html`The class name looks like <code>PrimalItemStructure_StoneWall_C</code>. A mod’s page or description usually lists them. A pasted blueprint path works too.`,
+    classPlaceholder: 'PrimalItem…_C',
+  });
 }
 function resourceOptionsHtml(cur, extra) {
   const otherOption = (c) => html`<option value="${c}" ${c === cur ? 'selected' : ''}>${itemName(c)}</option>`;
@@ -6129,17 +6228,27 @@ function craftingPageHtml() {
     h = html`${h}<h2>Change many at once</h2><div class="mssec"><div class="toolbar" style="margin:0;flex-wrap:wrap">Multiply the costs of the ${shown.filter((e) => e.it).length} item${shown.filter((e) => e.it).length === 1 ? '' : 's'} shown${q ? ' (matching your search)' : ''} by\n    <input type="number" id="crMul" value="0.5" min="0" step="0.1" style="width:90px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:7px 9px"><button class="btn" id="crMulGo">Apply</button></div>\n    <div class="help" style="margin-top:6px">Amounts are rounded to whole numbers and never drop below 1. Nothing is saved until you click <b>Save</b>.</div></div>`;
   return h;
 }
+/** Adds an entry for the class name typed on the page (one resource, Stone, to change). */
+function addCraftingItem(cls) {
+  const list = craftingOverrides();
+  if (list.some((e) => e.it && e.it.cls.toLowerCase() === cls.toLowerCase())) {
+    toast(`${itemName(cls)} already has an entry: edit that one.`, true);
+    craftingState.q = itemName(cls);
+    craftingState.adding = false;
+    rerenderCraftingPage();
+    return;
+  }
+  const raws = list.map((x) => x.raw);
+  raws.push(formatCraftingOverride({ cls: cls, res: [{ cls: 'PrimalItemResource_Stone_C', amt: 1, exact: false }] }));
+  writeCraftingOverrides(raws);
+  craftingState.adding = false;
+  craftingState.q = '';
+  craftingState.open = new Set([raws.length - 1]);
+  rerenderCraftingPage();
+  toast(`Added ${itemName(cls)}. Set its resources, then click Save.`);
+}
 function wireCraftingPage() {
-  const q = $('#crQ');
-  if (q)
-    q.oninput = () => {
-      craftingState.q = q.value;
-      const pos = q.selectionStart;
-      rerenderCraftingPage();
-      const n = $('#crQ');
-      n.focus();
-      n.setSelectionRange(pos, pos);
-    };
+  wireSearchBox('#crQ', (v) => (craftingState.q = v), rerenderCraftingPage);
   const dd = $('#crDedupe');
   if (dd)
     dd.onclick = () => {
@@ -6160,44 +6269,18 @@ function wireCraftingPage() {
       rerenderCraftingPage();
       toast(`Removed ${gone} exact cop${gone === 1 ? 'y' : 'ies'}. Click Save to keep it.`);
     };
-  const add = $('#crAdd');
-  if (add)
-    add.onclick = () => {
-      craftingState.adding = true;
-      rerenderCraftingPage();
-      ($('#crPick') || $('#crNew'))?.focus();
-    };
-  const nc = $('#crNewCancel');
-  if (nc)
-    nc.onclick = () => {
+  wireRescanLink();
+  wireAddPicker({
+    prefix: 'cr',
+    pageState: craftingState,
+    rerender: rerenderCraftingPage,
+    kind: 'an item',
+    addClassName: addCraftingItem,
+    onClassEscape: () => {
       craftingState.adding = false;
-      craftingState.pick = '';
       rerenderCraftingPage();
-    };
-  const rs = $('#gdRescan');
-  if (rs)
-    rs.onclick = (e) => {
-      e.preventDefault();
-      loadGameData(true);
-    };
-  const pk = $('#crPick');
-  if (pk) {
-    pk.oninput = () => {
-      craftingState.pick = pk.value;
-      const pos = pk.selectionStart;
-      rerenderCraftingPage();
-      const n = $('#crPick');
-      n.focus();
-      n.setSelectionRange(pos, pos);
-    };
-    pk.onkeydown = (e) => {
-      if (e.key === 'Escape') {
-        craftingState.adding = false;
-        craftingState.pick = '';
-        rerenderCraftingPage();
-      }
-    };
-  }
+    },
+  });
   document.querySelectorAll('[data-crpickadd]').forEach(
     (b) =>
       (b.onclick = () => {
@@ -6230,46 +6313,6 @@ function wireCraftingPage() {
         toast('Normal recipe filled in. Click Save to keep it.');
       }),
   );
-  const addNew = () => {
-    let v = $('#crNew')
-      .value.trim()
-      .replace(/^["']|["']$/g, '');
-    const bp = v.match(/([A-Za-z0-9_]+)\.\1(?:_C)?'?$/);
-    if (bp) v = bp[1]; // Blueprint'/Game/.../X.X'
-    v = v.replace(/^.*[/.]/, '');
-    if (v && !/_C$/.test(v)) v += '_C';
-    if (!/^[A-Za-z0-9_]+_C$/.test(v)) {
-      toast('That doesn’t look like an item class name (letters, numbers and _ ending in _C).', true);
-      return;
-    }
-    const list = craftingOverrides();
-    if (list.some((e) => e.it && e.it.cls.toLowerCase() === v.toLowerCase())) {
-      toast(`${itemName(v)} already has an entry: edit that one.`, true);
-      craftingState.q = itemName(v);
-      craftingState.adding = false;
-      rerenderCraftingPage();
-      return;
-    }
-    const raws = list.map((x) => x.raw);
-    raws.push(formatCraftingOverride({ cls: v, res: [{ cls: 'PrimalItemResource_Stone_C', amt: 1, exact: false }] }));
-    writeCraftingOverrides(raws);
-    craftingState.adding = false;
-    craftingState.q = '';
-    craftingState.open = new Set([raws.length - 1]);
-    rerenderCraftingPage();
-    toast(`Added ${itemName(v)}. Set its resources, then click Save.`);
-  };
-  const ok = $('#crNewOk');
-  if (ok) ok.onclick = addNew;
-  const nw = $('#crNew');
-  if (nw)
-    nw.onkeydown = (e) => {
-      if (e.key === 'Enter') addNew();
-      if (e.key === 'Escape') {
-        craftingState.adding = false;
-        rerenderCraftingPage();
-      }
-    };
   const ix = (s) => s.split(':').map(Number);
   document.querySelectorAll('[data-cropen]').forEach(
     (b) =>
@@ -6431,12 +6474,7 @@ function editStackOverride(i, fn) {
   rerenderStackSizesPage();
 }
 function rerenderStackSizesPage() {
-  const m = $('#main'),
-    y = m.scrollTop;
-  setHtml(m, stackSizesPageHtml());
-  wireSettingsPage();
-  wireStackSizesPage();
-  m.scrollTop = y;
+  rerenderPage(stackSizesPageHtml, wireStackSizesPage);
 }
 function stackSizeMultiplier() {
   const v = Number(state.G?.get(GUS_SECTION, 'ItemStackSizeMultiplier'));
@@ -6460,36 +6498,18 @@ function matchesStackSearch(e, q) {
   );
 }
 function stackItemPickerHtml(list) {
-  const have = new Set(list.filter((e) => e.it).map((e) => e.it.cls.toLowerCase()));
-  let h = html`<div class="mssec"><b>Add an item</b>`;
-  const items = gameData.sid === state.server && !gameData.data?.scanning ? gameData.data?.stacks || [] : [];
-  if (items.length) {
-    const q = stackSizesState.pick.trim().toLowerCase();
-    const hits = q
-      ? items.filter((i) => (i.name + ' ' + i.cls + ' ' + (i.dlc || '')).toLowerCase().includes(q)).slice(0, 40)
-      : [];
-    h = html`${h}<div class="toolbar" style="margin:6px 0 8px"><input type="search" id="stPick" placeholder="Search the game’s items, e.g. stone, element, narcotic…" value="${stackSizesState.pick}" spellcheck="false"><button class="btn" id="stNewCancel">Close</button></div>`;
-    if (q && !hits.length) h = html`${h}<div class="help">No item matches “${stackSizesState.pick}”.</div>`;
-    const pickRow = (i) => {
-      const dlc = i.dlc ? html`<span class="chip">${i.dlc}</span>` : '';
-      const add = have.has(i.cls.toLowerCase())
-        ? html`<span class="help">Already listed</span>`
-        : html`<button class="btn small primary" data-stpickadd="${i.cls}">Add</button>`;
-      return html`<div class="crprow"><div class="crmain"><div class="crname"><b>${i.name}</b>${dlc}</div><div class="help">Normal stack: ${formatInteger(i.stack)}</div><div class="key">${i.cls}</div></div>\n      <div class="crbtns">${add}</div></div>`;
-    };
-    if (hits.length)
-      h = html`${h}<div class="crpick">${hits.map(pickRow)}</div>${hits.length === 40 ? html`<div class="help">Showing the first 40. Type more to narrow it down.</div>` : ''}`;
-    if (!q)
-      h = html`${h}<div class="help">Type part of the item’s name. It’s added with its normal stack size, ready to change.</div>`;
-    h = html`${h}<details style="margin-top:10px"><summary class="help" style="cursor:pointer">Mod item, or not in this list? Add it by class name</summary>`;
-  } else
-    h = html`${h}<div class="help" style="margin:6px 0 8px">${
-      state.mode === 'api'
-        ? 'The item list isn’t ready yet, but you can add an item by its class name:'
-        : 'Add an item by its class name:'
-    }</div><div>`;
-  h = html`${h}<div class="help" style="margin:6px 0 8px">The class name looks like <code>PrimalItemResource_Stone_C</code>. A pasted blueprint path works too.</div>\n    <div class="toolbar" style="margin:0"><input type="text" id="stNew" placeholder="PrimalItem…_C" spellcheck="false"><button class="btn primary" id="stNewOk">Add</button>${items.length ? '' : html`<button class="btn" id="stNewCancel">Cancel</button>`}</div>`;
-  return html`${h}${items.length ? html`</details>` : html`</div>`}</div>`;
+  return addPickerHtml({
+    prefix: 'st',
+    noun: 'item',
+    list: gameDataList('stacks'),
+    have: new Set(list.filter((e) => e.it).map((e) => e.it.cls.toLowerCase())),
+    query: stackSizesState.pick,
+    placeholder: 'Search the game’s items, e.g. stone, element, narcotic…',
+    addedWith: 'normal stack size',
+    detail: (i) => `Normal stack: ${formatInteger(i.stack)}`,
+    classHelp: html`The class name looks like <code>PrimalItemResource_Stone_C</code>. A pasted blueprint path works too.`,
+    classPlaceholder: 'PrimalItem…_C',
+  });
 }
 function stackSizesPageHtml() {
   if (!state.M) return html`<div class="empty">Open a server (or its Game.ini) first.</div>`;
@@ -6550,63 +6570,9 @@ function stackSizesPageHtml() {
   return h;
 }
 function wireStackSizesPage() {
-  const q = $('#stQ');
-  if (q)
-    q.oninput = () => {
-      stackSizesState.q = q.value;
-      const pos = q.selectionStart;
-      rerenderStackSizesPage();
-      const n = $('#stQ');
-      n.focus();
-      n.setSelectionRange(pos, pos);
-    };
-  const gm = document.querySelector('[data-stgomult]');
-  if (gm)
-    gm.onclick = (e) => {
-      e.preventDefault();
-      state.cat = 'Engrams & Crafting';
-      render();
-      $('#main').scrollTop = 0;
-    };
-  const rs = $('#gdRescan');
-  if (rs)
-    rs.onclick = (e) => {
-      e.preventDefault();
-      loadGameData(true);
-    };
-  const add = $('#stAdd');
-  if (add)
-    add.onclick = () => {
-      stackSizesState.adding = true;
-      rerenderStackSizesPage();
-      ($('#stPick') || $('#stNew'))?.focus();
-    };
-  document.querySelectorAll('#stNewCancel').forEach(
-    (b) =>
-      (b.onclick = () => {
-        stackSizesState.adding = false;
-        stackSizesState.pick = '';
-        rerenderStackSizesPage();
-      }),
-  );
-  const pk = $('#stPick');
-  if (pk) {
-    pk.oninput = () => {
-      stackSizesState.pick = pk.value;
-      const pos = pk.selectionStart;
-      rerenderStackSizesPage();
-      const n = $('#stPick');
-      n.focus();
-      n.setSelectionRange(pos, pos);
-    };
-    pk.onkeydown = (e) => {
-      if (e.key === 'Escape') {
-        stackSizesState.adding = false;
-        stackSizesState.pick = '';
-        rerenderStackSizesPage();
-      }
-    };
-  }
+  wireSearchBox('#stQ', (v) => (stackSizesState.q = v), rerenderStackSizesPage);
+  wirePageLinks('[data-stgomult]', 'Engrams & Crafting');
+  wireRescanLink();
   const addCls = (cls, max) => {
     const list = stackOverrides();
     if (list.some((e) => e.it && e.it.cls.toLowerCase() === cls.toLowerCase())) {
@@ -6638,28 +6604,16 @@ function wireStackSizesPage() {
         addCls(b.dataset.stpickadd, n ? n.stack : 100);
       }),
   );
-  const addNew = () => {
-    let v = $('#stNew')
-      .value.trim()
-      .replace(/^["']|["']$/g, '');
-    const bp = v.match(/([A-Za-z0-9_]+)\.\1(?:_C)?'?$/);
-    if (bp) v = bp[1];
-    v = v.replace(/^.*[/.]/, '');
-    if (v && !/_C$/.test(v)) v += '_C';
-    if (!/^[A-Za-z0-9_]+_C$/.test(v)) {
-      toast('That doesn’t look like an item class name (letters, numbers and _ ending in _C).', true);
-      return;
-    }
-    const n = normalStackSize(v);
-    addCls(v, n ? n.stack : 100);
-  };
-  const ok = $('#stNewOk');
-  if (ok) ok.onclick = addNew;
-  const nw = $('#stNew');
-  if (nw)
-    nw.onkeydown = (e) => {
-      if (e.key === 'Enter') addNew();
-    };
+  wireAddPicker({
+    prefix: 'st',
+    pageState: stackSizesState,
+    rerender: rerenderStackSizesPage,
+    kind: 'an item',
+    addClassName: (cls) => {
+      const n = normalStackSize(cls);
+      addCls(cls, n ? n.stack : 100);
+    },
+  });
   document.querySelectorAll('[data-stmax]').forEach(
     (n) =>
       (n.onchange = () => {
@@ -6877,47 +6831,24 @@ function setEngramAutoUnlock(cls, level) {
   rerenderEngramsPage();
 }
 function rerenderEngramsPage() {
-  const m = $('#main'),
-    y = m.scrollTop;
-  setHtml(m, engramsPageHtml());
-  wireSettingsPage();
-  wireEngramsPage();
-  m.scrollTop = y;
+  rerenderPage(engramsPageHtml, wireEngramsPage);
 }
 function matchesEngramSearch(r, q) {
   return !q || (engramName(r.cls) + ' ' + r.cls).toLowerCase().includes(q);
 }
 function engramPickerHtml(rows) {
-  const have = new Set(rows.map((r) => r.cls.toLowerCase()));
-  let h = html`<div class="mssec"><b>Add an engram</b>`;
-  const list = gameData.sid === state.server && !gameData.data?.scanning ? gameData.data?.engrams || [] : [];
-  if (list.length) {
-    const q = engramsState.pick.trim().toLowerCase();
-    const hits = q
-      ? list.filter((i) => (i.name + ' ' + i.cls + ' ' + (i.dlc || '')).toLowerCase().includes(q)).slice(0, 40)
-      : [];
-    h = html`${h}<div class="toolbar" style="margin:6px 0 8px"><input type="search" id="enPick" placeholder="Search the game’s engrams, e.g. campfire, saddle, metal…" value="${engramsState.pick}" spellcheck="false"><button class="btn" id="enNewCancel">Close</button></div>`;
-    if (q && !hits.length) h = html`${h}<div class="help">No engram matches “${engramsState.pick}”.</div>`;
-    const pickRow = (i) => {
-      const dlc = i.dlc ? html`<span class="chip">${i.dlc}</span>` : '';
-      const add = have.has(i.cls.toLowerCase())
-        ? html`<span class="help">Already listed</span>`
-        : html`<button class="btn small primary" data-enpickadd="${i.cls}">Add</button>`;
-      return html`<div class="crprow"><div class="crmain"><div class="crname"><b>${i.name}</b>${dlc}</div><div class="help">${normalEngramText(i)}</div><div class="key">${i.cls}</div></div>\n      <div class="crbtns">${add}</div></div>`;
-    };
-    if (hits.length)
-      h = html`${h}<div class="crpick">${hits.map(pickRow)}</div>${hits.length === 40 ? html`<div class="help">Showing the first 40. Type more to narrow it down.</div>` : ''}`;
-    if (!q)
-      h = html`${h}<div class="help">Type part of the engram’s name. It’s added with its normal level and cost, ready to change.</div>`;
-    h = html`${h}<details style="margin-top:10px"><summary class="help" style="cursor:pointer">Mod engram, or not in this list? Add it by class name</summary>`;
-  } else
-    h = html`${h}<div class="help" style="margin:6px 0 8px">${
-      state.mode === 'api'
-        ? 'The engram list isn’t ready yet, but you can add an engram by its class name:'
-        : 'Add an engram by its class name:'
-    }</div><div>`;
-  h = html`${h}<div class="help" style="margin:6px 0 8px">The class name looks like <code>EngramEntry_Campfire_C</code>. A pasted blueprint path works too.</div>\n    <div class="toolbar" style="margin:0"><input type="text" id="enNew" placeholder="EngramEntry_…_C" spellcheck="false"><button class="btn primary" id="enNewOk">Add</button>${list.length ? '' : html`<button class="btn" id="enNewCancel">Cancel</button>`}</div>`;
-  return html`${h}${list.length ? html`</details>` : html`</div>`}</div>`;
+  return addPickerHtml({
+    prefix: 'en',
+    noun: 'engram',
+    list: gameDataList('engrams'),
+    have: new Set(rows.map((r) => r.cls.toLowerCase())),
+    query: engramsState.pick,
+    placeholder: 'Search the game’s engrams, e.g. campfire, saddle, metal…',
+    addedWith: 'normal level and cost',
+    detail: normalEngramText,
+    classHelp: html`The class name looks like <code>EngramEntry_Campfire_C</code>. A pasted blueprint path works too.`,
+    classPlaceholder: 'EngramEntry_…_C',
+  });
 }
 function normalEngramText(n) {
   return n.manual
@@ -6977,53 +6908,9 @@ function engramsPageHtml() {
   return h;
 }
 function wireEngramsPage() {
-  const keepFocus = (id, setter) => {
-    const el = $(id);
-    if (!el) return;
-    el.oninput = () => {
-      setter(el.value);
-      const pos = el.selectionStart;
-      rerenderEngramsPage();
-      const n = $(id);
-      n.focus();
-      n.setSelectionRange(pos, pos);
-    };
-  };
-  keepFocus('#enQ', (v) => (engramsState.q = v));
-  keepFocus('#enPick', (v) => (engramsState.pick = v));
-  const close = () => {
-    engramsState.adding = false;
-    engramsState.pick = '';
-    rerenderEngramsPage();
-  };
-  const pk = $('#enPick');
-  if (pk)
-    pk.onkeydown = (e) => {
-      if (e.key === 'Escape') close();
-    };
-  document.querySelectorAll('#enNewCancel').forEach((b) => (b.onclick = close));
-  document.querySelectorAll('[data-engomain]').forEach(
-    (a) =>
-      (a.onclick = (e) => {
-        e.preventDefault();
-        state.cat = 'Engrams & Crafting';
-        render();
-        $('#main').scrollTop = 0;
-      }),
-  );
-  const rs = $('#gdRescan');
-  if (rs)
-    rs.onclick = (e) => {
-      e.preventDefault();
-      loadGameData(true);
-    };
-  const add = $('#enAdd');
-  if (add)
-    add.onclick = () => {
-      engramsState.adding = true;
-      rerenderEngramsPage();
-      ($('#enPick') || $('#enNew'))?.focus();
-    };
+  wireSearchBox('#enQ', (v) => (engramsState.q = v), rerenderEngramsPage);
+  wirePageLinks('[data-engomain]', 'Engrams & Crafting');
+  wireRescanLink();
   const addCls = (cls) => {
     if (engramRows().rows.some((r) => r.cls.toLowerCase() === cls.toLowerCase())) {
       toast(`${engramName(cls)} is already listed: change that one.`, true);
@@ -7045,27 +6932,13 @@ function wireEngramsPage() {
     toast(`Added ${engramName(cls)}. Change it, then click Save.`);
   };
   document.querySelectorAll('[data-enpickadd]').forEach((b) => (b.onclick = () => addCls(b.dataset.enpickadd)));
-  const addNew = () => {
-    let v = $('#enNew')
-      .value.trim()
-      .replace(/^["']|["']$/g, '');
-    const bp = v.match(/([A-Za-z0-9_]+)\.\1(?:_C)?'?$/);
-    if (bp) v = bp[1];
-    v = v.replace(/^.*[/.]/, '');
-    if (v && !/_C$/.test(v)) v += '_C';
-    if (!/^[A-Za-z0-9_]+_C$/.test(v)) {
-      toast('That doesn’t look like an engram class name (letters, numbers and _ ending in _C).', true);
-      return;
-    }
-    addCls(v);
-  };
-  const ok = $('#enNewOk');
-  if (ok) ok.onclick = addNew;
-  const nw = $('#enNew');
-  if (nw)
-    nw.onkeydown = (e) => {
-      if (e.key === 'Enter') addNew();
-    };
+  wireAddPicker({
+    prefix: 'en',
+    pageState: engramsState,
+    rerender: rerenderEngramsPage,
+    kind: 'an engram',
+    addClassName: addCls,
+  });
   const wholeNumber = (n, what) => {
     const v = Number(n.value);
     if (n.value.trim() === '' || !Number.isInteger(v) || v < 0 || v > 100000) {
@@ -7419,18 +7292,21 @@ function lootCheck(path, k, on, label, title) {
   return html`<label class="help" title="${title}"><input type="checkbox" data-lf="${path}" data-lk="${k}" data-lt="b" ${on ? 'checked' : ''}> ${label}</label>`;
 }
 function lootPickerHtml(path) {
-  const items = gameData.sid === state.server && !gameData.data?.scanning ? gameData.data?.stacks || [] : [];
-  const q = lootState.pickQ.trim().toLowerCase();
-  const hits = q ? items.filter((i) => (i.name + ' ' + i.cls).toLowerCase().includes(q)).slice(0, 30) : [];
-  let h = html`<div class="mssec" style="margin:6px 0"><div class="toolbar" style="margin:0 0 6px"><input type="search" id="ltPickQ" placeholder="${items.length ? 'Search the game’s items…' : 'Item class name, e.g. PrimalItemResource_Stone_C'}" value="${lootState.pickQ}" spellcheck="false"><button class="btn" data-ltpicknew="${path}" title="Add what you typed as a class name">Add by class name</button><button class="btn" id="ltPickClose">Close</button></div>`;
-  if (hits.length)
-    h = html`${h}<div class="crpick">${hits.map(
-      (i) =>
-        html`<div class="crprow"><div class="crmain"><b>${i.name}</b>${i.dlc ? html` <span class="chip">${i.dlc}</span>` : ''}<div class="key">${i.cls}</div></div><div class="crbtns"><button class="btn small primary" data-ltpickadd="${path}" data-cls="${i.cls}">Add</button></div></div>`,
-    )}</div>`;
-  else if (q)
-    h = html`${h}<div class="help">No item matches. Mod item? Type its class name and click <b>Add by class name</b>.</div>`;
-  return html`${h}</div>`;
+  const items = gameDataList('stacks');
+  return html`<div class="mssec" style="margin:6px 0">${pickerHtml({
+    id: 'ltPickQ',
+    query: lootState.pickQ,
+    placeholder: items.length ? 'Search the game’s items…' : 'Item class name, e.g. PrimalItemResource_Stone_C',
+    style: 'margin:0 0 6px',
+    buttons: html`<button class="btn" data-ltpicknew="${path}" title="Add what you typed as a class name">Add by class name</button><button class="btn" id="ltPickClose">Close</button>`,
+    hits: pickerHits(items, lootState.pickQ, 30, (i) => i.name + ' ' + i.cls),
+    row: (i) =>
+      pickerRowHtml(
+        i,
+        html`<button class="btn small primary" data-ltpickadd="${path}" data-cls="${i.cls}">Add</button>`,
+      ),
+    noMatch: html`<div class="help">No item matches. Mod item? Type its class name and click <b>Add by class name</b>.</div>`,
+  })}</div>`;
 }
 function lootEntryHtml(e, path) {
   const items = lootEntryItems(e),
@@ -7553,12 +7429,7 @@ function lootPageHtml() {
   return lootState.open ? crateViewHtml(lootState.open) : crateListHtml();
 }
 function rerenderLootPage() {
-  const m = $('#main'),
-    y = m.scrollTop;
-  setHtml(m, lootPageHtml());
-  wireSettingsPage();
-  wireLootPage();
-  m.scrollTop = y;
+  rerenderPage(lootPageHtml, wireLootPage);
 }
 function openLootView(cls) {
   lootState.open = cls;
@@ -7589,26 +7460,9 @@ function setLootValue(node, k, t, el) {
 }
 function wireLootPage() {
   const cls = lootState.open;
-  const keepFocus = (id, set) => {
-    const el = $(id);
-    if (el)
-      el.oninput = () => {
-        set(el.value);
-        const pos = el.selectionStart;
-        rerenderLootPage();
-        const n = $(id);
-        n.focus();
-        n.setSelectionRange(pos, pos);
-      };
-  };
-  keepFocus('#ltQ', (v) => (lootState.q = v));
-  keepFocus('#ltPickQ', (v) => (lootState.pickQ = v));
-  const rs = $('#gdRescan');
-  if (rs)
-    rs.onclick = (e) => {
-      e.preventDefault();
-      loadGameData(true);
-    };
+  wireSearchBox('#ltQ', (v) => (lootState.q = v), rerenderLootPage);
+  wireSearchBox('#ltPickQ', (v) => (lootState.pickQ = v), rerenderLootPage);
+  wireRescanLink();
   const on = (sel, fn) => document.querySelectorAll(sel).forEach((el) => (el.onclick = (e) => fn(el, e)));
   on('[data-ltopen]', (el) => openLootView(el.dataset.ltopen));
   on('[data-ltback]', (el, e) => {
@@ -7624,28 +7478,11 @@ function wireLootPage() {
     lootState.adding = false;
     rerenderLootPage();
   });
-  const addNew = () => {
-    let v = $('#ltNew')
-      .value.trim()
-      .replace(/^["']|["']$/g, '');
-    const bp = v.match(/([A-Za-z0-9_]+)\.\1(?:_C)?'?$/);
-    if (bp) v = bp[1];
-    v = v.replace(/^.*[/.]/, '');
-    if (v && !/_C$/.test(v)) v += '_C';
-    if (!/^[A-Za-z0-9_]+_C$/.test(v)) {
-      toast('That doesn’t look like a crate class name (letters, numbers and _ ending in _C).', true);
-      return;
-    }
+  wireClassNameInput('lt', 'a crate', (v) => {
     lootState.adding = false;
     if (!lootOverrides().some((o) => sameCls(o.cls, v)) && !normalCrate(v)) addLootOverride(v, false);
     else openLootView(v);
-  };
-  on('#ltNewOk', addNew);
-  const nw = $('#ltNew');
-  if (nw)
-    nw.onkeydown = (e) => {
-      if (e.key === 'Enter') addNew();
-    };
+  });
   if (!cls) return;
   on('[data-ltcopy]', () => addLootOverride(cls, false));
   on('[data-ltappend]', () => addLootOverride(cls, true));
@@ -7881,22 +7718,23 @@ function areaState(cls) {
 
 /* ---------- creature picker ---------- */
 function dsPickerHtml(target, extra = '') {
-  const all = dsData()?.dinos || [],
-    q = dsState.pickQ.trim().toLowerCase();
-  const hits = q
-    ? all
-        .filter((d) => (d.name + ' ' + d.cls + ' ' + d.tag + ' ' + (d.dlc || '')).toLowerCase().includes(q))
-        .slice(0, 30)
-    : [];
-  let h = html`<div class="mssec" style="margin:6px 0 10px">${extra}<div class="toolbar" style="margin:0 0 6px"><input type="search" id="dsPickQ" placeholder="${all.length ? 'Search creatures, e.g. rex, raptor, wyvern…' : 'Creature class name, e.g. Rex_Character_BP_C'}" value="${dsState.pickQ}" spellcheck="false"><button class="btn" data-dspicknew="${target}" title="Use what you typed as a class name">Add by class name</button><button class="btn" id="dsPickClose">Close</button></div>`;
-  if (hits.length)
-    h = html`${h}<div class="crpick">${hits.map(
-      (d) =>
-        html`<div class="crprow"><div class="crmain"><b>${d.name}</b>${d.dlc ? html` <span class="chip">${d.dlc}</span>` : ''}<div class="key">${d.cls}</div></div><div class="crbtns"><button class="btn small primary" data-dspick="${target}" data-cls="${d.cls}">Pick</button></div></div>`,
-    )}</div>`;
-  else if (q)
-    h = html`${h}<div class="help">No creature matches. Mod creature? Type its class name and click <b>Add by class name</b>.</div>`;
-  return html`${h}</div>`;
+  const all = dsData()?.dinos || [];
+  return html`<div class="mssec" style="margin:6px 0 10px">${extra}${pickerHtml({
+    id: 'dsPickQ',
+    query: dsState.pickQ,
+    placeholder: all.length
+      ? 'Search creatures, e.g. rex, raptor, wyvern…'
+      : 'Creature class name, e.g. Rex_Character_BP_C',
+    style: 'margin:0 0 6px',
+    buttons: html`<button class="btn" data-dspicknew="${target}" title="Use what you typed as a class name">Add by class name</button><button class="btn" id="dsPickClose">Close</button>`,
+    hits: pickerHits(all, dsState.pickQ, 30, (d) => d.name + ' ' + d.cls + ' ' + d.tag + ' ' + (d.dlc || '')),
+    row: (d) =>
+      pickerRowHtml(
+        d,
+        html`<button class="btn small primary" data-dspick="${target}" data-cls="${d.cls}">Pick</button>`,
+      ),
+    noMatch: html`<div class="help">No creature matches. Mod creature? Type its class name and click <b>Add by class name</b>.</div>`,
+  })}</div>`;
 }
 
 /* ---------- main page ---------- */
@@ -8035,12 +7873,7 @@ function dinoPageHtml() {
   return dsState.open ? areaViewHtml(dsState.open) : dinoMainHtml();
 }
 function rerenderDinoPage() {
-  const m = $('#main'),
-    y = m.scrollTop;
-  setHtml(m, dinoPageHtml());
-  wireSettingsPage();
-  wireDinoPage();
-  m.scrollTop = y;
+  rerenderPage(dinoPageHtml, wireDinoPage);
 }
 
 /* ---------- changes ---------- */
@@ -8146,26 +7979,9 @@ function pickDino(target, cls) {
   if (target === 'area') return addToArea(dsState.open, cls);
 }
 function wireDinoPage() {
-  const keepFocus = (id, set) => {
-    const el = $(id);
-    if (el)
-      el.oninput = () => {
-        set(el.value);
-        const pos = el.selectionStart;
-        rerenderDinoPage();
-        const n = $(id);
-        n.focus();
-        n.setSelectionRange(pos, pos);
-      };
-  };
-  keepFocus('#dsQ', (v) => (dsState.q = v));
-  keepFocus('#dsPickQ', (v) => (dsState.pickQ = v));
-  const rs = $('#gdRescan');
-  if (rs)
-    rs.onclick = (e) => {
-      e.preventDefault();
-      loadGameData(true);
-    };
+  wireSearchBox('#dsQ', (v) => (dsState.q = v), rerenderDinoPage);
+  wireSearchBox('#dsPickQ', (v) => (dsState.pickQ = v), rerenderDinoPage);
+  wireRescanLink();
   const on = (sel, fn) => document.querySelectorAll(sel).forEach((el) => (el.onclick = (e) => fn(el, e)));
   const open = (cls) => {
     dsState.open = cls;

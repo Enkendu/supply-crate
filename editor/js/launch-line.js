@@ -185,15 +185,7 @@ function wireLaunchPage() {
         }
       }),
   );
-  document.querySelectorAll('[data-goadmin]').forEach(
-    (a) =>
-      (a.onclick = (e) => {
-        e.preventDefault();
-        state.cat = 'Administration';
-        render();
-        $('#main').scrollTop = 0;
-      }),
-  );
+  wirePageLinks('[data-goadmin]', 'Administration');
 }
 document.addEventListener('click', (e) => {
   const a = e.target.closest('[data-golaunch]');

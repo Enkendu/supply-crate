@@ -182,12 +182,7 @@ function wireBackupsPage() {
       if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
   const rm = $('#bkRemove');
-  if (rm)
-    rm.onclick = () => {
-      state.cat = REMOVE_PAGE;
-      render();
-      $('#main').scrollTop = 0;
-    };
+  if (rm) rm.onclick = () => goToPage(REMOVE_PAGE);
 }
 async function deleteBackups(items, msg) {
   if (!confirm(msg)) return;

@@ -407,51 +407,11 @@ function applyControlValue(id, t, raw) {
 }
 
 function wireSettingsPage() {
-  document.querySelectorAll('[data-crgo]').forEach(
-    (a) =>
-      (a.onclick = (e) => {
-        e.preventDefault();
-        state.cat = CRAFTING_PAGE;
-        render();
-        $('#main').scrollTop = 0;
-      }),
-  );
-  document.querySelectorAll('[data-stgo]').forEach(
-    (a) =>
-      (a.onclick = (e) => {
-        e.preventDefault();
-        state.cat = STACK_SIZES_PAGE;
-        render();
-        $('#main').scrollTop = 0;
-      }),
-  );
-  document.querySelectorAll('[data-engo]').forEach(
-    (a) =>
-      (a.onclick = (e) => {
-        e.preventDefault();
-        state.cat = ENGRAMS_PAGE;
-        render();
-        $('#main').scrollTop = 0;
-      }),
-  );
-  document.querySelectorAll('[data-ltgo]').forEach(
-    (a) =>
-      (a.onclick = (e) => {
-        e.preventDefault();
-        state.cat = LOOT_PAGE;
-        render();
-        $('#main').scrollTop = 0;
-      }),
-  );
-  document.querySelectorAll('[data-dsgo]').forEach(
-    (a) =>
-      (a.onclick = (e) => {
-        e.preventDefault();
-        state.cat = DINO_PAGE;
-        render();
-        $('#main').scrollTop = 0;
-      }),
-  );
+  wirePageLinks('[data-crgo]', CRAFTING_PAGE);
+  wirePageLinks('[data-stgo]', STACK_SIZES_PAGE);
+  wirePageLinks('[data-engo]', ENGRAMS_PAGE);
+  wirePageLinks('[data-ltgo]', LOOT_PAGE);
+  wirePageLinks('[data-dsgo]', DINO_PAGE);
   const main = $('#main');
   const q = $('#q');
   if (q) {
@@ -662,12 +622,7 @@ function wireSettingsPage() {
   }
   // mods
   const mg = main.querySelector('[data-mdgo]');
-  if (mg)
-    mg.onclick = () => {
-      state.cat = MODS_PAGE;
-      render();
-      $('#main').scrollTop = 0;
-    };
+  if (mg) mg.onclick = () => goToPage(MODS_PAGE);
   const sg = main.querySelector('[data-scgo]');
   if (sg) sg.onclick = openSchedulesPage;
   const modsGet = () =>

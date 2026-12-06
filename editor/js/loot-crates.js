@@ -267,18 +267,21 @@ function lootCheck(path, k, on, label, title) {
   return html`<label class="help" title="${title}"><input type="checkbox" data-lf="${path}" data-lk="${k}" data-lt="b" ${on ? 'checked' : ''}> ${label}</label>`;
 }
 function lootPickerHtml(path) {
-  const items = gameData.sid === state.server && !gameData.data?.scanning ? gameData.data?.stacks || [] : [];
-  const q = lootState.pickQ.trim().toLowerCase();
-  const hits = q ? items.filter((i) => (i.name + ' ' + i.cls).toLowerCase().includes(q)).slice(0, 30) : [];
-  let h = html`<div class="mssec" style="margin:6px 0"><div class="toolbar" style="margin:0 0 6px"><input type="search" id="ltPickQ" placeholder="${items.length ? 'Search the game’s items…' : 'Item class name, e.g. PrimalItemResource_Stone_C'}" value="${lootState.pickQ}" spellcheck="false"><button class="btn" data-ltpicknew="${path}" title="Add what you typed as a class name">Add by class name</button><button class="btn" id="ltPickClose">Close</button></div>`;
-  if (hits.length)
-    h = html`${h}<div class="crpick">${hits.map(
-      (i) =>
-        html`<div class="crprow"><div class="crmain"><b>${i.name}</b>${i.dlc ? html` <span class="chip">${i.dlc}</span>` : ''}<div class="key">${i.cls}</div></div><div class="crbtns"><button class="btn small primary" data-ltpickadd="${path}" data-cls="${i.cls}">Add</button></div></div>`,
-    )}</div>`;
-  else if (q)
-    h = html`${h}<div class="help">No item matches. Mod item? Type its class name and click <b>Add by class name</b>.</div>`;
-  return html`${h}</div>`;
+  const items = gameDataList('stacks');
+  return html`<div class="mssec" style="margin:6px 0">${pickerHtml({
+    id: 'ltPickQ',
+    query: lootState.pickQ,
+    placeholder: items.length ? 'Search the game’s items…' : 'Item class name, e.g. PrimalItemResource_Stone_C',
+    style: 'margin:0 0 6px',
+    buttons: html`<button class="btn" data-ltpicknew="${path}" title="Add what you typed as a class name">Add by class name</button><button class="btn" id="ltPickClose">Close</button>`,
+    hits: pickerHits(items, lootState.pickQ, 30, (i) => i.name + ' ' + i.cls),
+    row: (i) =>
+      pickerRowHtml(
+        i,
+        html`<button class="btn small primary" data-ltpickadd="${path}" data-cls="${i.cls}">Add</button>`,
+      ),
+    noMatch: html`<div class="help">No item matches. Mod item? Type its class name and click <b>Add by class name</b>.</div>`,
+  })}</div>`;
 }
 function lootEntryHtml(e, path) {
   const items = lootEntryItems(e),
@@ -401,12 +404,7 @@ function lootPageHtml() {
   return lootState.open ? crateViewHtml(lootState.open) : crateListHtml();
 }
 function rerenderLootPage() {
-  const m = $('#main'),
-    y = m.scrollTop;
-  setHtml(m, lootPageHtml());
-  wireSettingsPage();
-  wireLootPage();
-  m.scrollTop = y;
+  rerenderPage(lootPageHtml, wireLootPage);
 }
 function openLootView(cls) {
   lootState.open = cls;
@@ -437,26 +435,9 @@ function setLootValue(node, k, t, el) {
 }
 function wireLootPage() {
   const cls = lootState.open;
-  const keepFocus = (id, set) => {
-    const el = $(id);
-    if (el)
-      el.oninput = () => {
-        set(el.value);
-        const pos = el.selectionStart;
-        rerenderLootPage();
-        const n = $(id);
-        n.focus();
-        n.setSelectionRange(pos, pos);
-      };
-  };
-  keepFocus('#ltQ', (v) => (lootState.q = v));
-  keepFocus('#ltPickQ', (v) => (lootState.pickQ = v));
-  const rs = $('#gdRescan');
-  if (rs)
-    rs.onclick = (e) => {
-      e.preventDefault();
-      loadGameData(true);
-    };
+  wireSearchBox('#ltQ', (v) => (lootState.q = v), rerenderLootPage);
+  wireSearchBox('#ltPickQ', (v) => (lootState.pickQ = v), rerenderLootPage);
+  wireRescanLink();
   const on = (sel, fn) => document.querySelectorAll(sel).forEach((el) => (el.onclick = (e) => fn(el, e)));
   on('[data-ltopen]', (el) => openLootView(el.dataset.ltopen));
   on('[data-ltback]', (el, e) => {
@@ -472,28 +453,11 @@ function wireLootPage() {
     lootState.adding = false;
     rerenderLootPage();
   });
-  const addNew = () => {
-    let v = $('#ltNew')
-      .value.trim()
-      .replace(/^["']|["']$/g, '');
-    const bp = v.match(/([A-Za-z0-9_]+)\.\1(?:_C)?'?$/);
-    if (bp) v = bp[1];
-    v = v.replace(/^.*[/.]/, '');
-    if (v && !/_C$/.test(v)) v += '_C';
-    if (!/^[A-Za-z0-9_]+_C$/.test(v)) {
-      toast('That doesn’t look like a crate class name (letters, numbers and _ ending in _C).', true);
-      return;
-    }
+  wireClassNameInput('lt', 'a crate', (v) => {
     lootState.adding = false;
     if (!lootOverrides().some((o) => sameCls(o.cls, v)) && !normalCrate(v)) addLootOverride(v, false);
     else openLootView(v);
-  };
-  on('#ltNewOk', addNew);
-  const nw = $('#ltNew');
-  if (nw)
-    nw.onkeydown = (e) => {
-      if (e.key === 'Enter') addNew();
-    };
+  });
   if (!cls) return;
   on('[data-ltcopy]', () => addLootOverride(cls, false));
   on('[data-ltappend]', () => addLootOverride(cls, true));
