@@ -7,12 +7,13 @@ added to Handler's bases and to ROUTES below.
 from typing import ClassVar
 
 from ..base import HandlerBase, Route
-from . import backups, discord, files, gamedata, logs, mods, players, schedules, servers, worlds
+from . import backups, discord, files, gamedata, logs, mods, players, presets, schedules, servers, worlds
 
 
 class Handler(
     servers.ServerHandlers,
     files.FileHandlers,
+    presets.PresetHandlers,
     logs.LogHandlers,
     players.PlayerHandlers,
     backups.BackupHandlers,
@@ -28,6 +29,7 @@ class Handler(
         Route("GET", r"/(?:index\.html)?", HandlerBase.send_page),
         *servers.ROUTES,
         *files.ROUTES,
+        *presets.ROUTES,
         *logs.ROUTES,
         *players.ROUTES,
         *backups.ROUTES,

@@ -132,6 +132,40 @@ async function visitEveryPage(page, fake, problems) {
   }
 }
 
+/** Presets: a preset's changes (an unchanged setting left out), untick one, apply; save a preset without passwords. */
+async function checkPresetsPage(page, fake, problems) {
+  await page.evaluate(() => document.querySelector('#nav a[data-cat="Presets"]').click());
+  await settle(fake, page);
+  await page.evaluate(() => document.querySelector('[data-psshow="0"]').click());
+  await settle(fake, page);
+  for (const p of await accessibilityProblems(page)) problems.push(`Presets changes: ${p}`);
+  const rows = await page.evaluate(() => [...document.querySelectorAll('#main tbody tr')].map((r) => r.textContent));
+  assert.equal(rows.length, 2, `DifficultyOffset 1.0 = 1.000000 is no change: ${rows}`);
+  await page.evaluate(() => {
+    const box = document.querySelector('[data-pstick="0"]');
+    box.click();
+  });
+  assert.equal(await page.evaluate(() => document.querySelector('#psApply').textContent), 'Apply 1 change');
+  await page.evaluate(() => document.querySelector('#psApply').click());
+  await settle(fake, page);
+  assert.ok(!(await page.evaluate(() => document.querySelector('#save').disabled)), 'the change is not unsaved');
+  assert.ok(!fake.requests.some((r) => r.startsWith('PUT /api/servers/')), 'applying wrote the files');
+  await page.evaluate(() => {
+    document.querySelector('#psName').value = 'Saved';
+    document.querySelector('#psSave').click();
+  });
+  await settle(fake, page);
+  const [, body] = fake.bodies.find(([r]) => r === 'PUT /api/presets');
+  const sent = JSON.parse(body);
+  assert.equal(sent.name, 'Saved');
+  assert.ok(
+    sent.settings.some((x) => x.key === 'XPMultiplier' && x.values[0] === '2'),
+    'the applied change is in the new preset',
+  );
+  assert.ok(!body.includes('adminpass'), 'the admin password was sent');
+  assert.ok(!sent.settings.some((x) => /^(SessionName|ServerPassword)$/.test(x.key)), 'the name or password was sent');
+}
+
 test('every page opens without errors through the manager', { skip }, async () => {
   const fake = await startFakeManager();
   const errors = [],
@@ -176,6 +210,8 @@ test('every page opens without errors through the manager', { skip }, async () =
     await dialogClosed(page);
     await settle(fake, page);
     assert.ok(fake.requests.slice(seen).includes('GET /api/new-server'), 'OK did not clear the form');
+
+    await checkPresetsPage(page, fake, problems);
     await page.close();
   } finally {
     await fake.close();

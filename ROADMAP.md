@@ -26,8 +26,16 @@ tests, all checks pass, checked on a real server, a CHANGELOG note, and marked â
    any job runs, the manager refuses stop, force stop, restart, save and backups for that server (409), and the
    bot says "busy (saving)"; a second save within a minute gets 429. The console refuses `SaveWorld` (use the Save
    button), so every save is a job. Tested with a fake server whose save takes seconds to write._
-3. **Presets and copying settings.** Copy settings from one server to another, and save a set of settings as a
+3. âœ… **Presets and copying settings.** Copy settings from one server to another, and save a set of settings as a
    preset to apply later (never passwords, ports or session names).
+   _Done: a Presets page (Server menu). "Copy from another server" and each saved preset first list every setting
+   that would change (now / after, all ticked; tick all / untick all); applying changes the open files in the
+   editor only, and Save writes them as usual (backup, changed-on-disk check). A preset is the settings of the
+   pages' sections in GameUserSettings.ini and Game.ini, list keys (crafting costs ...) with all their lines.
+   Never copied: any key naming a password, SessionName, Port, QueryPort, RCONPort, RCONEnabled, MultiHome,
+   ActiveMods, ClusterDirOverride, the [SessionSettings] section, and server.env. Presets are kept in
+   presets.json in the manager's settings folder (`supply_crate/presets.py`, which drops excluded settings
+   again); `GET/PUT /api/presets`, `POST /api/presets/delete`._
 4. **Changes before saving.** See exactly what will change in each file before it is written.
 5. **Cluster wizard.** Link servers into a cluster (shared cluster ID and folder) so players can move characters
    and items between maps.

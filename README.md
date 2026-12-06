@@ -17,6 +17,8 @@ configure and back up all of them, from any PC on your network.
 - **New server wizard** and **world import**, including worlds from an older server install.
 - **Mods** with details and search from the Steam Workshop; **crafting costs**, **stack sizes**, **engrams**,
   **loot crates** and **dino spawns** editors that know the game's items and creatures.
+- **Presets**: copy settings from one server to another, or keep a set of settings to use again; you see every
+  change before it is made.
 - **Players & RCON console**, live server log, the server's full launch line.
 - **Discord bot** (optional): `/status`, `/start`, `/stop`, `/restart` and `/save` from Discord, and alerts for
   crashes, restarts, updates, starts and stops.

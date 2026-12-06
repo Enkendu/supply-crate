@@ -40,6 +40,14 @@ This file is written by `scripts/api_docs.py` from the route table; don't edit i
 | `GET /api/servers/{server}/files` | The settings files' text, plus compose.yaml override warnings. |
 | `PUT /api/servers/{server}/files` | Back up and write changed settings files (refused if changed on disk meanwhile). |
 
+## Settings presets
+
+| Request | What it does |
+|---|---|
+| `GET /api/presets` | The saved presets, and which settings are never copied. |
+| `PUT /api/presets` | Save a preset (replaces one of the same name); passwords, ports and the like are left out. |
+| `POST /api/presets/delete` | Delete a preset by name. |
+
 ## Server log
 
 | Request | What it does |

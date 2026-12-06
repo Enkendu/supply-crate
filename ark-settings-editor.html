@@ -2420,6 +2420,7 @@ const STACK_SIZES_PAGE = 'Stack sizes';
 const ENGRAMS_PAGE = 'Engrams';
 const LOOT_PAGE = 'Loot crates';
 const DINO_PAGE = 'Dino spawns';
+const PRESETS_PAGE = 'Presets';
 
 /**
  * Where setting c is kept: [[file, section]], Game.ini first for settings kept in both.
@@ -9610,6 +9611,358 @@ function initRemoveServer() {
     wire: wireRemovePage,
   });
 }
+/* ---------- presets and copying settings: from another server or a saved preset into the open server's files ---------- */
+
+/** @import { Html } from './html.js' */
+
+/**
+ * One setting of a preset or a copy: its file ('G' or 'M'), section, key and values (one per line).
+ * @typedef {object} PresetSetting
+ * @property {'G' | 'M'} file
+ * @property {string} section
+ * @property {string} key
+ * @property {string[]} values
+ */
+/**
+ * A saved preset, as the manager lists it.
+ * @typedef {object} Preset
+ * @property {string} name
+ * @property {number} saved  when it was saved (seconds since 1970)
+ * @property {string} source  the server it was made from
+ * @property {PresetSetting[]} settings
+ */
+/**
+ * Which settings are never copied (from the manager): these keys, these sections, and any key naming a password.
+ * @typedef {object} ExcludedRule
+ * @property {string[]} keys
+ * @property {string[]} sections
+ */
+/**
+ * One change a preset or copy would make: the setting's values now and after.
+ * @typedef {object} PresetChange
+ * @property {'G' | 'M'} file
+ * @property {string} section
+ * @property {string} key
+ * @property {string[]} now
+ * @property {string[]} after
+ */
+/** @typedef {{ G: IniFile | null, M: IniFile | null }} IniPair */
+
+const presetState = {
+  /** @type {Preset[] | null} */ presets: null,
+  /** @type {ExcludedRule} */ excluded: { keys: [], sections: [] },
+  error: '',
+  loading: false,
+  source: '',
+  /** @type {PresetChange[] | null} */ changes: null,
+  changesFrom: '',
+  /** @type {Set<number>} */ ticked: new Set(),
+};
+
+/**
+ * The sections a preset or copy takes settings from: [file, section] (those the settings pages show).
+ * @returns {['G' | 'M', string][]}
+ */
+function presetSections() {
+  const g = new Set([GUS_SECTION]);
+  for (const c of CATALOG) if (c.f.startsWith('G:')) g.add(c.f.slice(2));
+  return [...[...g].map((s) => /** @type {['G', string]} */ (['G', s])), ['M', GAME_SECTION]];
+}
+/**
+ * Whether a setting is never copied: it belongs to one server (password, port, name, mods ...).
+ * @param {ExcludedRule} rule
+ * @param {string} section
+ * @param {string} key
+ * @returns {boolean}
+ */
+function isExcluded(rule, section, key) {
+  const k = key.trim().toLowerCase();
+  return (
+    k.includes('password') ||
+    rule.keys.some((x) => x.toLowerCase() === k) ||
+    rule.sections.some((x) => x.toLowerCase() === section.trim().toLowerCase())
+  );
+}
+/**
+ * Every setting of the files that a preset or copy takes (each key once, with all its lines).
+ * @param {IniPair} files
+ * @param {ExcludedRule} rule
+ * @returns {PresetSetting[]}
+ */
+function settingsOf(files, rule) {
+  /** @type {PresetSetting[]} */
+  const out = [];
+  for (const [file, section] of presetSections()) {
+    const ini = files[file];
+    if (!ini) continue;
+    const seen = new Set();
+    for (const [key] of ini.entries(section)) {
+      if (seen.has(key.toLowerCase()) || isExcluded(rule, section, key)) continue;
+      seen.add(key.toLowerCase());
+      out.push({ file, section, key, values: ini.getAll(section, key) });
+    }
+  }
+  return out;
+}
+/**
+ * Whether two lists of values mean the same to ARK (True = true, 1.0 = 1).
+ * @param {string[]} a
+ * @param {string[]} b
+ * @returns {boolean}
+ */
+function sameValues(a, b) {
+  if (a.length !== b.length) return false;
+  return a.every((x, i) => {
+    const p = x.trim(),
+      q = b[i].trim();
+    if (p.toLowerCase() === q.toLowerCase() && /^(true|false)$/i.test(p)) return true;
+    return p === q || (p !== '' && q !== '' && isFinite(Number(p)) && Number(p) === Number(q));
+  });
+}
+/**
+ * The changes SETTINGS would make to FILES (settings that are already the same are left out).
+ * @param {IniPair} files
+ * @param {PresetSetting[]} settings
+ * @returns {PresetChange[]}
+ */
+function presetChanges(files, settings) {
+  /** @type {PresetChange[]} */
+  const out = [];
+  for (const s of settings) {
+    const ini = files[s.file];
+    if (!ini) continue;
+    const now = ini.getAll(s.section, s.key);
+    if (!sameValues(now, s.values)) out.push({ ...s, now, after: s.values });
+  }
+  return out;
+}
+/**
+ * Make the changes in FILES (in the editor only: nothing is saved).
+ * @param {IniPair} files
+ * @param {PresetChange[]} changes
+ */
+function applyChanges(files, changes) {
+  for (const c of changes) {
+    const ini = files[c.file];
+    if (!ini) continue;
+    if (c.after.length === 1) ini.set(c.section, c.key, c.after[0]);
+    else ini.setAll(c.section, c.key, c.after);
+  }
+}
+
+/**
+ * A setting's name for people: its label on the settings pages, else made from the key.
+ * @param {string} key
+ * @returns {string}
+ */
+function settingLabel(key) {
+  const k = key.toLowerCase();
+  const c = CATALOG.find((x) => x.k.toLowerCase() === k);
+  if (c) return c.l;
+  const fam = Object.keys(LIST_FAMILIES).find((x) => x.toLowerCase() === k);
+  return fam ? LIST_FAMILIES[fam] : labelFromKey(key);
+}
+/**
+ * Values in a table cell: the value, "n lines", or "not set".
+ * @param {string[]} values
+ * @returns {Html}
+ */
+function valuesHtml(values) {
+  if (!values.length) return html`<span class="help">not set</span>`;
+  if (values.length > 1) return html`${values.length} lines`;
+  const v = values[0];
+  return html`<code>${v.length > 60 ? v.slice(0, 57) + '…' : v}</code>`;
+}
+/** @returns {IniPair} the open server's files */
+const openFiles = () => ({ G: state.G, M: state.M });
+
+/** @returns {Html} */
+function changesHtml() {
+  const ch = presetState.changes;
+  let h = html`<h2>Changes from ${presetState.changesFrom}</h2>`;
+  if (!ch.length)
+    return html`${h}<div class="note">Nothing to change: this server already has the same settings.</div>\n  <div class="toolbar"><button type="button" class="btn" id="psClose">Close</button></div>`;
+  h = html`${h}<div class="help mb-6">Untick what you don't want. Applying changes the settings here in the editor; nothing is written until you click <b>Save</b>.</div>\n  <div class="toolbar"><button type="button" class="btn small" id="psAll">Tick all</button><button type="button" class="btn small" id="psNone">Untick all</button></div>`;
+  const rows = ch.map(
+    (c, i) =>
+      html`<tr><td class="shrink"><input type="checkbox" data-pstick="${i}" aria-label="Apply ${settingLabel(c.key)}" ${presetState.ticked.has(i) ? 'checked' : ''}></td><td>${settingLabel(c.key)}<div class="help">${c.file === 'G' ? 'GameUserSettings.ini' : 'Game.ini'} · ${c.key}</div></td><td>${valuesHtml(c.now)}</td><td>${valuesHtml(c.after)}</td></tr>`,
+  );
+  return html`${h}<table class="bk"><thead><tr><th></th><th class="w">Setting</th><th>Now</th><th>After</th></tr></thead><tbody>${rows}</tbody></table>\n  <div class="toolbar"><button type="button" class="btn primary" id="psApply" ${presetState.ticked.size ? '' : 'disabled'}>Apply ${presetState.ticked.size} change${presetState.ticked.size === 1 ? '' : 's'}</button><button type="button" class="btn" id="psClose">Cancel</button></div>`;
+}
+/** @returns {Html} */
+function presetListHtml() {
+  if (presetState.error) return html`<div class="note warn">${presetState.error}</div>`;
+  if (!presetState.presets) return html`<div class="help">Loading…</div>`;
+  if (!presetState.presets.length) return html`<div class="help">No presets yet.</div>`;
+  const rows = presetState.presets.map(
+    (p, i) =>
+      html`<tr><td class="nm">${p.name}</td><td>${p.source ? html`from ${p.source}` : ''}<div class="help">${new Date(p.saved * 1000).toLocaleString()} · ${p.settings.length} settings</div></td><td class="a"><button type="button" class="btn small" data-psshow="${i}">Show the changes</button> <button type="button" class="btn small" data-psdel="${i}">Delete</button></td></tr>`,
+  );
+  return html`<table class="bk"><thead><tr><th>Preset</th><th class="w">Made from</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+/** @returns {Html} */
+function presetsPageHtml() {
+  if (!state.G && !state.M) return html`<div class="empty">No server selected.</div>`;
+  let h = html`<h2 class="mt-4">Presets and copying settings</h2>\n  <div class="note">Copy settings from another server, or keep this server's settings as a preset to use on any server later. You see every change first, and nothing is written until you click <b>Save</b>.\n  Passwords, ports, the server name, mods, RCON and cluster settings are never copied, and neither is server.env (launch options, the session name).</div>`;
+  if (presetState.changes) return html`${h}${changesHtml()}`;
+  const others = state.servers.filter((s) => s.id !== state.server);
+  h = html`${h}<h2>Copy from another server</h2>`;
+  h = others.length
+    ? html`${h}<div class="toolbar"><select class="btn" id="psSource" aria-label="Server to copy from">${others.map((s) => html`<option value="${s.id}" ${s.id === presetState.source ? 'selected' : ''}>${s.name}</option>`)}</select><button type="button" class="btn" id="psCopy">Show the changes</button></div>`
+    : html`${h}<div class="help">There's no other server to copy from.</div>`;
+  h = html`${h}<h2>Presets</h2>${presetListHtml()}\n  <div class="toolbar"><input type="text" id="psName" aria-label="Preset name" placeholder="Name for a new preset, e.g. Relaxed PvE" maxlength="60" autocomplete="off"><button type="button" class="btn" id="psSave">Save this server's settings as a preset</button></div>`;
+  if (changedFiles().length)
+    h = html`${h}<div class="help">The preset takes the settings as they are here now, including changes you haven't saved yet.</div>`;
+  return h;
+}
+
+/** Fetch the presets (and the rule for what is never copied) from the manager, once: saving and deleting
+ * update the list from their answers. */
+async function loadPresets() {
+  if (presetState.presets || presetState.loading) return;
+  presetState.loading = true;
+  try {
+    const j = await apiGet(apiPath('presets'));
+    presetState.presets = j.presets;
+    presetState.excluded = j.excluded;
+    presetState.error = '';
+  } catch (err) {
+    presetState.error = "Couldn't load the presets: " + err.message;
+  }
+  presetState.loading = false;
+  if (state.cat === PRESETS_PAGE) render();
+}
+/**
+ * Show the changes SETTINGS would make to the open server, all ticked.
+ * @param {PresetSetting[]} settings
+ * @param {string} from  where they come from, for the heading
+ */
+function showChanges(settings, from) {
+  presetState.changes = presetChanges(openFiles(), settings);
+  presetState.changesFrom = from;
+  presetState.ticked = new Set(presetState.changes.map((_, i) => i));
+  render();
+}
+/** Show what copying the chosen server's settings would change. */
+async function copyFromServer() {
+  const sid = $('#psSource').value;
+  presetState.source = sid;
+  try {
+    const j = await apiGet(apiPath('servers', sid, 'files'));
+    const files = {
+      G: j.files.G != null ? new IniFile(j.files.G) : null,
+      M: j.files.M != null ? new IniFile(j.files.M) : null,
+    };
+    showChanges(settingsOf(files, presetState.excluded), state.servers.find((s) => s.id === sid)?.name || sid);
+  } catch (err) {
+    toast("Couldn't read that server's settings: " + err.message, true);
+  }
+}
+/** Save the open server's settings as a preset under the typed name. */
+async function savePreset() {
+  const name = $('#psName').value.trim();
+  if (!name) {
+    toast('Type a name for the preset first.', true);
+    $('#psName').focus();
+    return;
+  }
+  if (
+    presetState.presets?.some((p) => p.name.toLowerCase() === name.toLowerCase()) &&
+    !(await askToConfirm(`There's already a preset called ${name}. Replace it?`, { ok: 'Replace' }))
+  )
+    return;
+  const source = state.servers.find((s) => s.id === state.server)?.name || state.server;
+  try {
+    const j = await apiPut(apiPath('presets'), {
+      name,
+      source,
+      settings: settingsOf(openFiles(), presetState.excluded),
+    });
+    presetState.presets = j.presets;
+    toast(`Saved the preset ${j.preset.name} (${j.preset.settings.length} settings).`);
+    render();
+  } catch (err) {
+    toast("Couldn't save the preset: " + err.message, true);
+  }
+}
+/**
+ * Delete a preset after asking.
+ * @param {Preset} p
+ */
+async function deletePreset(p) {
+  if (!(await askToConfirm(`Delete the preset ${p.name}?`, { ok: 'Delete' }))) return;
+  try {
+    presetState.presets = (await apiPost(apiPath('presets', 'delete'), { name: p.name })).presets;
+    render();
+  } catch (err) {
+    toast("Couldn't delete the preset: " + err.message, true);
+  }
+}
+/** Apply the ticked changes in the editor. */
+function applyTicked() {
+  const picked = presetState.changes.filter((_, i) => presetState.ticked.has(i));
+  applyChanges(openFiles(), picked);
+  presetState.changes = null;
+  updateSaveButton();
+  render();
+  toast(
+    `Changed ${picked.length} setting${picked.length === 1 ? '' : 's'}. Check them, then click Save to write them.`,
+  );
+}
+function wirePresetsPage() {
+  const on = (sel, fn) => {
+    const el = $(sel);
+    if (el) el.onclick = fn;
+  };
+  on('#psCopy', copyFromServer);
+  on('#psSave', savePreset);
+  on('#psApply', applyTicked);
+  on('#psAll', () => {
+    presetState.ticked = new Set(presetState.changes.map((_, i) => i));
+    render();
+  });
+  on('#psNone', () => {
+    presetState.ticked = new Set();
+    render();
+  });
+  on('#psClose', () => {
+    presetState.changes = null;
+    render();
+  });
+  const name = $('#psName');
+  if (name) name.onkeydown = (e) => e.key === 'Enter' && savePreset();
+  for (const b of $$('[data-psshow]')) {
+    const p = presetState.presets[Number(b.dataset.psshow)];
+    b.onclick = () => showChanges(p.settings, `the preset ${p.name}`);
+  }
+  for (const b of $$('[data-psdel]')) b.onclick = () => deletePreset(presetState.presets[Number(b.dataset.psdel)]);
+  for (const c of $$('[data-pstick]'))
+    c.onchange = () => {
+      const i = Number(c.dataset.pstick);
+      if (c.checked) presetState.ticked.add(i);
+      else presetState.ticked.delete(i);
+      const b = $('#psApply');
+      const n = presetState.ticked.size;
+      b.disabled = !n;
+      b.textContent = `Apply ${n} change${n === 1 ? '' : 's'}`;
+    };
+}
+
+/** Register the Presets page. Called once by startup.js. */
+function initPresets() {
+  registerPage({
+    name: PRESETS_PAGE,
+    group: 'server',
+    order: 5.5,
+    available: () => state.mode === 'api' && state.server,
+    serverOpened: () => {
+      presetState.changes = null;
+    },
+    html: presetsPageHtml,
+    wire: wirePresetsPage,
+    load: loadPresets,
+  });
+}
 /* ---------- Stack sizes page (ConfigOverrideItemMaxQuantity in Game.ini) ---------- */
 
 
@@ -9919,6 +10272,7 @@ initBackups();
 initRemoveServer();
 initMods();
 initLaunchLine();
+initPresets();
 initNewServer();
 initDiscord();
 initSchedules();

@@ -68,6 +68,7 @@ AREAS = {  # handler module -> heading
     "base": "The page",
     "servers": "Servers and jobs",
     "files": "Settings files",
+    "presets": "Settings presets",
     "logs": "Server log",
     "players": "Players and RCON",
     "backups": "Backups",

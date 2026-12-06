@@ -117,6 +117,7 @@ export const STACK_SIZES_PAGE = 'Stack sizes';
 export const ENGRAMS_PAGE = 'Engrams';
 export const LOOT_PAGE = 'Loot crates';
 export const DINO_PAGE = 'Dino spawns';
+export const PRESETS_PAGE = 'Presets';
 
 /**
  * Where setting c is kept: [[file, section]], Game.ini first for settings kept in both.

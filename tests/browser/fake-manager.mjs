@@ -202,8 +202,24 @@ const world = (id, kind, group, label, map) => ({
   mods: [],
 });
 
+const PRESET = {
+  name: 'Relaxed',
+  saved: NOW - 3600,
+  source: 'Test Center',
+  settings: [
+    { file: 'G', section: 'ServerSettings', key: 'DifficultyOffset', values: ['1.0'] },
+    { file: 'G', section: 'ServerSettings', key: 'MaxTamedDinos', values: ['8000'] },
+    { file: 'G', section: 'ServerSettings', key: 'XPMultiplier', values: ['2'] },
+  ],
+};
+const PRESETS = () => ({
+  presets: [PRESET],
+  excluded: { keys: ['SessionName', 'ServerAdminPassword', 'Port'], sections: ['SessionSettings'] },
+});
+
 /** The answers to GET requests, by path (without the api/ prefix and the query string). */
 const GET = {
+  presets: PRESETS,
   servers: () => ({ servers, docker: true }),
   [`servers/${SERVER}/files`]: () => ({
     files: { G: GUS, M: GAME, env: ENV },
@@ -339,8 +355,10 @@ const GET = {
   }),
 };
 
-/** The answers to POST and PUT requests that the pages make on their own (the test clicks no buttons). */
+/** The answers to POST and PUT requests (the bodies are logged in `bodies`, not read). */
 const POST = {
+  presets: () => ({ preset: { ...PRESET, name: 'Saved' }, ...PRESETS() }),
+  'presets/delete': () => ({ ...PRESETS(), presets: [] }),
   'new-server': () => ({
     problems: ['Give the server a name.'],
     plan: { name: '', folder: 'new-server', container: 'ark-new-server' },
@@ -362,14 +380,21 @@ function send(res, status, body, type = 'application/json', headers = {}) {
 
 /**
  * Start the fake manager on a free port. With api false, it only serves the page (as if opened without a manager).
- * Returns { url, requests, close() }; requests lists every request as "METHOD path".
+ * Returns { url, requests, bodies, close() }; requests lists every request as "METHOD path", bodies the
+ * ["METHOD path", body] of every POST and PUT.
  */
 export async function startFakeManager({ api = true } = {}) {
   const requests = [],
+    bodies = [],
     policy = pagePolicy();
   const server = createServer((req, res) => {
     const url = new URL(req.url, 'http://localhost');
     requests.push(`${req.method} ${url.pathname}`);
+    if (req.method !== 'GET') {
+      let body = '';
+      req.on('data', (chunk) => (body += chunk));
+      req.on('end', () => bodies.push([`${req.method} ${url.pathname}`, body]));
+    }
     if (url.pathname === '/')
       return send(res, 200, readFileSync(PAGE, 'utf8'), 'text/html; charset=utf-8', {
         'Content-Security-Policy': policy,
@@ -389,6 +414,7 @@ export async function startFakeManager({ api = true } = {}) {
   return {
     url: `http://127.0.0.1:${server.address().port}/`,
     requests,
+    bodies,
     close: () => {
       server.closeAllConnections();
       return new Promise((resolve) => server.close(resolve));
