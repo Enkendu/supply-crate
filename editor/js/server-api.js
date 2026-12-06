@@ -328,8 +328,9 @@ async function runServerAction(action) {
 function fillServerDropdown(pick) {
   const sel = $('#serverSel');
   if (!sel) return;
-  sel.innerHTML =
-    state.servers.map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}</option>`).join('') +
-    '<option value="__new">＋ New server…</option>';
+  setHtml(
+    sel,
+    html`${state.servers.map((s) => html`<option value="${s.id}">${s.name}</option>`)}<option value="__new">＋ New server…</option>`,
+  );
   sel.value = state.cat === NEW_PAGE ? '__new' : pick || state.server || state.servers[0]?.id || '__new';
 }

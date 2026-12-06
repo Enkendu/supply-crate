@@ -142,26 +142,15 @@ function dsPickerHtml(target, extra = '') {
         .filter((d) => (d.name + ' ' + d.cls + ' ' + d.tag + ' ' + (d.dlc || '')).toLowerCase().includes(q))
         .slice(0, 30)
     : [];
-  let h =
-    `<div class="mssec" style="margin:6px 0 10px">${extra}<div class="toolbar" style="margin:0 0 6px"><input type="search" ` +
-    `id="dsPickQ" placeholder="${all.length ? 'Search creatures, e.g. rex, raptor, wyvern…' : 'Creature class name, e.g. Rex_Character_BP_C'}" ` +
-    `value="${escapeHtml(dsState.pickQ)}" spellcheck="false"><button class="btn" data-dspicknew="${target}" ` +
-    `title="Use what you typed as a class name">Add by class name</button><button class="btn" id="dsPickClose">Close</button></div>`;
+  let h = html`<div class="mssec" style="margin:6px 0 10px">${extra}<div class="toolbar" style="margin:0 0 6px"><input type="search" id="dsPickQ" placeholder="${all.length ? 'Search creatures, e.g. rex, raptor, wyvern…' : 'Creature class name, e.g. Rex_Character_BP_C'}" value="${dsState.pickQ}" spellcheck="false"><button class="btn" data-dspicknew="${target}" title="Use what you typed as a class name">Add by class name</button><button class="btn" id="dsPickClose">Close</button></div>`;
   if (hits.length)
-    h +=
-      `<div class="crpick">` +
-      hits
-        .map(
-          (d) =>
-            `<div class="crprow"><div class="crmain"><b>${escapeHtml(d.name)}</b>${d.dlc ? ` <span class="chip">${escapeHtml(d.dlc)}</span>` : ''}` +
-            `<div class="key">${escapeHtml(d.cls)}</div></div><div class="crbtns"><button class="btn small primary" ` +
-            `data-dspick="${target}" data-cls="${escapeHtml(d.cls)}">Pick</button></div></div>`,
-        )
-        .join('') +
-      `</div>`;
+    h = html`${h}<div class="crpick">${hits.map(
+      (d) =>
+        html`<div class="crprow"><div class="crmain"><b>${d.name}</b>${d.dlc ? html` <span class="chip">${d.dlc}</span>` : ''}<div class="key">${d.cls}</div></div><div class="crbtns"><button class="btn small primary" data-dspick="${target}" data-cls="${d.cls}">Pick</button></div></div>`,
+    )}</div>`;
   else if (q)
-    h += `<div class="help">No creature matches. Mod creature? Type its class name and click <b>Add by class name</b>.</div>`;
-  return h + '</div>';
+    h = html`${h}<div class="help">No creature matches. Mod creature? Type its class name and click <b>Add by class name</b>.</div>`;
+  return html`${h}</div>`;
 }
 
 /* ---------- main page ---------- */
@@ -170,25 +159,21 @@ function multRowsHtml() {
   let h = '';
   for (const l of lines) {
     if (!l.node) {
-      h += `<div class="crrow bad"><div class="crmain"><b>Couldn’t read this entry</b> <span class="help">Kept as it is.</span><div class="key">${escapeHtml(l.raw)}</div></div></div>`;
+      h = html`${h}<div class="crrow bad"><div class="crmain"><b>Couldn’t read this entry</b> <span class="help">Kept as it is.</span><div class="key">${l.raw}</div></div></div>`;
       continue;
     }
     const names = tagNames(l.id),
       lim = ueBool(l.node, 'OverrideSpawnLimitPercentage', false),
       m = ueNum(l.node, 'SpawnWeightMultiplier', 1);
-    h +=
-      `<div class="crrow"><div class="crmain"><div class="crname"><b>${escapeHtml(names[0] || l.id)}</b>` +
-      (names.length > 1
-        ? `<span class="help">and ${names.length - 1} other kind${names.length > 2 ? 's' : ''} (${escapeHtml(names.slice(1, 4).join(', '))}${names.length > 4 ? '…' : ''})</span>`
-        : '') +
-      `</div><div class="crres" style="margin-top:6px">Spawns ×<input type="number" min="0" step="any" data-dsm="${l.i}" data-k="SpawnWeightMultiplier" ` +
-      `value="${formatNumber(m)}" title="1 = normal, 2 = twice as often, 0.5 = half as often">` +
-      `<span class="help">${m > 1 ? 'more often' : m < 1 ? 'less often' : 'normal'}</span>` +
-      `<label class="help"><input type="checkbox" data-dsm="${l.i}" data-k="OverrideSpawnLimitPercentage" ${lim ? 'checked' : ''}> At most</label>` +
-      (lim
-        ? `<input type="number" min="0" max="100" step="any" data-dsm="${l.i}" data-k="SpawnLimitPercentage" value="${formatNumber(Math.round(ueNum(l.node, 'SpawnLimitPercentage', 0.1) * 1000) / 10)}"><span class="help">% of a spawn area</span>`
-        : '<span class="help">… of a spawn area</span>') +
-      `</div><div class="key">Tag ${escapeHtml(l.id)}</div></div><div class="crbtns"><button class="btn small" data-dsmdel="${l.i}">Remove</button></div></div>`;
+    h = html`${h}<div class="crrow"><div class="crmain"><div class="crname"><b>${names[0] || l.id}</b>${
+      names.length > 1
+        ? html`<span class="help">and ${names.length - 1} other kind${names.length > 2 ? 's' : ''} (${names.slice(1, 4).join(', ')}${names.length > 4 ? '…' : ''})</span>`
+        : ''
+    }</div><div class="crres" style="margin-top:6px">Spawns ×<input type="number" min="0" step="any" data-dsm="${l.i}" data-k="SpawnWeightMultiplier" value="${formatNumber(m)}" title="1 = normal, 2 = twice as often, 0.5 = half as often"><span class="help">${m > 1 ? 'more often' : m < 1 ? 'less often' : 'normal'}</span><label class="help"><input type="checkbox" data-dsm="${l.i}" data-k="OverrideSpawnLimitPercentage" ${lim ? 'checked' : ''}> At most</label>${
+      lim
+        ? html`<input type="number" min="0" max="100" step="any" data-dsm="${l.i}" data-k="SpawnLimitPercentage" value="${formatNumber(Math.round(ueNum(l.node, 'SpawnLimitPercentage', 0.1) * 1000) / 10)}"><span class="help">% of a spawn area</span>`
+        : html`<span class="help">… of a spawn area</span>`
+    }</div><div class="key">Tag ${l.id}</div></div><div class="crbtns"><button class="btn small" data-dsmdel="${l.i}">Remove</button></div></div>`;
   }
   return h;
 }
@@ -197,18 +182,11 @@ function replRowsHtml() {
   let h = '';
   for (const l of lines) {
     if (!l.node) {
-      h += `<div class="crrow bad"><div class="crmain"><b>Couldn’t read this entry</b> <span class="help">Kept as it is.</span><div class="key">${escapeHtml(l.raw)}</div></div></div>`;
+      h = html`${h}<div class="crrow bad"><div class="crmain"><b>Couldn’t read this entry</b> <span class="help">Kept as it is.</span><div class="key">${l.raw}</div></div></div>`;
       continue;
     }
     const to = (ueText(l.node, 'ToClassName') || '').trim();
-    h +=
-      `<div class="crrow"><div class="crmain"><div class="crname"><b>${escapeHtml(dinoName(l.id))}</b><span class="help">→</span>` +
-      (to ? `<b>${escapeHtml(dinoName(to))}</b>` : `<span class="chip bad">Doesn’t spawn</span>`) +
-      `</div><div class="key">${escapeHtml(l.id)}${to ? ' → ' + escapeHtml(to) : ''}</div></div>` +
-      `<div class="crbtns"><button class="btn small" data-dsreplto="${l.i}">${to ? 'Change' : 'Replace with…'}</button>` +
-      (to ? `<button class="btn small" data-dsreplnone="${l.i}">Remove instead</button>` : '') +
-      `<button class="btn small" data-dsrepldel="${l.i}">Undo</button></div></div>` +
-      (dsState.pick === `to:${l.i}` ? dsPickerHtml(`to:${l.i}`) : '');
+    h = html`${h}<div class="crrow"><div class="crmain"><div class="crname"><b>${dinoName(l.id)}</b><span class="help">→</span>${to ? html`<b>${dinoName(to)}</b>` : html`<span class="chip bad">Doesn’t spawn</span>`}</div><div class="key">${l.id}${to ? ' → ' + to : ''}</div></div><div class="crbtns"><button class="btn small" data-dsreplto="${l.i}">${to ? 'Change' : 'Replace with…'}</button>${to ? html`<button class="btn small" data-dsreplnone="${l.i}">Remove instead</button>` : ''}<button class="btn small" data-dsrepldel="${l.i}">Undo</button></div></div>${dsState.pick === `to:${l.i}` ? dsPickerHtml(`to:${l.i}`) : ''}`;
   }
   return h;
 }
@@ -234,52 +212,28 @@ function areaListHtml() {
       (a.n?.dlc || '').localeCompare(b.n?.dlc || '') ||
       areaLabel(a.cls).localeCompare(areaLabel(b.cls), undefined, { numeric: true }),
   );
-  let h =
-    `<div class="toolbar"><input type="search" id="dsQ" placeholder="Search areas or creatures, e.g. beach, rex, cave…" ` +
-    `value="${escapeHtml(dsState.q)}"></div><div class="help" style="margin-bottom:8px">${rows.length} spawn area${rows.length === 1 ? '' : 's'}${q ? ` · ${shown.length} shown` : ''}</div>`;
+  let h = html`<div class="toolbar"><input type="search" id="dsQ" placeholder="Search areas or creatures, e.g. beach, rex, cave…" value="${dsState.q}"></div><div class="help" style="margin-bottom:8px">${rows.length} spawn area${rows.length === 1 ? '' : 's'}${q ? ` · ${shown.length} shown` : ''}</div>`;
   if (!rows.length)
-    h += `<div class="empty">${state.mode === 'api' ? 'No spawn areas found yet.' : 'Spawn areas come from the server’s game files: open a server in the manager.'}</div>`;
+    h = html`${h}<div class="empty">${state.mode === 'api' ? 'No spawn areas found yet.' : 'Spawn areas come from the server’s game files: open a server in the manager.'}</div>`;
   let group = null;
-  h += '<div class="crl">';
+  h = html`${h}<div class="crl">`;
   for (const r of shown) {
     const g = r.n ? r.n.dlc || 'Base game' : 'Other areas';
     if (g !== group) {
       group = g;
-      h += `</div><h2>${escapeHtml(g)}</h2><div class="crl">`;
+      h = html`${h}</div><h2>${g}</h2><div class="crl">`;
     }
-    const chips =
-      (dsAreaLine(ADD_KEY, r.cls) ? '<span class="chip new">Creatures added</span>' : '') +
-      (dsAreaLine(SUB_KEY, r.cls) ? '<span class="chip new">Creatures removed</span>' : '') +
-      (dsAreaLine(OVR_KEY, r.cls) ? '<span class="chip bad">Replaced by an override</span>' : '') +
-      (!r.n && d ? '<span class="chip">Not in the game files</span>' : '');
-    h +=
-      `<div class="crrow"><div class="crmain"><div class="crname"><b>${escapeHtml(areaLabel(r.cls))}</b>${chips}</div>` +
-      `<div class="help">${escapeHtml(r.names.slice(0, 8).join(', '))}${r.names.length > 8 ? ` and ${r.names.length - 8} more` : ''}</div>` +
-      `<div class="key">${escapeHtml(r.cls)}</div></div><div class="crbtns"><button class="btn small" data-dsopen="${escapeHtml(r.cls)}">Open</button></div></div>`;
+    const chips = html`${dsAreaLine(ADD_KEY, r.cls) ? html`<span class="chip new">Creatures added</span>` : ''}${dsAreaLine(SUB_KEY, r.cls) ? html`<span class="chip new">Creatures removed</span>` : ''}${dsAreaLine(OVR_KEY, r.cls) ? html`<span class="chip bad">Replaced by an override</span>` : ''}${!r.n && d ? html`<span class="chip">Not in the game files</span>` : ''}`;
+    h = html`${h}<div class="crrow"><div class="crmain"><div class="crname"><b>${areaLabel(r.cls)}</b>${chips}</div><div class="help">${r.names.slice(0, 8).join(', ')}${r.names.length > 8 ? ` and ${r.names.length - 8} more` : ''}</div><div class="key">${r.cls}</div></div><div class="crbtns"><button class="btn small" data-dsopen="${r.cls}">Open</button></div></div>`;
   }
-  return h + '</div>';
+  return html`${h}</div>`;
 }
 function dinoMainHtml() {
-  let h =
-    `<h2 style="margin-top:4px">Dino spawns</h2>\n` +
-    `  <div class="note">Change which creatures spawn and how often. Changes take effect after <b>Save</b> and ` +
-    `${state.mode === 'api' ? 'a <b>Restart</b>' : 'a restart'}. Creatures already in the world stay until they die ` +
-    `or the wild creatures are wiped (the console command <code>DestroyWildDinos</code>).</div>`;
-  h += gameDataStatusHtml();
-  h +=
-    `<h2>Spawn more or less</h2><div class="help" style="margin-bottom:8px">Everywhere on the map. A creature and its ` +
-    `kinds (Aberrant, Tek…) change together. Stored as <code>${MULT_KEY}</code>.</div>` +
-    `<div class="crl">${multRowsHtml()}</div><div style="margin:8px 0"><button class="btn" data-dsadd="mult">＋ Add a creature</button></div>` +
-    (dsState.pick === 'mult' ? dsPickerHtml('mult') : '');
-  h +=
-    `<h2>Replace or remove everywhere</h2><div class="help" style="margin-bottom:8px">Wherever this creature would ` +
-    `spawn, another one spawns instead, or nothing. Stored as <code>${REPL_KEY}</code>.</div>` +
-    `<div class="crl">${replRowsHtml()}</div><div style="margin:8px 0"><button class="btn" data-dsadd="repl">＋ Add a creature</button></div>` +
-    (dsState.pick === 'repl' ? dsPickerHtml('repl') : '');
-  h +=
-    `<h2>Spawn areas</h2><div class="help" style="margin-bottom:8px">Each part of a map draws its creatures from a ` +
-    `spawn area. Open one to see what spawns there, then remove creatures from it or add new ones.</div>` +
-    areaListHtml();
+  let h = html`<h2 style="margin-top:4px">Dino spawns</h2>\n  <div class="note">Change which creatures spawn and how often. Changes take effect after <b>Save</b> and ${state.mode === 'api' ? html`a <b>Restart</b>` : 'a restart'}. Creatures already in the world stay until they die or the wild creatures are wiped (the console command <code>DestroyWildDinos</code>).</div>`;
+  h = html`${h}${gameDataStatusHtml()}`;
+  h = html`${h}<h2>Spawn more or less</h2><div class="help" style="margin-bottom:8px">Everywhere on the map. A creature and its kinds (Aberrant, Tek…) change together. Stored as <code>${MULT_KEY}</code>.</div><div class="crl">${multRowsHtml()}</div><div style="margin:8px 0"><button class="btn" data-dsadd="mult">＋ Add a creature</button></div>${dsState.pick === 'mult' ? dsPickerHtml('mult') : ''}`;
+  h = html`${h}<h2>Replace or remove everywhere</h2><div class="help" style="margin-bottom:8px">Wherever this creature would spawn, another one spawns instead, or nothing. Stored as <code>${REPL_KEY}</code>.</div><div class="crl">${replRowsHtml()}</div><div style="margin:8px 0"><button class="btn" data-dsadd="repl">＋ Add a creature</button></div>${dsState.pick === 'repl' ? dsPickerHtml('repl') : ''}`;
+  h = html`${h}<h2>Spawn areas</h2><div class="help" style="margin-bottom:8px">Each part of a map draws its creatures from a spawn area. Open one to see what spawns there, then remove creatures from it or add new ones.</div>${areaListHtml()}`;
   return h;
 }
 
@@ -287,20 +241,13 @@ function dinoMainHtml() {
 function areaViewHtml(cls) {
   const a = areaState(cls),
     ovr = dsAreaLine(OVR_KEY, cls);
-  let h =
-    `<div style="margin:4px 0 8px"><a href="#" data-dsback>← Dino spawns</a></div>` +
-    `<h2 style="margin-top:4px">${escapeHtml(areaLabel(cls))}</h2><div class="crname" style="margin-bottom:8px">` +
-    `${a.n?.dlc ? `<span class="chip">${escapeHtml(a.n.dlc)}</span>` : ''}<span class="key">${escapeHtml(cls)}</span></div>`;
+  let h = html`<div style="margin:4px 0 8px"><a href="#" data-dsback>← Dino spawns</a></div><h2 style="margin-top:4px">${areaLabel(cls)}</h2><div class="crname" style="margin-bottom:8px">${a.n?.dlc ? html`<span class="chip">${a.n.dlc}</span>` : ''}<span class="key">${cls}</span></div>`;
   if (ovr)
-    h +=
-      `<div class="note warn">An override line replaces this area’s normal spawns (<code>${OVR_KEY}</code>). ` +
-      `What’s shown as normal below may not apply. It is kept as it is; edit it on the Lists &amp; overrides page.</div>`;
+    h = html`${h}<div class="note warn">An override line replaces this area’s normal spawns (<code>${OVR_KEY}</code>). What’s shown as normal below may not apply. It is kept as it is; edit it on the Lists &amp; overrides page.</div>`;
   if (!a.n)
-    h += `<div class="note">This area isn’t in the game files${dsData() ? '' : ' (they haven’t been read yet)'}, so its normal creatures can’t be shown. You can still add creatures.</div>`;
+    h = html`${h}<div class="note">This area isn’t in the game files${dsData() ? '' : ' (they haven’t been read yet)'}, so its normal creatures can’t be shown. You can still add creatures.</div>`;
   else {
-    h +=
-      `<h2>Normal creatures</h2><div class="help" style="margin-bottom:8px">Share = how often a spawn here is this creature ` +
-      `(or a group with it). “Now” includes your changes.</div><div class="crl">`;
+    h = html`${h}<h2>Normal creatures</h2><div class="help" style="margin-bottom:8px">Share = how often a spawn here is this creature (or a group with it). “Now” includes your changes.</div><div class="crl">`;
     for (const p of a.per.sort((x, y) => y.before - x.before)) {
       const rm = a.isRemoved(p.cls),
         lim = a.limitOf(p.cls),
@@ -311,61 +258,40 @@ function areaViewHtml(cls) {
             : sizes[0] > 1
               ? `groups of up to ${sizes[0]}`
               : '';
-      h +=
-        `<div class="crrow${rm ? ' bad' : ''}"><div class="crmain"><div class="crname"><b>${rm ? `<s>${escapeHtml(dinoName(p.cls))}</s>` : escapeHtml(dinoName(p.cls))}</b>` +
-        (rm ? '<span class="chip bad">Removed here</span>' : '') +
-        `</div><div class="help">Share ${pct(p.before)}${Math.abs(p.now - p.before) > 0.05 ? ` · now ${pct(p.now)}` : ''}` +
-        `${size ? ' · ' + size : ''}${lim !== undefined ? ` · at most ${pct(lim * 100)} of the area` : ''}</div>` +
-        `<div class="key">${escapeHtml(p.cls)}</div></div><div class="crbtns">` +
-        (rm
-          ? `<button class="btn small" data-dsunrm="${escapeHtml(p.cls)}">Undo</button>`
-          : `<button class="btn small" data-dsrm="${escapeHtml(p.cls)}">Remove here</button>`) +
-        `</div></div>`;
+      h = html`${h}<div class="crrow${rm ? ' bad' : ''}"><div class="crmain"><div class="crname"><b>${rm ? html`<s>${dinoName(p.cls)}</s>` : dinoName(p.cls)}</b>${rm ? html`<span class="chip bad">Removed here</span>` : ''}</div><div class="help">Share ${pct(p.before)}${Math.abs(p.now - p.before) > 0.05 ? ` · now ${pct(p.now)}` : ''}${size ? ' · ' + size : ''}${lim !== undefined ? ` · at most ${pct(lim * 100)} of the area` : ''}</div><div class="key">${p.cls}</div></div><div class="crbtns">${
+        rm
+          ? html`<button class="btn small" data-dsunrm="${p.cls}">Undo</button>`
+          : html`<button class="btn small" data-dsrm="${p.cls}">Remove here</button>`
+      }</div></div>`;
     }
-    h += '</div>';
+    h = html`${h}</div>`;
     const odd = a.removed.filter((r) => !a.per.some((p) => sameCls(p.cls, r)));
     if (odd.length)
-      h +=
-        `<div class="help mdwhy">Also listed as removed (not a normal creature here): ` +
-        odd
-          .map(
-            (c) =>
-              `${escapeHtml(dinoName(c))} <button class="ltx" data-dsunrm="${escapeHtml(c)}" title="Undo">×</button>`,
-          )
-          .join(', ') +
-        `</div>`;
+      h = html`${h}<div class="help mdwhy">Also listed as removed (not a normal creature here): ${joinHtml(
+        odd.map((c) => html`${dinoName(c)} <button class="ltx" data-dsunrm="${c}" title="Undo">×</button>`),
+        ', ',
+      )}</div>`;
   }
-  h +=
-    `<h2>Added creatures</h2><div class="help" style="margin-bottom:8px">Share = how often a spawn here is this ` +
-    `creature. Max = the most of this area it may fill (empty = no limit). Stored as <code>${ADD_KEY}</code>.</div><div class="crl">`;
+  h = html`${h}<h2>Added creatures</h2><div class="help" style="margin-bottom:8px">Share = how often a spawn here is this creature. Max = the most of this area it may fill (empty = no limit). Stored as <code>${ADD_KEY}</code>.</div><div class="crl">`;
   const limits = a.add?.node ? ueValues(ueList(a.add.node, 'NPCSpawnLimits')) : [];
   for (const e of a.added) {
     const c = e.dinos[0] || '',
       lim = limits.find((l) => sameCls(ueText(l, 'NPCClassString'), c)),
       limV = lim ? ueNum(lim, 'MaxPercentageOfDesiredNumToAllow', 1) : null;
-    h +=
-      `<div class="crrow"><div class="crmain"><div class="crname"><b>${escapeHtml(e.dinos.map(dinoName).join(' + ') || 'No creature')}</b></div>` +
-      `<div class="crres" style="margin-top:6px">Share <input type="number" min="0.01" max="99" step="any" data-dsshare="${e.j}" ` +
-      `value="${formatNumber(Math.round((e.weight / a.total) * 1000) / 10)}">%` +
-      ` Max <input type="number" min="0" max="100" step="any" data-dslimit="${e.j}" data-cls="${escapeHtml(c)}" ` +
-      `value="${limV === null ? '' : formatNumber(Math.round(limV * 1000) / 10)}" placeholder="no limit">%</div>` +
-      `<div class="key">${escapeHtml(e.dinos.join(', '))} · weight ${formatNumber(Math.round(e.weight * 10000) / 10000)}</div></div>` +
-      `<div class="crbtns"><button class="btn small" data-dsadddel="${e.j}">Remove</button></div></div>`;
+    h = html`${h}<div class="crrow"><div class="crmain"><div class="crname"><b>${e.dinos.map(dinoName).join(' + ') || 'No creature'}</b></div><div class="crres" style="margin-top:6px">Share <input type="number" min="0.01" max="99" step="any" data-dsshare="${e.j}" value="${formatNumber(Math.round((e.weight / a.total) * 1000) / 10)}">% Max <input type="number" min="0" max="100" step="any" data-dslimit="${e.j}" data-cls="${c}" value="${limV === null ? '' : formatNumber(Math.round(limV * 1000) / 10)}" placeholder="no limit">%</div><div class="key">${e.dinos.join(', ')} · weight ${formatNumber(Math.round(e.weight * 10000) / 10000)}</div></div><div class="crbtns"><button class="btn small" data-dsadddel="${e.j}">Remove</button></div></div>`;
   }
-  if (!a.added.length) h += `<div class="help">None yet.</div>`;
-  h +=
-    `</div><div style="margin:8px 0"><button class="btn" data-dsadd="area">＋ Add a creature here</button></div>` +
-    (dsState.pick === 'area' ? dsPickerHtml('area') : '');
+  if (!a.added.length) h = html`${h}<div class="help">None yet.</div>`;
+  h = html`${h}</div><div style="margin:8px 0"><button class="btn" data-dsadd="area">＋ Add a creature here</button></div>${dsState.pick === 'area' ? dsPickerHtml('area') : ''}`;
   return h;
 }
 function dinoPageHtml() {
-  if (!state.M) return '<div class="empty">Open a server (or its Game.ini) first.</div>';
+  if (!state.M) return html`<div class="empty">Open a server (or its Game.ini) first.</div>`;
   return dsState.open ? areaViewHtml(dsState.open) : dinoMainHtml();
 }
 function rerenderDinoPage() {
   const m = $('#main'),
     y = m.scrollTop;
-  m.innerHTML = dinoPageHtml();
+  setHtml(m, dinoPageHtml());
   wireSettingsPage();
   wireDinoPage();
   m.scrollTop = y;

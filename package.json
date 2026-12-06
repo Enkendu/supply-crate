@@ -5,7 +5,8 @@
   "license": "GPL-3.0-or-later",
   "type": "module",
   "scripts": {
-    "lint": "eslint . && stylelint editor/style.css && html-validate editor/index.html && prettier --check editor/ *.js *.json .htmlvalidate.json"
+    "lint": "eslint . && stylelint editor/style.css && html-validate editor/index.html && prettier --check editor/ tests/js/ *.js *.json .htmlvalidate.json",
+    "test": "node --test tests/js/"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

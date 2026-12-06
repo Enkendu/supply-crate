@@ -228,80 +228,57 @@ function lootWeights(e, n) {
 function itemsDropText(items, weights) {
   const total = weights.reduce((a, b) => a + b, 0) || 1,
     even = weights.every((w) => w === weights[0]);
-  return items
-    .map(
+  return joinHtml(
+    items.map(
       (c, j) =>
-        escapeHtml(itemName(c)) +
-        (items.length > 1 && !even ? ` <span class="help">${Math.round((weights[j] / total) * 100)}%</span>` : ''),
-    )
-    .join(', ');
+        itemName(c) +
+        (items.length > 1 && !even ? html` <span class="help">${Math.round((weights[j] / total) * 100)}%</span>` : ''),
+    ),
+    ', ',
+  );
 }
 
 /* ---------- normal loot (read from the game files) ---------- */
 function normalLootHtml(c) {
-  let h = `<div class="help" style="margin:4px 0 8px">Gives ${lootRange(c.minSets, c.maxSets)} of these ${c.sets.length} set${c.sets.length === 1 ? '' : 's'}${c.noRepeat ? ', never the same set twice' : ''}. Item quality ×${lootRange(c.minQ, c.maxQ)}.</div>`;
+  let h = html`<div class="help" style="margin:4px 0 8px">Gives ${lootRange(c.minSets, c.maxSets)} of these ${c.sets.length} set${c.sets.length === 1 ? '' : 's'}${c.noRepeat ? ', never the same set twice' : ''}. Item quality ×${lootRange(c.minQ, c.maxQ)}.</div>`;
   if (c.missing)
-    h += `<div class="note warn">This crate’s loot file (<code>${escapeHtml(c.missing)}</code>) wasn’t found, so its normal loot can’t be shown.</div>`;
+    h = html`${h}<div class="note warn">This crate’s loot file (<code>${c.missing}</code>) wasn’t found, so its normal loot can’t be shown.</div>`;
   for (const st of c.sets) {
-    h +=
-      `<div class="ltset"><div class="crname"><b>${escapeHtml(st.name || 'Set')}</b><span class="help">` +
-      `${lootRange(st.min, st.max)} item${st.max === 1 ? '' : 's'} · weight ${formatNumber(st.weight)}</span></div>`;
+    h = html`${h}<div class="ltset"><div class="crname"><b>${st.name || 'Set'}</b><span class="help">${lootRange(st.min, st.max)} item${st.max === 1 ? '' : 's'} · weight ${formatNumber(st.weight)}</span></div>`;
     if (st.missing)
-      h += `<div class="help mdwhy">Its loot file (<code>${escapeHtml(st.missing)}</code>) wasn’t found.</div>`;
+      h = html`${h}<div class="help mdwhy">Its loot file (<code>${st.missing}</code>) wasn’t found.</div>`;
     for (const e of st.entries)
-      h +=
-        `<div class="ltent"><div>${
-          itemsDropText(
-            e.items,
-            e.items.map((_, j) => e.weights[j] ?? 1),
-          ) || '<span class="help">No items</span>'
-        }</div>` +
-        `<div class="help">Quantity ${lootRange(e.minQty, e.maxQty)} · quality ${lootRange(e.minQ, e.maxQ)}` +
-        `${e.bp ? ' · always a blueprint' : e.bpChance ? ` · ${Math.round(e.bpChance * 100)}% blueprint` : ''}` +
-        ` · weight ${formatNumber(e.weight)}</div></div>`;
-    h += '</div>';
+      h = html`${h}<div class="ltent"><div>${
+        itemsDropText(
+          e.items,
+          e.items.map((_, j) => e.weights[j] ?? 1),
+        ) || html`<span class="help">No items</span>`
+      }</div><div class="help">Quantity ${lootRange(e.minQty, e.maxQty)} · quality ${lootRange(e.minQ, e.maxQ)}${e.bp ? ' · always a blueprint' : e.bpChance ? ` · ${Math.round(e.bpChance * 100)}% blueprint` : ''} · weight ${formatNumber(e.weight)}</div></div>`;
+    h = html`${h}</div>`;
   }
   return h;
 }
 
 /* ---------- the override editor ---------- */
 function lootNum(path, k, v, title, pct) {
-  return (
-    `<input type="number" min="0" step="any" data-lf="${path}" data-lk="${k}" data-lt="${pct ? 'pct' : 'n'}" ` +
-    `value="${escapeHtml(formatNumber(pct ? Math.round(v * 1000) / 10 : v))}" title="${title}">`
-  );
+  return html`<input type="number" min="0" step="any" data-lf="${path}" data-lk="${k}" data-lt="${pct ? 'pct' : 'n'}" value="${formatNumber(pct ? Math.round(v * 1000) / 10 : v)}" title="${title}">`;
 }
 function lootCheck(path, k, on, label, title) {
-  return (
-    `<label class="help" title="${title}"><input type="checkbox" data-lf="${path}" data-lk="${k}" data-lt="b" ` +
-    `${on ? 'checked' : ''}> ${label}</label>`
-  );
+  return html`<label class="help" title="${title}"><input type="checkbox" data-lf="${path}" data-lk="${k}" data-lt="b" ${on ? 'checked' : ''}> ${label}</label>`;
 }
 function lootPickerHtml(path) {
   const items = gameData.sid === state.server && !gameData.data?.scanning ? gameData.data?.stacks || [] : [];
   const q = lootState.pickQ.trim().toLowerCase();
   const hits = q ? items.filter((i) => (i.name + ' ' + i.cls).toLowerCase().includes(q)).slice(0, 30) : [];
-  let h =
-    `<div class="mssec" style="margin:6px 0"><div class="toolbar" style="margin:0 0 6px"><input type="search" ` +
-    `id="ltPickQ" placeholder="${items.length ? 'Search the game’s items…' : 'Item class name, e.g. PrimalItemResource_Stone_C'}" ` +
-    `value="${escapeHtml(lootState.pickQ)}" spellcheck="false">` +
-    `<button class="btn" data-ltpicknew="${path}" title="Add what you typed as a class name">Add by class name</button>` +
-    `<button class="btn" id="ltPickClose">Close</button></div>`;
+  let h = html`<div class="mssec" style="margin:6px 0"><div class="toolbar" style="margin:0 0 6px"><input type="search" id="ltPickQ" placeholder="${items.length ? 'Search the game’s items…' : 'Item class name, e.g. PrimalItemResource_Stone_C'}" value="${lootState.pickQ}" spellcheck="false"><button class="btn" data-ltpicknew="${path}" title="Add what you typed as a class name">Add by class name</button><button class="btn" id="ltPickClose">Close</button></div>`;
   if (hits.length)
-    h +=
-      `<div class="crpick">` +
-      hits
-        .map(
-          (i) =>
-            `<div class="crprow"><div class="crmain"><b>${escapeHtml(i.name)}</b>${i.dlc ? ` <span class="chip">${escapeHtml(i.dlc)}</span>` : ''}` +
-            `<div class="key">${escapeHtml(i.cls)}</div></div><div class="crbtns"><button class="btn small primary" ` +
-            `data-ltpickadd="${path}" data-cls="${escapeHtml(i.cls)}">Add</button></div></div>`,
-        )
-        .join('') +
-      `</div>`;
+    h = html`${h}<div class="crpick">${hits.map(
+      (i) =>
+        html`<div class="crprow"><div class="crmain"><b>${i.name}</b>${i.dlc ? html` <span class="chip">${i.dlc}</span>` : ''}<div class="key">${i.cls}</div></div><div class="crbtns"><button class="btn small primary" data-ltpickadd="${path}" data-cls="${i.cls}">Add</button></div></div>`,
+    )}</div>`;
   else if (q)
-    h += `<div class="help">No item matches. Mod item? Type its class name and click <b>Add by class name</b>.</div>`;
-  return h + '</div>';
+    h = html`${h}<div class="help">No item matches. Mod item? Type its class name and click <b>Add by class name</b>.</div>`;
+  return html`${h}</div>`;
 }
 function lootEntryHtml(e, path) {
   const items = lootEntryItems(e),
@@ -309,73 +286,36 @@ function lootEntryHtml(e, path) {
     total = w.reduce((a, b) => a + b, 0) || 1,
     edit = lootState.chances.has(path),
     even = w.every((x) => x === w[0]);
-  const chips = items
-    .map(
-      (it, j) =>
-        `<span class="ltitem"><b>${escapeHtml(itemName(it.cls))}</b>` +
-        (items.length > 1 && edit
-          ? ` <input type="number" min="0" step="any" data-lf="${path}" data-lk="w${j}" data-lt="n" value="${formatNumber(w[j])}" ` +
-            `title="Weight: how often this item is picked (${Math.round((w[j] / total) * 100)}%)">`
+  const chips = items.map(
+    (it, j) =>
+      html`<span class="ltitem"><b>${itemName(it.cls)}</b>${
+        items.length > 1 && edit
+          ? html` <input type="number" min="0" step="any" data-lf="${path}" data-lk="w${j}" data-lt="n" value="${formatNumber(w[j])}" title="Weight: how often this item is picked (${Math.round((w[j] / total) * 100)}%)">`
           : items.length > 1 && !even
-            ? ` <span class="help">${Math.round((w[j] / total) * 100)}%</span>`
-            : '') +
-        `<button class="ltx" data-ltdelitem="${path}" data-j="${j}" title="Remove ${escapeHtml(itemName(it.cls))}">×</button></span>`,
-    )
-    .join('');
-  return (
-    `<div class="ltent"><div class="crres">${chips || '<span class="chip bad">No items yet</span>'}` +
-    `<button class="btn small" data-ltpick="${path}">＋ Item</button>` +
-    (items.length > 1
-      ? `<button class="btn small" data-ltchances="${path}" title="How often each item is picked, when the entry gives one">` +
-        `${edit ? 'Done' : 'Chances'}</button>`
-      : '') +
-    `</div>` +
-    (lootState.pick === path ? lootPickerHtml(path) : '') +
-    `<div class="crres" style="margin-top:6px">Quantity ${lootNum(path, 'MinQuantity', ueNum(e, 'MinQuantity', 1), 'Smallest amount')}–` +
-    `${lootNum(path, 'MaxQuantity', ueNum(e, 'MaxQuantity', 1), 'Largest amount')}` +
-    ` Quality ${lootNum(path, 'MinQuality', ueNum(e, 'MinQuality', 0), 'Lowest quality (0 = primitive)')}–` +
-    `${lootNum(path, 'MaxQuality', ueNum(e, 'MaxQuality', 0), 'Highest quality')}` +
-    ` Blueprint ${lootNum(path, 'ChanceToBeBlueprintOverride', ueNum(e, 'ChanceToBeBlueprintOverride', 0), 'Chance it is a blueprint instead of the item, in %', true)}%` +
-    ` ${lootCheck(path, 'bForceBlueprint', ueBool(e, 'bForceBlueprint', false), 'Always a blueprint', 'Always give a blueprint, never the item itself')}` +
-    ` Weight ${lootNum(path, 'EntryWeight', ueNum(e, 'EntryWeight', 1), 'How often this entry is picked compared with the others in the set')}` +
-    `<button class="btn small" data-ltdelent="${path}">Remove</button></div></div>`
+            ? html` <span class="help">${Math.round((w[j] / total) * 100)}%</span>`
+            : ''
+      }<button class="ltx" data-ltdelitem="${path}" data-j="${j}" title="Remove ${itemName(it.cls)}">×</button></span>`,
   );
+  return html`<div class="ltent"><div class="crres">${chips || html`<span class="chip bad">No items yet</span>`}<button class="btn small" data-ltpick="${path}">＋ Item</button>${
+    items.length > 1
+      ? html`<button class="btn small" data-ltchances="${path}" title="How often each item is picked, when the entry gives one">${edit ? 'Done' : 'Chances'}</button>`
+      : ''
+  }</div>${lootState.pick === path ? lootPickerHtml(path) : ''}<div class="crres" style="margin-top:6px">Quantity ${lootNum(path, 'MinQuantity', ueNum(e, 'MinQuantity', 1), 'Smallest amount')}–${lootNum(path, 'MaxQuantity', ueNum(e, 'MaxQuantity', 1), 'Largest amount')} Quality ${lootNum(path, 'MinQuality', ueNum(e, 'MinQuality', 0), 'Lowest quality (0 = primitive)')}–${lootNum(path, 'MaxQuality', ueNum(e, 'MaxQuality', 0), 'Highest quality')} Blueprint ${lootNum(path, 'ChanceToBeBlueprintOverride', ueNum(e, 'ChanceToBeBlueprintOverride', 0), 'Chance it is a blueprint instead of the item, in %', true)}% ${lootCheck(path, 'bForceBlueprint', ueBool(e, 'bForceBlueprint', false), 'Always a blueprint', 'Always give a blueprint, never the item itself')} Weight ${lootNum(path, 'EntryWeight', ueNum(e, 'EntryWeight', 1), 'How often this entry is picked compared with the others in the set')}<button class="btn small" data-ltdelent="${path}">Remove</button></div></div>`;
 }
 function lootSetHtml(st, si) {
   const p = `s${si}`,
     entries = ueValues(ueList(st, 'ItemEntries'));
-  return (
-    `<div class="ltset"><div class="crres"><input type="text" data-lf="${p}" data-lk="SetName" data-lt="s" ` +
-    `value="${escapeHtml(ueText(st, 'SetName') || '')}" placeholder="Set name" style="flex:1;min-width:160px">` +
-    ` Gives ${lootNum(p, 'MinNumItems', ueNum(st, 'MinNumItems', 1), 'Fewest entries it gives')}–` +
-    `${lootNum(p, 'MaxNumItems', ueNum(st, 'MaxNumItems', 1), 'Most entries it gives')} items` +
-    ` Weight ${lootNum(p, 'SetWeight', ueNum(st, 'SetWeight', 1), 'How often this set is picked compared with the other sets')}` +
-    ` ${lootCheck(p, 'bItemsRandomWithoutReplacement', ueBool(st, 'bItemsRandomWithoutReplacement', true), 'Never the same entry twice', 'Each entry can be picked only once per crate')}` +
-    `<button class="btn small" data-ltdelset="${si}">Remove set</button></div>` +
-    (entries.length ? '' : '<div class="help mdwhy">This set has no entries.</div>') +
-    entries.map((e, ei) => lootEntryHtml(e, `${p}.e${ei}`)).join('') +
-    `<div style="margin-top:8px"><button class="btn small" data-ltaddent="${si}">＋ Add an entry</button></div></div>`
-  );
+  return html`<div class="ltset"><div class="crres"><input type="text" data-lf="${p}" data-lk="SetName" data-lt="s" value="${ueText(st, 'SetName') || ''}" placeholder="Set name" style="flex:1;min-width:160px"> Gives ${lootNum(p, 'MinNumItems', ueNum(st, 'MinNumItems', 1), 'Fewest entries it gives')}–${lootNum(p, 'MaxNumItems', ueNum(st, 'MaxNumItems', 1), 'Most entries it gives')} items Weight ${lootNum(p, 'SetWeight', ueNum(st, 'SetWeight', 1), 'How often this set is picked compared with the other sets')} ${lootCheck(p, 'bItemsRandomWithoutReplacement', ueBool(st, 'bItemsRandomWithoutReplacement', true), 'Never the same entry twice', 'Each entry can be picked only once per crate')}<button class="btn small" data-ltdelset="${si}">Remove set</button></div>${entries.length ? '' : html`<div class="help mdwhy">This set has no entries.</div>`}${entries.map((e, ei) => lootEntryHtml(e, `${p}.e${ei}`))}<div style="margin-top:8px"><button class="btn small" data-ltaddent="${si}">＋ Add an entry</button></div></div>`;
 }
 function lootEditorHtml(o) {
   const n = o.node,
     append = ueBool(n, 'bAppendItemSets', false),
     sets = ueValues(ueList(n, 'ItemSets'));
-  return (
-    `<div class="crres" style="margin:4px 0 10px"><button class="btn ${append ? '' : 'primary'}" data-ltmode="replace">` +
-    `Replace the normal loot</button><button class="btn ${append ? 'primary' : ''}" data-ltmode="append">Add to the normal loot</button></div>` +
-    `<div class="help" style="margin-bottom:8px">${
-      append
-        ? 'The sets below are added to the crate’s normal sets.'
-        : 'The crate gives only the sets below, instead of its normal loot.'
-    }</div>` +
-    `<div class="crres" style="margin-bottom:10px">Gives ${lootNum('c', 'MinItemSets', ueNum(n, 'MinItemSets', 1), 'Fewest sets per crate')}–` +
-    `${lootNum('c', 'MaxItemSets', ueNum(n, 'MaxItemSets', 1), 'Most sets per crate')} sets per crate ` +
-    `${lootCheck('c', 'bSetsRandomWithoutReplacement', ueBool(n, 'bSetsRandomWithoutReplacement', true), 'Never the same set twice', 'Each set can be picked only once per crate')}</div>` +
-    (sets.length ? '' : '<div class="note warn">No sets: this crate will be empty.</div>') +
-    sets.map(lootSetHtml).join('') +
-    `<div style="margin:10px 0"><button class="btn" data-ltaddset>＋ Add a set</button></div>`
-  );
+  return html`<div class="crres" style="margin:4px 0 10px"><button class="btn ${append ? '' : 'primary'}" data-ltmode="replace">Replace the normal loot</button><button class="btn ${append ? 'primary' : ''}" data-ltmode="append">Add to the normal loot</button></div><div class="help" style="margin-bottom:8px">${
+    append
+      ? 'The sets below are added to the crate’s normal sets.'
+      : 'The crate gives only the sets below, instead of its normal loot.'
+  }</div><div class="crres" style="margin-bottom:10px">Gives ${lootNum('c', 'MinItemSets', ueNum(n, 'MinItemSets', 1), 'Fewest sets per crate')}–${lootNum('c', 'MaxItemSets', ueNum(n, 'MaxItemSets', 1), 'Most sets per crate')} sets per crate ${lootCheck('c', 'bSetsRandomWithoutReplacement', ueBool(n, 'bSetsRandomWithoutReplacement', true), 'Never the same set twice', 'Each set can be picked only once per crate')}</div>${sets.length ? '' : html`<div class="note warn">No sets: this crate will be empty.</div>`}${sets.map(lootSetHtml)}<div style="margin:10px 0"><button class="btn" data-ltaddset>＋ Add a set</button></div>`;
 }
 
 /* ---------- the pages ---------- */
@@ -396,13 +336,13 @@ function crateChipsHtml(r) {
   const c = r.normal,
     o = r.ov[0];
   let h = '';
-  if (c?.level) h += `<span class="chip">Needs level ${c.level}</span>`;
-  if (c?.dlc) h += `<span class="chip">${escapeHtml(c.dlc)}</span>`;
+  if (c?.level) h = html`${h}<span class="chip">Needs level ${c.level}</span>`;
+  if (c?.dlc) h = html`${h}<span class="chip">${c.dlc}</span>`;
   if (o)
-    h += `<span class="chip new">${ueBool(o.node, 'bAppendItemSets', false) ? 'Extra loot added' : 'Loot changed'}</span>`;
-  if (r.ov.length > 1) h += `<span class="chip bad">Listed ${r.ov.length} times</span>`;
+    h = html`${h}<span class="chip new">${ueBool(o.node, 'bAppendItemSets', false) ? 'Extra loot added' : 'Loot changed'}</span>`;
+  if (r.ov.length > 1) h = html`${h}<span class="chip bad">Listed ${r.ov.length} times</span>`;
   if (!c && state.mode === 'api' && gameData.data && !gameData.data.scanning)
-    h += `<span class="chip">Not in the game files</span>`;
+    h = html`${h}<span class="chip">Not in the game files</span>`;
   return h;
 }
 function crateListHtml() {
@@ -412,34 +352,18 @@ function crateListHtml() {
       (r) => !q || (crateLabel(r.cls) + ' ' + r.cls + ' ' + (r.normal?.dlc || '')).toLowerCase().includes(q),
     );
   const changed = rows.filter((r) => r.ov.length).length;
-  let h =
-    `<h2 style="margin-top:4px">Loot crates</h2>\n` +
-    `  <div class="note">Change what supply drops (beacons), cave crates and ocean crates give. Open a crate to see ` +
-    `its normal loot, read from this server’s game files, then change it or add to it. Changes take effect after ` +
-    `<b>Save</b> and ${state.mode === 'api' ? 'a <b>Restart</b>' : 'a restart'}. Stored in Game.ini as ` +
-    `<code>${LOOT_KEY}</code>.</div>`;
-  h += gameDataStatusHtml();
-  h +=
-    `<div class="toolbar"><input type="search" id="ltQ" placeholder="Search crates, e.g. level 45, cave, ocean…" ` +
-    `value="${escapeHtml(lootState.q)}"><button class="btn" id="ltAdd">＋ Crate by class name</button></div>`;
+  let h = html`<h2 style="margin-top:4px">Loot crates</h2>\n  <div class="note">Change what supply drops (beacons), cave crates and ocean crates give. Open a crate to see its normal loot, read from this server’s game files, then change it or add to it. Changes take effect after <b>Save</b> and ${state.mode === 'api' ? html`a <b>Restart</b>` : 'a restart'}. Stored in Game.ini as <code>${LOOT_KEY}</code>.</div>`;
+  h = html`${h}${gameDataStatusHtml()}`;
+  h = html`${h}<div class="toolbar"><input type="search" id="ltQ" placeholder="Search crates, e.g. level 45, cave, ocean…" value="${lootState.q}"><button class="btn" id="ltAdd">＋ Crate by class name</button></div>`;
   if (lootState.adding)
-    h +=
-      `<div class="mssec"><b>Add a crate by its class name</b><div class="help" style="margin:6px 0 8px">For mod ` +
-      `crates, or crates of maps whose files aren’t installed. It looks like <code>SupplyCrate_Level03_C</code>.</div>` +
-      `<div class="toolbar" style="margin:0"><input type="text" id="ltNew" placeholder="SupplyCrate_…_C" spellcheck="false">` +
-      `<button class="btn primary" id="ltNewOk">Add</button><button class="btn" id="ltNewCancel">Cancel</button></div></div>`;
-  h +=
-    `<div class="help" style="margin-bottom:8px">${rows.length} crate${rows.length === 1 ? '' : 's'}` +
-    `${changed ? ` · ${changed} changed` : ''}${q ? ` · ${shown.length} shown` : ''}</div>`;
+    h = html`${h}<div class="mssec"><b>Add a crate by its class name</b><div class="help" style="margin:6px 0 8px">For mod crates, or crates of maps whose files aren’t installed. It looks like <code>SupplyCrate_Level03_C</code>.</div><div class="toolbar" style="margin:0"><input type="text" id="ltNew" placeholder="SupplyCrate_…_C" spellcheck="false"><button class="btn primary" id="ltNewOk">Add</button><button class="btn" id="ltNewCancel">Cancel</button></div></div>`;
+  h = html`${h}<div class="help" style="margin-bottom:8px">${rows.length} crate${rows.length === 1 ? '' : 's'}${changed ? ` · ${changed} changed` : ''}${q ? ` · ${shown.length} shown` : ''}</div>`;
   for (const o of bad)
-    h +=
-      `<div class="crrow bad"><div class="crmain"><div><b>Couldn’t read this entry</b> <span class="help">It is kept ` +
-      `exactly as it is. Edit it on the Lists &amp; overrides page.</span></div><div class="key">${escapeHtml(o.raw.slice(0, 300))}` +
-      `${o.raw.length > 300 ? '…' : ''}</div></div></div>`;
+    h = html`${h}<div class="crrow bad"><div class="crmain"><div><b>Couldn’t read this entry</b> <span class="help">It is kept exactly as it is. Edit it on the Lists &amp; overrides page.</span></div><div class="key">${o.raw.slice(0, 300)}${o.raw.length > 300 ? '…' : ''}</div></div></div>`;
   if (!rows.length && !bad.length)
-    h += `<div class="empty">${state.mode === 'api' ? 'No crates yet.' : 'No crate changes in this Game.ini. Add a crate by its class name.'}</div>`;
+    h = html`${h}<div class="empty">${state.mode === 'api' ? 'No crates yet.' : 'No crate changes in this Game.ini. Add a crate by its class name.'}</div>`;
   let group = null;
-  h += '<div class="crl">';
+  h = html`${h}<div class="crl">`;
   for (const r of shown.sort(
     (a, b) =>
       (a.normal?.dlc || '').localeCompare(b.normal?.dlc || '') ||
@@ -448,53 +372,38 @@ function crateListHtml() {
     const g = r.normal ? r.normal.dlc || 'Base game' : 'Other crates';
     if (g !== group) {
       group = g;
-      h += `</div><h2>${escapeHtml(g)}</h2><div class="crl">`;
+      h = html`${h}</div><h2>${g}</h2><div class="crl">`;
     }
     const c = r.normal,
       sum = c ? `${c.sets.length} set${c.sets.length === 1 ? '' : 's'} · gives ${lootRange(c.minSets, c.maxSets)}` : '';
-    h +=
-      `<div class="crrow"><div class="crmain"><div class="crname"><b>${escapeHtml(crateLabel(r.cls))}</b>${crateChipsHtml(r)}</div>` +
-      `<div class="help">${sum}</div><div class="key">${escapeHtml(r.cls)}</div></div>` +
-      `<div class="crbtns"><button class="btn small" data-ltopen="${escapeHtml(r.cls)}">Open</button></div></div>`;
+    h = html`${h}<div class="crrow"><div class="crmain"><div class="crname"><b>${crateLabel(r.cls)}</b>${crateChipsHtml(r)}</div><div class="help">${sum}</div><div class="key">${r.cls}</div></div><div class="crbtns"><button class="btn small" data-ltopen="${r.cls}">Open</button></div></div>`;
   }
-  return h + '</div>';
+  return html`${h}</div>`;
 }
 function crateViewHtml(cls) {
   const c = normalCrate(cls),
     ovs = lootOverrides().filter((o) => sameCls(o.cls, cls)),
     o = ovs[0];
-  let h =
-    `<div style="margin:4px 0 8px"><a href="#" data-ltback>← All crates</a></div>` +
-    `<h2 style="margin-top:4px">${escapeHtml(crateLabel(cls))}</h2>` +
-    `<div class="crname" style="margin-bottom:8px">${crateChipsHtml({ cls, normal: c, ov: ovs })}<span class="key">${escapeHtml(cls)}</span></div>`;
+  let h = html`<div style="margin:4px 0 8px"><a href="#" data-ltback>← All crates</a></div><h2 style="margin-top:4px">${crateLabel(cls)}</h2><div class="crname" style="margin-bottom:8px">${crateChipsHtml({ cls, normal: c, ov: ovs })}<span class="key">${cls}</span></div>`;
   if (ovs.length > 1)
-    h += `<div class="note warn">This crate is listed ${ovs.length} times in Game.ini. ARK uses only one; this page edits the first. Remove the others on the Lists &amp; overrides page.</div>`;
+    h = html`${h}<div class="note warn">This crate is listed ${ovs.length} times in Game.ini. ARK uses only one; this page edits the first. Remove the others on the Lists &amp; overrides page.</div>`;
   if (!o) {
-    if (!c) return h + '<div class="empty">This crate has no changes, and it isn’t in the game files.</div>';
-    return (
-      h +
-      `<div class="crres" style="margin-bottom:10px"><button class="btn primary" data-ltcopy>Change this crate’s loot</button>` +
-      `<button class="btn" data-ltappend>Add extra loot</button></div>` +
-      `<div class="help" style="margin-bottom:8px"><b>Change</b> starts from the normal loot below. <b>Add</b> keeps ` +
-      `the normal loot and adds sets of your own.</div><h2>Normal loot</h2>` +
-      normalLootHtml(c)
-    );
+    if (!c) return html`${h}<div class="empty">This crate has no changes, and it isn’t in the game files.</div>`;
+    return html`${h}<div class="crres" style="margin-bottom:10px"><button class="btn primary" data-ltcopy>Change this crate’s loot</button><button class="btn" data-ltappend>Add extra loot</button></div><div class="help" style="margin-bottom:8px"><b>Change</b> starts from the normal loot below. <b>Add</b> keeps the normal loot and adds sets of your own.</div><h2>Normal loot</h2>${normalLootHtml(c)}`;
   }
-  h += lootEditorHtml(o);
+  h = html`${h}${lootEditorHtml(o)}`;
   if (c)
-    h += `<details style="margin-top:10px"><summary class="help" style="cursor:pointer">Normal loot (for comparison)</summary>${normalLootHtml(c)}</details>`;
-  return (
-    h + `<div style="margin-top:14px"><button class="btn" data-ltreset>Undo all changes to this crate</button></div>`
-  );
+    h = html`${h}<details style="margin-top:10px"><summary class="help" style="cursor:pointer">Normal loot (for comparison)</summary>${normalLootHtml(c)}</details>`;
+  return html`${h}<div style="margin-top:14px"><button class="btn" data-ltreset>Undo all changes to this crate</button></div>`;
 }
 function lootPageHtml() {
-  if (!state.M) return '<div class="empty">Open a server (or its Game.ini) first.</div>';
+  if (!state.M) return html`<div class="empty">Open a server (or its Game.ini) first.</div>`;
   return lootState.open ? crateViewHtml(lootState.open) : crateListHtml();
 }
 function rerenderLootPage() {
   const m = $('#main'),
     y = m.scrollTop;
-  m.innerHTML = lootPageHtml();
+  setHtml(m, lootPageHtml());
   wireSettingsPage();
   wireLootPage();
   m.scrollTop = y;

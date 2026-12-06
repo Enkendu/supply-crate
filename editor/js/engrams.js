@@ -113,7 +113,7 @@ function setEngramAutoUnlock(cls, level) {
 function rerenderEngramsPage() {
   const m = $('#main'),
     y = m.scrollTop;
-  m.innerHTML = engramsPageHtml();
+  setHtml(m, engramsPageHtml());
   wireSettingsPage();
   wireEngramsPage();
   m.scrollTop = y;
@@ -123,56 +123,35 @@ function matchesEngramSearch(r, q) {
 }
 function engramPickerHtml(rows) {
   const have = new Set(rows.map((r) => r.cls.toLowerCase()));
-  let h = `<div class="mssec"><b>Add an engram</b>`;
+  let h = html`<div class="mssec"><b>Add an engram</b>`;
   const list = gameData.sid === state.server && !gameData.data?.scanning ? gameData.data?.engrams || [] : [];
   if (list.length) {
     const q = engramsState.pick.trim().toLowerCase();
     const hits = q
       ? list.filter((i) => (i.name + ' ' + i.cls + ' ' + (i.dlc || '')).toLowerCase().includes(q)).slice(0, 40)
       : [];
-    h +=
-      `<div class="toolbar" style="margin:6px 0 8px"><input type="search" id="enPick" ` +
-      `placeholder="Search the game’s engrams, e.g. campfire, saddle, metal…" ` +
-      `value="${escapeHtml(engramsState.pick)}" spellcheck="false"><button class="btn" ` +
-      `id="enNewCancel">Close</button></div>`;
-    if (q && !hits.length) h += `<div class="help">No engram matches “${escapeHtml(engramsState.pick)}”.</div>`;
+    h = html`${h}<div class="toolbar" style="margin:6px 0 8px"><input type="search" id="enPick" placeholder="Search the game’s engrams, e.g. campfire, saddle, metal…" value="${engramsState.pick}" spellcheck="false"><button class="btn" id="enNewCancel">Close</button></div>`;
+    if (q && !hits.length) h = html`${h}<div class="help">No engram matches “${engramsState.pick}”.</div>`;
     const pickRow = (i) => {
-      const dlc = i.dlc ? `<span class="chip">${escapeHtml(i.dlc)}</span>` : '';
+      const dlc = i.dlc ? html`<span class="chip">${i.dlc}</span>` : '';
       const add = have.has(i.cls.toLowerCase())
-        ? '<span class="help">Already listed</span>'
-        : `<button class="btn small primary" data-enpickadd="${escapeHtml(i.cls)}">Add</button>`;
-      return (
-        `<div class="crprow"><div class="crmain"><div class="crname"><b>${escapeHtml(i.name)}</b>${dlc}` +
-        `</div><div class="help">${normalEngramText(i)}</div><div ` +
-        `class="key">${escapeHtml(i.cls)}</div></div>\n` +
-        `      <div class="crbtns">${add}</div></div>`
-      );
+        ? html`<span class="help">Already listed</span>`
+        : html`<button class="btn small primary" data-enpickadd="${i.cls}">Add</button>`;
+      return html`<div class="crprow"><div class="crmain"><div class="crname"><b>${i.name}</b>${dlc}</div><div class="help">${normalEngramText(i)}</div><div class="key">${i.cls}</div></div>\n      <div class="crbtns">${add}</div></div>`;
     };
     if (hits.length)
-      h +=
-        `<div class="crpick">${hits.map(pickRow).join('')}</div>` +
-        (hits.length === 40 ? '<div class="help">Showing the first 40. Type more to narrow it down.</div>' : '');
+      h = html`${h}<div class="crpick">${hits.map(pickRow)}</div>${hits.length === 40 ? html`<div class="help">Showing the first 40. Type more to narrow it down.</div>` : ''}`;
     if (!q)
-      h +=
-        `<div class="help">Type part of the engram’s name. It’s added with its normal level and cost, ` +
-        `ready to change.</div>`;
-    h +=
-      `<details style="margin-top:10px"><summary class="help" style="cursor:pointer">Mod engram, or not ` +
-      `in this list? Add it by class name</summary>`;
+      h = html`${h}<div class="help">Type part of the engram’s name. It’s added with its normal level and cost, ready to change.</div>`;
+    h = html`${h}<details style="margin-top:10px"><summary class="help" style="cursor:pointer">Mod engram, or not in this list? Add it by class name</summary>`;
   } else
-    h += `<div class="help" style="margin:6px 0 8px">${
+    h = html`${h}<div class="help" style="margin:6px 0 8px">${
       state.mode === 'api'
         ? 'The engram list isn’t ready yet, but you can add an engram by its class name:'
         : 'Add an engram by its class name:'
     }</div><div>`;
-  h +=
-    `<div class="help" style="margin:6px 0 8px">The class name looks like ` +
-    `<code>EngramEntry_Campfire_C</code>. A pasted blueprint path works too.</div>\n` +
-    `    <div class="toolbar" style="margin:0"><input type="text" id="enNew" ` +
-    `placeholder="EngramEntry_…_C" spellcheck="false"><button class="btn primary" ` +
-    `id="enNewOk">Add</button>${list.length ? '' : '<button class="btn" id="enNewCancel">Cancel</button>'}` +
-    `</div>`;
-  return h + (list.length ? '</details>' : '</div>') + `</div>`;
+  h = html`${h}<div class="help" style="margin:6px 0 8px">The class name looks like <code>EngramEntry_Campfire_C</code>. A pasted blueprint path works too.</div>\n    <div class="toolbar" style="margin:0"><input type="text" id="enNew" placeholder="EngramEntry_…_C" spellcheck="false"><button class="btn primary" id="enNewOk">Add</button>${list.length ? '' : html`<button class="btn" id="enNewCancel">Cancel</button>`}</div>`;
+  return html`${h}${list.length ? html`</details>` : html`</div>`}</div>`;
 }
 function normalEngramText(n) {
   return n.manual
@@ -183,20 +162,12 @@ function engramNotesHtml() {
   const on = (k) => isTruthy(state.M.get(GAME_SECTION, k) ?? 'False');
   let h = '';
   if (on('bOnlyAllowSpecifiedEngrams'))
-    h +=
-      `<div class="note warn"><b>Only allow listed engrams</b> is on (<a href="#" data-engomain>Engrams ` +
-      `&amp; Crafting</a>): players can learn only the engrams on this page that aren’t hidden. Every ` +
-      `other engram is gone.</div>`;
+    h = html`${h}<div class="note warn"><b>Only allow listed engrams</b> is on (<a href="#" data-engomain>Engrams &amp; Crafting</a>): players can learn only the engrams on this page that aren’t hidden. Every other engram is gone.</div>`;
   if (on('bAutoUnlockAllEngrams'))
-    h +=
-      `<div class="note warn"><b>Auto-unlock all engrams</b> is on (<a href="#" data-engomain>Engrams ` +
-      `&amp; Crafting</a>): players get engrams without spending points, so points costs here make no ` +
-      `difference.</div>`;
+    h = html`${h}<div class="note warn"><b>Auto-unlock all engrams</b> is on (<a href="#" data-engomain>Engrams &amp; Crafting</a>): players get engrams without spending points, so points costs here make no difference.</div>`;
   const byIndex = (state.M.getAll(GAME_SECTION, 'OverrideEngramEntries') || []).filter((v) => v !== '').length;
   if (byIndex)
-    h +=
-      `<div class="note">This server also has ${byIndex} engram override${byIndex === 1 ? '' : 's'} by ` +
-      `number (<code>OverrideEngramEntries</code>). Those are on the Lists &amp; overrides page.</div>`;
+    h = html`${h}<div class="note">This server also has ${byIndex} engram override${byIndex === 1 ? '' : 's'} by number (<code>OverrideEngramEntries</code>). Those are on the Lists &amp; overrides page.</div>`;
   return h;
 }
 function engramRowHtml(r) {
@@ -209,62 +180,34 @@ function engramRowHtml(r) {
     noPre = isTruthy(get('RemoveEngramPreReq') ?? 'False'),
     auto = r.au[0]?.pairs ? structValue(r.au[0].pairs, 'LevelToAutoUnlock') : undefined,
     times = r.ov.length > 1 || r.au.length > 1,
-    c = escapeHtml(r.cls);
-  const dup = times ? `<span class="chip bad">Listed more than once</span>` : '',
-    hiddenChip = hidden ? `<span class="chip bad">Hidden</span>` : '',
-    dlc = n?.dlc ? `<span class="chip">${escapeHtml(n.dlc)}</span>` : '',
+    c = r.cls;
+  const dup = times ? html`<span class="chip bad">Listed more than once</span>` : '',
+    hiddenChip = hidden ? html`<span class="chip bad">Hidden</span>` : '',
+    dlc = n?.dlc ? html`<span class="chip">${n.dlc}</span>` : '',
     normalBtn =
       n && pairs && (Number(level) !== n.level || Number(points) !== n.points)
-        ? `<button class="btn small" data-ennormal="${c}" title="Level ${n.level}, ${n.points} points">Normal</button>`
+        ? html`<button class="btn small" data-ennormal="${c}" title="Level ${n.level}, ${n.points} points">Normal</button>`
         : '';
   const num = (attr, v, normal, title) =>
-    `<input type="number" min="0" step="1" style="width:90px" value="${v !== undefined ? escapeHtml(v) : ''}" ` +
-    `placeholder="${normal ?? ''}" data-${attr}="${c}" title="${title}">`;
-  return (
-    `<div class="crrow${times ? ' bad' : ''}"><div class="crmain"><div class="crname"><b>` +
-    `${escapeHtml(engramName(r.cls))}</b>${dlc}${hiddenChip}${dup}</div>\n` +
-    `      <div class="crres" style="margin:6px 0 2px">Level ${num('enlevel', level, n?.level, 'Player level needed to learn it')}\n` +
-    `        Points ${num('enpoints', points, n?.points, 'Engram points it costs')}\n` +
-    `        <label class="help"><input type="checkbox" data-enhide="${c}" ${hidden ? 'checked' : ''}> ` +
-    `Hidden</label>\n` +
-    `        <label class="help" title="Players can learn it without the engrams that normally come first">` +
-    `<input type="checkbox" data-enprereq="${c}" ${noPre ? 'checked' : ''}> No prerequisites</label></div>\n` +
-    `      <div class="crres" style="margin:4px 0 2px"><label class="help"><input type="checkbox" ` +
-    `data-enauto="${c}" ${auto !== undefined ? 'checked' : ''}> Give it for free at level</label> ` +
-    `${auto !== undefined ? num('enautolevel', auto, '', 'Level at which every player gets it') : ''}</div>\n` +
-    `      <div class="help">${n ? normalEngramText(n) : ''}${pairs ? '' : `${n ? ' · ' : ''}Level and cost not changed`}</div>\n` +
-    `      <div class="key">${c}</div></div>\n` +
-    `      <div class="crbtns">${normalBtn}<button class="btn small" data-endel="${c}">Remove</button></div></div>`
-  );
+    html`<input type="number" min="0" step="1" style="width:90px" value="${v !== undefined ? v : ''}" placeholder="${normal ?? ''}" data-${attr}="${c}" title="${title}">`;
+  return html`<div class="crrow${times ? ' bad' : ''}"><div class="crmain"><div class="crname"><b>${engramName(r.cls)}</b>${dlc}${hiddenChip}${dup}</div>\n      <div class="crres" style="margin:6px 0 2px">Level ${num('enlevel', level, n?.level, 'Player level needed to learn it')}\n        Points ${num('enpoints', points, n?.points, 'Engram points it costs')}\n        <label class="help"><input type="checkbox" data-enhide="${c}" ${hidden ? 'checked' : ''}> Hidden</label>\n        <label class="help" title="Players can learn it without the engrams that normally come first"><input type="checkbox" data-enprereq="${c}" ${noPre ? 'checked' : ''}> No prerequisites</label></div>\n      <div class="crres" style="margin:4px 0 2px"><label class="help"><input type="checkbox" data-enauto="${c}" ${auto !== undefined ? 'checked' : ''}> Give it for free at level</label> ${auto !== undefined ? num('enautolevel', auto, '', 'Level at which every player gets it') : ''}</div>\n      <div class="help">${n ? normalEngramText(n) : ''}${pairs ? '' : `${n ? ' · ' : ''}Level and cost not changed`}</div>\n      <div class="key">${c}</div></div>\n      <div class="crbtns">${normalBtn}<button class="btn small" data-endel="${c}">Remove</button></div></div>`;
 }
 function engramsPageHtml() {
-  if (!state.M) return '<div class="empty">Open a server (or its Game.ini) first.</div>';
+  if (!state.M) return html`<div class="empty">Open a server (or its Game.ini) first.</div>`;
   const { rows, bad } = engramRows(),
     q = engramsState.q.toLowerCase(),
     shown = rows.filter((r) => matchesEngramSearch(r, q));
-  let h =
-    `<h2 style="margin-top:4px">Engrams</h2>\n` +
-    `  <div class="note">Change the level and engram points an engram needs, hide it, or give it to every ` +
-    `player for free at a level. Works for mod engrams too. Changes take effect after <b>Save</b> and ` +
-    `${state.mode === 'api' ? 'a <b>Restart</b>' : 'a restart'}. Stored in Game.ini as ` +
-    `<code>${ENGRAM_KEY}</code> and <code>${AUTO_UNLOCK_KEY}</code>.</div>`;
-  h += gameDataStatusHtml() + engramNotesHtml();
-  h +=
-    `<div class="toolbar"><input type="search" id="enQ" placeholder="Search engrams…" ` +
-    `value="${escapeHtml(engramsState.q)}"><button class="btn primary" id="enAdd">＋ Add an ` +
-    `engram</button></div>`;
-  if (engramsState.adding) h += engramPickerHtml(rows);
-  h +=
-    `<div class="help" style="margin-bottom:8px">${rows.length} engram${rows.length === 1 ? '' : 's'}` +
-    `${q ? ` · ${shown.length} shown` : ''}</div>`;
-  if (!rows.length && !bad.length) h += `<div class="empty">No engram changes yet. Click <b>Add an engram</b>.</div>`;
-  h += '<div class="crl">';
+  let h = html`<h2 style="margin-top:4px">Engrams</h2>\n  <div class="note">Change the level and engram points an engram needs, hide it, or give it to every player for free at a level. Works for mod engrams too. Changes take effect after <b>Save</b> and ${state.mode === 'api' ? html`a <b>Restart</b>` : 'a restart'}. Stored in Game.ini as <code>${ENGRAM_KEY}</code> and <code>${AUTO_UNLOCK_KEY}</code>.</div>`;
+  h = html`${h}${html`${gameDataStatusHtml()}${engramNotesHtml()}`}`;
+  h = html`${h}<div class="toolbar"><input type="search" id="enQ" placeholder="Search engrams…" value="${engramsState.q}"><button class="btn primary" id="enAdd">＋ Add an engram</button></div>`;
+  if (engramsState.adding) h = html`${h}${engramPickerHtml(rows)}`;
+  h = html`${h}<div class="help" style="margin-bottom:8px">${rows.length} engram${rows.length === 1 ? '' : 's'}${q ? ` · ${shown.length} shown` : ''}</div>`;
+  if (!rows.length && !bad.length)
+    h = html`${h}<div class="empty">No engram changes yet. Click <b>Add an engram</b>.</div>`;
+  h = html`${h}<div class="crl">`;
   for (const x of bad)
-    h +=
-      `<div class="crrow bad"><div class="crmain"><div><b>Couldn’t read this entry</b> <span ` +
-      `class="help">It is kept exactly as it is. Edit it on the Lists &amp; overrides page.</span>` +
-      `</div><div class="key">${escapeHtml(x.raw)}</div></div></div>`;
-  h += shown.map(engramRowHtml).join('') + '</div>';
+    h = html`${h}<div class="crrow bad"><div class="crmain"><div><b>Couldn’t read this entry</b> <span class="help">It is kept exactly as it is. Edit it on the Lists &amp; overrides page.</span></div><div class="key">${x.raw}</div></div></div>`;
+  h = html`${h}${html`${shown.map(engramRowHtml)}</div>`}`;
   return h;
 }
 function wireEngramsPage() {

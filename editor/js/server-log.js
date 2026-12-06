@@ -26,7 +26,7 @@ function connectServerLog() {
   if (serverLogState.es) serverLogState.es.close();
   serverLogState.srv = state.server;
   $('#logSrv').textContent = state.servers.find((s) => s.id === state.server)?.name || state.server;
-  $('#logBody').innerHTML = '';
+  setHtml($('#logBody'), '');
   serverLogState.held = [];
   setLogStatus('connecting…');
   const es = new EventSource(`api/servers/${encodeURIComponent(state.server)}/logs`);
@@ -59,7 +59,7 @@ function closeServerLog() {
 $('#btnLog').onclick = () => ($('#logPanel').hidden ? openServerLog() : closeServerLog());
 $('#logClose').onclick = closeServerLog;
 $('#logClear').onclick = () => {
-  $('#logBody').innerHTML = '';
+  setHtml($('#logBody'), '');
 };
 $('#logPause').onclick = () => {
   serverLogState.paused = !serverLogState.paused;

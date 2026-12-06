@@ -41,10 +41,22 @@ export default [
       'no-unused-vars': ['error', { vars: 'local', args: 'after-used', caughtErrors: 'none' }],
       // A file may not redeclare what another file declares, but its own declaration is not a clash.
       'no-redeclare': ['error', { builtinGlobals: false }],
+      // HTML goes in through setHtml(el, html`...`) only (editor/js/html.js), so every value is escaped.
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'AssignmentExpression > MemberExpression.left[property.name=/^(innerHTML|outerHTML)$/]',
+          message: 'Use setHtml(el, html`...`): it escapes every value.',
+        },
+        {
+          selector: "CallExpression[callee.property.name='insertAdjacentHTML']",
+          message: 'Use setHtml(el, html`...`): it escapes every value.',
+        },
+      ],
     },
   },
   {
-    files: ['eslint.config.js'],
+    files: ['eslint.config.js', 'tests/js/**/*.mjs'],
     languageOptions: { sourceType: 'module', globals: globals.node },
   },
 ];

@@ -42,7 +42,10 @@ TamingSpeedMultiplier|G|Taming & Breeding|Taming speed|n|1|0|50|0.5
 section. `type`: `b` on/off, `n` decimal, `i` whole number, `s` text, `p` password.
 
 The JavaScript in `editor/js/` is one file per area; `index.html` lists them in load order and the build joins them
-into one `<script>`, so a function in one file can call one in another. After editing anything in `editor/`:
+into one `<script>`, so a function in one file can call one in another. HTML is only ever set with
+`` setHtml(el, html`...`) ``: the `html` tag escapes every `${value}`; `raw()` is for trusted markup only
+(ESLint refuses a direct `innerHTML =`). The helper's tests are in `tests/js/` (`npm test`). After editing
+anything in `editor/`:
 
 ```bash
 npx prettier --write editor/     # format the JavaScript and CSS

@@ -7,6 +7,11 @@ things work; the notes say so when it does.
 
 ## [Unreleased]
 
+### Changed
+
+- The settings page builds all its HTML with a small helper that escapes every value, so text from a server or
+  a file can never turn into markup.
+
 ### Fixed
 
 - `start.sh` no longer stops without a word when a server folder has no `server.env`: it says the file is missing

@@ -17,8 +17,6 @@ const state = {
   fsAccess: false,
 };
 const $ = (s) => document.querySelector(s);
-const escapeHtml = (s) =>
-  String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const CATEGORY_ORDER = [...new Set(CATALOG.map((c) => c.c))];
 const KNOWN_KEYS = new Set(CATALOG.map((c) => c.k.toLowerCase()));
 const PLAYERS_PAGE = 'Players & console';

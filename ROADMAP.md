@@ -61,9 +61,12 @@ JavaScript, CSS, HTML or shell linting. No CHANGELOG, SECURITY.md, `.editorconfi
    on Python 3.10 and 3.14, after a quoted type alias broke the tests on Python 3.12._
 
 ### B. The page: safe, valid, accessible HTML and clean CSS
-6. **Safe HTML by default.** A small `html` tagged-template helper that escapes every value automatically, with an
+6. ✅ **Safe HTML by default.** A small `html` tagged-template helper that escapes every value automatically, with an
    explicit `raw()` for trusted pieces; all 60 places that set `innerHTML` use it, and the hand-written
    `escapeHtml` calls go. Unit tests for the helper.
+   _Done: `editor/js/html.js` (`` html`...` ``, `raw()`, `joinHtml()`, `setHtml()`); ESLint forbids setting `innerHTML` /
+   `outerHTML` or calling `insertAdjacentHTML` directly; `escapeHtml` is gone. Tests in `tests/js/` (`npm test`).
+   Every page renders the same as before._
 7. **Accessible pages ([WCAG 2.1 AA](https://www.w3.org/WAI/WCAG21/quickref/) basics).** Every input has a label
    (`<label for>` or `aria-label`), every button a `type`, icon-only buttons an `aria-label`; page landmarks
    (`<header>`, `<nav>`, `<main>`); visible keyboard focus; toasts announced (`role="status"`). Checked with

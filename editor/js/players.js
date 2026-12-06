@@ -18,22 +18,13 @@ function formatSecondsAgo(t) {
 }
 function playersTableHtml() {
   const d = playersState.data;
-  if (!d) return '<div class="empty">Checking who’s online…</div>';
-  if (!d.online) return `<div class="note warn">${escapeHtml(d.message || 'The server isn’t answering RCON.')}</div>`;
-  if (!d.players.length) return '<div class="empty">Nobody is online right now.</div>';
-  return (
-    `<table class="pl"><thead><tr><th>#</th><th>Name</th><th>Player ID</th><th></th></tr></thead><tbody>` +
-    d.players
-      .map(
-        (p, i) =>
-          `<tr><td>${p.n}</td><td>${escapeHtml(p.name)}</td><td><span class="key">${escapeHtml(p.id)}` +
-          `</span> <button class="btn small" data-copy="${i}" title="Copy ID">Copy</button></td>\n` +
-          `      <td class="a"><button class="btn small" data-kick="${i}">Kick</button> <button ` +
-          `class="btn small danger" data-ban="${i}">Ban</button></td></tr>`,
-      )
-      .join('') +
-    '</tbody></table>'
-  );
+  if (!d) return html`<div class="empty">Checking who’s online…</div>`;
+  if (!d.online) return html`<div class="note warn">${d.message || 'The server isn’t answering RCON.'}</div>`;
+  if (!d.players.length) return html`<div class="empty">Nobody is online right now.</div>`;
+  return html`<table class="pl"><thead><tr><th>#</th><th>Name</th><th>Player ID</th><th></th></tr></thead><tbody>${d.players.map(
+    (p, i) =>
+      html`<tr><td>${p.n}</td><td>${p.name}</td><td><span class="key">${p.id}</span> <button class="btn small" data-copy="${i}" title="Copy ID">Copy</button></td>\n      <td class="a"><button class="btn small" data-kick="${i}">Kick</button> <button class="btn small danger" data-ban="${i}">Ban</button></td></tr>`,
+  )}</tbody></table>`;
 }
 function playersCountText() {
   const d = playersState.data;
@@ -43,7 +34,7 @@ function paintPlayers() {
   if (state.cat !== PLAYERS_PAGE) return;
   const l = $('#plist');
   if (!l) return;
-  l.innerHTML = playersTableHtml();
+  setHtml(l, playersTableHtml());
   $('#plCount').textContent = playersCountText();
   $('#plChecked').textContent = playersState.data?.checked
     ? `Updated ${formatSecondsAgo(playersState.data.checked)} · refreshes every 15 s`
@@ -150,32 +141,11 @@ async function runConsoleCommand(cmd) {
   }
 }
 function playersPageHtml() {
-  const name = escapeHtml(state.servers.find((s) => s.id === state.server)?.name || state.server);
-  const quick = ['ListPlayers', 'GetChat', 'GetGameLog']
-    .map((c) => `<button class="btn small" data-quick="${c}">${c}</button>`)
-    .join('');
-  return (
-    `<h2 style="margin-top:4px">Players online <span id="plCount">${playersCountText()}</span></h2>\n` +
-    `  <div class="toolbar"><span class="help" id="plChecked"></span><span style="flex:1"></span>` +
-    `<button class="btn small" id="plRefresh">Refresh now</button></div>\n` +
-    `  <div id="plist">${playersTableHtml()}</div>\n` +
-    `  <h2>Message everyone</h2>\n` +
-    `  <div class="toolbar"><input class="tin" id="bcMsg" maxlength="400" ` +
-    `placeholder="Shows in game chat for everyone on ${name}"><button class="btn primary" ` +
-    `id="bcSend">Send</button></div>\n` +
-    `  <h2>Admin console</h2>\n` +
-    `  <div class="note">Runs any ARK admin command over RCON and shows the reply, for example ` +
-    `<code>GetChat</code>, <code>SetMessageOfTheDay Welcome!</code> or <code>UnbanPlayer ` +
-    `&lt;ID&gt;</code>. Commands that change or remove things ask first. Shutdown commands are ` +
-    `blocked: use Stop or Restart so the world is saved safely. Actions are recorded in ` +
-    `<code>manager-admin.log</code> in the server folder.</div>\n` +
-    `  <div class="con" id="conOut"></div>\n` +
-    `  <div class="toolbar"><input class="tin" id="conCmd" placeholder="Type a command, then Enter (↑/↓ for history)" ` +
-    `autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn primary" ` +
-    `id="conRun">Run</button></div>\n` +
-    `  <div class="toolbar"><span class="help">Quick:</span>${quick}` +
-    `<button class="btn small" id="conClear">Clear output</button></div>`
+  const name = state.servers.find((s) => s.id === state.server)?.name || state.server;
+  const quick = ['ListPlayers', 'GetChat', 'GetGameLog'].map(
+    (c) => html`<button class="btn small" data-quick="${c}">${c}</button>`,
   );
+  return html`<h2 style="margin-top:4px">Players online <span id="plCount">${playersCountText()}</span></h2>\n  <div class="toolbar"><span class="help" id="plChecked"></span><span style="flex:1"></span><button class="btn small" id="plRefresh">Refresh now</button></div>\n  <div id="plist">${playersTableHtml()}</div>\n  <h2>Message everyone</h2>\n  <div class="toolbar"><input class="tin" id="bcMsg" maxlength="400" placeholder="Shows in game chat for everyone on ${name}"><button class="btn primary" id="bcSend">Send</button></div>\n  <h2>Admin console</h2>\n  <div class="note">Runs any ARK admin command over RCON and shows the reply, for example <code>GetChat</code>, <code>SetMessageOfTheDay Welcome!</code> or <code>UnbanPlayer &lt;ID&gt;</code>. Commands that change or remove things ask first. Shutdown commands are blocked: use Stop or Restart so the world is saved safely. Actions are recorded in <code>manager-admin.log</code> in the server folder.</div>\n  <div class="con" id="conOut"></div>\n  <div class="toolbar"><input class="tin" id="conCmd" placeholder="Type a command, then Enter (↑/↓ for history)" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn primary" id="conRun">Run</button></div>\n  <div class="toolbar"><span class="help">Quick:</span>${quick}<button class="btn small" id="conClear">Clear output</button></div>`;
 }
 function wirePlayersPage() {
   const c = $('#conOut');
@@ -242,7 +212,7 @@ function wirePlayersPage() {
   document.querySelectorAll('[data-quick]').forEach((b) => (b.onclick = () => runConsoleCommand(b.dataset.quick)));
   $('#conClear').onclick = () => {
     playersState.out = [];
-    $('#conOut').innerHTML = '';
+    setHtml($('#conOut'), '');
   };
 }
 function togglePage(page) {

@@ -7,43 +7,20 @@ function removePageHtml() {
     removeState.done = null;
     removeState.sid = null;
   }
-  if (!s && !removeState.sid) return '<div class="empty">No server selected.</div>';
+  if (!s && !removeState.sid) return html`<div class="empty">No server selected.</div>`;
   const name = s?.name || removeState.sid,
     running = s?.state === 'running' || s?.state === 'restarting',
     busy = !!s?.job?.running && s.job.action !== 'remove';
-  let h =
-    `<h2 style="margin-top:4px">Remove ${escapeHtml(name)}</h2>\n` +
-    `  <div class="note">Takes this server out of the manager <b>without deleting ` +
-    `anything</b>: ${running ? 'it warns players, saves and stops, then ' : ''}its stopped Docker ` +
-    `container is removed and the whole folder (world, backups, settings and the ~20 GB of game ` +
-    `files) is moved to <code>Archive/${escapeHtml(state.server || removeState.sid)}` +
-    `-removed-&lt;date&gt;/</code>.\n` +
-    `  To bring it back, move that folder back into the servers folder and run ` +
-    `<code>./start.sh</code>. To free the disk space, delete the folder in Archive/ yourself.</div>`;
+  let h = html`<h2 style="margin-top:4px">Remove ${name}</h2>\n  <div class="note">Takes this server out of the manager <b>without deleting anything</b>: ${running ? 'it warns players, saves and stops, then ' : ''}its stopped Docker container is removed and the whole folder (world, backups, settings and the ~20 GB of game files) is moved to <code>Archive/${state.server || removeState.sid}-removed-&lt;date&gt;/</code>.\n  To bring it back, move that folder back into the servers folder and run <code>./start.sh</code>. To free the disk space, delete the folder in Archive/ yourself.</div>`;
   if (s?.state === 'restarting' || (s?.state === 'running' && s?.crash?.loop))
-    h +=
-      `<div class="note warn">This server looks stuck in a crash loop. A normal stop may fail; use ` +
-      `<b>Force stop</b> first, then remove it.</div>`;
+    h = html`${h}<div class="note warn">This server looks stuck in a crash loop. A normal stop may fail; use <b>Force stop</b> first, then remove it.</div>`;
   if (removeState.sid === state.server && (removeState.busy || removeState.done)) {
-    h +=
-      `<h2>${removeState.busy ? 'Removing…' : removeState.done.ok ? 'Removed' : 'Not removed'}</h2>` +
-      `<pre class="rmlog">${escapeHtml(removeState.log || '…')}</pre>`;
+    h = html`${h}<h2>${removeState.busy ? 'Removing…' : removeState.done.ok ? 'Removed' : 'Not removed'}</h2><pre class="rmlog">${removeState.log || '…'}</pre>`;
     if (removeState.done && !removeState.done.ok)
-      h += `<div class="toolbar"><button class="btn" id="rmAgain">Back</button></div>`;
+      h = html`${h}<div class="toolbar"><button class="btn" id="rmAgain">Back</button></div>`;
     return h;
   }
-  h +=
-    `<div class="row"><div><div class="lab">Warn players</div><div class="help">Minutes of in-game ` +
-    `warning before the server stops. ${running ? '' : '(It’s stopped, so this isn’t used.)'}</div>` +
-    `</div><div class="ctl"><input type="number" id="rmWarn" min="0" max="60" value="5" ` +
-    `style="width:90px" ${running ? '' : 'disabled'}></div><div></div></div>\n` +
-    `  <div class="row"><div><div class="lab">Confirm</div><div class="help">Type the server’s name: ` +
-    `<b>${escapeHtml(name)}</b></div></div><div class="ctl"><input type="text" id="rmName" ` +
-    `autocomplete="off" spellcheck="false" placeholder="${escapeHtml(name)}"></div><div></div>` +
-    `</div>\n` +
-    `  <div class="toolbar"><button class="btn danger" id="rmGo" disabled>Remove ` +
-    `server</button>${busy ? `<span class="help">Busy (${escapeHtml(s.job.action)}); wait for it to finish.</span>` : ''}` +
-    `</div>`;
+  h = html`${h}<div class="row"><div><div class="lab">Warn players</div><div class="help">Minutes of in-game warning before the server stops. ${running ? '' : '(It’s stopped, so this isn’t used.)'}</div></div><div class="ctl"><input type="number" id="rmWarn" min="0" max="60" value="5" style="width:90px" ${running ? '' : 'disabled'}></div><div></div></div>\n  <div class="row"><div><div class="lab">Confirm</div><div class="help">Type the server’s name: <b>${name}</b></div></div><div class="ctl"><input type="text" id="rmName" autocomplete="off" spellcheck="false" placeholder="${name}"></div><div></div></div>\n  <div class="toolbar"><button class="btn danger" id="rmGo" disabled>Remove server</button>${busy ? html`<span class="help">Busy (${s.job.action}); wait for it to finish.</span>` : ''}</div>`;
   return h;
 }
 function wireRemovePage() {
