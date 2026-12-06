@@ -39,6 +39,8 @@ from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any, TypeAlias
 
+from . import launchline
+
 SAVED = os.path.join("data", "server", "ShooterGame", "Saved")
 ARKS = os.path.join(SAVED, "SavedArks")
 SAVEGAMES = os.path.join(SAVED, "SaveGames")
@@ -111,7 +113,9 @@ def server_running(folder: str) -> bool | None:
     """True / False, or None if docker can't be asked."""
     ctr = container_name(folder)
     try:
-        r = subprocess.run(["docker", "ps", "--format", "{{.Names}}"], capture_output=True, text=True, timeout=15)
+        r = subprocess.run(
+            ["docker", "ps", "--format", "{{.Names}}"], check=False, capture_output=True, text=True, timeout=15
+        )
     except (OSError, subprocess.SubprocessError):
         return None
     if r.returncode != 0:
@@ -309,11 +313,13 @@ def _archive_has_world(path: str, mp: str) -> bool:
 
 def _settings_files_in(path: str) -> list[tuple[str, str]]:
     """[(source path, destination relative to the server folder)] for a config-backups entry."""
-    out = []
+    out: list[tuple[str, str]] = []
     if os.path.isdir(path):
-        for f in sorted(os.listdir(path)):
-            if f in SETTINGS_FILES and os.path.isfile(os.path.join(path, f)):
-                out.append((os.path.join(path, f), SETTINGS_FILES[f]))
+        out.extend(
+            (os.path.join(path, f), SETTINGS_FILES[f])
+            for f in sorted(os.listdir(path))
+            if f in SETTINGS_FILES and os.path.isfile(os.path.join(path, f))
+        )
     elif os.path.isfile(path):
         for known, dst in SETTINGS_FILES.items():
             if os.path.basename(path).startswith(known):
@@ -338,8 +344,11 @@ def item_path(folder: str, it: dict[str, Any]) -> str:
 
 # ---------- deleting undo points ----------
 def delete_undo_points(folder: str, ids: Iterable[str], log: Log = print) -> dict[str, Any]:
-    """Permanently delete undo points (saves-set-aside/<time>/). Nothing else can be deleted this way: every id
-    must be an undo point that exists, and its folder must sit directly inside saves-set-aside/."""
+    """Permanently delete undo points (saves-set-aside/<time>/).
+
+    Nothing else can be deleted this way: every id must be an undo point that exists, and its folder must sit
+    directly inside saves-set-aside/.
+    """
     root = os.path.realpath(os.path.join(folder, ASIDE_DIR))
     items = {it["id"]: it for it in list_items(folder) if it["kind"] == "aside"}
     todo = []
@@ -371,10 +380,11 @@ _FORMAT_CACHE: dict[tuple[str, float, int], dict[str, Any]] = {}
 
 
 def world_format(folder: str, it: dict[str, Any]) -> dict[str, Any]:
-    """{"format": "new"|"classic"|"unknown", "version"} of the world inside a backup item. Reads 2 bytes; for an
-    archive it decompresses up to the world file (a few seconds for a big .tar.bz2), so results are cached."""
-    from . import launchline as L
+    """{"format": "new"|"classic"|"unknown", "version"} of the world inside a backup item.
 
+    Reads 2 bytes; for an archive it decompresses up to the world file (a few seconds for a big .tar.bz2), so
+    results are cached.
+    """
     mp = map_name(folder)
     src = item_path(folder, it)
     path = os.path.join(src, f"{mp}.ark") if it["kind"] == "aside" else src
@@ -387,7 +397,7 @@ def world_format(folder: str, it: dict[str, Any]) -> dict[str, Any]:
         return _FORMAT_CACHE[key]
     out = {"format": "unknown", "version": None}
     if it["kind"] in ("save", "bak", "aside"):
-        out = L.save_format(path) or out
+        out = launchline.save_format(path) or out
     elif it["kind"] == "backup":
         try:
             with tarfile.open(path, "r:*") as tar:
@@ -400,7 +410,11 @@ def world_format(folder: str, it: dict[str, Any]) -> dict[str, Any]:
                             v = int.from_bytes(head, "little", signed=True)
                             out = {
                                 "version": v,
-                                "format": "new" if v >= L.NEW_FORMAT_MIN else "classic" if 1 <= v <= 9 else "unknown",
+                                "format": "new"
+                                if v >= launchline.NEW_FORMAT_MIN
+                                else "classic"
+                                if 1 <= v <= launchline.CLASSIC_FORMAT_MAX
+                                else "unknown",
                             }
                         break
         except (tarfile.TarError, OSError, EOFError):
@@ -411,13 +425,11 @@ def world_format(folder: str, it: dict[str, Any]) -> dict[str, Any]:
 
 def format_check(folder: str, item_id: str) -> dict[str, Any]:
     """Does the backup's world fit the launch options the next start will use? For the restore confirmation."""
-    from . import launchline as L
-
     it = find(folder, item_id)
     if it["scope"] == "settings":
         return {"scope": "settings", "match": True}
     w = world_format(folder, it)
-    has = L.has_flag(L.next_line(folder), L.NEWSAVE_FLAG)
+    has = launchline.has_flag(launchline.next_line(folder), launchline.NEWSAVE_FLAG)
     out = {
         "scope": it["scope"],
         "format": w["format"],
@@ -452,7 +464,7 @@ def format_check(folder: str, item_id: str) -> dict[str, Any]:
 
 
 # ---------- create ----------
-def create(folder: str, log: Log = print) -> str:  # type: ignore[return]  # the loop always returns or raises
+def create(folder: str, log: Log = print) -> str:
     """Write data/backup/<day>/main.<time>.tar.bz2 (same layout as arkmanager's backups) from the saved world."""
     mp = map_name(folder)
     arks = os.path.join(folder, ARKS)
@@ -505,6 +517,7 @@ def create(folder: str, log: Log = print) -> str:  # type: ignore[return]  # the
             if os.path.exists(tmp):
                 os.unlink(tmp)
             raise
+    raise BackupError("the backup could not be written")  # not reached: the last attempt returns or raises
 
 
 def _wait_for_save(arks: str, mp: str, log: Log, quiet_secs: float = 10, max_wait: float = 120) -> None:
@@ -538,10 +551,9 @@ def restore(folder: str, item_id: str, log: Log = print, match_format: bool = Fa
         return _restore_settings(folder, it, log)
     res = _restore_world(folder, it, log)
     if match_format:
-        from . import launchline as L
-        from . import worlds
+        from . import worlds  # noqa: PLC0415  # worlds imports this module
 
-        fmt = L.world_info(folder).get("format", "unknown")
+        fmt = launchline.world_info(folder).get("format", "unknown")
         if fmt in ("new", "classic"):
             worlds.match_launch_options(folder, fmt, log, _now_stamp())
         else:
@@ -603,7 +615,8 @@ def replace_world(
     stage_fn(map_name, staging_dir) must copy <Map>.ark (and for a full restore the .arkprofile/.arktribe files
     and SaveGames/) into staging_dir. Nothing is touched until that worked and the world file is there.
     The current world is moved to saves-set-aside/<time>/ (the undo point), never deleted.
-    create_dirs: make SavedArks/ if the server has never been started (a new server's first world)."""
+    create_dirs: make SavedArks/ if the server has never been started (a new server's first world).
+    """
     mp = map_name(folder)
     arks = os.path.join(folder, ARKS)
     saved = os.path.join(folder, SAVED)
@@ -621,7 +634,7 @@ def replace_world(
                 saved,
                 arks,
             ):
-                os.chmod(d, 0o775)
+                os.chmod(d, 0o775)  # noqa: S103  # the game runs as another user
         except OSError as e:
             raise BackupError(f"Can't create {arks}: {e}") from e
     for d in (arks, saved):
@@ -693,8 +706,8 @@ def replace_world(
                 dst = os.path.join(saved, "SaveGames") if f == "SaveGames" else os.path.join(arks, f)
                 if os.path.lexists(dst) and f not in os.listdir(stage):
                     (shutil.rmtree if os.path.isdir(dst) else os.unlink)(dst)
-            for f in moved:
-                f = f.rstrip("/")
+            for entry in moved:
+                f = entry.rstrip("/")
                 dst = os.path.join(saved, f) if f == "SaveGames" else os.path.join(arks, f)
                 shutil.move(os.path.join(aside, f), dst)
             raise
@@ -726,10 +739,13 @@ def _stage(folder: str, it: dict[str, Any], mp: str, stage: str) -> None:
 
 
 def _extract(archive: str, mp: str, stage: str) -> None:
-    """Copy the world, player/tribe files and SaveGames out of a backup archive. Ignores everything else
-    (e.g. the INIs inside: settings are restored separately). Never writes outside the staging folder."""
+    """Copy the world, player/tribe files and SaveGames out of a backup archive.
+
+    Ignores everything else (e.g. the INIs inside: settings are restored separately). Never writes outside the
+    staging folder.
+    """
     try:
-        tar = tarfile.open(archive, "r:*")  # noqa: SIM115  (closed by the `with tar:` below)
+        tar = tarfile.open(archive, "r:*")  # noqa: SIM115  # closed by the `with tar:` below
     except (tarfile.TarError, OSError) as e:
         raise BackupError(f"Can't open {os.path.basename(archive)}: {e}") from e
     with tar:
@@ -754,14 +770,14 @@ def _extract(archive: str, mp: str, stage: str) -> None:
 def _open_perms(path: str) -> None:
     """The game runs as the container's user; make sure it can read and overwrite what we put in place."""
     if os.path.isdir(path):
-        os.chmod(path, 0o777)
+        os.chmod(path, 0o777)  # noqa: S103  # the game runs as another user
         for root, dirs, files in os.walk(path):
             for d in dirs:
-                os.chmod(os.path.join(root, d), 0o777)
+                os.chmod(os.path.join(root, d), 0o777)  # noqa: S103  # the game runs as another user
             for f in files:
-                os.chmod(os.path.join(root, f), 0o666)
+                os.chmod(os.path.join(root, f), 0o666)  # noqa: S103  # the game runs as another user
     else:
-        os.chmod(path, 0o666)
+        os.chmod(path, 0o666)  # noqa: S103  # the game runs as another user
 
 
 # ---------- command line ----------

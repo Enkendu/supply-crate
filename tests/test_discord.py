@@ -24,8 +24,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
-from supply_crate import discordbot as D
-from supply_crate import newserver as N
+from supply_crate import discordbot, newserver
 
 from .support import REPO, CheckCase, Sandbox, free_port
 
@@ -68,7 +67,7 @@ class FakeRest(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(b)
 
-    do_GET = do_POST = do_PUT = do_PATCH = _go
+    do_GET = do_POST = do_PUT = do_PATCH = _go  # noqa: N815  # names http.server calls
 
 
 def rest_calls(pred, timeout=10):
@@ -139,7 +138,9 @@ def gw_client(c):
     key = next(
         line.split(b":", 1)[1].strip() for line in head.split(b"\r\n") if line.lower().startswith(b"sec-websocket-key")
     )
-    acc = base64.b64encode(hashlib.sha1(key + b"258EAFA5-E914-47DA-95CA-C5AB0DC85B11").digest()).decode()
+    acc = base64.b64encode(
+        hashlib.sha1(key + b"258EAFA5-E914-47DA-95CA-C5AB0DC85B11", usedforsecurity=False).digest()
+    ).decode()
     c.sendall(
         f"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {acc}\r\n\r\n".encode()
     )
@@ -231,10 +232,9 @@ def edits(it, timeout=10, want=None):
 
 
 def channel_posts(want, timeout=20):
-    hits = rest_calls(
+    return rest_calls(
         lambda r: r[0] == "POST" and r[1] == f"/channels/{CHANNEL}/messages" and want in r[2]["content"], timeout
     )
-    return hits
 
 
 # ---------------------------------------------------------------- the manager, with two servers
@@ -268,10 +268,10 @@ def setUpModule():
     Path(MEM).write_text("MemAvailable:   20000000 kB\n")
     os.environ["ARK_MEMINFO"] = MEM
     # discordbot.py reads these when it is first imported
-    sandbox.setattr(D, "API", os.environ["ARK_DISCORD_API"])
-    sandbox.setattr(D, "GATEWAY", GW_URL)
-    sandbox.setattr(D, "POLL", 0.3)
-    sandbox.setattr(D, "MEMINFO", MEM)
+    sandbox.setattr(discordbot, "API", os.environ["ARK_DISCORD_API"])
+    sandbox.setattr(discordbot, "GATEWAY", GW_URL)
+    sandbox.setattr(discordbot, "POLL", 0.3)
+    sandbox.setattr(discordbot, "MEMINFO", MEM)
     # servers + fake docker + fake start/stop
     root = os.path.join(tmp, "ArkServers", "Servers")
     os.makedirs(root)
@@ -293,10 +293,10 @@ esac
     os.chmod(os.path.join(bin_, "docker"), 0o755)
     os.environ["PATH"] = bin_ + ":" + os.environ["PATH"]
     os.environ["STATE_DIR"] = STATE
-    sandbox.setattr(N, "PROC_NET", os.path.join(tmp, "none"))
+    sandbox.setattr(newserver, "PROC_NET", os.path.join(tmp, "none"))
     for i, (name, game) in enumerate((("Alpha Island", 7777), ("Beta Center", 7781))):
         rcon = free_port()
-        p = N.create(
+        p = newserver.create(
             root,
             {
                 "name": name,
@@ -344,7 +344,7 @@ def stop_manager():
         proc.terminate()
         proc.wait()
         proc = None
-        subprocess.run(["pkill", "-f", "fake_rcon.py"], capture_output=True)
+        subprocess.run(["pkill", "-f", "fake_rcon.py"], check=False, capture_output=True)
 
 
 def tearDownModule():
@@ -383,27 +383,28 @@ class DiscordBotTest(CheckCase):
     """The steps run in order (by name), like a person setting up the bot and then using it from Discord."""
 
     def test_01_token_invite_and_settings_file(self):
-        self.check("app id from token", D.app_id_from_token(GOOD) == APP)
+        self.check("app id from token", discordbot.app_id_from_token(GOOD) == APP)
         self.check(
             "invite link has bot + slash-command scopes and only view/send permissions",
-            D.invite_url(APP)
+            discordbot.invite_url(APP)
             == f"https://discord.com/oauth2/authorize?client_id={APP}&scope=bot%20applications.commands&permissions=3072",
         )
-        r = D.check_token(GOOD)
+        r = discordbot.check_token(GOOD)
         self.check("check_token: good", r["name"] == "ArkBot" and r["appId"] == APP)
         try:
-            D.check_token(BAD)
+            discordbot.check_token(BAD)
             self.check("check_token: bad token refused", False)
-        except D.DiscordError as e:
+        except discordbot.DiscordError as e:
             self.check("check_token: bad token refused", e.status == 401)
-        c = D.load_config()
+        c = discordbot.load_config()
         self.check("no settings -> off", c["enabled"] is False and c["token"] == "")
-        D.save_config(dict(c, token="secret"))
+        discordbot.save_config(dict(c, token="secret"))
         self.check(
             "settings file is private (0600)",
-            (os.stat(D.config_path()).st_mode & 0o777) == 0o600 and (os.stat(D.config_dir()).st_mode & 0o777) == 0o700,
+            (os.stat(discordbot.config_path()).st_mode & 0o777) == 0o600
+            and (os.stat(discordbot.config_dir()).st_mode & 0o777) == 0o700,
         )
-        os.remove(D.config_path())
+        os.remove(discordbot.config_path())
 
     def test_02_page_settings_and_connect(self):
         st, j = call("GET", "/api/discord")
@@ -413,7 +414,7 @@ class DiscordBotTest(CheckCase):
         st, j = call("PUT", "/api/discord", {"token": BAD})
         self.check(
             "API: wrong token refused (checked with Discord)",
-            st == 400 and "token is wrong" in j["error"] and not os.path.exists(D.config_path()),
+            st == 400 and "token is wrong" in j["error"] and not os.path.exists(discordbot.config_path()),
             j,
         )
         st, j = call("PUT", "/api/discord", {"allowedUsers": "12345"})
@@ -696,14 +697,19 @@ class DiscordBotTest(CheckCase):
         st, j = call("PUT", "/api/discord", {"clearToken": True})
         self.check(
             "remove token",
-            st == 200 and not j["hasToken"] and not j["enabled"] and GOOD not in Path(D.config_path()).read_text(),
+            st == 200
+            and not j["hasToken"]
+            and not j["enabled"]
+            and GOOD not in Path(discordbot.config_path()).read_text(),
         )
 
     def test_14_revoked_token_stops_the_bot(self):
         """No endless retry."""
         stop_manager()
-        D.save_config({"enabled": True, "token": BAD, "allowedUsers": [ME], "allowedRoles": [], "channelId": ""})
-        b = D.Bot(D.load_config(), D.Manager(base))
+        discordbot.save_config(
+            {"enabled": True, "token": BAD, "allowedUsers": [ME], "allowedRoles": [], "channelId": ""}
+        )
+        b = discordbot.Bot(discordbot.load_config(), discordbot.Manager(base))
         t = threading.Thread(target=b.run, daemon=True)
         t.start()
         t.join(10)

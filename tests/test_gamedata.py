@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from supply_crate import gamedata as G
+from supply_crate import gamedata
 
 from .support import CheckCase, Sandbox
 
@@ -189,7 +189,7 @@ def build(cls, parent, name=None, recipe=None, wide=False, extra_props=True, sta
         blobs += blob
         off += len(blob)
     head = (
-        struct.pack("<Iiiiii", G.TAG, -3, 864, 405, 10, 0)
+        struct.pack("<Iiiiii", gamedata.TAG, -3, 864, 405, 10, 0)
         + struct.pack("<i", data_off)
         + fstr("None")
         + struct.pack("<I", 0)
@@ -200,8 +200,8 @@ def build(cls, parent, name=None, recipe=None, wide=False, extra_props=True, sta
 
 
 def read_item(data: bytes) -> dict[str, Any]:
-    """G.read_item for a file that is an item (it returns None for other files)."""
-    it = G.read_item(data)
+    """gamedata.read_item for a file that is an item (it returns None for other files)."""
+    it = gamedata.read_item(data)
     assert it is not None
     return it
 
@@ -240,9 +240,9 @@ class ReadItemTest(CheckCase):
         self.check("item: empty recipe stays empty (not inherited)", it["recipe"] == [], it)
         for bad, label in ((b"nope" * 10, "not a package"), (build("A_C", "B_C", "A", [])[:60], "cut short")):
             try:
-                G.read_item(bad)
+                gamedata.read_item(bad)
                 self.check(f"bad file ({label}) -> AssetError", False)
-            except G.AssetError:
+            except gamedata.AssetError:
                 self.check(f"bad file ({label}) -> AssetError", True)
 
 
@@ -255,7 +255,7 @@ class ReadFileTest(CheckCase):
             "Dino_Character_BP_C",
             props=[("DescriptiveName", "str", "Rex"), ("DinoNameTag", "name", "Rex")],
         )
-        pkg = G.read_package(data)
+        pkg = gamedata.read_package(data)
         cdo = next(e for e in pkg["exps"] if e["name"].startswith("Default__"))
         d = tempfile.mkdtemp()
         try:
@@ -263,22 +263,24 @@ class ReadFileTest(CheckCase):
             Path(path).write_bytes(data)
             sb = Sandbox()
             try:
-                sb.setattr(G, "HEAD_READ", pkg["header"])  # the class defaults come after the head
-                part = G.read_file(path)
+                sb.setattr(gamedata, "HEAD_READ", pkg["header"])  # the class defaults come after the head
+                part = gamedata.read_file(path)
                 skipped = [i for i in range(pkg["header"], len(data)) if not cdo["off"] <= i < cdo["off"] + cdo["size"]]
                 self.check(
                     "creature file: same result as reading it all, from the head and the class defaults only",
-                    G.read_dino(part) == G.read_dino(data)
+                    gamedata.read_dino(part) == gamedata.read_dino(data)
                     and len(part) == len(data)
                     and part[cdo["off"] : cdo["off"] + cdo["size"]] == data[cdo["off"] : cdo["off"] + cdo["size"]]
                     and all(part[i] == 0 for i in skipped),
-                    G.read_dino(part),
+                    gamedata.read_dino(part),
                 )
-                sb.setattr(G, "HEAD_READ", pkg["header"] - 1)
-                self.check("creature file: tables longer than the head -> the whole file", G.read_file(path) == data)
+                sb.setattr(gamedata, "HEAD_READ", pkg["header"] - 1)
+                self.check(
+                    "creature file: tables longer than the head -> the whole file", gamedata.read_file(path) == data
+                )
                 other = os.path.join(d, "PrimalItem_X.uasset")
                 Path(other).write_bytes(data)
-                self.check("other files: read whole", G.read_file(other) == data)
+                self.check("other files: read whole", gamedata.read_file(other) == data)
             finally:
                 sb.restore()
         finally:
@@ -303,7 +305,7 @@ class ScanTest(CheckCase):
     def setUpClass(cls):
         global srv, content
         srv = os.path.join(TMP, "Srv")
-        content = G.content_dir(srv)
+        content = gamedata.content_dir(srv)
         put(
             "PrimalEarth/CoreBlueprints/Items/PrimalItemAmmo_Base.uasset",
             build("PrimalItemAmmo_Base_C", "PrimalItem_Base_C", None, None, stack=100),
@@ -570,7 +572,7 @@ class ScanTest(CheckCase):
         put("PrimalEarth/CoreBlueprints/Items/NotAnItem.uasset", build("Something_C", "Base_C", "x", []))
 
     def test_1_scan(self):
-        res = G.scan(srv, "Srv")
+        res = gamedata.scan(srv, "Srv")
         by = {i["cls"]: i for i in res["items"]}
         self.check(
             "scan: craftable items found, sorted by name",
@@ -729,18 +731,18 @@ class ScanTest(CheckCase):
             [x["name"] for x in res["engrams"]] == ["Arrow", "Tek Thing", "Thatch", "Wind Turbine"],
             [x["name"] for x in res["engrams"]],
         )
-        self.check("cache: written to the config folder", os.path.isfile(G.cache_path("Srv")))
+        self.check("cache: written to the config folder", os.path.isfile(gamedata.cache_path("Srv")))
 
     def test_2_cache(self):
         calls = []
-        orig = G.read_item
+        orig = gamedata.read_item
 
         def counting_read_item(data):
             calls.append(1)
             return orig(data)
 
-        G.read_item = counting_read_item
-        G.scan(srv, "Srv")
+        gamedata.read_item = counting_read_item
+        gamedata.scan(srv, "Srv")
         self.check(
             "cache: unchanged files not re-read (broken ones neither, until they change)", len(calls) == 0, len(calls)
         )
@@ -755,8 +757,8 @@ class ScanTest(CheckCase):
         )
         os.utime(p, (time.time() + 5, time.time() + 5))
         calls.clear()
-        res = G.scan(srv, "Srv")
-        G.read_item = orig
+        res = gamedata.scan(srv, "Srv")
+        gamedata.read_item = orig
         self.check(
             "cache: a changed file is read again (game update)",
             len(calls) == 1
@@ -765,16 +767,16 @@ class ScanTest(CheckCase):
         )
         self.check(
             "load_cached returns the summary",
-            (G.load_cached("Srv") or {}).get("items") and G.load_cached("Nope") is None,
+            (gamedata.load_cached("Srv") or {}).get("items") and gamedata.load_cached("Nope") is None,
         )
         try:
-            G.scan(os.path.join(TMP, "NoGame"), "NoGame")
+            gamedata.scan(os.path.join(TMP, "NoGame"), "NoGame")
             self.check("scan without game files -> readable error", False)
-        except G.AssetError as e:
+        except gamedata.AssetError as e:
             self.check("scan without game files -> readable error", "start it once" in str(e))
 
     def test_3_background_scanner(self):
-        sc = G.Scanner()
+        sc = gamedata.Scanner()
         shutil.rmtree(os.path.join(os.environ["ARK_MANAGER_CONFIG"], "gamedata"))
         first = sc.get("Srv", srv)
         self.check("scanner: first call starts a scan", first["scanning"] is True)

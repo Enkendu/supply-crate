@@ -14,7 +14,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from supply_crate import manager as M
+from supply_crate import manager
 
 from .support import REPO, CheckCase, Sandbox, free_port, write_program
 
@@ -33,12 +33,12 @@ class WarnMinutesTest(CheckCase):
             ([], "5"),
         ]
         for body, want in cases:
-            self.check(f"{body!r} -> {want}", M.warn_minutes(body) == want, M.warn_minutes(body))
+            self.check(f"{body!r} -> {want}", manager.warn_minutes(body) == want, manager.warn_minutes(body))
         for bad in ("abc", "7 minutes", [5], {"m": 5}, float("inf"), float("nan")):
             try:
-                M.warn_minutes({"warnMinutes": bad})
+                manager.warn_minutes({"warnMinutes": bad})
                 refused = False
-            except M.BadRequest:
+            except manager.BadRequestError:
                 refused = True
             self.check(f"{bad!r} refused", refused)
 
@@ -54,7 +54,7 @@ class RequestedByTest(CheckCase):
             ({"by": "x" * 100}, "x" * 64),
         ]
         for body, want in cases:
-            self.check(f"{body!r} -> {want!r}", M.requested_by(body) == want, M.requested_by(body))
+            self.check(f"{body!r} -> {want!r}", manager.requested_by(body) == want, manager.requested_by(body))
 
 
 sandbox: Sandbox

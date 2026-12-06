@@ -75,7 +75,9 @@ def run(*args, **env):
         e.pop(k, None)
     e.update(env)
     t = time.time()
-    r = subprocess.run(["bash", os.path.join(srv, "stop.sh"), *args], capture_output=True, text=True, env=e)
+    r = subprocess.run(
+        ["bash", os.path.join(srv, "stop.sh"), *args], check=False, capture_output=True, text=True, env=e
+    )
     calls = [line.split(" ", 1)[1] for line in Path(LOG).read_text().splitlines()]
     return r, calls, time.time() - t, Path(LOG + ".rcon").read_text()
 

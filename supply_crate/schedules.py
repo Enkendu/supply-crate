@@ -17,6 +17,7 @@ The restart itself runs as a normal manager job (it shows up in the Server log):
 Settings: ~/.config/ark-server-manager/schedules.json, state: schedules-state.json (both 0600).
 """
 
+import argparse
 import contextlib
 import datetime
 import json
@@ -34,8 +35,8 @@ from typing import Any, Protocol
 from . import discordbot, launchline, module_command, workshop
 from . import rcon as rconlib
 
-TICK = float(os.environ.get("ARK_SCHEDULE_TICK", 30))  # seconds between looks at the servers
-MINUTE = float(os.environ.get("ARK_COUNTDOWN_MINUTE", 60))  # tests make the in-game countdown fast
+TICK = float(os.environ.get("ARK_SCHEDULE_TICK", "30"))  # seconds between looks at the servers
+MINUTE = float(os.environ.get("ARK_COUNTDOWN_MINUTE", "60"))  # tests make the in-game countdown fast
 WAIT_MAX = 6 * 3600  # longest wait for players to leave before restarting anyway
 DAILY_GRACE = 60 * 60  # a daily restart still happens if the manager was busy / off for up to an hour
 UP_TIMEOUT = 45 * 60  # how long to wait for a restarted server to answer again
@@ -43,6 +44,10 @@ BOOT_GRACE = 15 * 60  # no update checks in the first 15 minutes after a start (
 CRASH_WINDOW = 20 * 60
 CRASH_ENDS = 2  # game ended by itself this often in the window (container start known) = crash loop
 CRASH_RUNS_NO_BASE = 3  # without the container start time: rotated logs in the window (old rule)
+EXIT_CANCELLED = 10  # exit code of a scheduled restart cancelled during its countdown
+STOPPED_GRACE = 120  # seconds a restarted server may stay stopped before that is reported
+DOCKER_RESTARTS = 2  # Docker restarted the container this often = crash loop
+NAMES_SHOWN = 6  # mod names listed in one alert
 CONFIRM = 50  # a crash loop must still be there this many seconds later before the guard acts
 EVERY_CHOICES = (30, 60, 120, 240)
 WARN_POINTS = {60, 45, 30, 20, 15, 10, 5, 4, 3, 2, 1}
@@ -120,7 +125,7 @@ ACTION_ALERTS = {
 
 def normalize(data: object, base: dict[str, Any] | None = None) -> dict[str, Any]:
     """Settings for one server from the page (partial is fine); raises ValueError with a readable message."""
-    s = json.loads(json.dumps(base or defaults()))
+    s: dict[str, Any] = json.loads(json.dumps(base or defaults()))
     data = data if isinstance(data, dict) else {}
     r = data.get("restart")
     if isinstance(r, dict):
@@ -200,6 +205,7 @@ def container_started(ctr: str) -> tuple[float | None, int]:
     try:
         r = subprocess.run(
             ["docker", "inspect", "-f", "{{.State.StartedAt}} {{.RestartCount}}", ctr],
+            check=False,
             capture_output=True,
             text=True,
             timeout=10,
@@ -220,9 +226,12 @@ def container_started(ctr: str) -> tuple[float | None, int]:
 def crash_signals(
     d: str, state: str | None, base: float | None = None, now: float | None = None, restarts: int = 0
 ) -> dict[str, Any]:
-    """Signs of a crash loop. ARK renames ShooterGame.log at every game start, keeping the file time, so a rotated
+    """Signs of a crash loop.
+
+    ARK renames ShooterGame.log at every game start, keeping the file time, so a rotated
     log written after the container started = a game run that ended by itself (a crash; arkmanager restarted it).
-    A fresh <Map>_FailedAndRestored.bak = ARK couldn't load the world."""
+    A fresh <Map>_FailedAndRestored.bak = ARK couldn't load the world.
+    """
     now = now or time.time()
     out: dict[str, Any] = {
         "loop": False,
@@ -261,7 +270,10 @@ def crash_signals(
         pass
     loop = out["crashes"] >= CRASH_ENDS if base else out["runs"] >= CRASH_RUNS_NO_BASE
     out["loop"] = bool(
-        loop or out["failedLoad"] or state == "restarting" or (restarts >= 2 and base and now - base < CRASH_WINDOW)
+        loop
+        or out["failedLoad"]
+        or state == "restarting"
+        or (restarts >= DOCKER_RESTARTS and base and now - base < CRASH_WINDOW)
     )
     return out
 
@@ -271,6 +283,7 @@ def check_game_update(ctr: str) -> tuple[bool | None, str]:
     try:
         r = subprocess.run(
             ["docker", "exec", "-u", "steam", ctr, "arkmanager", "checkupdate", "@main"],
+            check=False,
             capture_output=True,
             text=True,
             timeout=300,
@@ -332,22 +345,44 @@ def fmt_time(t: float | None, now: float | None = None) -> str:
 class SchedulerHost(Protocol):
     """What the Scheduler needs from the manager (manager.py's Host; fakes in the tests)."""
 
-    def servers(self) -> list[str]: ...
-    def folder(self, sid: str) -> str: ...
-    def name(self, sid: str) -> str: ...
-    def container(self, sid: str) -> str | None: ...
-    def states(self) -> dict[str, str | None]: ...
-    def job(self, sid: str) -> dict[str, Any] | None: ...
-    def launch(self, sid: str, action: str, cmd: list[str], note: str, extra: dict[str, Any]) -> dict[str, Any]: ...
-    def players(self, sid: str) -> tuple[bool, int]: ...
-    def cancel(self, sid: str) -> bool: ...
-    def admin_log(self, sid: str, text: str) -> object: ...
+    def servers(self) -> list[str]:
+        """Ids of all servers."""
+
+    def folder(self, sid: str) -> str:
+        """The server's folder."""
+
+    def name(self, sid: str) -> str:
+        """The server's name, as shown on the page and in alerts."""
+
+    def container(self, sid: str) -> str | None:
+        """The server's Docker container name, or None."""
+
+    def states(self) -> dict[str, str | None]:
+        """{sid: container state} for every server."""
+
+    def job(self, sid: str) -> dict[str, Any] | None:
+        """The server's running job, or None."""
+
+    def launch(self, sid: str, action: str, cmd: list[str], note: str, extra: dict[str, Any]) -> dict[str, Any]:
+        """Start a job for the server and return it; raises RuntimeError if it can't start."""
+
+    def players(self, sid: str) -> tuple[bool, int]:
+        """(whether the server answered, how many players are online)."""
+
+    def cancel(self, sid: str) -> bool:
+        """Cancel the server's running job; False if there was none."""
+
+    def admin_log(self, sid: str, text: str) -> object:
+        """Add a line to the server's admin log."""
 
 
 class Scheduler:
-    """host must offer: servers() -> [sid]; folder(sid); name(sid); container(sid); states() -> {sid: state};
-    job(sid) -> job dict or None; launch(sid, action, cmd, note, extra) -> job dict (raises RuntimeError);
-    players(sid) -> (online, count); cancel(sid) -> bool; admin_log(sid, text)."""
+    """Runs the schedules, update checks and crash guard for every server.
+
+    Args:
+        host: the manager's side (see SchedulerHost).
+        log: where to write log lines (nowhere if None).
+    """
 
     def __init__(self, host: SchedulerHost, log: Callable[[str], object] | None = None) -> None:
         self.host = host
@@ -393,11 +428,13 @@ class Scheduler:
         with self.lock:
             self.cfg["alerts"] = normalize_alerts(data, self.cfg["alerts"])
             _write_json(config_path(), self.cfg)
-            return self.cfg["alerts"]
+            alerts: dict[str, Any] = self.cfg["alerts"]
+            return alerts
 
     def sst(self, sid: str) -> dict[str, Any]:
         """One server's mutable state dict (created empty on first use)."""
-        return self.st["servers"].setdefault(sid, {})
+        state: dict[str, Any] = self.st["servers"].setdefault(sid, {})
+        return state
 
     def save_state(self) -> None:
         """Write the state file (keeping the last 150 events); errors are logged, not raised."""
@@ -416,7 +453,9 @@ class Scheduler:
 
     def alert(self, sid: str, kind: str, emoji: str, text: str, discord_extra: str = "") -> None:
         """Record an event (shown on the page) and post it in Discord if alerts of this kind are on.
-        kind: crash, restart, update, start, stop, manual (restart), info. text uses {name} for the server's name."""
+
+        kind: crash, restart, update, start, stop, manual (restart), info. text uses {name} for the server's name.
+        """
         name = self.host.name(sid) if sid else ""
         plain = text.replace("{name}", name)
         with self.lock:
@@ -443,8 +482,10 @@ class Scheduler:
         threading.Thread(target=self._post, args=(token, ch, msg), daemon=True).start()
 
     def action_done(self, sid: str, action: str, exit_code: int, by: str = "") -> None:
-        """A manual start, stop, force stop or restart finished: alert with who asked (BY: a Discord name, or ""
-        for the manager page) and whether it worked."""
+        """A manual start, stop, force stop or restart finished: alert with who asked and whether it worked.
+
+        BY: a Discord name, or "" for the manager page.
+        """
         if action not in ACTION_ALERTS:
             return
         kind, emoji, ok, failed = ACTION_ALERTS[action]
@@ -641,7 +682,7 @@ class Scheduler:
                 code = job.get("exitCode")
                 if code == 0:
                     ss["awaitUp"] = {"since": now, "reason": a["reason"]}
-                elif code == 10:
+                elif code == EXIT_CANCELLED:
                     self.alert(sid, "restart", "✋", f"The restart of {{name}} ({a['reason']}) was cancelled.")
                 else:
                     tail = "\n".join((job.get("log") or "").strip().splitlines()[-4:])
@@ -674,7 +715,7 @@ class Scheduler:
                     f"{{name}} still isn't answering {UP_TIMEOUT // 60} minutes after the "
                     f"{w['reason']}. It may still be updating; check it in the manager.",
                 )
-            elif state not in ("running", "restarting") and now - w["since"] > 120:
+            elif state not in ("running", "restarting") and now - w["since"] > STOPPED_GRACE:
                 ss.pop("awaitUp")
                 self.alert(sid, "restart", "🔴", f"{{name}} didn't come back after the {w['reason']}: it is stopped.")
         g = ss.get("guardJob")
@@ -730,7 +771,7 @@ class Scheduler:
             return
         ss["loopHandled"] = key
         why = []
-        if state == "restarting" or restarts >= 2:
+        if state == "restarting" or restarts >= DOCKER_RESTARTS:
             why.append("Docker keeps restarting the container")
         if sig["crashes"]:
             why.append(f"the game crashed {sig['crashes']} times in 20 minutes")
@@ -831,8 +872,8 @@ class Scheduler:
                 names = [m["title"] for m in res["mods"]]
                 what.append(
                     ("mod update: " if len(names) == 1 else "mod updates: ")
-                    + ", ".join(names[:6])
-                    + (f" and {len(names) - 6} more" if len(names) > 6 else "")
+                    + ", ".join(names[:NAMES_SHOWN])
+                    + (f" and {len(names) - NAMES_SHOWN} more" if len(names) > NAMES_SHOWN else "")
                 )
             what = "; ".join(what)
             with self.lock:
@@ -959,7 +1000,9 @@ def chat(folder: str, text: str) -> bool:
 
 def run_restart(folder: str, warn: int, reason: str = "") -> int:
     """In-game countdown (skips ahead when nobody is online), then stop.sh 0 (save) and start.sh (updates first).
-    SIGTERM during the countdown cancels (exit 10); once stopping has begun it is ignored."""
+
+    SIGTERM during the countdown cancels (exit 10); once stopping has begun it is ignored.
+    """
     cancelled = threading.Event()
     signal.signal(signal.SIGTERM, lambda *_: cancelled.set())
     why = f" {reason}" if reason else ""
@@ -983,7 +1026,7 @@ def run_restart(folder: str, warn: int, reason: str = "") -> int:
     if cancelled.is_set():
         chat(folder, "The server restart was cancelled.")
         print("Cancelled. The server keeps running.", flush=True)
-        return 10
+        return EXIT_CANCELLED
     signal.signal(signal.SIGTERM, signal.SIG_IGN)  # never cut off the save from here on
     print("Stopping (the world is saved first)…", flush=True)
     rc = subprocess.call(["bash", "./stop.sh", "0"], cwd=folder)
@@ -996,8 +1039,6 @@ def run_restart(folder: str, warn: int, reason: str = "") -> int:
 
 def main(argv: list[str]) -> int:
     """Command-line entry point; returns the exit code (see the module docstring)."""
-    import argparse
-
     ap = argparse.ArgumentParser(description="Supply Crate schedules")
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("restart", help="countdown, safe stop, start (what a scheduled restart runs)")

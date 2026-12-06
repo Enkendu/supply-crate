@@ -16,10 +16,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-from supply_crate import backups as B
-from supply_crate import launchline as L
-from supply_crate import newserver as N
-from supply_crate import worlds as W
+from supply_crate import backups, launchline, newserver, worlds
 
 from .support import REPO, CheckCase, Sandbox, free_port
 
@@ -63,7 +60,7 @@ def setUpModule():
     os.environ["DOCKER_LOG"] = os.path.join(tmp, "docker.log")
     os.environ["FAKE_NAMES"] = ""  # set once the servers exist
     os.environ["FAKE_RUNNING"] = ""
-    sandbox.setattr(N, "PROC_NET", os.path.join(tmp, "no-proc-net"))
+    sandbox.setattr(newserver, "PROC_NET", os.path.join(tmp, "no-proc-net"))
     arkroot = os.path.join(tmp, "ArkServers")
     root = os.path.join(arkroot, "Servers")
     arch = os.path.join(arkroot, "Archive")
@@ -95,7 +92,7 @@ def setUpModule():
     )  # inside game files: skipped
     pal_saved = os.path.join(arch, "OldHost", "instances", "abc123", "server", "ShooterGame", "Saved")
     ark(os.path.join(pal_saved, "SavedArks", "ScorchedEarth_P.ark"), 9)
-    arks = os.path.join(beta, B.ARKS)
+    arks = os.path.join(beta, backups.ARKS)
 
 
 def tearDownModule():
@@ -111,7 +108,7 @@ def ark(path, version, tag=b""):
 def server(
     folder, mp, game, query, rcon, extra_opts="-ForceAllowCaveFlyers", mods="111111,222222", world=None, players=0
 ):
-    p = N.create(
+    p = newserver.create(
         root,
         {
             "name": folder.replace("-", " "),
@@ -127,15 +124,15 @@ def server(
     d = p["path"]
     envp = os.path.join(d, "server.env")
     text = Path(envp).read_text()
-    Path(envp).write_text(W.env_set(text, "ARK_EXTRA_OPTS", extra_opts))
+    Path(envp).write_text(worlds.env_set(text, "ARK_EXTRA_OPTS", extra_opts))
     if world is not None:
-        arks = os.path.join(d, B.ARKS)
+        arks = os.path.join(d, backups.ARKS)
         ark(os.path.join(arks, f"{mp}.ark"), world, folder.encode())
         for i in range(players):
             Path(os.path.join(arks, f"7656119800000000{i}.arkprofile")).write_text(f"{folder} player {i}")
         Path(os.path.join(arks, "1234.arktribe")).write_text(f"{folder} tribe")
-        os.makedirs(os.path.join(d, B.SAVED, "SaveGames"))
-        Path(os.path.join(d, B.SAVED, "SaveGames", "modsave.bin")).write_text(f"{folder} mod data")
+        os.makedirs(os.path.join(d, backups.SAVED, "SaveGames"))
+        Path(os.path.join(d, backups.SAVED, "SaveGames", "modsave.bin")).write_text(f"{folder} mod data")
     return d
 
 
@@ -167,8 +164,8 @@ class WorldsTest(CheckCase):
 
     def test_01_finding_worlds(self):
         global bk
-        self.check("ark root and Archive found", W.ark_root(root) == arkroot and W.archive_dir(root) == arch)
-        src = W.sources(root)
+        self.check("ark root and Archive found", worlds.ark_root(root) == arkroot and worlds.archive_dir(root) == arch)
+        src = worlds.sources(root)
         ids = {s["id"]: s for s in src}
         self.check(
             "servers' current worlds listed",
@@ -202,33 +199,34 @@ class WorldsTest(CheckCase):
             not any("Content" in i for i in ids) and not any("01.02.2025" in i for i in ids),
         )
         self.check(
-            "exclude leaves out a server", "server:alpha" not in {s["id"] for s in W.sources(root, exclude="alpha")}
+            "exclude leaves out a server",
+            "server:alpha" not in {s["id"] for s in worlds.sources(root, exclude="alpha")},
         )
-        B.create(alpha, log=lambda *_: None)
-        bk = [s for s in W.sources(root) if s["kind"] == "backup" and s["server"] == "alpha"]
+        backups.create(alpha, log=lambda *_: None)
+        bk = [s for s in worlds.sources(root) if s["kind"] == "backup" and s["server"] == "alpha"]
         self.check("backups of other servers listed", bk and bk[0]["full"] and bk[0]["map"] == "TheIsland", bk)
 
     def test_02_checks(self):
-        pr, _ = W.check(root, beta, "server:gamma")
+        pr, _ = worlds.check(root, beta, "server:gamma")
         self.check("different map refused", pr and "Ragnarok" in pr[0], pr)
-        pr, _ = W.check(root, beta, "server:beta")
+        pr, _ = worlds.check(root, beta, "server:beta")
         self.check("own world refused", any("own world" in x for x in pr), pr)
-        pr, _ = W.check(root, beta, "folder:../../etc:passwd")
+        pr, _ = worlds.check(root, beta, "folder:../../etc:passwd")
         self.check("path outside ArkServers refused", pr and "outside" in pr[0], pr)
-        pr, _ = W.check(root, beta, "server:nope")
+        pr, _ = worlds.check(root, beta, "server:nope")
         self.check("unknown server refused", pr and "no server" in pr[0], pr)
         os.environ["FAKE_RUNNING"] = "ark-beta"
         try:
-            W.import_world(beta, "server:alpha", root, log=lambda *_: None)
+            worlds.import_world(beta, "server:alpha", root, log=lambda *_: None)
             self.check("import into a running server refused", False)
-        except W.ImportError_ as e:
+        except worlds.WorldImportError as e:
             self.check("import into a running server refused", "running" in str(e), str(e))
         os.environ["FAKE_RUNNING"] = ""
 
     def test_03_import_new_world_into_classic_server(self):
         """Another server's world (new format) into a classic server, undo, then the other way round."""
         logs: list[str] = []
-        r = W.import_world(beta, "server:alpha", root, log=logs.append)
+        r = worlds.import_world(beta, "server:alpha", root, log=logs.append)
         self.check("world copied", Path(os.path.join(arks, "TheIsland.ark")).read_bytes()[2:7] == b"alpha")
         self.check(
             "players and tribes are the imported ones",
@@ -238,12 +236,12 @@ class WorldsTest(CheckCase):
         )
         self.check(
             "mod save data replaced",
-            Path(os.path.join(beta, B.SAVED, "SaveGames", "modsave.bin")).read_text() == "alpha mod data",
+            Path(os.path.join(beta, backups.SAVED, "SaveGames", "modsave.bin")).read_text() == "alpha mod data",
         )
         self.check(
             "source server untouched",
-            Path(os.path.join(alpha, B.ARKS, "TheIsland.ark")).read_bytes()[2:7] == b"alpha"
-            and len([f for f in os.listdir(os.path.join(alpha, B.ARKS)) if f.endswith(".arkprofile")]) == 3,
+            Path(os.path.join(alpha, backups.ARKS, "TheIsland.ark")).read_bytes()[2:7] == b"alpha"
+            and len([f for f in os.listdir(os.path.join(alpha, backups.ARKS)) if f.endswith(".arkprofile")]) == 3,
         )
         aside = os.path.join(beta, r["aside"])
         self.check(
@@ -254,32 +252,34 @@ class WorldsTest(CheckCase):
             and os.path.isdir(os.path.join(aside, "SaveGames")),
             os.listdir(aside),
         )
-        env = L.read_env_file(os.path.join(beta, "server.env"))
+        env = launchline.read_env_file(os.path.join(beta, "server.env"))
         self.check(
             "-newsaveformat added for a new-format world",
             "-newsaveformat" in env["ARK_EXTRA_OPTS"].split() and "-ForceAllowCaveFlyers" in env["ARK_EXTRA_OPTS"],
             env,
         )
-        cb = [d for d in os.listdir(os.path.join(beta, B.CONFIG_BACKUPS)) if d.endswith("-before-import")]
+        cb = [d for d in os.listdir(os.path.join(beta, backups.CONFIG_BACKUPS)) if d.endswith("-before-import")]
         self.check(
             "server.env backed up before the change",
-            cb and "-newsaveformat" not in Path(os.path.join(beta, B.CONFIG_BACKUPS, cb[0], "server.env")).read_text(),
+            cb
+            and "-newsaveformat"
+            not in Path(os.path.join(beta, backups.CONFIG_BACKUPS, cb[0], "server.env")).read_text(),
         )
         self.check(
             "launch check passes after import",
             subprocess.run(
-                [sys.executable, "-m", "supply_crate.launchline", "check", beta], capture_output=True
+                [sys.executable, "-m", "supply_crate.launchline", "check", beta], check=False, capture_output=True
             ).returncode
             == 0,
         )
         self.check("result reports the change", r["format"] == "new" and r["changes"], r)
-        undo = [i for i in B.list_items(beta) if i["kind"] == "aside"]
+        undo = [i for i in backups.list_items(beta) if i["kind"] == "aside"]
         self.check(
             "undo point listed on the Backups page as full",
             undo and undo[0]["restorable"] and undo[0]["scope"] == "full",
             undo,
         )
-        B.restore(beta, undo[0]["id"], log=lambda *_: None)
+        backups.restore(beta, undo[0]["id"], log=lambda *_: None)
         self.check(
             "undo puts the old world back",
             Path(os.path.join(arks, "TheIsland.ark")).read_bytes()[2:6] == b"beta"
@@ -287,8 +287,8 @@ class WorldsTest(CheckCase):
         )
         # classic world into a server with -newsaveformat: the flag is removed
         logs = []
-        W.import_world(alpha, "server:beta", root, log=logs.append)
-        env = L.read_env_file(os.path.join(alpha, "server.env"))
+        worlds.import_world(alpha, "server:beta", root, log=logs.append)
+        env = launchline.read_env_file(os.path.join(alpha, "server.env"))
         self.check(
             "-newsaveformat removed for a classic world",
             "-newsaveformat" not in env["ARK_EXTRA_OPTS"].split() and "-ForceAllowCaveFlyers" in env["ARK_EXTRA_OPTS"],
@@ -297,13 +297,13 @@ class WorldsTest(CheckCase):
 
     def test_04_import_old_install_with_its_mods(self):
         logs: list[str] = []
-        W.import_world(beta, fid, root, log=logs.append)
+        worlds.import_world(beta, fid, root, log=logs.append)
         self.check(
             "old install imported (world, player, SaveGames)",
             Path(os.path.join(arks, "TheIsland.ark")).read_bytes()[2:9] == b"windows"
             and os.path.isfile(os.path.join(arks, "76561198000000099.arkprofile"))
             and not os.path.exists(os.path.join(arks, "1234.arktribe"))
-            and os.listdir(os.path.join(beta, B.SAVED, "SaveGames")) == ["win.bin"],
+            and os.listdir(os.path.join(beta, backups.SAVED, "SaveGames")) == ["win.bin"],
         )
         self.check(
             "missing mods are pointed out", any("731604991" in line and "disappears" in line for line in logs), logs
@@ -313,14 +313,14 @@ class WorldsTest(CheckCase):
             os.path.isfile(os.path.join(win_saved, "SavedArks", "TheIsland.ark"))
             and os.listdir(os.path.join(win_saved, "SaveGames")) == ["win.bin"],
         )
-        W.import_world(beta, fid, root, log=lambda *_: None, copy_mods=True)
+        worlds.import_world(beta, fid, root, log=lambda *_: None, copy_mods=True)
         self.check(
             "--mods takes the world's mod list",
-            L.read_env_file(os.path.join(beta, "server.env"))["GAME_MOD_IDS"] == "731604991,1404697612",
+            launchline.read_env_file(os.path.join(beta, "server.env"))["GAME_MOD_IDS"] == "731604991,1404697612",
         )
 
     def test_05_import_backup_into_never_started_server(self):
-        newd = N.create(
+        newd = newserver.create(
             root,
             {
                 "name": "Fresh",
@@ -331,26 +331,28 @@ class WorldsTest(CheckCase):
             log=lambda *_: None,
             check_host=False,
         )["path"]
-        self.check("new server has no world dirs yet", not os.path.exists(os.path.join(newd, B.ARKS)))
-        r = W.import_world(newd, bk[0]["id"], root, log=lambda *_: None)
+        self.check("new server has no world dirs yet", not os.path.exists(os.path.join(newd, backups.ARKS)))
+        r = worlds.import_world(newd, bk[0]["id"], root, log=lambda *_: None)
         self.check(
             "backup archive imported into a never-started server",
-            os.path.isfile(os.path.join(newd, B.ARKS, "TheIsland.ark"))
-            and len([f for f in os.listdir(os.path.join(newd, B.ARKS)) if f.endswith(".arkprofile")]) == 3,
+            os.path.isfile(os.path.join(newd, backups.ARKS, "TheIsland.ark"))
+            and len([f for f in os.listdir(os.path.join(newd, backups.ARKS)) if f.endswith(".arkprofile")]) == 3,
         )
         self.check(
             "no empty undo point when there was no world",
             r["aside"] is None
-            and not os.path.isdir(os.path.join(newd, B.ASIDE_DIR, "x"))
-            and not [d for d in os.listdir(os.path.join(newd, B.ASIDE_DIR)) if not d.startswith((".", "HISTORY"))],
+            and not os.path.isdir(os.path.join(newd, backups.ASIDE_DIR, "x"))
+            and not [
+                d for d in os.listdir(os.path.join(newd, backups.ASIDE_DIR)) if not d.startswith((".", "HISTORY"))
+            ],
         )
         self.check(
             "import adds -newsaveformat to a fresh server",
-            "-newsaveformat" in L.read_env_file(os.path.join(newd, "server.env")).get("ARK_EXTRA_OPTS", ""),
+            "-newsaveformat" in launchline.read_env_file(os.path.join(newd, "server.env")).get("ARK_EXTRA_OPTS", ""),
         )
 
     def test_06_wizard_world_validation(self):
-        p, pr = N.plan(
+        p, pr = newserver.plan(
             root,
             {
                 "name": "Wrong map",
@@ -362,7 +364,7 @@ class WorldsTest(CheckCase):
             check_host=False,
         )
         self.check("wizard: world for another map refused", any("set the map to TheIsland" in x for x in pr), pr)
-        p, pr = N.plan(
+        p, pr = newserver.plan(
             root,
             {
                 "name": "Right map",
@@ -382,13 +384,13 @@ class WorldsTest(CheckCase):
     def test_07_remove(self):
         os.environ["FAKE_RUNNING"] = "ark-gamma"
         try:
-            N.remove(root, "gamma", log=lambda *_: None)
+            newserver.remove(root, "gamma", log=lambda *_: None)
             self.check("remove refuses a running server", False)
-        except N.NewServerError as e:
+        except newserver.NewServerError as e:
             self.check("remove refuses a running server", "still running" in str(e) and os.path.isdir(gamma), str(e))
         os.environ["FAKE_RUNNING"] = ""
         open(os.environ["DOCKER_LOG"], "w").close()
-        dest = N.remove(root, "gamma", log=lambda *_: None)
+        dest = newserver.remove(root, "gamma", log=lambda *_: None)
         dl = Path(os.environ["DOCKER_LOG"]).read_text()
         self.check("remove: stopped container removed", "rm ark-gamma" in dl and "network rm gamma_default" in dl, dl)
         self.check(
@@ -396,27 +398,28 @@ class WorldsTest(CheckCase):
             not os.path.exists(gamma)
             and os.path.dirname(dest) == arch
             and os.path.basename(dest).startswith("gamma-removed-")
-            and os.path.isfile(os.path.join(dest, B.ARKS, "Ragnarok.ark"))
+            and os.path.isfile(os.path.join(dest, backups.ARKS, "Ragnarok.ark"))
             and os.path.isfile(os.path.join(dest, "REMOVED.txt")),
         )
-        self.check("remove: no longer a server", "gamma" not in N.server_folders(root))
+        self.check("remove: no longer a server", "gamma" not in newserver.server_folders(root))
         self.check(
             "remove: its world isn't offered from Archive twice as a server",
-            "server:gamma" not in {s["id"] for s in W.sources(root)},
+            "server:gamma" not in {s["id"] for s in worlds.sources(root)},
         )
         self.check(
             "remove: but its world can still be imported from Archive",
-            any(s["id"].startswith("folder:Archive/gamma-removed-") for s in W.sources(root)),
+            any(s["id"].startswith("folder:Archive/gamma-removed-") for s in worlds.sources(root)),
         )
         os.environ["FAKE_NAMES"] = "ark-alpha ark-beta"  # 'fresh' never had a container
         open(os.environ["DOCKER_LOG"], "w").close()
-        N.remove(root, "Fresh", log=lambda *_: None)
+        newserver.remove(root, "Fresh", log=lambda *_: None)
         self.check(
             "remove a server that never had a container",
-            "Fresh" not in N.server_folders(root) and "rm " not in Path(os.environ["DOCKER_LOG"]).read_text(),
+            "Fresh" not in newserver.server_folders(root) and "rm " not in Path(os.environ["DOCKER_LOG"]).read_text(),
         )
         r = subprocess.run(
             [sys.executable, "-m", "supply_crate.newserver", "remove", root, "--server", "nope"],
+            check=False,
             capture_output=True,
             text=True,
         )
@@ -466,7 +469,7 @@ class WorldsTest(CheckCase):
             )
             self.check(
                 "API import: mods copied",
-                L.read_env_file(os.path.join(beta, "server.env"))["GAME_MOD_IDS"] == "111111,222222",
+                launchline.read_env_file(os.path.join(beta, "server.env"))["GAME_MOD_IDS"] == "111111,222222",
             )
             self.check(
                 "API import: recorded in admin log",
@@ -517,7 +520,7 @@ class WorldsTest(CheckCase):
                 "API wizard: world imported before any start",
                 job["exitCode"] == 0
                 and "World imported" in job["log"]
-                and Path(os.path.join(nd, B.ARKS, "TheIsland.ark")).read_bytes()[2:6] == b"beta",
+                and Path(os.path.join(nd, backups.ARKS, "TheIsland.ark")).read_bytes()[2:6] == b"beta",
                 job["log"],
             )  # alpha held a copy of beta's world by then
             self.check(

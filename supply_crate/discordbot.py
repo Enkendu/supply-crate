@@ -17,6 +17,7 @@ It normally runs inside the manager (set it up on the manager's "Discord bot" pa
 Settings: ~/.config/ark-server-manager/discord.json (or $ARK_MANAGER_CONFIG/discord.json), private (0600).
 """
 
+import argparse
 import base64
 import contextlib
 import hashlib
@@ -34,6 +35,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Callable
+from enum import IntEnum
+from http import HTTPStatus
 from pathlib import Path
 from typing import Any, ClassVar
 
@@ -44,7 +47,7 @@ INTENTS = 1  # GUILDS only: tells us which Discord servers the bot is in. Nothin
 PERMISSIONS = 1024 | 2048  # View Channels + Send Messages: all the bot needs to post "server is up"
 EPHEMERAL = 64
 UP_TIMEOUT = 45 * 60  # how long to wait for a started server to answer before giving up
-POLL = float(os.environ.get("ARK_DISCORD_POLL", 15))  # seconds between checks while waiting for a start / stop
+POLL = float(os.environ.get("ARK_DISCORD_POLL", "15"))  # seconds between checks while waiting for a start / stop
 NEED_RAM_GB = 12
 MEMINFO = os.environ.get("ARK_MEMINFO", "/proc/meminfo")  # tests point this at a fake
 FATAL_CLOSE = {
@@ -101,10 +104,56 @@ def save_config(c: dict[str, Any]) -> None:
 SNOWFLAKE = re.compile(r"\d{17,20}")
 
 
+class WsOp(IntEnum):
+    """WebSocket frame opcodes (RFC 6455)."""
+
+    CONTINUATION = 0x0
+    TEXT = 0x1
+    BINARY = 0x2
+    CLOSE = 0x8
+    PING = 0x9
+    PONG = 0xA
+
+
+WS_LEN_16 = 126  # payload length byte meaning "the length follows in 2 bytes"
+WS_LEN_64 = 127  # ... "in 8 bytes"
+WS_MAX_16 = 0x10000  # lengths below this fit in 2 bytes
+
+
+class GatewayOp(IntEnum):
+    """Discord Gateway opcodes."""
+
+    DISPATCH = 0
+    HEARTBEAT = 1
+    IDENTIFY = 2
+    RESUME = 6
+    RECONNECT = 7
+    INVALID_SESSION = 9
+    HELLO = 10
+    HEARTBEAT_ACK = 11
+
+
+class InteractionType(IntEnum):
+    """What a Discord interaction is."""
+
+    APPLICATION_COMMAND = 2
+    MESSAGE_COMPONENT = 3
+    AUTOCOMPLETE = 4
+
+
+class CallbackType(IntEnum):
+    """How the bot answers an interaction."""
+
+    CHANNEL_MESSAGE = 4
+    DEFERRED_CHANNEL_MESSAGE = 5
+    UPDATE_MESSAGE = 7
+    AUTOCOMPLETE_RESULT = 8
+
+
 def app_id_from_token(token: str) -> str:
     """A bot token starts with the bot's user id in base64; for bots that is also the application id."""
     try:
-        part = token.split(".")[0]
+        part = token.split(".", maxsplit=1)[0]
         return base64.b64decode(part + "=" * (-len(part) % 4)).decode()
     except Exception:
         return ""
@@ -139,14 +188,14 @@ def rest(token: str, method: str, path: str, body: object = None, tries: int = 4
     url = API + path
     data = json.dumps(body).encode() if body is not None else None
     for attempt in range(tries):
-        req = urllib.request.Request(
+        req = urllib.request.Request(  # noqa: S310  # fixed http(s) URL, not user input
             url,
             data=data,
             method=method,
             headers={"Authorization": f"Bot {token}", "User-Agent": USER_AGENT, "Content-Type": "application/json"},
         )
         try:
-            with urllib.request.urlopen(req, timeout=20) as r:
+            with urllib.request.urlopen(req, timeout=20) as r:  # noqa: S310  # fixed http(s) URL, not user input
                 raw = r.read()
                 return json.loads(raw) if raw else None
         except urllib.error.HTTPError as e:
@@ -155,7 +204,7 @@ def rest(token: str, method: str, path: str, body: object = None, tries: int = 4
                 j = json.loads(raw or b"{}")
             except ValueError:
                 j = {}
-            if e.code == 429 and attempt < tries - 1:
+            if e.code == HTTPStatus.TOO_MANY_REQUESTS and attempt < tries - 1:
                 time.sleep(min(float(j.get("retry_after") or 1), 30) + 0.1)
                 continue
             msg = j.get("message") or raw.decode(errors="replace")[:200] or str(e)
@@ -165,6 +214,7 @@ def rest(token: str, method: str, path: str, body: object = None, tries: int = 4
                 time.sleep(1 + attempt * 2)
                 continue
             raise DiscordError(0, f"Can't reach Discord: {getattr(e, 'reason', e)}") from e
+    return None
 
 
 def check_token(token: str) -> dict[str, Any]:
@@ -180,7 +230,7 @@ def check_token(token: str) -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------- a small WebSocket client (RFC 6455)
-class WSClosed(Exception):
+class WebSocketClosedError(Exception):
     """The WebSocket was closed; CODE is the close code (1006 = connection lost)."""
 
     def __init__(self, code: int, reason: str = "") -> None:
@@ -216,16 +266,16 @@ class WebSocket:
         while b"\r\n\r\n" not in self.buf:
             chunk = self.sock.recv(4096)
             if not chunk:
-                raise WSClosed(1006, "no handshake reply")
+                raise WebSocketClosedError(1006, "no handshake reply")
             self.buf += chunk
         head, self.buf = self.buf.split(b"\r\n\r\n", 1)
         lines = head.decode("latin-1").split("\r\n")
         if " 101 " not in lines[0] + " ":
-            raise WSClosed(1006, f"handshake refused: {lines[0]}")
+            raise WebSocketClosedError(1006, f"handshake refused: {lines[0]}")
         hdrs = {k.strip().lower(): v.strip() for k, _, v in (line.partition(":") for line in lines[1:])}
-        want = base64.b64encode(hashlib.sha1((key + self.GUID).encode()).digest()).decode()
+        want = base64.b64encode(hashlib.sha1((key + self.GUID).encode(), usedforsecurity=False).digest()).decode()
         if hdrs.get("sec-websocket-accept") != want:
-            raise WSClosed(1006, "bad handshake")
+            raise WebSocketClosedError(1006, "bad handshake")
         self.sock.settimeout(None)
 
     def _read(self, n: int) -> bytes:
@@ -233,7 +283,7 @@ class WebSocket:
         while len(self.buf) < n:
             chunk = self.sock.recv(65536)
             if not chunk:
-                raise WSClosed(1006, "connection lost")
+                raise WebSocketClosedError(1006, "connection lost")
             self.buf += chunk
         out, self.buf = self.buf[:n], self.buf[n:]
         return out
@@ -243,48 +293,48 @@ class WebSocket:
         mask = os.urandom(4)
         n = len(payload)
         head = bytes([0x80 | opcode])
-        if n < 126:
+        if n < WS_LEN_16:
             head += bytes([0x80 | n])
-        elif n < 65536:
-            head += bytes([0x80 | 126]) + struct.pack("!H", n)
+        elif n < WS_MAX_16:
+            head += bytes([0x80 | WS_LEN_16]) + struct.pack("!H", n)
         else:
-            head += bytes([0x80 | 127]) + struct.pack("!Q", n)
+            head += bytes([0x80 | WS_LEN_64]) + struct.pack("!Q", n)
         body = bytes(b ^ mask[i % 4] for i, b in enumerate(payload))
         with self.send_lock:
             self.sock.sendall(head + mask + body)
 
     def send(self, text: str) -> None:
         """Send a text message."""
-        self._send_frame(0x1, text.encode())
+        self._send_frame(WsOp.TEXT, text.encode())
 
     def recv(self) -> str:
-        """Next complete text message. Answers pings; raises WSClosed when the other side closes."""
+        """Next complete text message. Answers pings; raises WebSocketClosedError when the other side closes."""
         parts, kind = [], None
         while True:
             b1, b2 = self._read(2)
             fin, op = b1 & 0x80, b1 & 0x0F
             n = b2 & 0x7F
-            if n == 126:
+            if n == WS_LEN_16:
                 n = struct.unpack("!H", self._read(2))[0]
-            elif n == 127:
+            elif n == WS_LEN_64:
                 n = struct.unpack("!Q", self._read(8))[0]
             mask = self._read(4) if b2 & 0x80 else None
             data = self._read(n)
             if mask:
                 data = bytes(b ^ mask[i % 4] for i, b in enumerate(data))
-            if op == 0x8:
-                code = struct.unpack("!H", data[:2])[0] if len(data) >= 2 else 1005
+            if op == WsOp.CLOSE:
+                code = struct.unpack("!H", data[:2])[0] if len(data) >= 2 else 1005  # a 2-byte code
                 with contextlib.suppress(OSError):
-                    self._send_frame(0x8, data[:2])
-                raise WSClosed(code, data[2:].decode(errors="replace"))
-            if op == 0x9:
-                self._send_frame(0xA, data)
+                    self._send_frame(WsOp.CLOSE, data[:2])
+                raise WebSocketClosedError(code, data[2:].decode(errors="replace"))
+            if op == WsOp.PING:
+                self._send_frame(WsOp.PONG, data)
                 continue
-            if op == 0xA:
+            if op == WsOp.PONG:
                 continue
-            if op in (0x1, 0x2):
+            if op in (WsOp.TEXT, WsOp.BINARY):
                 kind, parts = op, [data]
-            elif op == 0x0:
+            elif op == WsOp.CONTINUATION:
                 parts.append(data)
             if fin and kind:
                 return b"".join(parts).decode(errors="replace")
@@ -292,7 +342,7 @@ class WebSocket:
     def close(self, code: int = 1000) -> None:
         """Send a close frame and close the socket, ignoring errors."""
         with contextlib.suppress(OSError):
-            self._send_frame(0x8, struct.pack("!H", code))
+            self._send_frame(WsOp.CLOSE, struct.pack("!H", code))
         with contextlib.suppress(OSError):
             self.sock.shutdown(socket.SHUT_RDWR)
         with contextlib.suppress(OSError):
@@ -312,11 +362,11 @@ class Manager:
         h = {"Content-Type": "application/json"}
         if self.auth:
             h["Authorization"] = self.auth
-        req = urllib.request.Request(
+        req = urllib.request.Request(  # noqa: S310  # fixed http(s) URL, not user input
             self.base + path, method=method, headers=h, data=json.dumps(body).encode() if body is not None else None
         )
         try:
-            with urllib.request.urlopen(req, timeout=timeout) as r:
+            with urllib.request.urlopen(req, timeout=timeout) as r:  # noqa: S310  # fixed http(s) URL, not user input
                 return r.status, json.loads(r.read() or b"{}")
         except urllib.error.HTTPError as e:
             try:
@@ -329,9 +379,10 @@ class Manager:
     def servers(self) -> list[dict[str, Any]]:
         """The manager's server list (GET /api/servers); RuntimeError if it doesn't answer."""
         st, j = self.call("GET", "/api/servers")
-        if st != 200:
+        if st != HTTPStatus.OK:
             raise RuntimeError(j.get("error") or "The manager didn't answer.")
-        return j["servers"]
+        servers: list[dict[str, Any]] = j["servers"]
+        return servers
 
 
 def ram_available_gb() -> float | None:
@@ -393,8 +444,8 @@ class Bot:
         """The Gateway WebSocket URL (from Discord, unless GATEWAY is set)."""
         if GATEWAY:
             return GATEWAY
-        j = rest(self.token, "GET", "/gateway/bot")
-        return j["url"].rstrip("/") + "/?v=10&encoding=json"
+        url: str = rest(self.token, "GET", "/gateway/bot")["url"]
+        return url.rstrip("/") + "/?v=10&encoding=json"
 
     def send(self, op: int, d: object) -> None:
         """Send one Gateway message."""
@@ -402,7 +453,7 @@ class Bot:
 
     def _heartbeat(self, ws: WebSocket, interval: float) -> None:
         """Thread body: send heartbeats every INTERVAL seconds; close WS when one goes unanswered."""
-        time.sleep(interval * random.random())
+        time.sleep(interval * random.random())  # noqa: S311  # timing jitter, not security
         while not self.stop_flag.is_set() and self.ws is ws:
             if not self.acked:  # no answer to the last heartbeat: the connection is dead
                 self.note("Discord stopped answering; reconnecting.")
@@ -410,7 +461,7 @@ class Bot:
                 return
             self.acked = False
             try:
-                self.send(1, self.seq)
+                self.send(GatewayOp.HEARTBEAT, self.seq)
             except OSError:
                 return
             if self.stop_flag.wait(interval):
@@ -429,16 +480,16 @@ class Bot:
                 self.set_state("connecting", "Connecting to Discord…")
                 self.ws = ws = WebSocket(url)
                 hello = json.loads(ws.recv())
-                if hello.get("op") != 10:
-                    raise WSClosed(1002, "no hello")
+                if hello.get("op") != GatewayOp.HELLO:
+                    raise WebSocketClosedError(1002, "no hello")
                 interval = hello["d"]["heartbeat_interval"] / 1000.0
                 self.acked = True
                 threading.Thread(target=self._heartbeat, args=(ws, interval), daemon=True).start()
                 if self.session_id:
-                    self.send(6, {"token": self.token, "session_id": self.session_id, "seq": self.seq})
+                    self.send(GatewayOp.RESUME, {"token": self.token, "session_id": self.session_id, "seq": self.seq})
                 else:
                     self.send(
-                        2,
+                        GatewayOp.IDENTIFY,
                         {
                             "token": self.token,
                             "intents": INTENTS,
@@ -452,7 +503,7 @@ class Bot:
                 backoff = 1
                 while not self.stop_flag.is_set():
                     self.dispatch(json.loads(ws.recv()))
-            except WSClosed as e:
+            except WebSocketClosedError as e:
                 if self.stop_flag.is_set():
                     break
                 if e.code in FATAL_CLOSE:
@@ -463,7 +514,7 @@ class Bot:
                     self.session_id, self.seq = None, None
                 self.set_state("connecting", f"Reconnecting (Discord closed the connection: {e.code}).")
             except DiscordError as e:
-                if e.status == 401:
+                if e.status == HTTPStatus.UNAUTHORIZED:
                     self.set_state("error", FATAL_CLOSE[4004])
                     self.note(FATAL_CLOSE[4004])
                     return
@@ -494,18 +545,18 @@ class Bot:
         op, d, t = msg.get("op"), msg.get("d"), msg.get("t")
         if msg.get("s") is not None:
             self.seq = msg["s"]
-        if op == 11:
+        if op == GatewayOp.HEARTBEAT_ACK:
             self.acked = True
-        elif op == 1:
-            self.send(1, self.seq)
-        elif op == 7:  # Discord asks us to reconnect (and resume)
-            raise WSClosed(4000, "reconnect requested")
-        elif op == 9:  # invalid session
+        elif op == GatewayOp.HEARTBEAT:
+            self.send(GatewayOp.HEARTBEAT, self.seq)
+        elif op == GatewayOp.RECONNECT:  # Discord asks us to reconnect (and resume)
+            raise WebSocketClosedError(4000, "reconnect requested")
+        elif op == GatewayOp.INVALID_SESSION:
             if not d:
                 self.session_id, self.seq = None, None
-            time.sleep(1 + random.random() * 4)
-            raise WSClosed(4000, "invalid session")
-        elif op == 0:
+            time.sleep(1 + random.random() * 4)  # noqa: S311  # timing jitter, not security
+            raise WebSocketClosedError(4000, "invalid session")
+        elif op == GatewayOp.DISPATCH:
             if t == "READY":
                 self.session_id = d["session_id"]
                 self.resume_url = d.get("resume_gateway_url")
@@ -656,6 +707,7 @@ class Bot:
         """A server's state in words for Discord: running, stopped, starting, crash loop? ..."""
         st: Any = s.get("state")  # JSON from the manager
         if s.get("job") and s["job"].get("running"):
+            action: str = s["job"]["action"]
             return {
                 "start": "starting",
                 "restart": "restarting",
@@ -663,7 +715,7 @@ class Bot:
                 "forcestop": "stopping",
                 "import": "importing a world",
                 "remove": "being removed",
-            }.get(s["job"]["action"], s["job"]["action"])
+            }.get(action, action)
         if st == "restarting" or (s.get("crash") or {}).get("loop"):
             return "crash loop?"
         return {"running": "running", "exited": "stopped", "created": "stopped", "not created": "never started"}.get(
@@ -674,19 +726,19 @@ class Bot:
         """Thread body: handle one slash command, autocomplete request or button click."""
         try:
             kind = it.get("type")
-            if kind == 4:
+            if kind == InteractionType.AUTOCOMPLETE:
                 return self.autocomplete(it)
             ok, why = self.allowed(it)
             if not ok:
-                return self.respond(it, 4, {"content": why, "flags": EPHEMERAL})
-            if kind == 2:
+                return self.respond(it, CallbackType.CHANNEL_MESSAGE, {"content": why, "flags": EPHEMERAL})
+            if kind == InteractionType.APPLICATION_COMMAND:
                 name: Any = (it.get("data") or {}).get("name")
                 uid, uname, _ = self.who(it)
                 self.note(f"{uname} ({uid}) used /{name} {json.dumps(self.opts(it)) if self.opts(it) else ''}".rstrip())
                 {"status": self.cmd_status, "start": self.cmd_start, "stop": self.cmd_stop}.get(name, self.cmd_unknown)(
                     it
                 )
-            elif kind == 3:
+            elif kind == InteractionType.MESSAGE_COMPONENT:
                 self.on_button(it)
         except DiscordError as e:
             self.note(f"Discord error while answering: {e}")
@@ -697,7 +749,7 @@ class Bot:
 
     def cmd_unknown(self, it: dict[str, Any]) -> None:
         """Reply to a command this bot doesn't know."""
-        self.respond(it, 4, {"content": "Unknown command.", "flags": EPHEMERAL})
+        self.respond(it, CallbackType.CHANNEL_MESSAGE, {"content": "Unknown command.", "flags": EPHEMERAL})
 
     def autocomplete(self, it: dict[str, Any]) -> None:
         """Offer server names for the `server` option, likeliest first (stopped ones for /start)."""
@@ -727,11 +779,13 @@ class Bot:
         choices.sort(key=lambda c: (c["_rank"], c["name"].lower()))
         for c in choices:
             c.pop("_rank")
-        self.respond(it, 8, {"choices": choices[:25]})
+        self.respond(it, CallbackType.AUTOCOMPLETE_RESULT, {"choices": choices[:25]})
 
     def cmd_status(self, it: dict[str, Any]) -> None:
         """/status: each server's state and who is online."""
-        self.respond(it, 5)  # "thinking…": asking each server for its players can take a few seconds
+        self.respond(
+            it, CallbackType.DEFERRED_CHANNEL_MESSAGE
+        )  # "thinking…": asking each server for its players can take a few seconds
         servers = self.mgr.servers()
         lines = ["**ARK servers**"]
         for s in servers:
@@ -740,12 +794,12 @@ class Bot:
             line = f"{dot} **{s['name']}**: {lab}"
             if s.get("state") == "running" and lab == "running":
                 st, p = self.mgr.call("GET", f"/api/servers/{urllib.parse.quote(s['id'])}/players", timeout=20)
-                if st == 200 and p.get("online"):
+                if st == HTTPStatus.OK and p.get("online"):
                     names = [x.get("name") or "?" for x in p.get("players") or []]
                     line += f" · {len(names)} player{'s' if len(names) != 1 else ''}" + (
                         f": {', '.join(names)}" if names else ""
                     )
-                elif st == 200:
+                elif st == HTTPStatus.OK:
                     line += " · not answering yet (still loading?)"
             lines.append(line)
         ram = ram_available_gb()
@@ -756,7 +810,7 @@ class Bot:
     def cmd_start(self, it: dict[str, Any]) -> None:
         """/start: check the server and free memory, start it, then wait for it to come up."""
         o = self.opts(it)
-        self.respond(it, 5)
+        self.respond(it, CallbackType.DEFERRED_CHANNEL_MESSAGE)
         servers = self.mgr.servers()
         s = self.find_server(servers, o.get("server"))
         if not s:
@@ -782,7 +836,7 @@ class Bot:
             )
         _, uname, _ = self.who(it)
         st, j = self.mgr.call("POST", f"/api/servers/{urllib.parse.quote(s['id'])}/start", {"by": uname})
-        if st != 202:
+        if st != HTTPStatus.ACCEPTED:
             return self.edit_original(it, f"Couldn't start **{s['name']}**: {j.get('error') or st}")
         self.edit_original(
             it,
@@ -790,16 +844,17 @@ class Bot:
             "I'll post here when it's up.",
         )
         self.note(f"Started {s['id']}.")
-        self.watch_start(s, it, j.get("job") or {})
+        self.watch_start(s, it)
+        return None
 
-    def watch_start(self, s: dict[str, Any], it: dict[str, Any], job: dict[str, Any]) -> None:
+    def watch_start(self, s: dict[str, Any], it: dict[str, Any]) -> None:
         """Post in the channel when a started server is up, fails, crash-loops or times out."""
         sid = urllib.parse.quote(s["id"])
         started = time.time()
         ch = it.get("channel_id")
         while not self.stop_flag.wait(POLL):
             st, p = self.mgr.call("GET", f"/api/servers/{sid}/players", timeout=20)
-            if st == 200 and p.get("online"):
+            if st == HTTPStatus.OK and p.get("online"):
                 n = len(p.get("players") or [])
                 mins = max(1, round((time.time() - started) / 60))
                 return self.post(
@@ -809,7 +864,7 @@ class Bot:
                     it,
                 )
             st, j = self.mgr.call("GET", f"/api/jobs/{sid}")
-            jb = j.get("job") if st == 200 else None
+            jb = j.get("job") if st == HTTPStatus.OK else None
             if jb and not jb.get("running") and jb.get("action") == "start" and jb.get("exitCode") not in (0, None):
                 tail = "\n".join((jb.get("log") or "").strip().splitlines()[-4:])
                 return self.post(
@@ -828,6 +883,7 @@ class Bot:
                     "It may still be updating; check it in the manager.",
                     it,
                 )
+        return None
 
     def cmd_stop(self, it: dict[str, Any]) -> None:
         """/stop: ask for confirmation with Stop / Cancel buttons."""
@@ -835,7 +891,7 @@ class Bot:
         try:
             servers = self.mgr.servers()
         except RuntimeError as e:
-            return self.respond(it, 4, {"content": str(e), "flags": EPHEMERAL})
+            return self.respond(it, CallbackType.CHANNEL_MESSAGE, {"content": str(e), "flags": EPHEMERAL})
         s = self.find_server(servers, o.get("server"))
         if not s:
             return self.respond(
@@ -870,15 +926,20 @@ class Bot:
                 ],
             },
         )
+        return None
 
     def on_button(self, it: dict[str, Any]) -> None:
         """A Stop / Cancel button: stop the server and follow the stop."""
         cid = (it.get("data") or {}).get("custom_id") or ""
         if cid == "cancel":
-            return self.respond(it, 7, {"content": "Cancelled. Nothing was changed.", "components": []})
+            return self.respond(
+                it, CallbackType.UPDATE_MESSAGE, {"content": "Cancelled. Nothing was changed.", "components": []}
+            )
         m = re.fullmatch(r"stop:(.+):(\d+)", cid)
         if not m:
-            return self.respond(it, 7, {"content": "That button has expired.", "components": []})
+            return self.respond(
+                it, CallbackType.UPDATE_MESSAGE, {"content": "That button has expired.", "components": []}
+            )
         sid, mins = m.group(1), int(m.group(2))
         st, j = self.mgr.call(
             "POST", f"/api/servers/{urllib.parse.quote(sid)}/stop", {"warnMinutes": mins, "by": self.who(it)[1]}
@@ -889,12 +950,12 @@ class Bot:
             name = hit["name"] if hit else sid
         except RuntimeError:
             pass
-        if st != 202:
+        if st != HTTPStatus.ACCEPTED:
             return self.respond(
                 it, 7, {"content": f"Couldn't stop **{name}**: {j.get('error') or st}", "components": []}
             )
         _, uname, _ = self.who(it)
-        self.respond(it, 7, {"content": f"Stopping **{name}**…", "components": []})
+        self.respond(it, CallbackType.UPDATE_MESSAGE, {"content": f"Stopping **{name}**…", "components": []})
         self.note(f"Stopping {sid} ({mins} min warning).")
         self.post(
             it.get("channel_id"),
@@ -903,6 +964,7 @@ class Bot:
             it,
         )
         self.watch_stop(sid, name, it)
+        return None
 
     def watch_stop(self, sid: str, name: str, it: dict[str, Any]) -> None:
         """Post in the channel when the stop has finished or failed (gives up after 90 minutes)."""
@@ -910,7 +972,7 @@ class Bot:
         started = time.time()
         while not self.stop_flag.wait(POLL):
             st, j = self.mgr.call("GET", f"/api/jobs/{q}")
-            jb = j.get("job") if st == 200 else None
+            jb = j.get("job") if st == HTTPStatus.OK else None
             if jb and not jb.get("running"):
                 if jb.get("exitCode") == 0:
                     return self.post(it.get("channel_id"), f"⚫ **{name}** is stopped. The world was saved.", it)
@@ -922,7 +984,8 @@ class Bot:
                     it,
                 )
             if time.time() - started > 90 * 60:
-                return
+                return None
+        return None
 
 
 # ---------------------------------------------------------------- running inside the manager
@@ -961,8 +1024,6 @@ class Runner:
 
 def main(argv: list[str]) -> int:
     """Command-line entry point; returns the exit code (see the module docstring)."""
-    import argparse
-
     ap = argparse.ArgumentParser(description="Supply Crate Discord bot")
     ap.add_argument("cmd", choices=("run", "check"))
     ap.add_argument("--manager", default="http://127.0.0.1:8080")

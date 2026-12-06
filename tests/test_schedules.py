@@ -678,7 +678,7 @@ def run_job(warn, **env):
         with contextlib.suppress(OSError):
             os.remove(os.path.join(job, f))
     e = dict(os.environ, **env)
-    p = subprocess.Popen(
+    return subprocess.Popen(
         [
             sys.executable,
             "-m",
@@ -696,7 +696,6 @@ def run_job(warn, **env):
         text=True,
         env=e,
     )
-    return p
 
 
 def read(f):

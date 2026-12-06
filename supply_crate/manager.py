@@ -95,6 +95,8 @@ PLAYERS_CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
 PLAYERS_TTL = 5
 PLAYER_ID = re.compile(r"[0-9A-Za-z]{5,40}")  # Steam IDs are 17 digits; Epic (crossplay) IDs are 32 hex characters
 # Console commands that would shut the server down without the safe save -> use Stop/Restart instead.
+MAX_COMMAND = 1000  # characters in one RCON console command
+MAX_BROADCAST = 400  # characters in one in-game message
 BLOCKED_COMMANDS = {"doexit", "quit", "exit"}
 
 
@@ -206,6 +208,7 @@ def docker_states() -> dict[str, dict[str, str]] | None:
     try:
         r = subprocess.run(
             ["docker", "ps", "-a", "--format", "{{.Names}}\t{{.State}}\t{{.Status}}"],
+            check=False,
             capture_output=True,
             text=True,
             timeout=10,
@@ -226,7 +229,11 @@ def container_state(ctr: str) -> str | None:
     """'running', 'exited', 'created', ... or None if it doesn't exist / docker unavailable."""
     try:
         r = subprocess.run(
-            ["docker", "inspect", "-f", "{{.State.Status}}", ctr], capture_output=True, text=True, timeout=10
+            ["docker", "inspect", "-f", "{{.State.Status}}", ctr],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=10,
         )
         return r.stdout.strip() if r.returncode == 0 else None
     except (OSError, subprocess.SubprocessError):
@@ -254,8 +261,10 @@ def atomic_write(path: str, text: str) -> None:
 
 
 def crash_info(d: str, state: str | None, sid: str | None = None) -> dict[str, Any]:
-    """Signs of a crash loop (see schedules.crash_signals). The scheduler keeps each container's start time, so
-    restarts made with the manager don't count as crashes."""
+    """Signs of a crash loop (see schedules.crash_signals).
+
+    The scheduler keeps each container's start time, so restarts made with the manager don't count as crashes.
+    """
     c = schedules.crash_signals(d, state, schedules.BASES.get(sid) if sid else None)
     c.pop("ends", None)
     return c
@@ -322,7 +331,7 @@ def announce_when_done(sid: str, action: str, proc: subprocess.Popen[bytes], by:
             SCHED.action_done(sid, action, rc, by)
 
 
-class JobBusy(RuntimeError):
+class JobBusyError(RuntimeError):
     """The server already has a job running (start, stop, backup ...)."""
 
     pass
@@ -337,11 +346,11 @@ def launch_job(
     log: str | None = None,
     extra: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Run cmd in the server folder as the server's one job; returns job_info. Raises JobBusy."""
+    """Run cmd in the server folder as the server's one job; returns job_info. Raises JobBusyError."""
     with JOBS_LOCK:
         j = JOBS.get(sid)
         if j and j["proc"].poll() is None:
-            raise JobBusy(f"A {j['action']} is already running for this server.")
+            raise JobBusyError(f"A {j['action']} is already running for this server.")
         log = log or os.path.join(d, "manager-last-action.log")
         with open(log, "w", encoding="utf-8") as lf:
             lf.write(
@@ -435,7 +444,7 @@ class Host:
     def launch(
         self, sid: str, action: str, cmd: list[str], note: str = "", extra: dict[str, Any] | None = None
     ) -> dict[str, Any]:
-        """Start a job for the server (see launch_job); raises JobBusy."""
+        """Start a job for the server (see launch_job); raises JobBusyError."""
         return launch_job(sid, self.folder(sid), action, cmd, note=note, extra=extra)
 
     def players(self, sid: str) -> tuple[bool, int]:
@@ -456,13 +465,13 @@ class Host:
 def warn_minutes(data: object) -> str:
     """The players' warning time before a stop, from a request body: 0 to 60 minutes, 5 if not given.
 
-    Raises BadRequest (answered with 400, before anything is started) when it isn't a number.
+    Raises BadRequestError (answered with 400, before anything is started) when it isn't a number.
     """
     value = data.get("warnMinutes", 5) if isinstance(data, dict) else 5
     try:
         minutes = int(value or 0)
     except (TypeError, ValueError, OverflowError):
-        raise BadRequest("warnMinutes must be a number of minutes (0 to 60).") from None
+        raise BadRequestError("warnMinutes must be a number of minutes (0 to 60).") from None
     return str(max(0, min(60, minutes)))
 
 
@@ -505,12 +514,12 @@ def compose_override_warnings(d: str) -> list[str]:
         comp = Path(os.path.join(d, "compose.yaml")).read_text(encoding="utf-8")
     except OSError:
         return warnings
-    for var in ENV_SETTINGS:
-        if re.search(r"^\s+" + var + r"\s*[:=]", comp, re.M):
-            warnings.append(
-                f"compose.yaml sets {var} itself, which overrides server.env. Remove that line from "
-                "compose.yaml so changes here take effect."
-            )
+    warnings.extend(
+        f"compose.yaml sets {var} itself, which overrides server.env. Remove that line from "
+        "compose.yaml so changes here take effect."
+        for var in ENV_SETTINGS
+        if re.search(r"^\s+" + var + r"\s*[:=]", comp, re.M)
+    )
     return warnings
 
 
@@ -521,8 +530,8 @@ def discord_ids(value: object, what: str) -> list[str]:
     """
     items = value if isinstance(value, list) else re.split(r"[\s,]+", str(value or ""))
     out = []
-    for x in items:
-        x = re.sub(r"[<@&#!>]", "", str(x)).strip()
+    for item in items:
+        x = re.sub(r"[<@&#!>]", "", str(item)).strip()
         if not x:
             continue
         if not discordbot.SNOWFLAKE.fullmatch(x):
@@ -551,8 +560,10 @@ NEW_SERVER_SUMMARY = (
 
 
 class LogStream:
-    """What the live log panel shows for one server folder: the container's `docker logs -f` (kind "server",
-    plus "info" notes) and the manager's action log (kind "manager"), queued by two background threads.
+    """What the live log panel shows for one server folder.
+
+    The container's `docker logs -f` (kind "server", plus "info" notes) and the manager's action log (kind
+    "manager"), queued by two background threads.
 
     Following the container survives stops, starts and re-creation. `close()` stops both threads.
     """
@@ -622,8 +633,11 @@ class LogStream:
                 self.stop.wait(2)
 
     def read_docker_logs(self, ctr: str, since: str | None) -> bool:
-        """Queue `docker logs -f` until it ends: output since SINCE, or the last 500 lines if there was no earlier
-        read (e.g. the container didn't exist when the panel opened). False if docker can't be run."""
+        """Queue `docker logs -f` until it ends. False if docker can't be run.
+
+        Output since SINCE, or the last 500 lines if there was no earlier read (e.g. the container didn't exist
+        when the panel opened).
+        """
         args = ["docker", "logs", "-f"] + (["--tail", "500"] if since is None else ["--since", since]) + [ctr]
         try:
             p = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
@@ -674,13 +688,15 @@ def waiting_note(state: str | None) -> str:
     }.get(state, f"Server container is {state}. Waiting…")
 
 
-class BadRequest(Exception):
+class BadRequestError(Exception):
     """The request body is too large or isn't JSON. The router answers 400 with this message."""
 
 
 class Handler(BaseHTTPRequestHandler):
-    """Answers the settings editor: the page itself and the JSON API. Which method answers which request is
-    listed in ROUTES below the class."""
+    """Answers the settings editor: the page itself and the JSON API.
+
+    Which method answers which request is listed in ROUTES below the class.
+    """
 
     server_version = "ArkManager/1"
     root = "."
@@ -707,12 +723,11 @@ class Handler(BaseHTTPRequestHandler):
             return True
         h = self.headers.get("Authorization", "")
         if h.startswith("Basic "):
-            try:
+            # A malformed header (bad base64, not UTF-8, non-ASCII password) is a wrong password.
+            with contextlib.suppress(ValueError, TypeError):
                 _user, _, pw = base64.b64decode(h[6:]).decode().partition(":")
                 if hmac.compare_digest(pw, self.password):
                     return True
-            except Exception:
-                pass
         self.send_response(401)
         self.send_header("WWW-Authenticate", 'Basic realm="Supply Crate"')
         self.send_header("Content-Length", "0")
@@ -743,11 +758,11 @@ class Handler(BaseHTTPRequestHandler):
         return json.loads(self.rfile.read(n) or b"{}")
 
     def request_json(self) -> Any:
-        """The request body as JSON. Raises BadRequest (answered with 400) if it is too large or not JSON."""
+        """The request body as JSON. Raises BadRequestError (answered with 400) if it is too large or not JSON."""
         try:
             return self.body_json()
         except (ValueError, json.JSONDecodeError) as e:
-            raise BadRequest(str(e)) from e
+            raise BadRequestError(str(e)) from e
 
     def query(self, keep_blank_values: bool = False) -> dict[str, list[str]]:
         """The URL's query string, parsed: {name: [values]}."""
@@ -761,7 +776,7 @@ class Handler(BaseHTTPRequestHandler):
         """Start a job and answer 202 with it, or 409 if the server is busy."""
         try:
             return self.send_json(202, {"job": launch_job(sid, d, action, cmd, note=note, log=log)})
-        except JobBusy as e:
+        except JobBusyError as e:
             return self.send_json(409, {"error": str(e)})
 
     # ---------- routing ----------
@@ -774,24 +789,26 @@ class Handler(BaseHTTPRequestHandler):
     def do_PUT(self) -> None:
         """Answer a PUT request (after the password and same-origin checks)."""
         if not self.authed():
-            return
+            return None
         if not self.same_origin():
             return self.send_json(403, {"error": "Cross-origin request blocked"})
         self.dispatch("PUT")
+        return None
 
     def do_POST(self) -> None:
         """Answer a POST request (after the password and same-origin checks)."""
         if not self.authed():
-            return
+            return None
         if not self.same_origin():
             return self.send_json(403, {"error": "Cross-origin request blocked"})
         self.dispatch("POST")
+        return None
 
     def dispatch(self, method: str) -> None:
         """Find the request's route in ROUTES and call its handler; 404 if there is none.
 
         A route for one server gets the server id and its folder (unknown servers get a 404 here), then the
-        rest of the path's groups. A BadRequest from reading the body is answered with 400.
+        rest of the path's groups. A BadRequestError from reading the body is answered with 400.
         """
         path = urlparse(self.path).path
         for route in ROUTES:
@@ -806,7 +823,7 @@ class Handler(BaseHTTPRequestHandler):
                         route.handler(self, args[0], d, *args[1:])
                 else:
                     route.handler(self, *args)
-            except BadRequest as e:
+            except BadRequestError as e:
                 self.send_json(400, {"error": str(e)})
             return
         self.send_json(404, {"error": "Not found"})
@@ -824,6 +841,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
+        return None
 
     # ---------- servers and their jobs (start, stop, restart, save, force stop) ----------
     def list_servers(self) -> None:
@@ -836,7 +854,7 @@ class Handler(BaseHTTPRequestHandler):
         """Also works after a server was removed (its folder is gone)."""
         return self.send_json(200, {"job": job_info(sid)})
 
-    def server_job(self, sid: str, d: str) -> None:
+    def server_job(self, sid: str, _d: str) -> None:
         """GET …/job: the server's job."""
         return self.send_json(200, {"job": job_info(sid)})
 
@@ -892,7 +910,7 @@ class Handler(BaseHTTPRequestHandler):
         return cmd
 
     # ---------- settings files (GameUserSettings.ini, Game.ini, server.env) ----------
-    def read_files(self, sid: str, d: str) -> None:
+    def read_files(self, _sid: str, d: str) -> None:
         """GET …/files: the settings files' text, plus compose.yaml override warnings."""
         files = {}
         for fid, rel in FILES.items():
@@ -907,7 +925,7 @@ class Handler(BaseHTTPRequestHandler):
             },
         )
 
-    def save_files(self, sid: str, d: str) -> None:
+    def save_files(self, _sid: str, d: str) -> None:
         """PUT …/files: back up and write changed settings files (refused if changed on disk meanwhile)."""
         data = self.request_json()
         changes = {k: v for k, v in (data.get("files") or {}).items() if k in FILES and isinstance(v, str)}
@@ -936,9 +954,11 @@ class Handler(BaseHTTPRequestHandler):
         )
 
     # ---------- server log and terminal ----------
-    def stream_logs(self, sid: str, d: str) -> None:
+    def stream_logs(self, _sid: str, d: str) -> None:
         """Server-Sent Events: live `docker logs -f` plus the manager's action log (see LogStream).
-        Ends when the browser disconnects."""
+
+        Ends when the browser disconnects.
+        """
         stream = LogStream(d)
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream; charset=utf-8")
@@ -962,7 +982,7 @@ class Handler(BaseHTTPRequestHandler):
         finally:
             stream.close()
 
-    def open_terminal(self, sid: str, d: str) -> None:
+    def open_terminal(self, _sid: str, d: str) -> None:
         """POST …/terminal: open a terminal window with the server log (only from this PC)."""
         if self.client_address[0] not in ("127.0.0.1", "::1"):
             return self.send_json(400, {"error": "“Open in terminal” only works in a browser on the server PC itself."})
@@ -1017,7 +1037,7 @@ class Handler(BaseHTTPRequestHandler):
             command = " ".join(str(data.get("command") or "").split("\n")).strip()
             if not command:
                 return self.send_json(400, {"error": "Type a command first."})
-            if len(command) > 1000:
+            if len(command) > MAX_COMMAND:
                 return self.send_json(400, {"error": "Command is too long."})
             if command.split()[0].lower() in BLOCKED_COMMANDS:
                 return self.send_json(
@@ -1033,8 +1053,8 @@ class Handler(BaseHTTPRequestHandler):
             msg = " ".join(str(data.get("message") or "").split())
             if not msg:
                 return self.send_json(400, {"error": "Type a message first."})
-            if len(msg) > 400:
-                return self.send_json(400, {"error": "Message is too long (400 characters max)."})
+            if len(msg) > MAX_BROADCAST:
+                return self.send_json(400, {"error": f"Message is too long ({MAX_BROADCAST} characters max)."})
             command, log_text = f"ServerChat {msg}", f"broadcast: {msg}"
         else:  # kick / ban / unban
             pid = str(data.get("id") or "").strip()
@@ -1071,7 +1091,7 @@ class Handler(BaseHTTPRequestHandler):
             },
         )
 
-    def backup_format(self, sid: str, d: str) -> None:
+    def backup_format(self, _sid: str, d: str) -> None:
         """GET …/backups/format?id=: does the backup's save format fit the launch options?"""
         try:
             return self.send_json(200, backuplib.format_check(d, self.query_value("id")))  # type: ignore[arg-type]  # str default: never None
@@ -1098,7 +1118,7 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             with open(path, "rb") as f:
                 shutil.copyfileobj(f, self.wfile, 1024 * 1024)
-            return
+            return None
         # A folder (set-aside world, settings backup): stream it as .tar.gz
         self.send_response(200)
         self.send_header("Content-Type", "application/gzip")
@@ -1111,6 +1131,7 @@ class Handler(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError):
             pass
         self.close_connection = True
+        return None
 
     def backup_action(self, sid: str, d: str, action: str) -> None:
         """POST …/backups/create|restore|delete."""
@@ -1329,7 +1350,7 @@ class Handler(BaseHTTPRequestHandler):
         return self.start_job(sid, d, "remove", cmd, log=log)
 
     # ---------- launch line and game data ----------
-    def launch_line(self, sid: str, d: str) -> None:
+    def launch_line(self, _sid: str, d: str) -> None:
         """GET …/launch: the launch line report."""
         ctr = container_name(d)
         try:
@@ -1405,7 +1426,7 @@ class Handler(BaseHTTPRequestHandler):
         det, err = workshop.details(ids[:200], refresh=bool(self.query().get("refresh")))
         return self.send_json(200, {"items": det, "error": err})
 
-    def server_mods(self, sid: str, d: str) -> None:
+    def server_mods(self, _sid: str, d: str) -> None:
         """GET …/mods[?ids=]: the server's mods with Workshop details and status."""
         q = self.query(keep_blank_values=True)
         try:
@@ -1573,8 +1594,9 @@ def discord_token_problem(token: str) -> tuple[str | None, str | None]:
 
 @dataclass(frozen=True)
 class Route:
-    """One kind of request: its method, its path (a regular expression that must match the whole path) and the
-    Handler method that answers it.
+    """One kind of request: its method, its path and the Handler method that answers it.
+
+    The path is a regular expression that must match the whole path.
 
     server=True: the path's first group is a server id. Unknown servers get a 404 before the handler is called;
     the handler gets (server id, server folder, the path's other groups).
@@ -1656,17 +1678,17 @@ def main() -> None:
     Handler.root = os.path.abspath(a.root)
     Handler.password = a.password
     export_pythonpath()  # jobs run the package's command-line tools as `python3 -m supply_crate.…`
-    host = "0.0.0.0" if a.lan else "127.0.0.1"
+    host = "0.0.0.0" if a.lan else "127.0.0.1"  # noqa: S104  # --lan asks for this and needs a password
     found = servers(Handler.root)
     print(f"Supply Crate: {len(found)} server(s) in {Handler.root}: {', '.join(found) or '-'}")
     print(f"Open http://{'<this-pc-ip>' if a.lan else 'localhost'}:{a.port}   (Ctrl+C to quit)")
     httpd = ThreadingHTTPServer((host, a.port), Handler)
-    global BOT
+    global BOT  # noqa: PLW0603  # goes in ROADMAP step D19
     BOT = discordbot.Runner(
         f"http://127.0.0.1:{a.port}", a.password, log=lambda msg: print("discord: " + msg, flush=True)
     )
     BOT.apply()  # starts the bot if it's set up and switched on
-    global SCHED
+    global SCHED  # noqa: PLW0603  # goes in ROADMAP step D19
     SCHED = schedules.Scheduler(Host(Handler.root), log=lambda msg: print("schedules: " + msg, flush=True))
     SCHED.start()
     httpd.serve_forever()

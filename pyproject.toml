@@ -31,27 +31,60 @@ select = [
     "SIM",  # simpler equivalent code
     "C4",   # cleaner comprehensions
     "RUF",  # ruff's own checks
+    "N",    # pep8-naming
+    "D",    # docstrings (Google style, see pydocstyle below)
+    "S",    # security (bandit)
+    "PTH",  # pathlib instead of os.path
+    "PL",   # pylint
+    "C90",  # complexity (limits switched on in ROADMAP step D21)
+    "RET",  # return statements
+    "ARG",  # unused arguments
+    "PERF", # performance
+    "ERA",  # commented-out code
+]
+ignore = [
+    # Long functions are split in ROADMAP step D21; these limits are switched on then.
+    "C901", "PLR0911", "PLR0912", "PLR0913", "PLR0915", "PLR0917",
+    # Every command is a list run without a shell, and docker/bash/arkmanager are found on PATH on purpose.
+    "S603", "S607",
+    # Google style: __init__ arguments are described in the class docstring.
+    "D107",
+    # pathlib instead of os.path: switched on module by module in the next commits of ROADMAP step A2.
+    "PTH",
+    # A try in a loop costs nothing since Python 3.11, and here each try guards one item that may fail on its own.
+    "PERF203",
 ]
 
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.pylint]
+# Small whole numbers (len(parts) == 2, argv counts, hours 0-23) read best as they are; limits, versions and
+# protocol codes have names anyway. Other magic values (floats) are still reported.
+allow-magic-value-types = ["int", "str", "bytes"]
+
 [tool.ruff.lint.per-file-ignores]
-# Tests hold long fixture lines (shell scripts, INI and log samples) that must stay exactly as they are.
-"tests/*" = ["E501"]
+"tests/*" = [
+    "E501",    # long fixture lines (shell scripts, INI and log samples) must stay exactly as they are
+    "D",       # test names say what they check
+    "S101",    # assert is how pytest-style helpers check
+    "S105", "S106", "S108",  # fake passwords and temporary paths in fixtures
+    "PLR2004", # expected values are the point of a test
+    "ARG",     # fakes keep the signature of what they replace
+    "PLW0603", # fakes keep module-level state; tests build an App with fakes after ROADMAP step D19
+    "S310",    # tests only open http://127.0.0.1 URLs of the manager or a fake under test
+    "S103",    # fake programs (docker, start.sh) must be executable
+]
 
 # mypy (https://mypy-lang.org/) checks the type hints:
 #   mypy                 settings below; also run in .github/workflows/tests.yml
 [tool.mypy]
 python_version = "3.10"
 files = ["ark-manager.py", "supply_crate", "editor/build.py", "tests"]
-disallow_untyped_defs = true
-disallow_incomplete_defs = true
-disallow_any_generics = true
-check_untyped_defs = true
+strict = true
 # The code often reuses a short name for a value of another type (e.g. `cls` as text, later as a number).
 allow_redefinition_new = true
 local_partial_types = true
-strict_equality = true
-warn_redundant_casts = true
-warn_unused_ignores = true
 warn_unreachable = true
 pretty = true
 
@@ -60,3 +93,4 @@ pretty = true
 module = "tests.*"
 disallow_untyped_defs = false
 disallow_incomplete_defs = false
+disallow_untyped_calls = false

@@ -95,6 +95,14 @@ def _is_dino(base: str) -> bool:
 
 SPAWN_MARK = "SpawnEntries"  # spawn-area files: DinoSpawnEntriesBeach ...
 SPAWN_ROOTS = ("NPCSpawnEntriesContainer",)
+MAX_STRING = 65536  # longest name string read from a game file (in characters); longer means the file is damaged
+MAX_CUSTOM_VERSIONS = 1000  # sanity limits for a package header's tables
+MAX_TABLE = 100000
+MAX_ARRAY = 10000  # sanity limit for an array property's length
+UE4_LEGACY_VERSION = -4  # "legacy file version" of a header that has no UE3 version number
+UE4_CUSTOM_VERSIONS = -2  # from this one on (more negative) a header lists custom versions; at -2 in 8-byte entries
+UE4_NOT_FOR_EDITOR_GAME = 365  # UE4 file version that added "not for editor game" to export entries
+UE4_ARRAY_INNER_TAG = 282  # UE4 file version that added the inner type to array property tags
 HEAD_READ = 65536  # bytes read first from a creature file; its tables are almost always inside
 ENGRAM_WANT = ("RequiredCharacterLevel", "RequiredEngramPoints", "BluePrintEntry", "bCanBeManuallyUnlocked")
 
@@ -120,19 +128,19 @@ class _R:
 
     def i32(self) -> int:
         self.need(4)
-        v = struct.unpack_from("<i", self.b, self.o)[0]
+        v: int = struct.unpack_from("<i", self.b, self.o)[0]
         self.o += 4
         return v
 
     def u32(self) -> int:
         self.need(4)
-        v = struct.unpack_from("<I", self.b, self.o)[0]
+        v: int = struct.unpack_from("<I", self.b, self.o)[0]
         self.o += 4
         return v
 
     def f32(self) -> float:
         self.need(4)
-        v = struct.unpack_from("<f", self.b, self.o)[0]
+        v: float = struct.unpack_from("<f", self.b, self.o)[0]
         self.o += 4
         return v
 
@@ -152,13 +160,13 @@ class _R:
         if n == 0:
             return ""
         if n < 0:
-            if n < -65536:
+            if n < -MAX_STRING:
                 raise AssetError("bad string")
             self.need(-n * 2)
             v = self.b[self.o : self.o - n * 2].decode("utf-16-le", "replace")
             self.o += -n * 2
         else:
-            if n > 65536:
+            if n > MAX_STRING:
                 raise AssetError("bad string")
             self.need(n)
             v = self.b[self.o : self.o + n].decode("latin-1")
@@ -203,20 +211,20 @@ def read_package(data: bytes) -> Package:
     if r.u32() != TAG:
         raise AssetError("not an Unreal package")
     legacy = r.i32()
-    if legacy != -4:
+    if legacy != UE4_LEGACY_VERSION:
         r.i32()  # UE3 version
     ver = r.i32()
     r.i32()  # UE4 file version, licensee version
-    if legacy <= -2:
+    if legacy <= UE4_CUSTOM_VERSIONS:
         n = r.i32()
-        if not 0 <= n < 1000:
+        if not 0 <= n < MAX_CUSTOM_VERSIONS:
             raise AssetError("bad custom version count")
-        r.skip(n * (8 if legacy == -2 else 20))
+        r.skip(n * (8 if legacy == UE4_CUSTOM_VERSIONS else 20))
     header = r.i32()
     r.fstr()
     r.u32()  # folder name, package flags
     nc, no, ec, eo, ic, io = (r.i32() for _ in range(6))
-    if not (0 <= nc < 100000 and 0 <= ec < 100000 and 0 <= ic < 100000):
+    if not (0 <= nc < MAX_TABLE and 0 <= ec < MAX_TABLE and 0 <= ic < MAX_TABLE):
         raise AssetError("bad table sizes")
     r.o = no
     names = [r.fstr() for _ in range(nc)]
@@ -249,7 +257,7 @@ def read_package(data: bytes) -> Package:
         off = r.i32()
         r.i32()  # 64-bit SerialSize / SerialOffset
         r.skip(12 + 16 + 4)  # forced/notclient/notserver, guid, package flags
-        if ver >= 365:
+        if ver >= UE4_NOT_FOR_EDITOR_GAME:
             r.i32()  # not for editor game
         if not (0 <= off <= len(data) and 0 <= size <= len(data) - off):
             raise AssetError("bad export offset")
@@ -290,7 +298,7 @@ def read_props(pkg: Package, exp: Export, want: Iterable[str] | None = None) -> 
                 extra = fname(r)
             elif typ == "BoolProperty":
                 extra = r.u8()
-            elif typ == "ArrayProperty" and ver >= 282:
+            elif typ == "ArrayProperty" and ver >= UE4_ARRAY_INNER_TAG:
                 extra = fname(r)
             if size < 0 or r.o + size > limit:
                 raise AssetError(f"bad size for {name}")
@@ -313,7 +321,7 @@ def read_props(pkg: Package, exp: Export, want: Iterable[str] | None = None) -> 
                     extra in ARRAY_READERS or (extra == "StructProperty" and name in STRUCT_ARRAYS)
                 ):
                     n = r.i32()
-                    if not 0 <= n < 10000:
+                    if not 0 <= n < MAX_ARRAY:
                         raise AssetError("bad array length")
                     if extra == "StructProperty":
                         val = [read_list(start + size, None) for _ in range(n)]
@@ -502,8 +510,10 @@ def read_spawns(data: bytes) -> dict[str, Any] | None:
 
 
 def read_file(path: str) -> bytes:
-    """A game file's bytes. Of a creature file (often hundreds of KB) only the tables and the class defaults are
-    read; the rest stays zeros."""
+    """A game file's bytes.
+
+    Of a creature file (often hundreds of KB) only the tables and the class defaults are read; the rest stays zeros.
+    """
     with open(path, "rb") as f:
         if not _is_dino(os.path.basename(path)):
             return f.read()

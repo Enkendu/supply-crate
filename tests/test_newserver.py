@@ -15,9 +15,8 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-from supply_crate import launchline as L
-from supply_crate import newserver as N
-from supply_crate import rcon as R
+from supply_crate import launchline, newserver
+from supply_crate import rcon as rconlib
 
 from .support import REPO, CheckCase, Sandbox, free_port
 
@@ -74,21 +73,21 @@ def setUpModule():
     # fake /proc/net: something on this PC listens on UDP 7783 and TCP 27025 (LISTEN), and has an outgoing TCP from 7793
     pn = os.path.join(tmp, "proc_net")
     os.makedirs(pn)
-    HDR = "  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode\n"
+    hdr = "  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode\n"
     Path(os.path.join(pn, "udp")).write_text(
-        HDR + f"   1: 00000000:{7783:04X} 00000000:0000 07 00000000:00000000 00:00000000 00000000  1000        0 1\n"
+        hdr + f"   1: 00000000:{7783:04X} 00000000:0000 07 00000000:00000000 00:00000000 00000000  1000        0 1\n"
     )
     Path(os.path.join(pn, "tcp")).write_text(
-        HDR
+        hdr
         + f"   1: 00000000:{27025:04X} 00000000:0000 0A 00000000:00000000 00:00000000 00000000  1000        0 1\n"
         + f"   2: 0100007F:{7793:04X} 0100007F:1F90 01 00000000:00000000 00:00000000 00000000  1000        0 1\n"
     )
-    Path(os.path.join(pn, "udp6")).write_text(HDR)
-    Path(os.path.join(pn, "tcp6")).write_text(HDR)
-    sandbox.setattr(N, "PROC_NET", pn)
+    Path(os.path.join(pn, "udp6")).write_text(hdr)
+    Path(os.path.join(pn, "tcp6")).write_text(hdr)
+    sandbox.setattr(newserver, "PROC_NET", pn)
     meminfo = os.path.join(tmp, "meminfo")
     Path(meminfo).write_text("MemTotal: 32000000 kB\nMemAvailable:   20000000 kB\n")
-    sandbox.setattr(N, "MEMINFO", meminfo)
+    sandbox.setattr(newserver, "MEMINFO", meminfo)
     root = os.path.join(tmp, "ArkServers", "Servers")
     os.makedirs(root)
     os.makedirs(os.path.join(tmp, "ArkServers", "Archive"))
@@ -112,7 +111,7 @@ def setUpModule():
     existing("Genesis-2", "Genesis 2", "ark-genesis-2", "genesis-2", 7791, 27019, 27029, "Gen2")
     existing("Crystal", "Crystal Isles", "ark-crystal", "crystal", 7781, 27016, 27026, "CrystalIsles")
     os.makedirs(os.path.join(root, "not-a-server"))  # no compose.yaml: ignored
-    s = N.suggest_ports(root)
+    s = newserver.suggest_ports(root)
     base = {
         "name": "Ragnarok Server",
         "map": "Ragnarok",
@@ -196,14 +195,14 @@ class NewServerTest(CheckCase):
     """The steps run in order (by name): each new server takes ports and folders the later steps must avoid."""
 
     def test_01_ports(self):
-        used, ctrs, projs = N.taken(root)
+        used, ctrs, projs = newserver.taken(root)
         self.check(
             "taken: all four ports of every server",
             {7777, 7778, 7779, 7780, 7787, 7788, 27018, 7790, 27029} <= set(used),
             sorted(used),
         )
         self.check("taken: container and project names", "ark-island" in ctrs and "lost-island-server" in projs)
-        hp = N.host_ports()
+        hp = newserver.host_ports()
         self.check("host ports: UDP bound + TCP LISTEN + docker published", {7783, 27025, 9000} <= hp, sorted(hp))
         self.check("host ports: outgoing TCP connection is not 'in use'", 7793 not in hp)
         self.check(
@@ -213,26 +212,27 @@ class NewServerTest(CheckCase):
             "suggest: query/RCON pair 2701x/2702x, skipping 27025 in use", (s["query"], s["rcon"]) == (27017, 27027), s
         )
         self.check(
-            "port problems: suggested ports are fine", N.port_problems(root, s["game"], s["query"], s["rcon"]) == []
+            "port problems: suggested ports are fine",
+            newserver.port_problems(root, s["game"], s["query"], s["rcon"]) == [],
         )
-        pp = N.port_problems(root, 7779, 27015, 27015)
+        pp = newserver.port_problems(root, 7779, 27015, 27015)
         self.check("port problems: clash with another server", any("used by Island-Server" in x for x in pp), pp)
         self.check("port problems: query = RCON", any("same as" in x for x in pp), pp)
-        pp = N.port_problems(root, 7789, 27050, 27051)  # 7790 is Lost Island's RCON port
+        pp = newserver.port_problems(root, 7789, 27050, 27051)  # 7790 is Lost Island's RCON port
         self.check(
             "port problems: game+1 clash is caught",
             any("raw socket port (game+1) 7790 is already used by Lost-Island-Server" in x for x in pp),
             pp,
         )
-        pp = N.port_problems(root, 7783, 27050, 27051)
+        pp = newserver.port_problems(root, 7783, 27050, 27051)
         self.check("port problems: in use on this PC", any("in use on this PC" in x for x in pp), pp)
-        pp = N.port_problems(root, 80, 27050, 27051)
+        pp = newserver.port_problems(root, 80, 27050, 27051)
         self.check("port problems: low port refused", any("1024" in x for x in pp), pp)
-        pp = N.port_problems(root, 27049, 27050, 27051)
+        pp = newserver.port_problems(root, 27049, 27050, 27051)
         self.check("port problems: game+1 = query refused", any("same as" in x for x in pp), pp)
 
     def test_02_validation(self):
-        p, pr = N.plan(root, base)
+        p, pr = newserver.plan(root, base)
         self.check("plan: valid request has no problems", pr == [], pr)
         self.check(
             "plan: folder and container from the name",
@@ -259,21 +259,21 @@ class NewServerTest(CheckCase):
             ({"ports": {"game": 7787, "query": 27050, "rcon": 27051}}, "used by Lost-Island-Server"),
         ]
         for change, want in bad:
-            _, pr = N.plan(root, dict(base, **change))
+            _, pr = newserver.plan(root, dict(base, **change))
             self.check(f"plan refuses {change}", any(want in x for x in pr), pr)
         existing_ctr = dict(base, folder="Some-Other-Container")
         os.environ["FAKE_NAMES"] = "ark-island ark-some-other-container"
-        _, pr = N.plan(root, existing_ctr)
+        _, pr = newserver.plan(root, existing_ctr)
         self.check("plan: refuses a container name Docker already has", any("Docker container" in x for x in pr), pr)
         os.environ["FAKE_NAMES"] = "ark-island ark-lost some-other-container"
-        p, pr = N.plan(
+        p, pr = newserver.plan(
             root,
             dict(base, mods="https://steamcommunity.com/sharedfiles/filedetails/?id=731604991, 731604991\n1404697612"),
         )
         self.check(
             "plan: Workshop links accepted, duplicates dropped", p["mods"] == ["731604991", "1404697612"], p["mods"]
         )
-        p, pr = N.plan(
+        p, pr = newserver.plan(
             root,
             dict(
                 base,
@@ -287,18 +287,18 @@ class NewServerTest(CheckCase):
             p["mods"] == ["1679826889", "731604991"] and pr == [],
             (p["mods"], pr),
         )
-        p, pr = N.plan(root, dict(base, copyFrom="Island-Server"))
+        p, pr = newserver.plan(root, dict(base, copyFrom="Island-Server"))
         self.check(
             "plan: copying without a mod list takes the source's mods",
             p["mods"] == ["609380111", "1814953878"],
             p["mods"],
         )
-        p, pr = N.plan(root, dict(base, copyFrom="Island-Server", mods=""))
+        p, pr = newserver.plan(root, dict(base, copyFrom="Island-Server", mods=""))
         self.check("plan: an empty mod list given stays empty", p["mods"] == [], p["mods"])
 
     def test_03_create_with_game_defaults(self):
         global d, n2
-        d = N.create(root, dict(base, joinPassword="join123", mods="731604991"), log=lambda *_: None)["path"]
+        d = newserver.create(root, dict(base, joinPassword="join123", mods="731604991"), log=lambda *_: None)["path"]
         self.check("create: folder made", os.path.isdir(d) and os.path.basename(d) == "Ragnarok-Server")
         for f in (
             "compose.yaml",
@@ -326,7 +326,7 @@ class NewServerTest(CheckCase):
             "create: server.env private (0600)", (os.stat(os.path.join(d, "server.env")).st_mode & 0o777) == 0o600
         )
         self.check("create: no leftover temp folder", not [x for x in os.listdir(root) if x.startswith(".new-")])
-        env = L.container_env(d)
+        env = launchline.container_env(d)
         self.check(
             "compose+env read back by launchline",
             (
@@ -351,8 +351,8 @@ class NewServerTest(CheckCase):
             == ("Ragnarok Server", "join123", "Adm1nPassw0rd", "731604991", "70"),
             env,
         )
-        self.check("container name", L.container_name(d) == "ark-ragnarok-server")
-        port, pw, save = R.server_info(d)
+        self.check("container name", launchline.container_name(d) == "ark-ragnarok-server")
+        port, pw, save = rconlib.server_info(d)
         self.check(
             "rcon.py finds the RCON port and admin password",
             (port, pw) == (s["rcon"], "Adm1nPassw0rd") and save.endswith("SavedArks/Ragnarok.ark"),
@@ -379,14 +379,14 @@ class NewServerTest(CheckCase):
             gus,
         )
         self.check("default GUS: no other server's password in it", "oldadmin" not in gus)
-        used2, _, _ = N.taken(root)
+        used2, _, _ = newserver.taken(root)
         self.check("new server's ports are now taken", used2.get(s["game"]) == "Ragnarok-Server")
-        n2 = N.suggest_ports(root)
+        n2 = newserver.suggest_ports(root)
         self.check("next suggestion moves on", n2["game"] != s["game"] and n2["query"] != s["query"], n2)
         try:
-            N.create(root, base, log=lambda *_: None)
+            newserver.create(root, base, log=lambda *_: None)
             self.check("create twice refused", False)
-        except N.NewServerError as e:
+        except newserver.NewServerError as e:
             self.check("create twice refused (ports and folder)", "already" in str(e), str(e))
         self.check("refused create leaves nothing behind", not [x for x in os.listdir(root) if x.startswith(".new-")])
 
@@ -401,6 +401,7 @@ class NewServerTest(CheckCase):
         env_run.pop("ARK_MANAGER_DIR", None)
         r = subprocess.run(
             ["./start.sh"],
+            check=False,
             cwd=os.path.join(proj, "Servers", "Ragnarok-Server"),
             capture_output=True,
             text=True,
@@ -415,6 +416,7 @@ class NewServerTest(CheckCase):
         )
         r = subprocess.run(
             ["./stop.sh"],
+            check=False,
             cwd=os.path.join(proj, "Servers", "Ragnarok-Server"),
             capture_output=True,
             text=True,
@@ -427,7 +429,7 @@ class NewServerTest(CheckCase):
             r.stdout + r.stderr,
         )
         r = subprocess.run(
-            [sys.executable, "-m", "supply_crate.launchline", "check", d], capture_output=True, text=True
+            [sys.executable, "-m", "supply_crate.launchline", "check", d], check=False, capture_output=True, text=True
         )
         self.check("launchline check passes on a new server (no world yet)", r.returncode == 0, r.stdout)
 
@@ -441,7 +443,7 @@ class NewServerTest(CheckCase):
             joinPassword="",
             ports=dict(zip(("game", "query", "rcon"), (n2["game"], n2["query"], n2["rcon"]), strict=False)),
         )
-        p = N.create(root, req, log=lambda *_: None)
+        p = newserver.create(root, req, log=lambda *_: None)
         d2 = p["path"]
         gus = read_raw(os.path.join(d2, "config/GameUserSettings.ini"))
         self.check(
@@ -471,7 +473,7 @@ class NewServerTest(CheckCase):
             "ServerPassword=" not in gus.replace("ServerAdminPassword", ""),
         )
         self.check("copy: Game.ini copied", "XPMultiplier=3.0" in Path(os.path.join(d2, "config/Game.ini")).read_text())
-        env = L.read_env_file(os.path.join(d2, "server.env"))
+        env = launchline.read_env_file(os.path.join(d2, "server.env"))
         self.check(
             "copy: launch options, max players, extra keys copied",
             env.get("ARK_EXTRA_OPTS") == "-ForceAllowCaveFlyers -newsaveformat"
@@ -485,8 +487,8 @@ class NewServerTest(CheckCase):
             env,
         )
         self.check("copy: per-server keys (RCON_PORT) not copied into server.env", "RCON_PORT" not in env, env)
-        self.check("copy: rcon.py uses the new RCON port", R.server_info(d2)[0] == n2["rcon"])
-        self.check("copy: map is the new one", L.container_env(d2)["SERVER_MAP"] == "TheIsland")
+        self.check("copy: rcon.py uses the new RCON port", rconlib.server_info(d2)[0] == n2["rcon"])
+        self.check("copy: map is the new one", launchline.container_env(d2)["SERVER_MAP"] == "TheIsland")
         self.check("copy: source server untouched", read_raw(os.path.join(uni, "config/GameUserSettings.ini")) == GUS)
         rd = Path(os.path.join(d2, "README.md")).read_text()
         self.check(
@@ -499,21 +501,21 @@ class NewServerTest(CheckCase):
         odd = existing("Odd", "Odd one", "ark-odd", "odd", 7801, 27060, 27070, "TheIsland")
         with open(os.path.join(odd, "compose.yaml"), "a") as f:
             f.write("  other:\n    image: x\n    container_name: second\n")
-        n3 = N.suggest_ports(root)
-        p = N.create(root, dict(base, name="From Odd", copyFrom="Odd", ports=n3), log=lambda *_: None)
+        n3 = newserver.suggest_ports(root)
+        p = newserver.create(root, dict(base, name="From Odd", copyFrom="Odd", ports=n3), log=lambda *_: None)
         self.check(
             "odd compose: falls back to the template, with a note",
-            p["notes"] and "unusual layout" in p["notes"][0] and L.container_name(p["path"]) == "ark-from-odd",
+            p["notes"] and "unusual layout" in p["notes"][0] and launchline.container_name(p["path"]) == "ark-from-odd",
             p["notes"],
         )
 
     def test_07_preflight(self):
         """The disk check is made independent of this machine's free space."""
-        sandbox.setattr(N, "NEED_DISK_GB", 0)
-        pf = N.preflight(root)
+        sandbox.setattr(newserver, "NEED_DISK_GB", 0)
+        pf = newserver.preflight(root)
         self.check("preflight ok with 20 GB RAM free", pf["ok"] and pf["ramFreeGB"] > 19, pf)
         Path(meminfo).write_text("MemAvailable:    4000000 kB\n")
-        pf = N.preflight(root)
+        pf = newserver.preflight(root)
         self.check(
             "preflight refuses with 4 GB RAM free", not pf["ok"] and any("12 GB" in c["text"] for c in pf["checks"]), pf
         )
@@ -521,7 +523,7 @@ class NewServerTest(CheckCase):
 
     def test_08_command_line(self):
         r = subprocess.run(
-            [sys.executable, "-m", "supply_crate.newserver", "ports", root], capture_output=True, text=True
+            [sys.executable, "-m", "supply_crate.newserver", "ports", root], check=False, capture_output=True, text=True
         )
         self.check("CLI ports", r.returncode == 0 and "Suggested: game" in r.stdout, r.stdout + r.stderr)
         r = subprocess.run(
@@ -538,6 +540,7 @@ class NewServerTest(CheckCase):
                 "--copy-from",
                 "Lost-Island-Server",
             ],
+            check=False,
             capture_output=True,
             text=True,
         )
@@ -545,7 +548,7 @@ class NewServerTest(CheckCase):
             "CLI create (ports picked, password generated, mods from the copied server)",
             r.returncode == 0
             and os.path.isfile(os.path.join(root, "CLI-Server", "compose.yaml"))
-            and L.read_env_file(os.path.join(root, "CLI-Server", "server.env")).get("GAME_MOD_IDS")
+            and launchline.read_env_file(os.path.join(root, "CLI-Server", "server.env")).get("GAME_MOD_IDS")
             == "609380111,1814953878",
             r.stdout + r.stderr,
         )

@@ -17,7 +17,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from supply_crate import workshop as W
+from supply_crate import workshop
 
 from .support import REPO, CheckCase, Sandbox, free_port
 
@@ -154,7 +154,7 @@ def setUpModule():
     threading.Thread(target=steam.serve_forever, daemon=True).start()
     os.environ["ARK_STEAM_API"] = f"http://127.0.0.1:{sport}"
     os.environ["ARK_MANAGER_CONFIG"] = os.path.join(tmp, "cfg")
-    sandbox.setattr(W, "API", os.environ["ARK_STEAM_API"])  # read when workshop.py is first imported
+    sandbox.setattr(workshop, "API", os.environ["ARK_STEAM_API"])  # read when workshop.py is first imported
     root = os.path.join(tmp, "Servers")
     os.makedirs(root)
     srv = os.path.join(root, "Srv")
@@ -165,7 +165,7 @@ def setUpModule():
     Path(os.path.join(srv, "server.env")).write_text(
         "SESSION_NAME=Srv\nADMIN_PASSWORD=x\nGAME_MOD_IDS=731604991,1404697612,1999447172,8888888888,2222222222\n"
     )
-    mods = os.path.join(srv, W.MODS_DIR)
+    mods = os.path.join(srv, workshop.MODS_DIR)
     os.makedirs(mods)
     inst("731604991", MODS["731604991"][2])  # same as Workshop: up to date
     inst("1404697612", NOW - 86400)  # older than Workshop: update
@@ -194,17 +194,19 @@ class WorkshopTest(CheckCase):
     def test_1_parse_ids(self):
         self.check(
             "parse: ids, links, spaces/commas, duplicates",
-            W.parse_ids("731604991, https://steamcommunity.com/sharedfiles/filedetails/?id=1404697612\n731604991")
+            workshop.parse_ids(
+                "731604991, https://steamcommunity.com/sharedfiles/filedetails/?id=1404697612\n731604991"
+            )
             == ["731604991", "1404697612"],
         )
         try:
-            W.parse_ids("12ab")
+            workshop.parse_ids("12ab")
             self.check("parse: junk refused", False)
         except ValueError as e:
             self.check("parse: junk refused", "isn't a Steam Workshop mod ID" in str(e))
 
     def test_2_details_and_cache(self):
-        d, err = W.details(["731604991", "9999999"])
+        d, err = workshop.details(["731604991", "9999999"])
         self.check(
             "details from Steam",
             err is None
@@ -219,15 +221,15 @@ class WorkshopTest(CheckCase):
             CALLS and CALLS[-1][0] == "/ISteamRemoteStorage/GetPublishedFileDetails/v1/",
         )
         n = len(CALLS)
-        d, err = W.details(["731604991"])
+        d, err = workshop.details(["731604991"])
         self.check(
             "second ask comes from the cache (no request)",
             len(CALLS) == n and d["731604991"]["title"] == "Structures Plus (S+)",
         )
-        d, err = W.details(["731604991"], refresh=True)
+        d, err = workshop.details(["731604991"], refresh=True)
         self.check("refresh asks Steam again", len(CALLS) == n + 1)
         STEAM_DOWN[0] = True
-        d, err = W.details(["731604991", "1404697612"], refresh=True)
+        d, err = workshop.details(["731604991", "1404697612"], refresh=True)
         self.check(
             "Steam down: cached details still shown, with a note",
             d.get("731604991", {}).get("title") == "Structures Plus (S+)"
@@ -238,7 +240,7 @@ class WorkshopTest(CheckCase):
         STEAM_DOWN[0] = False
         ids = [str(4000000000 + i) for i in range(150)]
         CALLS.clear()
-        W.details(ids)
+        workshop.details(ids)
         self.check(
             "more than 100 mods are asked in batches of 100",
             [len(c[1]) for c in CALLS] == [100, 50],
@@ -246,7 +248,7 @@ class WorkshopTest(CheckCase):
         )
 
     def test_3_server_mods(self):
-        r = W.server_mods(srv)
+        r = workshop.server_mods(srv)
         st = {m["id"]: m["status"] for m in r["mods"]}
         self.check(
             "statuses",
@@ -284,17 +286,21 @@ class WorkshopTest(CheckCase):
         os.utime(os.path.join(mods, "1999447172.mod"), (NOW, NOW))
         self.check(
             "no version file: .mod time is used (newer than Workshop -> up to date)",
-            {m["id"]: m["status"] for m in W.server_mods(srv)["mods"]}["1999447172"] == "ok",
+            {m["id"]: m["status"] for m in workshop.server_mods(srv)["mods"]}["1999447172"] == "ok",
         )
-        r = W.server_mods(srv, ids=["609380111"])
+        r = workshop.server_mods(srv, ids=["609380111"])
         self.check(
             "unsaved list from the page is used",
             [m["id"] for m in r["mods"]] == ["609380111"] and "731604991" in [m["id"] for m in r["extra"]],
         )
-        r = W.server_mods(srv, ids=[])
+        r = workshop.server_mods(srv, ids=[])
         self.check("empty list from the page", r["mods"] == [] and len(r["extra"]) == 4)
         p = subprocess.run(
-            [sys.executable, "-m", "supply_crate.workshop", "show", srv], capture_output=True, text=True, env=os.environ
+            [sys.executable, "-m", "supply_crate.workshop", "show", srv],
+            check=False,
+            capture_output=True,
+            text=True,
+            env=os.environ,
         )
         self.check(
             "CLI show",
@@ -304,23 +310,23 @@ class WorkshopTest(CheckCase):
 
     def test_5_search(self):
         try:
-            W.search("dino")
+            workshop.search("dino")
             self.check("search without a key refused", False)
-        except W.SearchError as e:
+        except workshop.SearchError as e:
             self.check("search without a key refused", e.code == "nokey")
         try:
-            W.check_key("F" * 32)
+            workshop.check_key("F" * 32)
             self.check("wrong key refused by Steam", False)
-        except W.SearchError as e:
+        except workshop.SearchError as e:
             self.check(
                 "wrong key refused by Steam (message has no key in it)", e.code == "badkey" and "F" * 32 not in str(e)
             )
-        W.check_key(KEY)
+        workshop.check_key(KEY)
         self.check(
             "key check uses a tiny query",
             SEARCHES[-1][1].get("totalonly") == "true" and SEARCHES[-1][1].get("numperpage") == "1",
         )
-        r = W.search("dino storage", "relevance", key=KEY)
+        r = workshop.search("dino storage", "relevance", key=KEY)
         q = SEARCHES[-1][1]
         self.check(
             "search asks for ARK mods (appid 346110), text, best match",
@@ -347,13 +353,13 @@ class WorkshopTest(CheckCase):
             r["items"][0]["description"],
         )
         self.check("last page has no 'more'", r["next"] is None)
-        r = W.search("", "relevance", key=KEY)
+        r = workshop.search("", "relevance", key=KEY)
         self.check(
             "no words + best match -> most subscribed",
             r["sort"] == "popular" and SEARCHES[-1][1]["query_type"] == "9" and "search_text" not in SEARCHES[-1][1],
         )
-        r1 = W.search("", "popular", key=KEY)
-        r2 = W.search("", "popular", cursor=r1["next"], key=KEY)
+        r1 = workshop.search("", "popular", key=KEY)
+        r2 = workshop.search("", "popular", cursor=r1["next"], key=KEY)
         self.check(
             "paging with Steam's cursor",
             r1["next"] == "c20"
@@ -362,15 +368,15 @@ class WorkshopTest(CheckCase):
             and r2["next"] is None
             and not {m["id"] for m in r1["items"]} & {m["id"] for m in r2["items"]},
         )
-        W.search("x", "trending", key=KEY)
+        workshop.search("x", "trending", key=KEY)
         self.check("trending asks for 7 days", SEARCHES[-1][1]["query_type"] == "3" and SEARCHES[-1][1]["days"] == "7")
-        W.search("x", "nonsense", key=KEY)
+        workshop.search("x", "nonsense", key=KEY)
         self.check("unknown sort -> best match", SEARCHES[-1][1]["query_type"] == "12")
         STEAM_DOWN[0] = True
         try:
-            W.search("x", key=KEY)
+            workshop.search("x", key=KEY)
             self.check("Steam down -> clear message", False)
-        except W.SearchError as e:
+        except workshop.SearchError as e:
             self.check("Steam down -> clear message", e.code in ("offline", "steam"), str(e))
         STEAM_DOWN[0] = False
 
@@ -452,14 +458,14 @@ class WorkshopTest(CheckCase):
             st_, j = put("/api/steamkey", {"key": "F" * 32})
             self.check(
                 "API key: Steam refuses it -> not saved",
-                st_ == 400 and j.get("code") == "badkey" and not os.path.exists(W.key_path()),
+                st_ == 400 and j.get("code") == "badkey" and not os.path.exists(workshop.key_path()),
                 j,
             )
             STEAM_DOWN[0] = True
             st_, j = put("/api/steamkey", {"key": KEY})
             self.check(
                 "API key: Steam unreachable -> not saved, clear message",
-                st_ == 502 and "not saved" in j["error"] and not os.path.exists(W.key_path()),
+                st_ == 502 and "not saved" in j["error"] and not os.path.exists(workshop.key_path()),
                 j,
             )
             STEAM_DOWN[0] = False
@@ -469,7 +475,8 @@ class WorkshopTest(CheckCase):
             self.check("API key: saved", st_ == 200 and j["hasKey"] and j["keyEnd"] == "CDEF", j)
             self.check(
                 "key file private (0600) and the key is never sent back",
-                (os.stat(W.key_path()).st_mode & 0o777) == 0o600 and KEY not in json.dumps(get("/api/steamkey")[1]),
+                (os.stat(workshop.key_path()).st_mode & 0o777) == 0o600
+                and KEY not in json.dumps(get("/api/steamkey")[1]),
             )
             st_, j = get("/api/workshop/search?q=structures&sort=popular")
             self.check(
@@ -483,7 +490,7 @@ class WorkshopTest(CheckCase):
             st_, j2 = get("/api/workshop/search?q=&sort=popular&cursor=c20")
             self.check("API search: next page", st_ == 200 and len(j2["items"]) == 10, j2)
             st_, j = put("/api/steamkey", {"clear": True})
-            self.check("API key: removed", st_ == 200 and not j["hasKey"] and not os.path.exists(W.key_path()))
+            self.check("API key: removed", st_ == 200 and not j["hasKey"] and not os.path.exists(workshop.key_path()))
         finally:
             proc.terminate()
             proc.wait()

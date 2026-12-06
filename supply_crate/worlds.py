@@ -27,9 +27,7 @@ import sys
 from pathlib import Path
 from typing import Any, cast
 
-from . import REPO_DIR
-from . import backups as B
-from . import launchline as L
+from . import REPO_DIR, backups, launchline
 
 PRUNE = {
     "content",
@@ -59,12 +57,11 @@ PRUNE = {
 MAX_DEPTH = 9
 DATED = re.compile(r"_\d{2}\.\d{2}\.\d{4}_\d{2}\.\d{2}\.\d{2}\.ark$")
 MAX_BACKUPS_PER_SERVER = 12
+MIN_WORLD_BYTES = 1024  # smaller .ark files are empty placeholders, not worlds
 
 
-class ImportError_(Exception):
-    """A world can't be imported; the message is for the user. (Underscore: not the built-in.)"""
-
-    pass
+class WorldImportError(Exception):
+    """A world can't be imported; the message is for the user."""
 
 
 # ---------------------------------------------------------------- places
@@ -112,12 +109,12 @@ def _mods_list(text: str | None) -> list[str]:
 
 def server_mods(folder: str) -> list[str]:
     """The server's mod list (GAME_MOD_IDS in server.env)."""
-    return _mods_list(L.read_env_file(os.path.join(folder, "server.env")).get("GAME_MOD_IDS", ""))
+    return _mods_list(launchline.read_env_file(os.path.join(folder, "server.env")).get("GAME_MOD_IDS", ""))
 
 
 def _session(folder: str) -> str:
     """The server's session name, or its folder name."""
-    return L.read_env_file(os.path.join(folder, "server.env")).get("SESSION_NAME") or os.path.basename(folder)
+    return launchline.read_env_file(os.path.join(folder, "server.env")).get("SESSION_NAME") or os.path.basename(folder)
 
 
 # ---------------------------------------------------------------- describing a world
@@ -125,7 +122,7 @@ def world_stats(arks: str, mp: str) -> dict[str, Any]:
     """What is in a SavedArks folder for map mp."""
     p = os.path.join(arks, f"{mp}.ark")
     st = os.stat(p)
-    fmt = L.save_format(p) or {"version": None, "format": "unknown"}
+    fmt = launchline.save_format(p) or {"version": None, "format": "unknown"}
     names = os.listdir(arks)
     return {
         "map": mp,
@@ -163,7 +160,7 @@ def find_saved_folders(base: str, max_depth: int = MAX_DEPTH) -> list[str]:
     found = []
     base = os.path.abspath(base)
     start_depth = base.rstrip(os.sep).count(os.sep)
-    for dirpath, dirnames, _filenames in os.walk(base, onerror=lambda e: None):
+    for dirpath, dirnames, _filenames in os.walk(base, onerror=lambda _e: None):
         depth = dirpath.count(os.sep) - start_depth
         if os.path.basename(dirpath) == "SavedArks":
             found.append(dirpath)
@@ -194,7 +191,7 @@ def maps_in(arks: str) -> list[str]:
             m
             and not DATED.search(f)
             and os.path.isfile(os.path.join(arks, f))
-            and os.path.getsize(os.path.join(arks, f)) > 1024
+            and os.path.getsize(os.path.join(arks, f)) > MIN_WORLD_BYTES
         ):
             out.append(m.group(1))
     return out
@@ -209,8 +206,8 @@ def sources(root: str, exclude: str | None = None, include_archive: bool = True)
         if n == exclude:
             continue
         d = os.path.join(root, n)
-        mp = B.map_name(d)
-        arks = os.path.join(d, B.ARKS)
+        mp = backups.map_name(d)
+        arks = os.path.join(d, backups.ARKS)
         name = _session(d)
         mods = server_mods(d)
         if os.path.isfile(os.path.join(arks, f"{mp}.ark")):
@@ -231,7 +228,9 @@ def sources(root: str, exclude: str | None = None, include_archive: bool = True)
             except OSError:
                 pass
         try:
-            items = [i for i in B.list_items(d) if i["restorable"] and i["kind"] in ("backup", "aside", "save", "bak")]
+            items = [
+                i for i in backups.list_items(d) if i["restorable"] and i["kind"] in ("backup", "aside", "save", "bak")
+            ]
         except OSError:
             items = []
         for it in items[:MAX_BACKUPS_PER_SERVER]:
@@ -251,7 +250,7 @@ def sources(root: str, exclude: str | None = None, include_archive: bool = True)
                 "version": None,
             }
             if it["kind"] in ("save", "bak"):
-                f = L.save_format(B.item_path(d, it)) or {}
+                f = launchline.save_format(backups.item_path(d, it)) or {}
                 e.update(format=f.get("format", "unknown"), version=f.get("version"))
             out.append(e)
     if include_archive:
@@ -285,18 +284,18 @@ def sources(root: str, exclude: str | None = None, include_archive: bool = True)
 
 
 # ---------------------------------------------------------------- resolving a source
-def _copy_world(arks: str, mp: str, saved: str, stage: str, log: B.Log, src_label: str) -> None:
+def _copy_world(arks: str, mp: str, saved: str, stage: str, log: backups.Log, src_label: str) -> None:
     """Copy <Map>.ark, players, tribes and SaveGames from a live folder, making sure no save was written meanwhile."""
     world = os.path.join(arks, f"{mp}.ark")
     for _attempt in (1, 2):
-        B._wait_for_save(arks, mp, log)
+        backups._wait_for_save(arks, mp, log)
         before = os.stat(world).st_mtime
         for f in os.listdir(stage):
             p = os.path.join(stage, f)
             (shutil.rmtree if os.path.isdir(p) else os.unlink)(p)
         shutil.copy2(world, os.path.join(stage, f"{mp}.ark"))
         for f in sorted(os.listdir(arks)):
-            if f.endswith(B.PLAYER_EXT) and os.path.isfile(os.path.join(arks, f)):
+            if f.endswith(backups.PLAYER_EXT) and os.path.isfile(os.path.join(arks, f)):
                 shutil.copy2(os.path.join(arks, f), os.path.join(stage, f))
         sg = os.path.join(saved, "SaveGames")
         if os.path.isdir(sg):
@@ -304,44 +303,44 @@ def _copy_world(arks: str, mp: str, saved: str, stage: str, log: B.Log, src_labe
         if os.stat(world).st_mtime == before:
             return
         log(f"{src_label} saved again while it was being copied; copying again.")
-    raise B.BackupError(f"{src_label} kept saving while it was being copied. Try again in a minute.")
+    raise backups.BackupError(f"{src_label} kept saving while it was being copied. Try again in a minute.")
 
 
 def resolve(root: str, source_id: str) -> dict[str, Any]:
-    """{label, map, full, mods, stage(target_map, stage_dir, log)} for a source id. Raises ImportError_."""
+    """{label, map, full, mods, stage(target_map, stage_dir, log)} for a source id. Raises WorldImportError."""
     root = os.path.abspath(root)
     kind, _, rest = source_id.partition(":")
     if kind == "server":
         if rest not in _servers(root):
-            raise ImportError_(f"There is no server called {rest}.")
+            raise WorldImportError(f"There is no server called {rest}.")
         d = os.path.join(root, rest)
-        mp = B.map_name(d)
-        arks = os.path.join(d, B.ARKS)
+        mp = backups.map_name(d)
+        arks = os.path.join(d, backups.ARKS)
         if not os.path.isfile(os.path.join(arks, f"{mp}.ark")):
-            raise ImportError_(f"{_session(d)} has no saved world yet.")
+            raise WorldImportError(f"{_session(d)} has no saved world yet.")
         label = f"{_session(d)}'s current world"
 
-        def stage(target_mp: str, st: str, log: B.Log) -> None:
-            _copy_world(arks, mp, os.path.join(d, B.SAVED), st, log, _session(d))
-            _rename_map(st, mp, target_mp)
+        def stage(target_mp: str, st: str, log: backups.Log) -> None:
+            _copy_world(arks, mp, os.path.join(d, backups.SAVED), st, log, _session(d))
+            _rename_map(mp, target_mp)
 
         return {"label": label, "map": mp, "full": True, "mods": server_mods(d), "stage": stage}
     if kind == "backup":
         n, _, bid = rest.partition(":")
         if n not in _servers(root):
-            raise ImportError_(f"There is no server called {n}.")
+            raise WorldImportError(f"There is no server called {n}.")
         d = os.path.join(root, n)
         try:
-            it = B.find(d, bid)
-        except B.BackupError as e:
-            raise ImportError_(str(e)) from e
+            it = backups.find(d, bid)
+        except backups.BackupError as e:
+            raise WorldImportError(str(e)) from e
         if not it["restorable"] or it["scope"] not in ("full", "world"):
-            raise ImportError_(f"{it['name']} can't be imported: {it['note']}")
-        mp = B.map_name(d)
+            raise WorldImportError(f"{it['name']} can't be imported: {it['note']}")
+        mp = backups.map_name(d)
 
-        def stage(target_mp: str, st: str, log: B.Log) -> None:
-            B._stage(d, it, mp, st)
-            _rename_map(st, mp, target_mp)
+        def stage(target_mp: str, st: str, log: backups.Log) -> None:  # noqa: ARG001  # same signature as the others
+            backups._stage(d, it, mp, st)
+            _rename_map(mp, target_mp)
 
         return {
             "label": f"{it['name']} (backup of {_session(d)})",
@@ -355,24 +354,24 @@ def resolve(root: str, source_id: str) -> dict[str, Any]:
         base = ark_root(root)
         saved = os.path.normpath(os.path.join(base, rel))
         if not rel or not _inside(saved, base) or not re.fullmatch(r"[A-Za-z0-9_]+", mp or ""):
-            raise ImportError_("That folder is outside the ArkServers folder.")
+            raise WorldImportError("That folder is outside the ArkServers folder.")
         arks = os.path.join(saved, "SavedArks")
         if not os.path.isfile(os.path.join(arks, f"{mp}.ark")):
-            raise ImportError_(f"No {mp}.ark in {rel}/SavedArks.")
+            raise WorldImportError(f"No {mp}.ark in {rel}/SavedArks.")
         cfg = _saved_config(saved)
 
-        def stage(target_mp: str, st: str, log: B.Log) -> None:
+        def stage(target_mp: str, st: str, log: backups.Log) -> None:
             _copy_world(arks, mp, saved, st, log, rel)
-            _rename_map(st, mp, target_mp)
+            _rename_map(mp, target_mp)
 
         return {"label": f"{rel}/SavedArks/{mp}.ark", "map": mp, "full": True, "mods": cfg["mods"], "stage": stage}
-    raise ImportError_(f"Unknown world source: {source_id}")
+    raise WorldImportError(f"Unknown world source: {source_id}")
 
 
-def _rename_map(stage: str, src_mp: str, target_mp: str) -> None:
+def _rename_map(src_mp: str, target_mp: str) -> None:
     """Refuse a world for another map (import_world already checks; kept as a safety net)."""
     if src_mp != target_mp:  # never happens: import_world refuses a different map; kept for safety
-        raise B.BackupError(f"This world is for {src_mp}, not {target_mp}.")
+        raise backups.BackupError(f"This world is for {src_mp}, not {target_mp}.")
 
 
 # ---------------------------------------------------------------- server.env edits
@@ -401,23 +400,23 @@ def env_set(text: str, key: str, value: str) -> str:
 
 def _backup_env(folder: str, stamp: str) -> str:
     """Copy server.env to config-backups/<stamp>-before-import/; returns that folder, relative."""
-    keep = os.path.join(folder, B.CONFIG_BACKUPS, f"{stamp}-before-import")
+    keep = os.path.join(folder, backups.CONFIG_BACKUPS, f"{stamp}-before-import")
     os.makedirs(keep, exist_ok=True)
     shutil.copy2(os.path.join(folder, "server.env"), os.path.join(keep, "server.env"))
     return os.path.relpath(keep, folder)
 
 
-def match_launch_options(folder: str, fmt: str, log: B.Log, stamp: str) -> str | None:
+def match_launch_options(folder: str, fmt: str, log: backups.Log, stamp: str) -> str | None:
     """Make ARK_EXTRA_OPTS fit the world's save format. Returns a short description of the change, or None."""
     envp = os.path.join(folder, "server.env")
     try:
         text = Path(envp).read_text(encoding="utf-8-sig")
     except OSError:
         text = ""
-    opts = L.read_env_file(envp).get("ARK_EXTRA_OPTS", "")
+    opts = launchline.read_env_file(envp).get("ARK_EXTRA_OPTS", "")
     toks = opts.split()
     has = any(t.lower() == "-newsaveformat" for t in toks)
-    compose_sets = "ARK_EXTRA_OPTS" in L.compose_environment(folder)
+    compose_sets = "ARK_EXTRA_OPTS" in launchline.compose_environment(folder)
     if fmt == "new" and not has:
         new = " ".join([*toks, "-newsaveformat"])
         change = "added -newsaveformat to the launch options (this world was saved in the new save format)"
@@ -438,11 +437,13 @@ def match_launch_options(folder: str, fmt: str, log: B.Log, stamp: str) -> str |
     return change
 
 
-def set_mods(folder: str, mods: list[str], log: B.Log, stamp: str) -> None:
+def set_mods(folder: str, mods: list[str], log: backups.Log, stamp: str) -> None:
     """Set GAME_MOD_IDS in server.env (backed up first, once per import)."""
     envp = os.path.join(folder, "server.env")
     text = Path(envp).read_text(encoding="utf-8-sig") if os.path.isfile(envp) else ""
-    if os.path.isfile(envp) and not os.path.isdir(os.path.join(folder, B.CONFIG_BACKUPS, f"{stamp}-before-import")):
+    if os.path.isfile(envp) and not os.path.isdir(
+        os.path.join(folder, backups.CONFIG_BACKUPS, f"{stamp}-before-import")
+    ):
         _backup_env(folder, stamp)
     with open(envp + ".tmp", "w", encoding="utf-8", newline="\n") as f:
         f.write(env_set(text, "GAME_MOD_IDS", ",".join(mods)))
@@ -456,9 +457,9 @@ def check(root: str, folder: str, source_id: str) -> tuple[list[str], dict[str, 
     """Problems with importing source_id into folder ([] = fine), plus the resolved source (or None)."""
     try:
         src = resolve(root, source_id)
-    except ImportError_ as e:
+    except WorldImportError as e:
         return [str(e)], None
-    mp = B.map_name(folder)
+    mp = backups.map_name(folder)
     probs = []
     if src["map"] != mp:
         probs.append(
@@ -471,11 +472,11 @@ def check(root: str, folder: str, source_id: str) -> tuple[list[str], dict[str, 
 
 
 def import_world(
-    folder: str, source_id: str, root: str | None = None, log: B.Log = print, copy_mods: bool = False
+    folder: str, source_id: str, root: str | None = None, log: backups.Log = print, copy_mods: bool = False
 ) -> dict[str, Any]:
     """Import the world SOURCE_ID into the server FOLDER (stopped), then fit the launch options to it.
 
-    With COPY_MODS, also take over the mod list the world was played with. Raises ImportError_.
+    With COPY_MODS, also take over the mod list the world was played with. Raises WorldImportError.
     Returns {aside, format, changes, label}.
     """
     folder = os.path.abspath(folder)
@@ -483,10 +484,10 @@ def import_world(
     # src is only None when there are problems, and then this raises
     probs, src = cast("tuple[list[str], dict[str, Any]]", check(root, folder, source_id))
     if probs:
-        raise ImportError_("\n".join(probs))
-    stamp = B._now_stamp()
+        raise WorldImportError("\n".join(probs))
+    stamp = backups._now_stamp()
     try:
-        res = B.replace_world(
+        res = backups.replace_world(
             folder,
             src["label"],
             source_id,
@@ -495,11 +496,11 @@ def import_world(
             log,
             create_dirs=True,
         )
-    except B.BackupError as e:
-        raise ImportError_(str(e)) from e
-    mp = B.map_name(folder)
-    world = os.path.join(folder, B.ARKS, f"{mp}.ark")
-    fmt = (L.save_format(world) or {}).get("format", "unknown")
+    except backups.BackupError as e:
+        raise WorldImportError(str(e)) from e
+    mp = backups.map_name(folder)
+    world = os.path.join(folder, backups.ARKS, f"{mp}.ark")
+    fmt = (launchline.save_format(world) or {}).get("format", "unknown")
     changes = []
     if fmt == "unknown":
         log("WARNING: couldn't tell this world's save format. Check the Launch line page before starting.")
@@ -524,7 +525,7 @@ def import_world(
     return {"aside": res.get("aside"), "format": fmt, "changes": changes, "label": src["label"]}
 
 
-def _stage_full(src: dict[str, Any], mp: str, stage: str, log: B.Log) -> None:
+def _stage_full(src: dict[str, Any], mp: str, stage: str, log: backups.Log) -> None:
     """stage_fn for replace_world: copy the source's world into STAGE."""
     src["stage"](mp, stage, log)
     if src["full"]:
@@ -556,7 +557,7 @@ def main(argv: list[str]) -> int:
             del args[i : i + 2]
         try:
             import_world(args[0], args[1], root=root, copy_mods=copy_mods, log=lambda *a: print(*a, flush=True))
-        except (ImportError_, OSError) as e:
+        except (WorldImportError, OSError) as e:
             print(f"ERROR: {e}", flush=True)
             return 1
         return 0

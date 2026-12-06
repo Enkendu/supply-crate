@@ -33,6 +33,7 @@ AM_DIR = os.path.join("data", "arkmanager")
 PROC = "/proc"  # tests point this somewhere else
 SECRET_KEYS = {"serverpassword", "serveradminpassword", "spectatorpassword"}
 NEW_FORMAT_MIN = 11
+CLASSIC_FORMAT_MAX = 9  # save versions 1..9 are the classic format
 NEWSAVE_FLAG = "-newsaveformat"
 EXIT_BLOCK = 3
 
@@ -175,7 +176,9 @@ def _expand(value: str, env: dict[str, str]) -> str:
 
 def _cfg_assignments(text: str, env: dict[str, str]) -> Iterator[tuple[str, str]]:
     """Yield (varname, value) for ark_/arkopt_/arkflag_ assignments in an arkmanager config file, in file order.
-    Understands  NAME=value  # comment  and  [ -z "${X}" ] || NAME=value  (skipped when X is empty)."""
+
+    Understands  NAME=value  # comment  and  [ -z "${X}" ] || NAME=value  (skipped when X is empty).
+    """
     for line in text.splitlines():
         s = line.strip()
         if not s or s.startswith("#"):
@@ -199,7 +202,10 @@ def _cfg_assignments(text: str, env: dict[str, str]) -> Iterator[tuple[str, str]
 
 
 def _arkopt(token: str) -> tuple[str, str]:
-    """arkmanager's addArkOpt: '-Flag' -> ('arkflag_Flag','true'); '-Name=val' -> ('arkopt_Name','val')."""
+    """Split a launch option the way arkmanager's addArkOpt does.
+
+    '-Flag' -> ('arkflag_Flag','true'); '-Name=val' -> ('arkopt_Name','val').
+    """
     name, sep, val = token.partition("=")
     dash = name.startswith("-")
     name = re.sub(r"[^A-Za-z0-9_]", "_", name.lstrip("-") if dash else name)
@@ -210,14 +216,13 @@ def _arkopt(token: str) -> tuple[str, str]:
 
 # ---------------------------------------------------------------- the three lines
 def next_line(folder: str) -> list[str]:
-    """argv (without the program) that the next start will use, plus where each part comes from."""
+    """Arguments (without the program) that the next start will use, plus where each part comes from."""
     env = container_env(folder)
     inst = _read(os.path.join(folder, AM_DIR, "instances", "main.cfg"))
     inst_text = inst.decode("utf-8", "replace") if inst is not None else DEFAULT_INSTANCE_CFG
     glob = (_read(os.path.join(folder, AM_DIR, "arkmanager.cfg")) or b"").decode("utf-8", "replace")
-    variables, order = {}, []  # varname -> value; order = instance-file order (what arkmanager uses first)
-    for name, val in _cfg_assignments(glob, env):
-        variables[name] = val
+    variables = dict(_cfg_assignments(glob, env))  # varname -> value
+    order = []  # instance-file order (what arkmanager uses first)
     for name, val in _cfg_assignments(inst_text, env):
         variables[name] = val
         order.append(name)
@@ -259,12 +264,14 @@ def next_line(folder: str) -> list[str]:
 
 
 def running_line(container: str | None, docker: str = "docker") -> list[str] | None:
-    """argv of the live ShooterGameServer (program name dropped), or None if it isn't running / can't be read."""
+    """Arguments of the live ShooterGameServer (program name dropped), or None if it isn't running / can't be read."""
     if not container:
         return None
     pid = None
     try:
-        r = subprocess.run([docker, "top", container, "-eo", "pid,comm"], capture_output=True, text=True, timeout=10)
+        r = subprocess.run(
+            [docker, "top", container, "-eo", "pid,comm"], check=False, capture_output=True, text=True, timeout=10
+        )
         if r.returncode == 0:
             for line in r.stdout.splitlines()[1:]:
                 parts = line.split(None, 1)
@@ -285,6 +292,7 @@ def running_line(container: str | None, docker: str = "docker") -> list[str] | N
                     "-c",
                     'p=$(pgrep -x ShooterGameServ | head -n 1); [ -n "$p" ] && cat /proc/$p/cmdline',
                 ],
+                check=False,
                 capture_output=True,
                 timeout=10,
             )
@@ -342,7 +350,7 @@ def split_line(text: str) -> list[str]:
 
 # ---------------------------------------------------------------- parse, mask, compare
 def parse(args: Sequence[str] | None) -> dict[str, Any]:
-    """argv -> {"map", "query": [[key, value|None]], "opts": [tokens]}"""
+    """Split launch arguments into {"map", "query": [[key, value|None]], "opts": [tokens]}."""
     args = list(args or [])
     url = next((a for a in args if not a.startswith("-")), "")
     parts = url.split("?")
@@ -356,7 +364,8 @@ def parse(args: Sequence[str] | None) -> dict[str, Any]:
 def masked(args: Sequence[str] | None) -> list[str]:
     """Copy of ARGS with password values in the map URL replaced by dots."""
     out = []
-    for a in args or []:
+    for arg in args or []:
+        a = arg
         if not a.startswith("-") and "?" in a:
             a = "?".join(
                 p
@@ -422,7 +431,7 @@ def save_format(path: str) -> dict[str, Any] | None:
     if not head or len(head) < 2:
         return None
     v = int.from_bytes(head, "little", signed=True)
-    fmt = "new" if v >= NEW_FORMAT_MIN else "classic" if 1 <= v <= 9 else "unknown"
+    fmt = "new" if v >= NEW_FORMAT_MIN else "classic" if 1 <= v <= CLASSIC_FORMAT_MAX else "unknown"
     return {"version": v, "format": fmt}
 
 
@@ -450,7 +459,7 @@ def report(folder: str, state: str | None = None, docker: str = "docker") -> dic
     run = running_line(ctr, docker) if state == "running" else None
     logged = None if run else logged_line(folder)
     world = world_info(folder)
-    checks = save_format_checks(world, nxt, run, state)
+    checks = save_format_checks(world, nxt, run)
     pending = diff(run, nxt) if run else []
     if run and pending:
         checks.append(
@@ -490,9 +499,7 @@ def report(folder: str, state: str | None = None, docker: str = "docker") -> dic
     }
 
 
-def save_format_checks(
-    world: dict[str, Any], nxt: Sequence[str], run: Sequence[str] | None, state: str | None
-) -> list[dict[str, str]]:
+def save_format_checks(world: dict[str, Any], nxt: Sequence[str], run: Sequence[str] | None) -> list[dict[str, str]]:
     """Messages ({level, id, text}) comparing the world's save format with the launch lines.
 
     NXT is the next start's line, RUN the live one (None when not running).
@@ -600,7 +607,7 @@ def main(argv: list[str]) -> int:
     folder = os.path.abspath(argv[2])
     if argv[1] == "check":
         world = world_info(folder)
-        checks = save_format_checks(world, next_line(folder), None, None)
+        checks = save_format_checks(world, next_line(folder), None)
         bad = [c for c in checks if c["level"] == "danger"]
         for c in checks:
             if c["level"] in ("danger", "warn"):
@@ -611,6 +618,7 @@ def main(argv: list[str]) -> int:
         ctr = container_name(folder)
         r = subprocess.run(
             ["docker", "inspect", "-f", "{{.State.Status}}", ctr],  # type: ignore[list-item]  # None: TypeError below
+            check=False,
             capture_output=True,
             text=True,
             timeout=10,

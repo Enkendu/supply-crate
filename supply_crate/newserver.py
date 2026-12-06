@@ -16,6 +16,7 @@ other server folder (compose.yaml) and against ports in use on this PC (/proc/ne
         stopped server -> Archive/<folder>-removed-<time>
 """
 
+import argparse
 import contextlib
 import datetime
 import os
@@ -29,13 +30,16 @@ import tempfile
 from collections.abc import Callable, Iterable
 from typing import Any
 
-from . import REPO_DIR, launchline
+from . import REPO_DIR, launchline, worlds
 
 TEMPLATE = os.path.join(REPO_DIR, "templates", "server")
 PROC_NET = "/proc/net"  # tests point these somewhere else
 MEMINFO = "/proc/meminfo"
 NEED_DISK_GB = 30  # Linux game files ~20 GB + mods + saves and backups
 NEED_RAM_GB = 12  # an ASE server needs about this much free memory
+PORT_MIN, PORT_MAX = 1024, 65534  # ports a server may use (game+1 must fit too)
+PORT_SEARCH_END = 65000  # the free-port search gives up above this
+MAX_NAME = 80  # characters in a server name
 GAME_PORT_FIRST, QUERY_PORT_FIRST, RCON_OFFSET = 7777, 27015, 10  # query 2701x pairs with RCON 2702x
 RESERVED_FOLDERS = {"ark-server-manager", "archive", "servers"}
 
@@ -126,7 +130,7 @@ def compose_ports(folder: str) -> set[int]:
         if p:
             ports.add(p)
     text = _read(os.path.join(folder, "compose.yaml")) or ""
-    # "7777:7777/udp", "0.0.0.0:7777:7777/udp", "7777-7778:7777-7778/udp"
+    # Port lines look like  "7777:7777/udp",  "0.0.0.0:7777:7777/udp"  or  "7777-7778:7777-7778/udp".
     for m in re.finditer(r"^\s*-\s*[\"']?(?:[\d.]+:|\[[^\]]*\]:)?(\d+)(?:-(\d+))?:\d+", text, re.M):
         a, b = int(m.group(1)), int(m.group(2) or m.group(1))
         ports.update(range(a, min(b, a + 100) + 1))
@@ -175,7 +179,9 @@ def host_ports(proc_net: str | None = None) -> set[int]:
                 used.add(int(f[1].rsplit(":", 1)[1], 16))
     used.discard(0)
     try:
-        r = subprocess.run(["docker", "ps", "--format", "{{.Ports}}"], capture_output=True, text=True, timeout=10)
+        r = subprocess.run(
+            ["docker", "ps", "--format", "{{.Ports}}"], check=False, capture_output=True, text=True, timeout=10
+        )
         if r.returncode == 0:
             for m in re.finditer(r":(\d+)(?:-(\d+))?->", r.stdout):
                 a, b = int(m.group(1)), int(m.group(2) or m.group(1))
@@ -188,7 +194,9 @@ def host_ports(proc_net: str | None = None) -> set[int]:
 def docker_names() -> set[str] | None:
     """Names of all Docker containers (running or not), or None if Docker can't be asked."""
     try:
-        r = subprocess.run(["docker", "ps", "-a", "--format", "{{.Names}}"], capture_output=True, text=True, timeout=10)
+        r = subprocess.run(
+            ["docker", "ps", "-a", "--format", "{{.Names}}"], check=False, capture_output=True, text=True, timeout=10
+        )
         return set(r.stdout.split()) if r.returncode == 0 else None
     except (OSError, subprocess.SubprocessError):
         return None
@@ -202,7 +210,7 @@ def suggest_ports(root: str, extra_used: Iterable[int] = ()) -> dict[str, int]:
     game = GAME_PORT_FIRST
     while game in busy or game + 1 in busy:
         game += 2
-        if game > 65000:
+        if game > PORT_SEARCH_END:
             raise NewServerError("No free game ports found.")
     busy |= {game, game + 1}
     query = rcon = None
@@ -224,8 +232,8 @@ def port_problems(
     out = []
     vals = {"Game port": game, "Query port": query, "RCON port": rcon}
     for label, v in vals.items():
-        if not isinstance(v, int) or not 1024 <= v <= 65534:
-            out.append(f"{label} must be a number from 1024 to 65534.")
+        if not isinstance(v, int) or not PORT_MIN <= v <= PORT_MAX:
+            out.append(f"{label} must be a number from {PORT_MIN} to {PORT_MAX}.")
     if out:
         return out
     mine = {"game port": game, "raw socket port (game+1)": game + 1, "query port": query, "RCON port": rcon}  # type: ignore[operator]  # checked above
@@ -301,8 +309,8 @@ def _mods(value: object) -> list[str]:
     """'1,2, 3' or a list, Workshop links allowed -> ['1','2','3'] (order kept, duplicates dropped)."""
     items = value if isinstance(value, list) else re.split(r"[\s,]+", str(value or ""))
     out = []
-    for it in items:
-        it = str(it).strip()
+    for item in items:
+        it = str(item).strip()
         if not it:
             continue
         m = re.search(r"[?&]id=(\d+)", it)
@@ -321,8 +329,8 @@ def plan(root: str, req: dict[str, Any], check_host: bool = True) -> tuple[dict[
     name = " ".join(str(req.get("name") or "").split())
     if not name:
         problems.append("Give the server a name.")
-    elif len(name) > 80:
-        problems.append("The server name is too long (80 characters at most).")
+    elif len(name) > MAX_NAME:
+        problems.append(f"The server name is too long ({MAX_NAME} characters at most).")
     elif re.search(r"[\"\\$`?]", name) or any(ord(c) < 32 for c in name):
         problems.append("The server name can't contain \" \\ $ ` or ?.")
     folder = str(req.get("folder") or "").strip() or (unique_folder(root, folder_from_name(name)) if name else "")
@@ -348,11 +356,9 @@ def plan(root: str, req: dict[str, Any], check_host: bool = True) -> tuple[dict[
     world = str(req.get("world") or "").strip()
     world_src = None
     if world:
-        from . import worlds  # only needed when a world is imported
-
         try:
             world_src = worlds.resolve(root, world)
-        except worlds.ImportError_ as e:
+        except worlds.WorldImportError as e:
             problems.append(f"World to import: {e}")
         else:
             if world_src["map"] != map_id:
@@ -735,8 +741,8 @@ def create(
         os.chmod(os.path.join(tmp, "server.env"), 0o600)
         for s in ("start.sh", "stop.sh"):
             shutil.copyfile(os.path.join(TEMPLATE, s), os.path.join(tmp, s))
-            os.chmod(os.path.join(tmp, s), 0o755)
-        os.chmod(tmp, 0o755)
+            os.chmod(os.path.join(tmp, s), 0o755)  # noqa: S103  # scripts must be executable
+        os.chmod(tmp, 0o755)  # noqa: S103  # scripts must be executable
         if os.path.exists(p["path"]):
             raise NewServerError(f"{p['path']} appeared while the server was being created.")
         os.rename(tmp, p["path"])
@@ -811,13 +817,19 @@ def archive_dir(root: str) -> str:
 def container_state(ctr: str) -> str | None:
     """'running', 'exited', ... ; '' if there is no such container; None if Docker can't be asked."""
     try:
-        r = subprocess.run(["docker", "ps", "-a", "--format", "{{.Names}}"], capture_output=True, text=True, timeout=15)
+        r = subprocess.run(
+            ["docker", "ps", "-a", "--format", "{{.Names}}"], check=False, capture_output=True, text=True, timeout=15
+        )
         if r.returncode != 0:
             return None
         if ctr not in r.stdout.split():
             return ""
         r = subprocess.run(
-            ["docker", "inspect", "-f", "{{.State.Status}}", ctr], capture_output=True, text=True, timeout=15
+            ["docker", "inspect", "-f", "{{.State.Status}}", ctr],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=15,
         )
         return r.stdout.strip() if r.returncode == 0 else None
     except (OSError, subprocess.SubprocessError):
@@ -825,9 +837,12 @@ def container_state(ctr: str) -> str | None:
 
 
 def remove(root: str, folder: str, log: Callable[[str], object] = print) -> str:
-    """Take a STOPPED server out of the manager: remove its (stopped) container, then move the whole folder to
-    Archive/<folder>-removed-<time>/. Nothing is deleted: game files, world, backups and settings all move with it.
-    To bring it back, move the folder back into the servers folder and run ./start.sh."""
+    """Take a STOPPED server out of the manager.
+
+    Removes its (stopped) container, then moves the whole folder to Archive/<folder>-removed-<time>/. Nothing is
+    deleted: game files, world, backups and settings all move with it.
+    To bring it back, move the folder back into the servers folder and run ./start.sh.
+    """
     root = os.path.abspath(root)
     if folder not in server_folders(root):
         raise NewServerError(f"There is no server called {folder}.")
@@ -853,14 +868,16 @@ def remove(root: str, folder: str, log: Callable[[str], object] = print) -> str:
             f"{dest_root} is on a different drive, so the folder can't simply be moved there. Nothing was changed."
         )
     if state:
-        r = subprocess.run(["docker", "rm", ctr], capture_output=True, text=True, timeout=60)  # type: ignore[list-item]  # state is only set when ctr is
+        r = subprocess.run(["docker", "rm", ctr], check=False, capture_output=True, text=True, timeout=60)  # type: ignore[list-item]  # state is only set when ctr is
         if r.returncode != 0:
             raise NewServerError(
                 f"Docker couldn't remove the container {ctr}: {(r.stderr or r.stdout).strip()}. Nothing was moved."
             )
         log(f"Removed the stopped container {ctr} (it is made again by ./start.sh if you bring the server back).")
         project = compose_value(d, "name") or folder.lower()
-        subprocess.run(["docker", "network", "rm", f"{project}_default"], capture_output=True, text=True, timeout=30)
+        subprocess.run(
+            ["docker", "network", "rm", f"{project}_default"], check=False, capture_output=True, text=True, timeout=30
+        )
     try:
         os.rename(d, dest)
     except OSError as e:
@@ -895,8 +912,6 @@ def _default_root() -> str:
 
 def main(argv: list[str]) -> int:
     """Command-line entry point; returns the exit code (see the module docstring)."""
-    import argparse
-
     ap = argparse.ArgumentParser(description="Create a new ARK server folder.", usage=__doc__)
     ap.add_argument("cmd", choices=("ports", "check", "create", "remove"))
     ap.add_argument("--server", help="remove: the server folder name (it must be stopped)")

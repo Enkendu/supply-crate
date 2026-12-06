@@ -36,8 +36,8 @@ def load_catalog() -> list[dict[str, str]]:
     """Read catalog.txt into a list of settings, one dict per line, with short keys the page expects."""
     rows, seen = [], set()
     with open(HERE / "catalog.txt", encoding="utf-8") as f:
-        for n, line in enumerate(f, 1):
-            line = line.rstrip("\n")
+        for n, raw in enumerate(f, 1):
+            line = raw.rstrip("\n")
             if not line.strip() or line.startswith("#"):
                 continue
             k, fl, cat, label, t, d, mn, mx, st, h = (line.split("|") + [""] * 10)[:10]

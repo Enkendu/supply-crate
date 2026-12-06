@@ -24,6 +24,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Iterable
+from http import HTTPStatus
 from pathlib import Path
 from typing import Any
 
@@ -52,8 +53,8 @@ def parse_ids(value: str | list[Any] | None) -> list[str]:
     """'1,2 3', Workshop links (…?id=123), or a list -> ['1','2','3'] in order, no duplicates. Raises ValueError."""
     items = value if isinstance(value, list) else re.split(r"[\s,;]+", str(value or ""))
     out = []
-    for it in items:
-        it = str(it).strip()
+    for item in items:
+        it = str(item).strip()
         if not it:
             continue
         m = re.search(r"[?&]id=(\d+)", it)
@@ -102,13 +103,13 @@ def _fetch(ids: list[str]) -> dict[str, dict[str, Any]]:
         form = {"itemcount": str(len(chunk))}
         for n, mid in enumerate(chunk):
             form[f"publishedfileids[{n}]"] = mid
-        req = urllib.request.Request(
+        req = urllib.request.Request(  # noqa: S310  # Steam's fixed https URL
             API + "/ISteamRemoteStorage/GetPublishedFileDetails/v1/",
             data=urllib.parse.urlencode(form).encode(),
             method="POST",
             headers={"User-Agent": "ark-server-manager"},
         )
-        with urllib.request.urlopen(req, timeout=15) as r:
+        with urllib.request.urlopen(req, timeout=15) as r:  # noqa: S310  # Steam's fixed https URL
             j = json.loads(r.read())
         for d in (j.get("response") or {}).get("publishedfiledetails") or []:
             mid = str(d.get("publishedfileid") or "")
@@ -207,7 +208,7 @@ def server_mods(folder: str, ids: list[str] | None = None, refresh: bool = False
     if ids is None:
         ids = parse_ids(launchline.read_env_file(os.path.join(folder, "server.env")).get("GAME_MOD_IDS", ""))
     inst = installed(folder)
-    extra = [i for i in sorted(inst, key=lambda x: int(x)) if i not in ids]
+    extra = [i for i in sorted(inst, key=int) if i not in ids]
     det, error = details(ids + extra, refresh=refresh)
 
     def item(i: str, pos: int | None) -> dict[str, Any]:
@@ -250,6 +251,7 @@ SORTS = {  # name: (QueryFiles query_type, words for the page)
     "updated": (21, "Recently updated"),
     "newest": (1, "Newest"),
 }
+TRENDING = SORTS["trending"][0]  # the query type that takes a number of days
 KEY_RE = re.compile(r"[0-9A-Fa-f]{32}")
 
 
@@ -290,16 +292,16 @@ def _query(key: str, params: dict[str, str]) -> dict[str, Any]:
     """Call QueryFiles. Never puts the key in an error message."""
     q = dict(params, key=key, appid=str(ARK_APP), creator_appid=str(ARK_APP))
     url = API + "/IPublishedFileService/QueryFiles/v1/?" + urllib.parse.urlencode(q)
-    req = urllib.request.Request(url, headers={"User-Agent": "ark-server-manager"})
+    req = urllib.request.Request(url, headers={"User-Agent": "ark-server-manager"})  # noqa: S310  # Steam's fixed https URL
     try:
-        with urllib.request.urlopen(req, timeout=20) as r:
+        with urllib.request.urlopen(req, timeout=20) as r:  # noqa: S310  # Steam's fixed https URL
             return json.loads(r.read()).get("response") or {}
     except urllib.error.HTTPError as e:
         if e.code in (401, 403):
             raise SearchError(
                 "Steam refused the API key. Check it on steamcommunity.com/dev/apikey and paste it again.", "badkey"
             ) from e
-        if e.code == 429:
+        if e.code == HTTPStatus.TOO_MANY_REQUESTS:
             raise SearchError("Steam says too many searches. Wait a minute and try again.", "busy") from e
         raise SearchError(f"Steam answered with an error ({e.code}). Try again in a moment.", "steam") from e
     except (urllib.error.URLError, OSError, ValueError) as e:
@@ -339,7 +341,7 @@ def search(
     }
     if text:
         params["search_text"] = text
-    if qt == 3:
+    if qt == TRENDING:
         params["days"] = "7"
         params["include_recent_votes_only"] = "true"
     r = _query(key, params)
