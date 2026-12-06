@@ -45,21 +45,21 @@ class ServerHandlers(HandlerBase):
     """Servers and their jobs: the server list, start, stop, restart, save, force stop."""
 
     def list_servers(self) -> None:
-        """GET /api/servers: every server's summary, and whether Docker answers."""
+        """Every server's summary, and whether Docker answers."""
         states = docker_states()
         out = [server_summary(self.app, sid, states) for sid in servers(self.root)]
         return self.send_json(200, {"servers": out, "docker": states is not None})
 
     def job_status(self, sid: str) -> None:
-        """Also works after a server was removed (its folder is gone)."""
+        """A server's current or last job; also works after the server was removed (its folder is gone)."""
         return self.send_json(200, {"job": self.app.jobs.info(sid)})
 
     def server_job(self, sid: str, _d: Path) -> None:
-        """GET …/job: the server's job."""
+        """The server's current or last job."""
         return self.send_json(200, {"job": self.app.jobs.info(sid)})
 
     def server_action(self, sid: str, d: Path, action: str) -> None:
-        """POST …/start|stop|restart|save|forcestop: run it as the server's job."""
+        """Start, stop, restart, save or force stop the server, as its job."""
         try:
             data = self.body_json()
         except (ValueError, json.JSONDecodeError):

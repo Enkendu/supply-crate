@@ -12,12 +12,12 @@ class ModHandlers(HandlerBase):
     """Mods and the Steam Workshop: the API key, search, details and each server's mods."""
 
     def steam_key(self) -> None:
-        """GET /api/steamkey: whether a Steam Web API key is saved (only its last 4 characters)."""
+        """Whether a Steam Web API key is saved (only its last 4 characters)."""
         k = workshop.load_key()
         return self.send_json(200, {"hasKey": bool(k), "keyEnd": k[-4:] if k else "", "file": str(workshop.key_path())})
 
     def save_steam_key(self) -> None:
-        """PUT /api/steamkey: check the key with Steam and save it, or clear it."""
+        """Check the key with Steam and save it, or clear it."""
         data = self.request_json()
         if data.get("clear"):
             with contextlib.suppress(FileNotFoundError):
@@ -42,7 +42,7 @@ class ModHandlers(HandlerBase):
         return self.send_json(200, {"hasKey": True, "keyEnd": key[-4:]})
 
     def workshop_search(self) -> None:
-        """GET /api/workshop/search?q=&sort=&cursor=: search the Workshop."""
+        """Search the Workshop. Query: q, sort, cursor."""
         try:
             found = workshop.search(
                 self.query_value("q"),
@@ -56,7 +56,7 @@ class ModHandlers(HandlerBase):
         return self.send_json(200, found)
 
     def workshop_details(self) -> None:
-        """GET /api/workshop?ids=: Workshop details for mod IDs."""
+        """Workshop details for mod IDs. Query: ids."""
         try:
             ids = workshop.parse_ids(self.query_value("ids"))
         except ValueError as e:
@@ -65,7 +65,7 @@ class ModHandlers(HandlerBase):
         return self.send_json(200, {"items": det, "error": err})
 
     def server_mods(self, _sid: str, d: Path) -> None:
-        """GET …/mods[?ids=]: the server's mods with Workshop details and status."""
+        """The server's mods with Workshop details and status. Query: ids (an unsaved list)."""
         q = self.query(keep_blank_values=True)
         try:
             ids = workshop.parse_ids(q["ids"][0]) if "ids" in q else None

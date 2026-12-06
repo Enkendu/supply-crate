@@ -35,7 +35,7 @@ class WorldHandlers(HandlerBase):
     """Worlds, new servers and removing servers."""
 
     def list_worlds(self) -> None:
-        """GET /api/worlds: every world that can be imported."""
+        """Every world that can be imported."""
         try:
             return self.send_json(
                 200, {"sources": worlds.sources(self.root, exclude=self.query_value("exclude", None))}
@@ -74,7 +74,7 @@ class WorldHandlers(HandlerBase):
         return self.start_job(sid, d, "import", cmd, note=src)
 
     def new_server_defaults(self) -> None:
-        """GET /api/new-server: what the new-server wizard starts with."""
+        """What the new-server wizard starts with."""
         try:
             return self.send_json(200, newsrv.defaults(self.root))
         except (OSError, newsrv.NewServerError) as e:

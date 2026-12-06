@@ -8,6 +8,8 @@ This is a living document: ✅ = done, **bold** = being worked on next.
 
 ## Current focus: code quality plan 2
 
+**All 25 steps are done (2026-12-06).**
+
 Goal: code that anyone reading the repo would call clean and professional: the usual best practices for Python,
 JavaScript, HTML, CSS and Bash, and the SOLID principles. Same rules as plan 1: **no change in behaviour**, one step
 (or one small group) at a time, all tests and checks pass, page checked by rendering every page with the old and
@@ -227,9 +229,14 @@ JavaScript, CSS, HTML or shell linting. No CHANGELOG, SECURITY.md, `.editorconfi
     defaults and that no other module reads the environment. Answers unchanged (live check, CLI compare)._
 
 ### E. Documentation
-25. **Developer docs.** An architecture overview (modules and how a request flows, with a diagram), the HTTP API
+25. ✅ **Developer docs.** An architecture overview (modules and how a request flows, with a diagram), the HTTP API
     listed from the route table (`docs/api.md`), CONTRIBUTING updated for the new layout and checks, short
     decision records for the big choices (standard library only, nothing exposed to the internet, one-file page).
+    _Done: `docs/architecture.md` (the parts, with a Mermaid diagram and table; a request's path as a sequence
+    diagram; jobs, scheduler and bot, the page, errors and logs, tests); `docs/api.md` written by
+    `scripts/api_docs.py` from the route table and each handler's one-line docstring (`--check` in check.sh,
+    `tests/test_api_docs.py`); CONTRIBUTING: new layout, how to add a request, links; `docs/decisions/` 0001–0003;
+    README and AGENTS link them._
 
 Order: A first (the checks make the rest safer), then B6, C11–C13, D18–D20, C14–C17, B7–B10, D21–D24, E. Steps
 that touch the same files may be done together.

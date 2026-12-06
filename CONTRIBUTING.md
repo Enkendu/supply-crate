@@ -4,6 +4,9 @@ Supply Crate needs only Python's standard library, Bash and Docker. The tools be
 Stylelint, html-validate, Prettier and the TypeScript checker)
 are for development only. Please read [AGENTS.md](AGENTS.md) too: its rules apply to people as well.
 
+Start with [docs/architecture.md](docs/architecture.md) (the parts and how a request flows), the HTTP API in
+[docs/api.md](docs/api.md), and the big choices in [docs/decisions/](docs/decisions/).
+
 ## Code layout
 
 ```
@@ -11,9 +14,11 @@ ark-server-manager/
     ark-manager.py                  starts the manager (same as python3 -m supply_crate)
     supply_crate/                   the Python code
         manager.py                  starts the web server (command line, Discord bot, scheduler)
+        settings.py                 every folder, port, address and environment variable, read in one place
         web/                        the web server: app.py (the App: what the handlers share, made once at
-                                    start), base.py (HTTP, routing, the page), jobs.py (each server's job),
-                                    discovery.py (server folders, containers), players.py (RCON),
+                                    start), base.py (HTTP, routing, the page), errors.py (request errors and
+                                    their HTTP status), security.py (headers, same-origin check), jobs.py (each
+                                    server's job), discovery.py (server folders, containers), players.py (RCON),
                                     logstream.py (live log), host.py (what the scheduler uses)
             handlers/               the JSON API, one module per area (servers, files, backups, mods, ...)
         interfaces.py               small interfaces for Docker, RCON, Discord, Steam and the clock
@@ -27,13 +32,33 @@ ark-server-manager/
     ark-settings-editor.html        the web page (built from editor/)
     editor/                         the page's source: index.html, style.css, js/, catalog.txt, build.py
     scripts/start.sh, stop.sh       safe start/stop for any server folder
+    scripts/check.sh                every check and the tests, as GitHub runs them
+    scripts/api_docs.py             writes docs/api.md from the route table
+    docs/                           architecture, the HTTP API, decision records, the screenshot
     templates/server/               starting point for a new server folder
     tests/                          the tests, with fakes for Docker, RCON, Discord and Steam
 ```
 
 The manager finds servers in `ArkServers/Servers/` (or `ArkServers/` if there is no `Servers` folder); `--root` or
-`ARK_SERVERS_ROOT` overrides that. Each server runs the [hermsi/ark-server](https://hub.docker.com/r/hermsi/ark-server)
+`ARK_SERVERS_ROOT` overrides that. Every environment variable is listed at the top of `supply_crate/settings.py`. Each server runs the [hermsi/ark-server](https://hub.docker.com/r/hermsi/ark-server)
 image (arkmanager inside).
+
+## The manager
+
+A request to the manager is a method on a handler class in `supply_crate/web/handlers/<area>.py` plus a line in
+that module's `ROUTES`:
+
+```python
+Route("GET", SERVER + r"/backups", BackupHandlers.list_backups, server=True)
+```
+
+The handler's docstring says what the request does in one line; `docs/api.md` is written from it
+(`python3 scripts/api_docs.py`, checked by `scripts/check.sh`). A handler answers with `self.send_json(200, ...)`
+and refuses with an error from `web/errors.py` (`raise NotFoundError("Unknown backup")`), never by writing an
+error answer itself. Anything slow or risky (start, stop, backups, imports) runs as the server's job
+(`self.start_job(...)`), never inside the request. Code that talks to Docker, RCON, Discord, Steam or the clock
+gets it as an argument (the protocols in `interfaces.py`), so tests can hand in fakes. Log with
+`logging.getLogger(__name__)`; folders and environment variables come from `load_settings()`.
 
 ## The web page
 
@@ -76,11 +101,11 @@ python3 editor/build.py          # rebuild ark-settings-editor.html (commit both
 
 ## Tests
 
-Python's built-in unittest, nothing to install. Fakes stand in for Docker, RCON, Discord and Steam, and the tests
-never touch your real settings folder.
+Python's built-in unittest, nothing to install. Fakes stand in for Docker, RCON, Discord and Steam (and
+`ARK_PROC` for `/proc`), and the tests never touch your real settings folder.
 
 ```bash
-python3 -m unittest                          # everything (about 45 seconds)
+python3 -m unittest                          # everything (about a minute)
 python3 -m unittest -v tests.test_backups    # one file
 ```
 

@@ -27,6 +27,7 @@ if [ "$fix" = 1 ]; then
   ruff check --fix .
   npx prettier --write --log-level warn editor/
   python3 editor/build.py
+  python3 scripts/api_docs.py
 fi
 
 step "Python style (ruff)"
@@ -36,6 +37,8 @@ step "Python types (mypy)"
 mypy
 step "Settings editor is built from its source"
 python3 editor/build.py --check
+step "docs/api.md lists every request (scripts/api_docs.py)"
+python3 scripts/api_docs.py --check
 step "JavaScript, CSS and HTML (ESLint, Stylelint, html-validate, Prettier)"
 npm run --silent lint
 step "JavaScript types (tsc)"

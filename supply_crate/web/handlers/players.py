@@ -13,11 +13,11 @@ class PlayerHandlers(HandlerBase):
     """Players and admin commands over RCON: who is online, console, broadcast, kick, ban."""
 
     def player_list(self, sid: str, d: Path) -> None:
-        """GET …/players: who is online."""
+        """Who is online."""
         return self.send_json(200, self.app.players.get(sid, d))
 
     def admin_action(self, sid: str, d: Path, kind: str) -> None:
-        """POST …/rcon|broadcast|kick|ban|unban: one admin command over RCON, logged."""
+        """One admin command over RCON (console, message to everyone, kick, ban, unban), logged."""
         data = self.request_json()
         who = self.client_address[0]
         command, log_text = ADMIN_COMMANDS.get(kind, _player_command)(kind, data)

@@ -49,11 +49,11 @@ class DiscordHandlers(HandlerBase):
     """The Discord bot page: settings, saving them and testing the token."""
 
     def discord_settings(self) -> None:
-        """GET /api/discord: bot settings and status."""
+        """The Discord bot's settings and status."""
         return self.send_json(200, discord_info(self.app.bot))
 
     def discord_save(self) -> None:
-        """PUT /api/discord: check and save bot settings, then restart the bot."""
+        """Check and save the bot's settings, then restart the bot."""
         data = self.request_json()
         cfg = discordbot.load_config()
         _apply_access(cfg, data)
@@ -75,7 +75,7 @@ class DiscordHandlers(HandlerBase):
         return self.send_json(200, out)
 
     def discord_test(self) -> None:
-        """POST /api/discord/test: check the saved token with Discord."""
+        """Check the saved bot token with Discord."""
         cfg = discordbot.load_config()
         if not cfg["token"]:
             raise BadRequestError("Paste the bot token first.")

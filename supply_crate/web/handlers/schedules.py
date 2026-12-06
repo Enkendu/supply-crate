@@ -10,13 +10,13 @@ class ScheduleHandlers(HandlerBase):
     """Schedules and crash alerts: overview, saving settings, check now, cancel, test alert."""
 
     def schedules_overview(self) -> None:
-        """GET /api/schedules: the Schedules page."""
+        """Everything the Schedules page shows."""
         if not self.app.scheduler:
             raise UnavailableError("Schedules aren't running.")
         return self.send_json(200, self.app.scheduler.overview())
 
     def schedules_save(self, what: str) -> None:
-        """PUT /api/schedules/<server id or "alerts">: save schedule or alert settings."""
+        """Save a server's schedule, or the alert settings (server "alerts")."""
         if not self.app.scheduler:
             raise UnavailableError("Schedules aren't running.")
         data = self.request_json()
@@ -34,7 +34,7 @@ class ScheduleHandlers(HandlerBase):
         return self.send_json(200, self.app.scheduler.overview())
 
     def schedules_post(self, sid: str, action: str) -> None:
-        """POST /api/schedules/<id>/check|cancel|test: check for updates, cancel, test alert."""
+        """Check a server for updates now, cancel its scheduled restart, or send a test alert ("alerts"/test)."""
         if not self.app.scheduler:
             raise UnavailableError("Schedules aren't running.")
         if sid == "alerts" and action == "test":

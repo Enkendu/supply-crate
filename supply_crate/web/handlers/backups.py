@@ -21,7 +21,7 @@ class BackupHandlers(HandlerBase):
     """Backups and undo points: list, check, download, create, restore, delete."""
 
     def list_backups(self, sid: str, d: Path) -> None:
-        """GET …/backups: the current world and everything that can be restored."""
+        """The current world and everything that can be restored."""
         ctr = container_name(d)
         try:
             items = backuplib.list_items(d)
@@ -38,7 +38,7 @@ class BackupHandlers(HandlerBase):
         )
 
     def backup_format(self, sid: str, d: Path) -> None:
-        """GET …/backups/format?id=: does the backup's save format fit the launch options?"""
+        """Does the backup's save format fit the launch options? Query: id."""
         try:
             return self.send_json(200, backuplib.format_check(d, self.query_value("id")))  # type: ignore[arg-type]  # str default: never None
         except backuplib.BackupError as e:
@@ -50,7 +50,7 @@ class BackupHandlers(HandlerBase):
             )
 
     def download_backup(self, sid: str, d: Path) -> None:
-        """GET …/backups/download?id=: the backup file, or a folder as .tar.gz."""
+        """The backup file, or a folder as .tar.gz. Query: id."""
         try:
             it = backuplib.find(d, self.query_value("id"))  # type: ignore[arg-type]  # str default: never None
         except backuplib.BackupError as e:
@@ -82,7 +82,7 @@ class BackupHandlers(HandlerBase):
         return
 
     def backup_action(self, sid: str, d: Path, action: str) -> None:
-        """POST …/backups/create|restore|delete."""
+        """Create a backup, restore one, or delete undo points."""
         data = self.request_json()
         if action == "delete":
             return self.delete_undo_points(sid, d, data)

@@ -44,7 +44,7 @@ class LogHandlers(HandlerBase):
             stream.close()
 
     def open_terminal(self, _sid: str, d: Path) -> None:
-        """POST …/terminal: open a terminal window with the server log (only from this PC)."""
+        """Open a terminal window with the server log (only from this PC)."""
         if self.client_address[0] not in ("127.0.0.1", "::1"):
             raise BadRequestError("“Open in terminal” only works in a browser on the server PC itself.")
         ctr = container_name(d)

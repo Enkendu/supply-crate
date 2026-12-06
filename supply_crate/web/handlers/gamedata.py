@@ -15,7 +15,7 @@ class GameDataHandlers(HandlerBase):
     """The launch line report and the game data read from the server's game files."""
 
     def launch_line(self, sid: str, d: Path) -> None:
-        """GET …/launch: the launch line report."""
+        """The launch line report."""
         ctr = container_name(d)
         try:
             rep = launchline.report(d, container_state(ctr) if ctr else None)
@@ -25,7 +25,7 @@ class GameDataHandlers(HandlerBase):
         return self.send_json(200, rep)
 
     def game_data(self, sid: str, d: Path) -> None:
-        """GET …/gamedata[?rescan=1]: item names, recipes and stack sizes (scanned in the background)."""
+        """Item names, recipes and stack sizes (scanned in the background). Query: rescan=1."""
         res = self.app.game_data.get(sid, d, rescan=self.query_value("rescan") == "1")
         err = self.app.game_data.error(sid)
         if err and not res.get("scanning"):

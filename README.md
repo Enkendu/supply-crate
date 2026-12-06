@@ -95,8 +95,9 @@ The tools in `supply_crate/` also run from a terminal in the repo folder (`rcon`
 
 ## Development
 
-Code layout, tests and code style are in [CONTRIBUTING.md](CONTRIBUTING.md); what changed in each version is in
-[CHANGELOG.md](CHANGELOG.md). Supply Crate was written with the help
+Code layout, tests and code style are in [CONTRIBUTING.md](CONTRIBUTING.md); how the parts fit together in
+[docs/architecture.md](docs/architecture.md), the manager's HTTP API in [docs/api.md](docs/api.md), and the big
+choices in [docs/decisions/](docs/decisions/). What changed in each version is in [CHANGELOG.md](CHANGELOG.md). Supply Crate was written with the help
 of an AI coding assistant; the author decided what to build, tested every feature on real servers, and reviewed
 every change. Instructions for AI assistants are in [AGENTS.md](AGENTS.md).
 

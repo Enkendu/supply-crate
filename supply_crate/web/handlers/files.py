@@ -50,7 +50,7 @@ class FileHandlers(HandlerBase):
     """Settings files: GameUserSettings.ini, Game.ini and server.env, read and saved with a backup."""
 
     def read_files(self, _sid: str, d: Path) -> None:
-        """GET …/files: the settings files' text, plus compose.yaml override warnings."""
+        """The settings files' text, plus compose.yaml override warnings."""
         files = {}
         for fid, rel in FILES.items():
             p = d / rel
@@ -65,7 +65,7 @@ class FileHandlers(HandlerBase):
         )
 
     def save_files(self, _sid: str, d: Path) -> None:
-        """PUT …/files: back up and write changed settings files (refused if changed on disk meanwhile)."""
+        """Back up and write changed settings files (refused if changed on disk meanwhile)."""
         data = self.request_json()
         changes = {k: v for k, v in (data.get("files") or {}).items() if k in FILES and isinstance(v, str)}
         base = data.get("base") or {}

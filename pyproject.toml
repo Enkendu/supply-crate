@@ -91,7 +91,7 @@ allow-magic-value-types = ["int", "str", "bytes"]
 #   mypy                 settings below; also run in .github/workflows/tests.yml
 [tool.mypy]
 python_version = "3.10"
-files = ["ark-manager.py", "supply_crate", "editor/build.py", "tests"]
+files = ["ark-manager.py", "supply_crate", "editor/build.py", "scripts/api_docs.py", "tests"]
 strict = true
 # The code often reuses a short name for a value of another type (e.g. `cls` as text, later as a number).
 allow_redefinition_new = true
