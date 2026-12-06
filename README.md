@@ -7,14 +7,14 @@ configure and back up all of them, from any PC on your network.
 
 ![The settings editor: a server's Taming & Breeding settings, changed ones highlighted](docs/screenshot.png)
 
-- **Settings editor**: about 270 settings with readable names, laid out like the Windows Ark Server Manager. It
-  edits your INI files in place (comments and unknown lines kept) and backs them up before every save.
+- **Settings editor**: about 270 settings with readable names, grouped by topic and searchable. It edits your
+  INI files in place (comments and unknown lines kept) and backs them up before every save.
 - **Safe start, stop and restart**: in-game countdown, save, and wait until the save has finished. Force stop for a
   server stuck in a crash loop.
 - **Schedules**: daily restarts and restarts for mod and game updates, with a countdown or waiting until everyone has
   left. A **crash guard** stops a server that keeps crashing.
 - **Backups**: back up now, restore any backup. The world it replaces is kept as an undo point.
-- **New server wizard** and **world import**, including from a Windows Ark Server Manager install.
+- **New server wizard** and **world import**, including worlds from an older server install.
 - **Mods** with details and search from the Steam Workshop; **crafting costs**, **stack sizes**, **engrams**,
   **loot crates** and **dino spawns** editors that know the game's items and creatures.
 - **Players & RCON console**, live server log, the server's full launch line.
@@ -64,7 +64,7 @@ The tools in `supply_crate/` also run from a terminal in the repo folder (`rcon`
 
 ## Good to know
 
-- A world saved with `-newsaveformat` (every Windows Ark Server Manager server) only loads with `-newsaveformat`.
+- A world saved with `-newsaveformat` only loads with `-newsaveformat`.
   The editor won't save settings that drop it unless you override, and `start.sh` won't start such a server (set
   `ARK_SKIP_LAUNCH_CHECK=1` to start anyway).
 - Supply Crate never deletes a world: a restore or import keeps the old world as an undo point, and removing a server
@@ -109,4 +109,4 @@ Copyright (C) 2026 Dreamer ([Enkendu](https://github.com/Enkendu)). Free softwar
 
 Nothing from the game or from third-party wikis is included: item names, recipes, stack sizes, engrams, crate loot and
 spawns are read from the game files on your own server. ARK: Survival Evolved is a trademark of Studio Wildcard. This project is not
-affiliated with or endorsed by Studio Wildcard, Snail Games, or the Windows "Ark Server Manager" project.
+affiliated with or endorsed by Studio Wildcard or Snail Games.

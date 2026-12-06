@@ -2,7 +2,7 @@
 
 Supply Crate: a free, self-hosted web app for running **ARK: Survival Evolved** dedicated
 servers on Linux with Docker ([hermsi/ark-server](https://hub.docker.com/r/hermsi/ark-server), arkmanager inside).
-The goal is the feature set of the Windows "Ark Server Manager", as a web page you can open from any PC or phone.
+The goal is a complete server manager as a web page you can open from any PC or phone.
 
 This is a living document: ✅ = done, **bold** = being worked on next.
 
@@ -98,7 +98,7 @@ names, functions short enough to read on one screen, ruff-clean, and tests for e
   `python3 editor/build.py` → `ark-settings-editor.html` (commit both).
 
 ## Feature map
-| Windows Ark Server Manager | This project | Status |
+| Feature | This project | Status |
 |---|---|---|
 | Server profiles | One folder per server; the app discovers them | ✅ |
 | New server | Create a server from the manager (standalone folder that still runs with `./start.sh`), import a world, remove a server | ✅ |
@@ -136,7 +136,7 @@ names, functions short enough to read on one screen, ruff-clean, and tests for e
 4. Back up INIs before every save; back up worlds before update or restore.
 5. One scheduler only; one server action at a time; manual saves rate-limited.
 6. No memory cap below ~12 GB per ASE server.
-7. **Worlds saved with `-newsaveformat` (all Windows Ark Server Manager servers) only load with `-newsaveformat`.**
+7. **Worlds saved with `-newsaveformat` only load with `-newsaveformat`.**
    When moving a server, compare the old log's `Commandline:` line with the new one; never drop launch flags.
    The manager reads the save version (first two bytes of `<Map>.ark`: 9 = classic, 11 = new format); the editor
    refuses to save and `start.sh` refuses to start when a new-format world would launch without the switch.
@@ -164,8 +164,7 @@ names, functions short enough to read on one screen, ruff-clean, and tests for e
    - ✅ Optional first start (opens the server log), after a disk-space (30 GB) and free-memory (12 GB) check.
    - Later in the wizard: max players / PvE-PvP / launch options as questions (today: edit them afterwards).
    - ✅ Import a world (`worlds.py`, also a CLI): from another server's current world, any server's backup, or an
-     old install under `Archive/` (found automatically: any `Saved/SavedArks/<Map>.ark`, e.g. old Windows or
-     Palisade installs; their `SessionName` and `ActiveMods` are read for the label and mod list). Same map only.
+     old install under `Archive/` (found automatically: any `Saved/SavedArks/<Map>.ark` from an older install; their `SessionName` and `ActiveMods` are read for the label and mod list). Same map only.
      World, players, tribes and mod data (SaveGames) are copied (the source is never changed); the current world is
      moved to `saves-set-aside/` first, like a restore, so it can be undone. `-newsaveformat` is added or removed to
      match the world's save format (`server.env` backed up first). Optionally takes the world's mod list; otherwise

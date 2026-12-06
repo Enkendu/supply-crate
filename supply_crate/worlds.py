@@ -3,8 +3,8 @@
 Where a world can come from (each has an id):
   server:<folder>                 another server's current world (waits for a save in progress, copies, checks)
   backup:<folder>:<backup id>     any backup of any server (the ids on its Backups page)
-  folder:<path>:<Map>             a Saved/ folder somewhere under the ArkServers folder, e.g. an old Windows or
-                                  Palisade install in Archive/ (<path> is relative to the ArkServers folder)
+  folder:<path>:<Map>             a Saved/ folder somewhere under the ArkServers folder, e.g. an older
+                                  install in Archive/ (<path> is relative to the ArkServers folder)
 
 An import is a full restore: world, player profiles, tribes and mod save data (SaveGames). It uses the same steps
 as a restore (backups.replace_world): the current world is moved to saves-set-aside/<time>/ first, never deleted,

@@ -1,6 +1,6 @@
 """Tests for worlds.py (find + import worlds), newserver.remove and the manager's import / remove / worlds API.
 
-Builds a throwaway ArkServers folder (Servers/, Archive/ with a Windows-style and a Palisade-style old install)
+Builds a throwaway ArkServers folder (Servers/, Archive/ with two kinds of old install)
 with a fake `docker` on PATH.
 """
 
@@ -77,7 +77,7 @@ def setUpModule():
     gamma = server("gamma", "Ragnarok", 7785, 27017, 27027, world=11)
     os.environ["FAKE_NAMES"] = "ark-alpha ark-beta ark-gamma"
 
-    # old installs: Windows/linuxgsm-style (with game Content that must be skipped) and Palisade-style
+    # old installs: one with game Content that must be skipped, and one in an instances/<id>/server layout
     win_saved = os.path.join(arch, "Server3", "serverfiles", "ShooterGame", "Saved")
     ark(os.path.join(win_saved, "SavedArks", "TheIsland.ark"), 11, b"windows")
     ark(
@@ -93,7 +93,7 @@ def setUpModule():
     ark(
         os.path.join(arch, "Server3", "serverfiles", "ShooterGame", "Content", "SavedArks", "TheIsland.ark"), 11
     )  # inside game files: skipped
-    pal_saved = os.path.join(arch, "Palisade", "instances", "abc123", "server", "ShooterGame", "Saved")
+    pal_saved = os.path.join(arch, "OldHost", "instances", "abc123", "server", "ShooterGame", "Saved")
     ark(os.path.join(pal_saved, "SavedArks", "ScorchedEarth_P.ark"), 9)
     arks = os.path.join(beta, B.ARKS)
 
@@ -194,8 +194,8 @@ class WorldsTest(CheckCase):
             list(ids),
         )
         self.check(
-            "Palisade-style old install found (mod-less, classic)",
-            "folder:Archive/Palisade/instances/abc123/server/ShooterGame/Saved:ScorchedEarth_P" in ids,
+            "instances-style old install found (mod-less, classic)",
+            "folder:Archive/OldHost/instances/abc123/server/ShooterGame/Saved:ScorchedEarth_P" in ids,
         )
         self.check(
             "game Content folder and dated copies skipped",
@@ -449,7 +449,7 @@ class WorldsTest(CheckCase):
             st, j = call(
                 "POST",
                 "/api/servers/beta/import",
-                {"source": "folder:Archive/Palisade/instances/abc123/server/ShooterGame/Saved:ScorchedEarth_P"},
+                {"source": "folder:Archive/OldHost/instances/abc123/server/ShooterGame/Saved:ScorchedEarth_P"},
             )
             self.check("API import: other map refused", st == 400 and "ScorchedEarth_P" in j["error"], j)
             st, j = call(

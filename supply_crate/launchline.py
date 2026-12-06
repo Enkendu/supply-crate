@@ -8,9 +8,9 @@ Shows the full ARK command line three ways and checks the world's save format ag
              (hermsi/ark-server's entrypoint turns server.env into arkmanager options; arkmanager builds the line)
 
 Save format: ARK writes the save version as the first two bytes of <Map>.ark. Version 9 and older = the classic
-format. Version 11 = written by a server launched with -newsaveformat (all Windows "Ark Server Manager" servers
-use it). A version-11 world only loads with -newsaveformat; without it ARK fails to load it, falls back to an
-older dated save and then crash-loops ("Can't load world save file").
+format. Version 11 = written by a server launched with -newsaveformat. A version-11 world only loads with
+-newsaveformat; without it ARK fails to load it, falls back to an older dated save and then crash-loops ("Can't load
+world save file").
 
     python3 -m supply_crate.launchline show  <server-folder>   # print everything (passwords hidden)
     python3 -m supply_crate.launchline check <server-folder>   # exit 3 if the next start would not load the world
