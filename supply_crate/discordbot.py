@@ -43,19 +43,16 @@ from typing import Any, ClassVar, TypeAlias, TypedDict
 
 from . import setup_logging
 from .interfaces import Clock, DiscordApi, GatewaySocket, SystemClock
+from .settings import load_settings, manager_url
 
 logger = logging.getLogger(__name__)
 
-API = os.environ.get("ARK_DISCORD_API", "https://discord.com/api/v10")  # the manager in the tests uses a fake
-GATEWAY = os.environ.get("ARK_DISCORD_GATEWAY", "")  # "" = ask Discord
 USER_AGENT = "DiscordBot (https://github.com/ark-server-manager, 1.0)"
 INTENTS = 1  # GUILDS only: tells us which Discord servers the bot is in. Nothing privileged.
 PERMISSIONS = 1024 | 2048  # View Channels + Send Messages: all the bot needs to post "server is up"
 EPHEMERAL = 64
 UP_TIMEOUT = 45 * 60  # how long to wait for a started server to answer before giving up
-POLL = float(os.environ.get("ARK_DISCORD_POLL", "15"))  # seconds between checks while waiting for a start / stop
 NEED_RAM_GB = 12
-MEMINFO = os.environ.get("ARK_MEMINFO", "/proc/meminfo")  # tests point this at a fake
 FATAL_CLOSE = {
     4004: "Discord refused the bot token. Paste a new token on the Discord bot page.",
     4010: "Invalid shard.",
@@ -107,14 +104,9 @@ ServerInfo: TypeAlias = dict[str, Any]
 
 
 # ---------------------------------------------------------------- settings
-def config_dir() -> Path:
-    """The manager's settings folder (ARK_MANAGER_CONFIG, or ~/.config/ark-server-manager)."""
-    return Path(os.environ.get("ARK_MANAGER_CONFIG") or Path.home() / ".config" / "ark-server-manager")
-
-
 def config_path() -> Path:
     """Path of the Discord bot settings file."""
-    return config_dir() / "discord.json"
+    return load_settings().config_dir / "discord.json"
 
 
 def load_config() -> BotConfig:
@@ -136,7 +128,7 @@ def load_config() -> BotConfig:
 
 def save_config(c: BotConfig) -> None:
     """Write the bot settings, readable only by the user (0600)."""
-    config_dir().mkdir(mode=0o700, parents=True, exist_ok=True)
+    load_settings().config_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
     tmp = config_path().with_name(config_path().name + ".tmp")
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as f:
@@ -365,13 +357,14 @@ class DiscordRest:
     """The real Discord: its REST API over HTTPS and its Gateway over a WebSocket (see interfaces.DiscordApi).
 
     Args:
-        api: the REST API's address (API unless given).
-        gateway: the Gateway's address; "" asks Discord for it (GATEWAY unless given).
+        api: the REST API's address (the settings' discord_api unless given).
+        gateway: the Gateway's address; "" asks Discord for it (the settings' discord_gateway unless given).
     """
 
     def __init__(self, api: str | None = None, gateway: str | None = None) -> None:
-        self.api = API if api is None else api
-        self.gateway = GATEWAY if gateway is None else gateway
+        settings = load_settings()
+        self.api = settings.discord_api if api is None else api
+        self.gateway = settings.discord_gateway if gateway is None else gateway
 
     def request(self, token: str, method: str, path: str, body: object = None, tries: int = 4) -> Any:
         """Call Discord's REST API; returns the JSON answer (None if empty).
@@ -459,7 +452,7 @@ class Manager:
 def ram_available_gb() -> float | None:
     """Free memory (MemAvailable) in GB, or None if it can't be read."""
     try:
-        m = re.search(r"^MemAvailable:\s+(\d+)\s*kB", Path(MEMINFO).read_text(), re.M)
+        m = re.search(r"^MemAvailable:\s+(\d+)\s*kB", load_settings().meminfo.read_text(), re.M)
         return int(m.group(1)) / 1024**2 if m else None
     except OSError:
         return None
@@ -494,6 +487,7 @@ class Bot:
         self.status: BotStatus = {"state": "off", "message": "", "user": None, "since": None}
         self.events: list[str] = []
         self._log = log or logger.info
+        self.poll = load_settings().discord_poll  # seconds between checks while waiting for a start / stop
         self.lock = threading.Lock()
 
     # ---------- status shown on the manager page
@@ -950,7 +944,7 @@ class Bot:
         sid = urllib.parse.quote(s["id"])
         started = self.clock.time()
         ch = it.get("channel_id")
-        while not self.stop_flag.wait(POLL):
+        while not self.stop_flag.wait(self.poll):
             st, p = self.mgr.call("GET", f"/api/servers/{sid}/players", timeout=20)
             if st == HTTPStatus.OK and p.get("online"):
                 n = len(p.get("players") or [])
@@ -1068,7 +1062,7 @@ class Bot:
         """Post in the channel when the stop has finished or failed (gives up after 90 minutes)."""
         q = urllib.parse.quote(sid)
         started = self.clock.time()
-        while not self.stop_flag.wait(POLL):
+        while not self.stop_flag.wait(self.poll):
             st, j = self.mgr.call("GET", f"/api/jobs/{q}")
             jb = j.get("job") if st == HTTPStatus.OK else None
             if jb and not jb.get("running"):
@@ -1129,8 +1123,8 @@ def main(argv: list[str]) -> int:
     """Command-line entry point; returns the exit code (see the module docstring)."""
     ap = argparse.ArgumentParser(description="Supply Crate Discord bot")
     ap.add_argument("cmd", choices=("run", "check"))
-    ap.add_argument("--manager", default="http://127.0.0.1:8080")
-    ap.add_argument("--password", default=os.environ.get("ARK_MANAGER_PASSWORD"))
+    ap.add_argument("--manager", default=manager_url())
+    ap.add_argument("--password", default=load_settings().password)
     a = ap.parse_args(argv[1:])
     cfg = load_config()
     if not cfg["token"]:

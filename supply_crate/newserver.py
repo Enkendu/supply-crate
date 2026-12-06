@@ -32,10 +32,9 @@ from pathlib import Path
 from typing import Any, TypedDict
 
 from . import REPO_DIR, StrPath, launchline, worlds
+from .settings import load_settings
 
 TEMPLATE = REPO_DIR / "templates" / "server"
-PROC_NET = "/proc/net"  # tests point these somewhere else
-MEMINFO = "/proc/meminfo"
 NEED_DISK_GB = 30  # Linux game files ~20 GB + mods + saves and backups
 NEED_RAM_GB = 12  # an ASE server needs about this much free memory
 PORT_MIN, PORT_MAX = 1024, 65534  # ports a server may use (game+1 must fit too)
@@ -202,7 +201,7 @@ def taken(root: StrPath) -> tuple[dict[int, str], dict[str, str], dict[str, str]
 
 def host_ports(proc_net: StrPath | None = None) -> set[int]:
     """Ports in use on this PC: listening TCP and bound UDP sockets (all addresses), plus Docker-published ports."""
-    proc_net = proc_net or PROC_NET
+    proc_net = proc_net or load_settings().proc_net
     used = set()
     for name in ("tcp", "tcp6", "udp", "udp6"):
         text = _read(Path(proc_net, name))
@@ -875,7 +874,7 @@ def preflight(root: StrPath) -> Preflight:
         )
     except OSError as e:
         checks.append({"level": "warn", "text": f"Couldn't check free disk space: {e}"})
-    mem = _read(MEMINFO)
+    mem = _read(load_settings().meminfo)
     m = re.search(r"^MemAvailable:\s+(\d+)\s*kB", mem or "", re.M)
     if m:
         ram = int(m.group(1)) / 1024**2
@@ -1023,22 +1022,12 @@ def remove(root: StrPath, folder: str, log: Callable[[str], object] = print) -> 
 
 
 # ---------------------------------------------------------------- CLI
-def _default_root() -> str:
-    """The servers folder: ARK_SERVERS_ROOT, else ../Servers next to the manager, else the parent folder."""
-    env = os.environ.get("ARK_SERVERS_ROOT")
-    if env:
-        return env
-    parent = REPO_DIR.parent
-    nested = parent / "Servers"
-    return str(nested if nested.is_dir() else parent)
-
-
 def _parser() -> argparse.ArgumentParser:
     """The command line's arguments."""
     ap = argparse.ArgumentParser(description="Create a new ARK server folder.", usage=__doc__)
     ap.add_argument("cmd", choices=("ports", "check", "create", "remove"))
     ap.add_argument("--server", help="remove: the server folder name (it must be stopped)")
-    ap.add_argument("root", nargs="?", default=_default_root())
+    ap.add_argument("root", nargs="?", default=str(load_settings().servers_root))
     ap.add_argument("--name")
     ap.add_argument("--folder")
     ap.add_argument("--map", default="TheIsland")

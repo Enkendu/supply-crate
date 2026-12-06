@@ -28,6 +28,8 @@ Read this before changing anything in Supply Crate. It applies in every new chat
 - Errors: a request handler refuses with an error from `supply_crate/web/errors.py` (`raise NotFoundError(...)`),
   never by writing an error answer itself. The manager logs with `logging.getLogger(__name__)`, not `print`
   (command-line tools print their output); a broad `except Exception` logs with `logger.exception`.
+- Folders, ports, addresses and environment variables come from `supply_crate/settings.py` (`load_settings()`);
+  no other module reads `os.environ` or names those folders itself.
 - Running Supply Crate needs only Python's standard library, Bash and Docker. Development tools (ruff, pytest, a
   type checker) are fine; runtime dependencies are not, unless the maintainer agrees.
 

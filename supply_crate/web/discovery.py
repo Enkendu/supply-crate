@@ -1,12 +1,11 @@
 """Server discovery: the server folders, their settings and their Docker containers."""
 
 import datetime
-import os
 import re
 import subprocess
 from pathlib import Path
 
-from .. import REPO_DIR, StrPath
+from .. import StrPath
 
 
 def admin_log(folder: StrPath, who: str, text: str) -> None:
@@ -16,20 +15,6 @@ def admin_log(folder: StrPath, who: str, text: str) -> None:
             f.write(f"[{datetime.datetime.now():%Y-%m-%d %H:%M:%S}] {who} {text}\n")
     except OSError:
         pass
-
-
-def default_root() -> str:
-    """ARK_SERVERS_ROOT, else <parent of this repo>/Servers if it exists, else the parent of this repo.
-
-    Works for both  ArkServers/{ark-server-manager, Servers/<server>...}
-    and  ArkServers/{ark-server-manager, <server>...}.
-    """
-    env = os.environ.get("ARK_SERVERS_ROOT")
-    if env:
-        return env
-    parent = REPO_DIR.parent
-    nested = parent / "Servers"
-    return str(nested if nested.is_dir() else parent)
 
 
 def servers(root: StrPath) -> list[str]:

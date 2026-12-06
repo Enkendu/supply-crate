@@ -71,7 +71,8 @@ def setUpModule():
     os.environ.pop("DOCKER_FAIL_PS", None)
 
     # fake /proc/net: something on this PC listens on UDP 7783 and TCP 27025 (LISTEN), and has an outgoing TCP from 7793
-    pn = os.path.join(tmp, "proc_net")
+    fake_proc = os.path.join(tmp, "proc")
+    pn = os.path.join(fake_proc, "net")
     os.makedirs(pn)
     hdr = "  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode\n"
     Path(os.path.join(pn, "udp")).write_text(
@@ -84,10 +85,9 @@ def setUpModule():
     )
     Path(os.path.join(pn, "udp6")).write_text(hdr)
     Path(os.path.join(pn, "tcp6")).write_text(hdr)
-    sandbox.setattr(newserver, "PROC_NET", pn)
-    meminfo = os.path.join(tmp, "meminfo")
+    meminfo = os.path.join(fake_proc, "meminfo")
     Path(meminfo).write_text("MemTotal: 32000000 kB\nMemAvailable:   20000000 kB\n")
-    sandbox.setattr(newserver, "MEMINFO", meminfo)
+    os.environ["ARK_PROC"] = fake_proc
     root = os.path.join(tmp, "ArkServers", "Servers")
     os.makedirs(root)
     os.makedirs(os.path.join(tmp, "ArkServers", "Archive"))

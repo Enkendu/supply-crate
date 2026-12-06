@@ -36,11 +36,10 @@ from typing import Any, Protocol, TypedDict
 from . import StrPath, discordbot, launchline, module_command, workshop
 from . import rcon as rconlib
 from .interfaces import Clock, DiscordApi, Docker, Job, JobExtra, Rcon, Steam, SystemClock
+from .settings import load_settings
 
 logger = logging.getLogger(__name__)
 
-TICK = float(os.environ.get("ARK_SCHEDULE_TICK", "30"))  # seconds between looks at the servers
-MINUTE = float(os.environ.get("ARK_COUNTDOWN_MINUTE", "60"))  # tests make the in-game countdown fast
 WAIT_MAX = 6 * 3600  # longest wait for players to leave before restarting anyway
 DAILY_GRACE = 60 * 60  # a daily restart still happens if the manager was busy / off for up to an hour
 UP_TIMEOUT = 45 * 60  # how long to wait for a restarted server to answer again
@@ -61,12 +60,12 @@ ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
 # ---------------------------------------------------------------- settings and state files
 def config_path() -> Path:
     """Path of the schedule settings file."""
-    return discordbot.config_dir() / "schedules.json"
+    return load_settings().config_dir / "schedules.json"
 
 
 def state_path() -> Path:
     """Path of the scheduler's state file (pending restarts, last checks, events)."""
-    return discordbot.config_dir() / "schedules-state.json"
+    return load_settings().config_dir / "schedules-state.json"
 
 
 def _read_json(path: Path) -> dict[str, Any]:
@@ -603,6 +602,7 @@ class Scheduler:
         self.steam: Steam = steam or workshop.SteamWorkshop()
         self.clock: Clock = clock or SystemClock()
         self._log = log or logger.info
+        self.tick_seconds = load_settings().schedule_tick
         self.lock = threading.RLock()
         # server id -> container start time (epoch) last seen; the manager's crash signs use it too
         self.bases: dict[str, float | None] = {}
@@ -757,13 +757,13 @@ class Scheduler:
         self.thread.start()
 
     def run(self) -> None:
-        """Thread body: tick every TICK seconds until stop_flag is set."""
+        """Thread body: tick every few seconds (the settings' schedule_tick) until stop_flag is set."""
         while not self.stop_flag.is_set():
             try:
                 self.tick()
             except Exception:  # never let one bad tick stop the schedules
                 logger.exception("schedule tick failed")
-            self.stop_flag.wait(TICK)
+            self.stop_flag.wait(self.tick_seconds)
 
     def tick(self, now: float | None = None) -> None:
         """Look at every server once."""
@@ -1280,7 +1280,7 @@ def run_restart(folder: StrPath, warn: int, reason: str = "") -> int:
         if left == warn or left in WARN_POINTS:
             chat(folder, f"Server restarting in {left} minute{'s' if left != 1 else ''}{why}. Find a safe spot!")
             print(f"Warned players ({n} online): {left} minute{'s' if left != 1 else ''} left", flush=True)
-        end = time.time() + MINUTE
+        end = time.time() + load_settings().countdown_minute
         while time.time() < end and not cancelled.is_set():
             time.sleep(min(1.0, max(0.05, end - time.time())))
         left -= 1

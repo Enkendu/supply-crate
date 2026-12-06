@@ -89,7 +89,7 @@ def setUpModule():
     none_ = make_server("NoWorld", 0, NEW_OPTS, world=False)
     proc = os.path.join(tmp, "proc")
     os.makedirs(os.path.join(proc, "4242"))
-    sandbox.setattr(launchline, "PROC", proc)
+    os.environ["ARK_PROC"] = proc
 
 
 def tearDownModule():
@@ -389,7 +389,7 @@ arkopt_StructureDestructionTag=DestroySwampSnowStructures
                     sys.executable,
                     "-c",
                     f"import sys; sys.argv=['ark-manager.py','--root',{os.path.join(tmp, 'root')!r},'--port','{port}']; "
-                    f"sys.path.insert(0,{REPO!r}); from supply_crate import launchline; launchline.PROC={proc!r}; import runpy; runpy.run_path({os.path.join(REPO, 'ark-manager.py')!r}, run_name='__main__')",
+                    f"sys.path.insert(0,{REPO!r}); import runpy; runpy.run_path({os.path.join(REPO, 'ark-manager.py')!r}, run_name='__main__')",
                 ],
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,

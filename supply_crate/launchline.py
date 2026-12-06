@@ -27,12 +27,12 @@ from pathlib import Path
 from typing import Literal, TypedDict
 
 from . import StrPath
+from .settings import load_settings
 
 SAVED = Path("data", "server", "ShooterGame", "Saved")
 ARKS = SAVED / "SavedArks"
 LOGS = SAVED / "Logs"
 AM_DIR = Path("data", "arkmanager")
-PROC = "/proc"  # tests point this somewhere else
 SECRET_KEYS = {"serverpassword", "serveradminpassword", "spectatorpassword"}
 NEW_FORMAT_MIN = 11
 CLASSIC_FORMAT_MAX = 9  # save versions 1..9 are the classic format
@@ -371,7 +371,7 @@ def running_line(container: str | None, docker: str = "docker") -> list[str] | N
                     break
     except (OSError, subprocess.SubprocessError):
         return None
-    raw = _read(Path(PROC, pid, "cmdline")) if pid and pid.isdigit() else None
+    raw = _read(load_settings().proc / pid / "cmdline") if pid and pid.isdigit() else None
     if raw is None and pid:  # e.g. the manager runs in its own container: ask inside the server's container
         try:
             r = subprocess.run(

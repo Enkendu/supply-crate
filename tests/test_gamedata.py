@@ -792,12 +792,14 @@ class ScanTest(CheckCase):
             if not sc.get("Srv", srv)["scanning"]:
                 break
             time.sleep(0.05)
-        r = sc.get("Srv2", os.path.join(TMP, "NoGame"))
-        for _ in range(100):
-            if not sc.get("Srv2", os.path.join(TMP, "NoGame"))["scanning"]:
-                break
-            time.sleep(0.05)
+        with self.assertLogs("supply_crate.gamedata", "WARNING") as logs:
+            r = sc.get("Srv2", os.path.join(TMP, "NoGame"))
+            for _ in range(100):
+                if not sc.get("Srv2", os.path.join(TMP, "NoGame"))["scanning"]:
+                    break
+                time.sleep(0.05)
         self.check("scanner: error kept for the page", "start it once" in (sc.error("Srv2") or ""))
+        self.check("scanner: error logged as a warning", "Srv2: game data scan failed" in logs.output[0], logs.output)
         r = sc.get("Srv2", os.path.join(TMP, "NoGame"))
         self.check(
             "scanner: no new scan after an error (until rescan)",

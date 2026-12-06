@@ -28,7 +28,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TypedDict, cast
 
-from . import REPO_DIR, StrPath, backups, launchline
+from . import StrPath, backups, launchline
+from .settings import load_settings
 
 PRUNE = {
     "content",
@@ -636,7 +637,7 @@ def _stage_full(src: ResolvedWorld, mp: str, stage: StrPath, log: backups.Log) -
 def main(argv: list[str]) -> int:
     """Command-line entry point; returns the exit code (see the module docstring)."""
     if len(argv) >= 2 and argv[1] == "list":
-        root = argv[2] if len(argv) > 2 else os.environ.get("ARK_SERVERS_ROOT") or REPO_DIR.parent / "Servers"
+        root = argv[2] if len(argv) > 2 else load_settings().servers_root
         for s in sources(root):
             t = datetime.datetime.fromtimestamp(s["time"]).strftime("%Y-%m-%d %H:%M")
             extra = f"  {s['players']} players, {s['tribes']} tribes" if "players" in s else ""

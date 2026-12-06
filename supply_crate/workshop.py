@@ -30,17 +30,12 @@ from typing import Any, TypedDict
 
 from . import StrPath, launchline
 from .interfaces import ModRow, ServerMods
+from .settings import load_settings
 
-API = os.environ.get("ARK_STEAM_API", "https://api.steampowered.com")  # the manager in the tests uses a fake
 ARK_APP = 346110  # ARK: Survival Evolved (Workshop items list it as consumer_app_id)
 MAX_AGE = 3600  # refresh cached details after an hour
 MODS_DIR = Path("data", "server", "ShooterGame", "Content", "Mods")
 _lock = threading.Lock()
-
-
-def config_dir() -> Path:
-    """The manager's settings folder (ARK_MANAGER_CONFIG, or ~/.config/ark-server-manager)."""
-    return Path(os.environ.get("ARK_MANAGER_CONFIG") or Path.home() / ".config" / "ark-server-manager")
 
 
 class _DetailsBase(TypedDict):
@@ -97,7 +92,7 @@ class SearchResult(TypedDict):
 
 def cache_path() -> Path:
     """Path of the Workshop details cache."""
-    return config_dir() / "workshop-cache.json"
+    return load_settings().config_dir / "workshop-cache.json"
 
 
 def parse_ids(value: str | list[Any] | None) -> list[str]:
@@ -136,7 +131,7 @@ def _load_cache() -> dict[str, ModDetails]:
 def _save_cache(c: dict[str, ModDetails]) -> None:
     """Write the details cache (atomically; errors are ignored, it is only a cache)."""
     try:
-        config_dir().mkdir(mode=0o700, parents=True, exist_ok=True)
+        load_settings().config_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
         tmp = cache_path().with_name(cache_path().name + ".tmp")
         with tmp.open("w", encoding="utf-8") as f:
             json.dump(c, f)
@@ -146,8 +141,9 @@ def _save_cache(c: dict[str, ModDetails]) -> None:
 
 
 # ---------------------------------------------------------------- Steam
-def _fetch(ids: list[str], api: str = API) -> dict[str, ModDetails]:
+def _fetch(ids: list[str], api: str | None = None) -> dict[str, ModDetails]:
     """{id: details} from Steam (at api) for up to 100 ids per request. Raises OSError-ish errors on network trouble."""
+    api = api or load_settings().steam_api
     out: dict[str, ModDetails] = {}
     for i in range(0, len(ids), 100):
         chunk = ids[i : i + 100]
@@ -183,7 +179,7 @@ def _fetch(ids: list[str], api: str = API) -> dict[str, ModDetails]:
 
 
 def details(
-    ids: Iterable[str], refresh: bool = False, max_age: float = MAX_AGE, api: str = API
+    ids: Iterable[str], refresh: bool = False, max_age: float = MAX_AGE, api: str | None = None
 ) -> tuple[dict[str, ModDetails], str | None]:
     """Return ({id: details}, error or None).
 
@@ -252,7 +248,9 @@ def status(d: ModDetails | None, inst: InstalledMod | None) -> tuple[str, str]:
     return ("ok", "Up to date")
 
 
-def server_mods(folder: StrPath, ids: list[str] | None = None, refresh: bool = False, api: str = API) -> ServerMods:
+def server_mods(
+    folder: StrPath, ids: list[str] | None = None, refresh: bool = False, api: str | None = None
+) -> ServerMods:
     """Everything the Mods page needs for one server.
 
     ids: the (maybe unsaved) list from the page; default: the list in server.env. api: Steam's address.
@@ -318,7 +316,7 @@ class SearchError(Exception):
 
 def key_path() -> Path:
     """Path of the file that holds the Steam Web API key."""
-    return config_dir() / "steam.json"
+    return load_settings().config_dir / "steam.json"
 
 
 def load_key() -> str:
@@ -332,7 +330,7 @@ def load_key() -> str:
 
 def save_key(key: str) -> None:
     """Save the Steam Web API key in a file only the user can read (0600)."""
-    config_dir().mkdir(mode=0o700, parents=True, exist_ok=True)
+    load_settings().config_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
     tmp = key_path().with_name(key_path().name + ".tmp")
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as f:
@@ -341,8 +339,9 @@ def save_key(key: str) -> None:
     tmp.replace(key_path())
 
 
-def _query(key: str, params: dict[str, str], api: str = API) -> dict[str, Any]:
-    """Call QueryFiles (Steam at api). Never puts the key in an error message."""
+def _query(key: str, params: dict[str, str], api: str | None = None) -> dict[str, Any]:
+    """Call QueryFiles (Steam at api; the settings' address if None). Never puts the key in an error message."""
+    api = api or load_settings().steam_api
     q = dict(params, key=key, appid=str(ARK_APP), creator_appid=str(ARK_APP))
     url = api + "/IPublishedFileService/QueryFiles/v1/?" + urllib.parse.urlencode(q)
     req = urllib.request.Request(url, headers={"User-Agent": "ark-server-manager"})  # noqa: S310  # Steam's fixed https URL
@@ -363,7 +362,7 @@ def _query(key: str, params: dict[str, str], api: str = API) -> dict[str, Any]:
         ) from e
 
 
-def check_key(key: str, api: str = API) -> None:
+def check_key(key: str, api: str | None = None) -> None:
     """Raises SearchError if Steam (at api) doesn't accept the key."""
     _query(key, {"query_type": "9", "numperpage": "1", "totalonly": "true", "cursor": "*"}, api)
 
@@ -415,7 +414,7 @@ def search(
     cursor: str | None = "*",
     key: str | None = None,
     per_page: int = 20,
-    api: str = API,
+    api: str | None = None,
 ) -> SearchResult:
     """{items, total, next, sort} for ARK: Survival Evolved Workshop items matching text (Steam at api)."""
     key = key or load_key()
@@ -448,11 +447,11 @@ class SteamWorkshop:
     """The Steam Workshop at one address (see interfaces.Steam): its mod details, search and key check.
 
     Args:
-        api: Steam's Web API address (API unless given).
+        api: Steam's Web API address (the settings' steam_api unless given).
     """
 
     def __init__(self, api: str | None = None) -> None:
-        self.api = API if api is None else api
+        self.api = api
 
     def server_mods(self, folder: StrPath, ids: list[str] | None = None, refresh: bool = False) -> ServerMods:
         """The server's mods with their Workshop details (see server_mods)."""

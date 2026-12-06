@@ -217,8 +217,14 @@ JavaScript, CSS, HTML or shell linting. No CHANGELOG, SECURITY.md, `.editorconfi
     The manager, the scheduler and the bot log with `logging` (module loggers, set up by `setup_logging()`); the
     command-line tools still print. Every `except Exception` logs the traceback (or was narrowed); ruff's BLE, LOG,
     G and T20 rules keep it that way. Answers unchanged (live check, tests)._
-24. **One settings object.** Paths, ports and environment variables read in one place into a typed settings
+24. ✅ **One settings object.** Paths, ports and environment variables read in one place into a typed settings
     object.
+    _Done: `supply_crate/settings.py`: `Settings` (servers folder, settings folder, password, Steam and Discord
+    addresses, the bot's, scheduler's and countdown's timings, /proc) from `load_settings()`, plus `DEFAULT_PORT`
+    and `manager_url()`; its docstring lists every environment variable. The duplicated "servers folder" and
+    "settings folder" rules and the module-level environment reads are gone; tests point `ARK_PROC` at a fake
+    /proc instead of patching module attributes (`ARK_MEMINFO` is gone). `tests/test_settings.py` checks the
+    defaults and that no other module reads the environment. Answers unchanged (live check, CLI compare)._
 
 ### E. Documentation
 25. **Developer docs.** An architecture overview (modules and how a request flows, with a diagram), the HTTP API

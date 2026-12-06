@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Any
 
 from supply_crate import discordbot, newserver
+from supply_crate.settings import load_settings
 
 from .support import REPO, CheckCase, Sandbox, free_port
 
@@ -241,7 +242,7 @@ def channel_posts(want, timeout=20):
 sandbox: Sandbox
 tmp: str
 rest: ThreadingHTTPServer
-MEM: str  # a fake /proc/meminfo
+MEM: str  # the fake /proc/meminfo
 STATE: str  # the fake docker's container states
 SERVERS: dict[str, dict[str, Any]] = {}
 ALPHA, BETA = "Alpha-Island", "Beta-Center"
@@ -265,9 +266,11 @@ def setUpModule():
     os.environ["ARK_DISCORD_GATEWAY"] = GW_URL
     os.environ["ARK_MANAGER_CONFIG"] = os.path.join(tmp, "cfg")
     os.environ["ARK_DISCORD_POLL"] = "0.3"
-    MEM = os.path.join(tmp, "meminfo")
+    fake_proc = os.path.join(tmp, "proc")  # free memory only; no open ports
+    os.makedirs(fake_proc)
+    MEM = os.path.join(fake_proc, "meminfo")
     Path(MEM).write_text("MemAvailable:   20000000 kB\n")
-    os.environ["ARK_MEMINFO"] = MEM
+    os.environ["ARK_PROC"] = fake_proc
     # the bot and the token checks in this process talk to the fake Discord
     discord = discordbot.DiscordRest(os.environ["ARK_DISCORD_API"], GW_URL)
     # servers + fake docker + fake start/stop
@@ -291,7 +294,6 @@ esac
     os.chmod(os.path.join(bin_, "docker"), 0o755)
     os.environ["PATH"] = bin_ + ":" + os.environ["PATH"]
     os.environ["STATE_DIR"] = STATE
-    sandbox.setattr(newserver, "PROC_NET", os.path.join(tmp, "none"))
     for i, (name, game) in enumerate((("Alpha Island", 7777), ("Beta Center", 7781))):
         rcon = free_port()
         p = newserver.create(
@@ -400,7 +402,7 @@ class DiscordBotTest(CheckCase):
         self.check(
             "settings file is private (0600)",
             (os.stat(discordbot.config_path()).st_mode & 0o777) == 0o600
-            and (os.stat(discordbot.config_dir()).st_mode & 0o777) == 0o700,
+            and (os.stat(load_settings().config_dir).st_mode & 0o777) == 0o700,
         )
         os.remove(discordbot.config_path())
 

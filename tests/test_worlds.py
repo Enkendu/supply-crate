@@ -59,7 +59,10 @@ def setUpModule():
     os.environ["DOCKER_LOG"] = os.path.join(tmp, "docker.log")
     os.environ["FAKE_NAMES"] = ""  # set once the servers exist
     os.environ["FAKE_RUNNING"] = ""
-    sandbox.setattr(newserver, "PROC_NET", os.path.join(tmp, "no-proc-net"))
+    fake_proc = os.path.join(tmp, "proc")  # 20 GB of free memory, no open ports
+    os.makedirs(fake_proc)
+    Path(fake_proc, "meminfo").write_text("MemAvailable:   20000000 kB\n")
+    os.environ["ARK_PROC"] = fake_proc
     arkroot = os.path.join(tmp, "ArkServers")
     root = os.path.join(arkroot, "Servers")
     arch = os.path.join(arkroot, "Archive")

@@ -33,7 +33,8 @@ from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
 from typing import Any, NamedTuple, TypeAlias, TypedDict, cast
 
-from . import StrPath, discordbot
+from . import StrPath
+from .settings import load_settings
 
 logger = logging.getLogger(__name__)
 
@@ -861,7 +862,7 @@ def content_dir(folder: StrPath) -> Path:
 
 def cache_path(server_id: str) -> Path:
     """Path of the scan cache for one server."""
-    return discordbot.config_dir() / "gamedata" / f"{server_id}.json"
+    return load_settings().config_dir / "gamedata" / f"{server_id}.json"
 
 
 def _by_name(folder: Path) -> list[Path]:
