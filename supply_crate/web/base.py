@@ -24,7 +24,10 @@ MAX_BODY = 5 * 1024 * 1024
 
 
 class BadRequestError(Exception):
-    """The request body is too large or isn't JSON. The router answers 400 with this message."""
+    """The request can't be done as asked (body too large, not JSON, a wrong value).
+
+    The router answers 400 with this message.
+    """
 
 
 def requested_by(data: object) -> str:

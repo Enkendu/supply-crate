@@ -30,7 +30,7 @@ import threading
 import time
 from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
-from typing import Any, TypedDict
+from typing import Any, NamedTuple, TypedDict
 
 from . import StrPath, discordbot
 
@@ -206,9 +206,8 @@ class Package(TypedDict):
     header: int
 
 
-def read_package(data: bytes) -> Package:
-    """Names, imports and exports of an Unreal package (the parts needed to find the class defaults)."""
-    r = _R(data)
+def _read_version(r: _R) -> int:
+    """Check the package tag and read past the version block; returns the UE4 file version."""
     if r.u32() != TAG:
         raise AssetError("not an Unreal package")
     legacy = r.i32()
@@ -221,6 +220,57 @@ def read_package(data: bytes) -> Package:
         if not 0 <= n < MAX_CUSTOM_VERSIONS:
             raise AssetError("bad custom version count")
         r.skip(n * (8 if legacy == UE4_CUSTOM_VERSIONS else 20))
+    return ver
+
+
+def _name_reader(names: list[str]) -> Callable[[_R], str]:
+    """A function that reads an FName (name-table index + number) as text, using the name table NAMES."""
+
+    def fname(rr: _R) -> str:
+        """Read an FName as text."""
+        i, n = rr.i32(), rr.i32()
+        if not 0 <= i < len(names):
+            raise AssetError("bad name index")
+        return names[i] + (f"_{n - 1}" if n else "")
+
+    return fname
+
+
+def _read_imports(r: _R, fname: Callable[[_R], str], count: int) -> list[Import]:
+    """COUNT entries of the import table."""
+    imps: list[Import] = []
+    for _ in range(count):
+        fname(r)  # class package: read to move past it, not needed
+        cls = fname(r)
+        outer = r.i32()
+        name = fname(r)
+        imps.append({"cls": cls, "outer": outer, "name": name})
+    return imps
+
+
+def _read_export(r: _R, fname: Callable[[_R], str], ver: int, data_size: int) -> Export:
+    """One entry of the export table; its data must lie inside the DATA_SIZE bytes of the package."""
+    cls = r.i32()
+    sup = r.i32()
+    outer = r.i32()
+    name = fname(r)
+    r.u32()
+    size = r.i32()
+    r.i32()
+    off = r.i32()
+    r.i32()  # 64-bit SerialSize / SerialOffset
+    r.skip(12 + 16 + 4)  # forced/notclient/notserver, guid, package flags
+    if ver >= UE4_NOT_FOR_EDITOR_GAME:
+        r.i32()  # not for editor game
+    if not (0 <= off <= data_size and 0 <= size <= data_size - off):
+        raise AssetError("bad export offset")
+    return {"cls": cls, "super": sup, "outer": outer, "name": name, "size": size, "off": off}
+
+
+def read_package(data: bytes) -> Package:
+    """Names, imports and exports of an Unreal package (the parts needed to find the class defaults)."""
+    r = _R(data)
+    ver = _read_version(r)
     header = r.i32()
     r.fstr()
     r.u32()  # folder name, package flags
@@ -229,40 +279,11 @@ def read_package(data: bytes) -> Package:
         raise AssetError("bad table sizes")
     r.o = no
     names = [r.fstr() for _ in range(nc)]
-
-    def fname(rr: _R) -> str:
-        """Read an FName (name-table index + number) as text."""
-        i, n = rr.i32(), rr.i32()
-        if not 0 <= i < len(names):
-            raise AssetError("bad name index")
-        return names[i] + (f"_{n - 1}" if n else "")
-
+    fname = _name_reader(names)
     r.o = io
-    imps: list[Import] = []
-    for _ in range(ic):
-        fname(r)  # class package: read to move past it, not needed
-        cls = fname(r)
-        outer = r.i32()
-        name = fname(r)
-        imps.append({"cls": cls, "outer": outer, "name": name})
+    imps = _read_imports(r, fname, ic)
     r.o = eo
-    exps: list[Export] = []
-    for _ in range(ec):
-        cls = r.i32()
-        sup = r.i32()
-        outer = r.i32()
-        name = fname(r)
-        r.u32()
-        size = r.i32()
-        r.i32()
-        off = r.i32()
-        r.i32()  # 64-bit SerialSize / SerialOffset
-        r.skip(12 + 16 + 4)  # forced/notclient/notserver, guid, package flags
-        if ver >= UE4_NOT_FOR_EDITOR_GAME:
-            r.i32()  # not for editor game
-        if not (0 <= off <= len(data) and 0 <= size <= len(data) - off):
-            raise AssetError("bad export offset")
-        exps.append({"cls": cls, "super": sup, "outer": outer, "name": name, "size": size, "off": off})
+    exps = [_read_export(r, fname, ver, len(data)) for _ in range(ec)]
     return {"data": data, "ver": ver, "names": names, "imps": imps, "exps": exps, "fname": fname, "header": header}
 
 
@@ -275,71 +296,100 @@ def _ref(pkg: Package, i: int) -> str | None:
     return None
 
 
+class _Tag(NamedTuple):
+    """The tag in front of one property value: name, type, array index, type detail and where the value lies."""
+
+    name: str
+    typ: str
+    idx: int
+    extra: str | int | None  # struct or byte type name, bool value, or array element type
+    start: int
+    end: int
+
+
+class _PropReader:
+    """Reads the tagged properties of one export of PKG with the reader R."""
+
+    def __init__(self, pkg: Package, r: _R) -> None:
+        self.pkg, self.r = pkg, r
+        fname = pkg["fname"]
+        # Readers of the simple values (also used for the elements of arrays in ARRAY_READERS).
+        self.simple: dict[str, Callable[[], Any]] = {
+            "FloatProperty": r.f32,
+            "IntProperty": r.i32,
+            "ObjectProperty": lambda: _ref(pkg, r.i32()),
+            "StrProperty": r.fstr,
+            "NameProperty": lambda: fname(r),
+        }
+
+    def read_list(self, limit: int, want: set[str] | None) -> dict[str, Any]:
+        """Read tagged properties up to byte offset LIMIT; keep only names in WANT (all when None)."""
+        out = {}
+        while self.r.o < limit:
+            tag = self._read_tag(limit)
+            if tag is None:
+                break
+            if want is None or tag.name in want:
+                val = self._value(tag)
+                if val is not None and tag.idx == 0:
+                    out[tag.name] = val
+            self.r.o = tag.end
+        return out
+
+    def _read_tag(self, limit: int) -> _Tag | None:
+        """The next property's tag, or None at the "None" that ends the list."""
+        r, fname = self.r, self.pkg["fname"]
+        name = fname(r)
+        if name == "None":
+            return None
+        typ = fname(r)
+        size = r.i32()
+        idx = r.i32()
+        extra: str | int | None = None
+        if typ in ("StructProperty", "ByteProperty"):
+            extra = fname(r)
+        elif typ == "BoolProperty":
+            extra = r.u8()
+        elif typ == "ArrayProperty" and self.pkg["ver"] >= UE4_ARRAY_INNER_TAG:
+            extra = fname(r)
+        if size < 0 or r.o + size > limit:
+            raise AssetError(f"bad size for {name}")
+        return _Tag(name, typ, idx, extra, r.o, r.o + size)
+
+    def _value(self, tag: _Tag) -> Any:
+        """The value after TAG, or None for a kind that isn't decoded."""
+        if tag.typ == "BoolProperty":
+            return bool(tag.extra)
+        if tag.typ == "StructProperty":
+            return self.read_list(tag.end, None) if tag.extra in TAGGED_STRUCTS else None
+        if tag.typ == "ArrayProperty":
+            return self._array(tag)
+        read = self.simple.get(tag.typ)
+        return read() if read else None
+
+    def _array(self, tag: _Tag) -> list[Any] | None:
+        """The array after TAG: simple values, or structs as tagged lists; None for other arrays."""
+        inner = tag.extra
+        is_struct = inner == "StructProperty" and tag.name in STRUCT_ARRAYS
+        if not (inner in ARRAY_READERS or is_struct):
+            return None
+        n = self.r.i32()
+        if not 0 <= n < MAX_ARRAY:
+            raise AssetError("bad array length")
+        if is_struct:
+            return [self.read_list(tag.end, None) for _ in range(n)]
+        read = self.simple[str(inner)]
+        return [read() for _ in range(n)]
+
+
 def read_props(pkg: Package, exp: Export, want: Iterable[str] | None = None) -> dict[str, Any]:
     """Tagged properties of one export as {name: value}.
 
     Decoded: simple values, arrays of simple values, the arrays of structs in STRUCT_ARRAYS and the structs in
     TAGGED_STRUCTS (both as tagged lists). Anything else is skipped.
     """
-    r = _R(pkg["data"], exp["off"])
-    fname, ver = pkg["fname"], pkg["ver"]
-
-    def read_list(limit: int, want: set[str] | None) -> dict[str, Any]:
-        """Read tagged properties up to byte offset LIMIT; keep only names in WANT (all when None)."""
-        out = {}
-        while r.o < limit:
-            name = fname(r)
-            if name == "None":
-                break
-            typ = fname(r)
-            size = r.i32()
-            idx = r.i32()
-            extra: str | int | None = None
-            if typ in ("StructProperty", "ByteProperty"):
-                extra = fname(r)
-            elif typ == "BoolProperty":
-                extra = r.u8()
-            elif typ == "ArrayProperty" and ver >= UE4_ARRAY_INNER_TAG:
-                extra = fname(r)
-            if size < 0 or r.o + size > limit:
-                raise AssetError(f"bad size for {name}")
-            start = r.o
-            if want is None or name in want:
-                val: Any = None
-                if typ == "BoolProperty":
-                    val = bool(extra)
-                elif typ == "FloatProperty":
-                    val = r.f32()
-                elif typ == "IntProperty":
-                    val = r.i32()
-                elif typ == "ObjectProperty":
-                    val = _ref(pkg, r.i32())
-                elif typ in ("StrProperty", "NameProperty"):
-                    val = r.fstr() if typ == "StrProperty" else fname(r)
-                elif typ == "StructProperty" and extra in TAGGED_STRUCTS:
-                    val = read_list(start + size, None)
-                elif typ == "ArrayProperty" and (
-                    extra in ARRAY_READERS or (extra == "StructProperty" and name in STRUCT_ARRAYS)
-                ):
-                    n = r.i32()
-                    if not 0 <= n < MAX_ARRAY:
-                        raise AssetError("bad array length")
-                    if extra == "StructProperty":
-                        val = [read_list(start + size, None) for _ in range(n)]
-                    elif extra == "ObjectProperty":
-                        val = [_ref(pkg, r.i32()) for _ in range(n)]
-                    elif extra == "FloatProperty":
-                        val = [r.f32() for _ in range(n)]
-                    elif extra == "IntProperty":
-                        val = [r.i32() for _ in range(n)]
-                    else:
-                        val = [r.fstr() for _ in range(n)]
-                if val is not None and idx == 0:
-                    out[name] = val
-            r.o = start + size
-        return out
-
-    return read_list(exp["off"] + exp["size"], set(want) if want else None)
+    reader = _PropReader(pkg, _R(pkg["data"], exp["off"]))
+    return reader.read_list(exp["off"] + exp["size"], set(want) if want else None)
 
 
 def _class_defaults(data: bytes, want: Iterable[str]) -> tuple[str, str | None, dict[str, Any]] | None:
@@ -677,50 +727,73 @@ def scan(folder: StrPath, server_id: str, progress: Callable[[int, int], object]
     return summarize(out)
 
 
+class _Classes:
+    """The scanned classes of a cache by class name, with values inherited from parent classes."""
+
+    def __init__(self, cache: dict[str, Any]) -> None:
+        self.by_cls: dict[str, dict[str, Any]] = {}
+        for rel, (_, _, item) in cache.get("files", {}).items():
+            if item and item.get("cls"):
+                self.by_cls.setdefault(item["cls"], dict(item, path=rel, dlc=_dlc(rel)))
+
+    def __contains__(self, cls: str) -> bool:
+        return cls in self.by_cls
+
+    def effective(self, cls: str, key: str, seen: tuple[str, ...] = ()) -> Any:
+        """Value of KEY for CLS, following parent classes until one sets it."""
+        it = self.by_cls.get(cls)
+        if not it or cls in seen:
+            return None
+        v = it.get(key)
+        if v is None and it.get("parent"):
+            return self.effective(it["parent"], key, (*seen, cls))
+        return v
+
+    def root(self, cls: str) -> str:
+        """The first parent of CLS that wasn't scanned ("" when the chain ends without one)."""
+        seen, c = set(), cls
+        while c in self.by_cls and c not in seen:
+            seen.add(c)
+            c = self.by_cls[c].get("parent") or ""
+        return c
+
+    def of_kind(self, kind: str | None) -> list[tuple[str, dict[str, Any]]]:
+        """(class, item) of every class of KIND ("engram", "crate", "dino", "spawns"; None for items)."""
+        return [(cls, it) for cls, it in self.by_cls.items() if (it.get("kind") or None) == kind]
+
+
 def summarize(cache: dict[str, Any]) -> dict[str, Any]:
     """Items with their effective recipe and stack size, and engrams with their effective level and cost.
 
     A value not set in a file is inherited from the parent class.
     """
-    by_cls: dict[str, dict[str, Any]] = {}
-    for rel, (_, _, item) in cache.get("files", {}).items():
-        if item and item.get("cls"):
-            by_cls.setdefault(item["cls"], dict(item, path=rel, dlc=_dlc(rel)))
+    classes = _Classes(cache)
+    items, names, stacks = _items(classes)
+    return {
+        "items": items,
+        "names": names,
+        "stacks": stacks,
+        "engrams": _engrams(classes, names),
+        "crates": _crates(classes),
+        "dinos": _dinos(classes),
+        "spawns": _spawns(classes),
+        "scanned": cache.get("scanned"),
+        "errors": cache.get("errors", 0),
+        "files": len(cache.get("files", {})),
+    }
 
-    def effective(cls: str, key: str, seen: tuple[str, ...] = ()) -> Any:
-        """Value of KEY for CLS, following parent classes until one sets it."""
-        it = by_cls.get(cls)
-        if not it or cls in seen:
-            return None
-        v = it.get(key)
-        if v is None and it.get("parent"):
-            return effective(it["parent"], key, (*seen, cls))
-        return v
 
+def _items(classes: _Classes) -> tuple[list[dict[str, Any]], dict[str, str], list[dict[str, Any]]]:
+    """(items with a recipe, {class: name}, stack sizes of the named items), each list sorted by name."""
     items, names, stacks = [], {}, []
-    engram_list, crate_list, dino_list, spawn_list = [], [], [], []
-    for cls, it in by_cls.items():
-        if it.get("kind") == "engram":
-            engram_list.append((cls, it))
-            continue
-        if it.get("kind") == "crate":
-            crate_list.append((cls, it))
-            continue
-        if it.get("kind") == "dino":
-            dino_list.append((cls, it))
-            continue
-        if it.get("kind") == "spawns":
-            spawn_list.append((cls, it))
-            continue
-        if it.get("kind"):
-            continue
-        name = effective(cls, "name")
+    for cls, it in classes.of_kind(None):
+        name = classes.effective(cls, "name")
         if name:
             names[cls] = name
             # Not set anywhere up the chain = the game's built-in default of 1 (weapons, armor, saddles…).
-            st = effective(cls, "stack")
+            st = classes.effective(cls, "stack")
             stacks.append({"cls": cls, "name": name, "dlc": it["dlc"], "stack": st if st else 1, "set": st is not None})
-        recipe = effective(cls, "recipe")
+        recipe = classes.effective(cls, "recipe")
         if recipe:
             items.append(
                 {
@@ -733,12 +806,18 @@ def summarize(cache: dict[str, Any]) -> dict[str, Any]:
                 }
             )
     items.sort(key=lambda x: (x["name"].lower(), x["cls"]))
+    stacks.sort(key=lambda x: (x["name"].lower(), x["cls"]))
+    return items, names, stacks
+
+
+def _engrams(classes: _Classes, names: dict[str, str]) -> list[dict[str, Any]]:
+    """The engrams with their effective level, points and item (named from NAMES), sorted by name."""
     engrams = []
-    for cls, it in engram_list:
-        unlocks = effective(cls, "item")
+    for cls, it in classes.of_kind("engram"):
+        unlocks = classes.effective(cls, "item")
         if not unlocks:  # a base class, not a real engram
             continue
-        level, points, manual = effective(cls, "level"), effective(cls, "points"), effective(cls, "manual")
+        level, points = classes.effective(cls, "level"), classes.effective(cls, "points")
         engrams.append(
             {
                 "cls": cls,
@@ -747,67 +826,57 @@ def summarize(cache: dict[str, Any]) -> dict[str, Any]:
                 "dlc": it["dlc"],
                 "level": int(level or 0),
                 "points": int(points or 0),
-                "manual": manual is not False,  # False: unlocked by beating a boss, not with points
+                # False: unlocked by beating a boss, not with points
+                "manual": classes.effective(cls, "manual") is not False,
             }
         )
     engrams.sort(key=lambda x: (x["name"].lower(), x["cls"]))
-    crates = []
-    for cls, it in crate_list:
-        c = _resolve_crate(cls, it, by_cls, effective)
-        if c:
-            crates.append(c)
+    return engrams
+
+
+def _crates(classes: _Classes) -> list[dict[str, Any]]:
+    """The supply crates with their loot resolved, sorted by DLC and class."""
+    crates = [c for cls, it in classes.of_kind("crate") if (c := _resolve_crate(cls, it, classes))]
     crates.sort(key=lambda x: (x["dlc"], x["cls"].lower()))
+    return crates
+
+
+def _dinos(classes: _Classes) -> list[dict[str, Any]]:
+    """The creatures with a name or spawn tag, sorted by name."""
     dinos = []
-    for cls, it in dino_list:
-        tag, name = effective(cls, "tag"), effective(cls, "name")
+    for cls, it in classes.of_kind("dino"):
+        tag, name = classes.effective(cls, "tag"), classes.effective(cls, "name")
         if tag or name:  # a creature without a tag still gets its name ("" tag: it can't have a spawn multiplier)
             dinos.append({"cls": cls, "name": name or tag, "tag": tag or "", "dlc": it["dlc"]})
     dinos.sort(key=lambda x: (x["name"].lower(), x["cls"]))
+    return dinos
+
+
+def _spawns(classes: _Classes) -> list[dict[str, Any]]:
+    """The spawn areas (classes under a spawn root) with entries, sorted by DLC and class."""
     spawns = []
-    for cls, it in spawn_list:
-        c, seen = cls, set()
-        while c in by_cls and c not in seen:
-            seen.add(c)
-            c = by_cls[c].get("parent") or ""
-        entries = effective(cls, "entries")
-        if entries and (c in SPAWN_ROOTS or SPAWN_MARK in c):
-            spawns.append({"cls": cls, "dlc": it["dlc"], "entries": entries, "limits": effective(cls, "limits") or []})
+    for cls, it in classes.of_kind("spawns"):
+        root = classes.root(cls)
+        entries = classes.effective(cls, "entries")
+        if entries and (root in SPAWN_ROOTS or SPAWN_MARK in root):
+            limits = classes.effective(cls, "limits") or []
+            spawns.append({"cls": cls, "dlc": it["dlc"], "entries": entries, "limits": limits})
     spawns.sort(key=lambda x: (x["dlc"], x["cls"].lower()))
-    stacks.sort(key=lambda x: (x["name"].lower(), x["cls"]))
-    return {
-        "items": items,
-        "names": names,
-        "stacks": stacks,
-        "engrams": engrams,
-        "crates": crates,
-        "dinos": dinos,
-        "spawns": spawns,
-        "scanned": cache.get("scanned"),
-        "errors": cache.get("errors", 0),
-        "files": len(cache.get("files", {})),
-    }
+    return spawns
 
 
 CRATE_ROOTS = ("SupplyCrateBaseBP_C", "PrimalStructureItemContainer_SupplyCrate")
 
 
-def _resolve_crate(
-    cls: str, it: dict[str, Any], by_cls: dict[str, dict[str, Any]], effective: Callable[..., Any]
-) -> dict[str, Any] | None:
-    """A crate's normal loot with inherited values and loot-set files filled in; None for a base class or not a crate.
+def _crate_sets(cls: str, classes: _Classes) -> tuple[list[dict[str, Any]], str | None]:
+    """(the crate's item sets with loot-set files filled in, the class of its missing sets file or None).
 
     A set whose loot-set file wasn't found keeps its own entries and gets "missing": <class>.
     """
-    seen, c = set(), cls
-    while c in by_cls and c not in seen:
-        seen.add(c)
-        c = by_cls[c].get("parent") or ""
-    if c not in CRATE_ROOTS and not c.startswith(CRATE_PREFIXES):  # c: the first parent that wasn't scanned
-        return None
 
     def from_file(ref: str, key: str) -> Any:
         """KEY ("sets" or "set") of the loot-set file REF, following its parents; None if it wasn't read."""
-        return effective(ref, key) if ref in by_cls else None
+        return classes.effective(ref, key) if ref in classes else None
 
     def resolve(st: dict[str, Any]) -> dict[str, Any]:
         ref = st.pop("ref", None)
@@ -818,20 +887,29 @@ def _resolve_crate(
             return {**{k: v for k, v in one.items() if k != "ref"}, "file": ref}
         return dict(st, missing=ref)
 
-    sets_ref = effective(cls, "setsRef")
+    sets_ref = classes.effective(cls, "setsRef")
     missing = None
     if sets_ref:
         sets = from_file(sets_ref, "sets")
         if sets is None:
             missing, sets = sets_ref, []
     else:
-        sets = effective(cls, "sets") or []
-    sets = [resolve(dict(x)) for x in sets] + [resolve(dict(x)) for x in effective(cls, "extra") or []]
+        sets = classes.effective(cls, "sets") or []
+    extra = classes.effective(cls, "extra") or []
+    return [resolve(dict(x)) for x in sets] + [resolve(dict(x)) for x in extra], missing
+
+
+def _resolve_crate(cls: str, it: dict[str, Any], classes: _Classes) -> dict[str, Any] | None:
+    """A crate's normal loot with inherited values and loot-set files filled in; None for a base class or non-crate."""
+    root = classes.root(cls)
+    if root not in CRATE_ROOTS and not root.startswith(CRATE_PREFIXES):
+        return None
+    sets, missing = _crate_sets(cls, classes)
     if not sets and not missing:
         return None
 
     def val(k: str, default: Any) -> Any:
-        v = effective(cls, k)
+        v = classes.effective(cls, k)
         return default if v is None else v
 
     out = {

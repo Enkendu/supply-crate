@@ -313,6 +313,47 @@ def check_key(key: str, api: str = API) -> None:
     _query(key, {"query_type": "9", "numperpage": "1", "totalonly": "true", "cursor": "*"}, api)
 
 
+def _search_params(text: str, qt: int, cursor: str | None, per_page: int) -> dict[str, str]:
+    """The Steam query's parameters: query type QT, page size, cursor, and what to return."""
+    params = {
+        "query_type": str(qt),
+        "numperpage": str(max(1, min(50, per_page))),
+        "cursor": cursor or "*",
+        "return_vote_data": "true",
+        "return_tags": "true",
+        "return_previews": "true",
+        "return_short_description": "true",
+        "return_metadata": "true",
+        "filetype": "0",
+    }
+    if text:
+        params["search_text"] = text
+    if qt == TRENDING:
+        params["days"] = "7"
+        params["include_recent_votes_only"] = "true"
+    return params
+
+
+def _search_item(d: dict[str, Any]) -> dict[str, Any]:
+    """One Workshop item of a search answer, as the Mods page shows it."""
+    votes = d.get("vote_data") or {}
+    return {
+        "id": str(d["publishedfileid"]),
+        "title": d.get("title") or f"Mod {d['publishedfileid']}",
+        "preview": d.get("preview_url"),
+        "size": int(d.get("file_size") or 0) or None,
+        "updated": int(d.get("time_updated") or 0) or None,
+        "created": int(d.get("time_created") or 0) or None,
+        "subscriptions": int(d.get("lifetime_subscriptions") or d.get("subscriptions") or 0),
+        "current": int(d.get("subscriptions") or 0),
+        "score": round(float(votes.get("score") or 0) * 100) if votes else None,
+        "votes": int(votes.get("votes_up") or 0) + int(votes.get("votes_down") or 0) if votes else 0,
+        "tags": [t.get("display_name") or t.get("tag") for t in d.get("tags") or [] if isinstance(t, dict)][:6],
+        "description": re.sub(r"\[/?[a-zA-Z0-9*]+(=[^\]]*)?\]", "", d.get("short_description") or "")[:400],
+        "url": workshop_url(d["publishedfileid"]),
+    }
+
+
 def search(
     text: str | None,
     sort: str = "relevance",
@@ -330,46 +371,12 @@ def search(
         sort = "relevance"
     if sort == "relevance" and not text:
         sort = "popular"  # "best match" needs words to match
-    qt = SORTS[sort][0]
-    params = {
-        "query_type": str(qt),
-        "numperpage": str(max(1, min(50, per_page))),
-        "cursor": cursor or "*",
-        "return_vote_data": "true",
-        "return_tags": "true",
-        "return_previews": "true",
-        "return_short_description": "true",
-        "return_metadata": "true",
-        "filetype": "0",
-    }
-    if text:
-        params["search_text"] = text
-    if qt == TRENDING:
-        params["days"] = "7"
-        params["include_recent_votes_only"] = "true"
-    r = _query(key, params, api)
-    items = []
-    for d in r.get("publishedfiledetails") or []:
-        if d.get("result", 1) != 1 or not d.get("publishedfileid"):
-            continue
-        votes = d.get("vote_data") or {}
-        items.append(
-            {
-                "id": str(d["publishedfileid"]),
-                "title": d.get("title") or f"Mod {d['publishedfileid']}",
-                "preview": d.get("preview_url"),
-                "size": int(d.get("file_size") or 0) or None,
-                "updated": int(d.get("time_updated") or 0) or None,
-                "created": int(d.get("time_created") or 0) or None,
-                "subscriptions": int(d.get("lifetime_subscriptions") or d.get("subscriptions") or 0),
-                "current": int(d.get("subscriptions") or 0),
-                "score": round(float(votes.get("score") or 0) * 100) if votes else None,
-                "votes": int(votes.get("votes_up") or 0) + int(votes.get("votes_down") or 0) if votes else 0,
-                "tags": [t.get("display_name") or t.get("tag") for t in d.get("tags") or [] if isinstance(t, dict)][:6],
-                "description": re.sub(r"\[/?[a-zA-Z0-9*]+(=[^\]]*)?\]", "", d.get("short_description") or "")[:400],
-                "url": workshop_url(d["publishedfileid"]),
-            }
-        )
+    r = _query(key, _search_params(text, SORTS[sort][0], cursor, per_page), api)
+    items = [
+        _search_item(d)
+        for d in r.get("publishedfiledetails") or []
+        if d.get("result", 1) == 1 and d.get("publishedfileid")
+    ]
     nxt = r.get("next_cursor")
     if not items or nxt == cursor:
         nxt = None
@@ -413,54 +420,67 @@ class SteamWorkshop:
         return search(text, sort, cursor, key, api=self.api)
 
 
+def _cmd_show(args: list[str]) -> int:
+    """The show command (<server folder>): the server's mods with their status."""
+    r = server_mods(args[0])
+    if r["error"]:
+        print("NOTE:", r["error"])
+    for m in r["mods"]:
+        print(
+            f"{m['position']:2d}. {m['id']:>11}  {(m['title'] or '?')[:40]:<40} updated {_fmt_time(m['updated'])} "
+            f" {m['statusText']}"
+        )
+    if r["extra"]:
+        print("Installed but not in the list:")
+        for m in r["extra"]:
+            print(f"    {m['id']:>11}  {(m['title'] or '?')[:40]}")
+    return 0
+
+
+def _cmd_info(args: list[str]) -> int:
+    """The info command (<ids>): title and last update of Workshop items."""
+    try:
+        ids = parse_ids(args)
+    except ValueError as e:
+        print(e)
+        return 2
+    det, err = details(ids, refresh=True)
+    if err:
+        print("NOTE:", err)
+    for i in ids:
+        d = det.get(i) or {}
+        print(f"{i:>11}  {d.get('title') or 'not found'}  updated {_fmt_time(d.get('updated'))}  {workshop_url(i)}")
+    return 0
+
+
+def _cmd_search(args: list[str]) -> int:
+    """The search command ([--sort S] <words>): a Workshop search."""
+    sort = "relevance"
+    if "--sort" in args:
+        i = args.index("--sort")
+        sort = args[i + 1]
+        del args[i : i + 2]
+    try:
+        r = search(" ".join(args), sort)
+    except SearchError as e:
+        print(e)
+        return 1
+    print(f"{r['total']} found ({SORTS[r['sort']][1]}):")
+    for m in r["items"]:
+        print(
+            f"{m['id']:>11}  {m['title'][:50]:<50} {m['subscriptions']:>9} subscribers  updated "
+            f"{_fmt_time(m['updated'])}"
+        )
+    return 0
+
+
+COMMANDS = {"show": _cmd_show, "info": _cmd_info, "search": _cmd_search}
+
+
 def main(argv: list[str]) -> int:
     """Command-line entry point; returns the exit code (see the module docstring)."""
-    if len(argv) >= 3 and argv[1] == "show":
-        r = server_mods(argv[2])
-        if r["error"]:
-            print("NOTE:", r["error"])
-        for m in r["mods"]:
-            print(
-                f"{m['position']:2d}. {m['id']:>11}  {(m['title'] or '?')[:40]:<40} updated {_fmt_time(m['updated'])} "
-                f" {m['statusText']}"
-            )
-        if r["extra"]:
-            print("Installed but not in the list:")
-            for m in r["extra"]:
-                print(f"    {m['id']:>11}  {(m['title'] or '?')[:40]}")
-        return 0
-    if len(argv) >= 3 and argv[1] == "info":
-        try:
-            ids = parse_ids(argv[2:])
-        except ValueError as e:
-            print(e)
-            return 2
-        det, err = details(ids, refresh=True)
-        if err:
-            print("NOTE:", err)
-        for i in ids:
-            d = det.get(i) or {}
-            print(f"{i:>11}  {d.get('title') or 'not found'}  updated {_fmt_time(d.get('updated'))}  {workshop_url(i)}")
-        return 0
-    if len(argv) >= 3 and argv[1] == "search":
-        args = argv[2:]
-        sort = "relevance"
-        if "--sort" in args:
-            i = args.index("--sort")
-            sort = args[i + 1]
-            del args[i : i + 2]
-        try:
-            r = search(" ".join(args), sort)
-        except SearchError as e:
-            print(e)
-            return 1
-        print(f"{r['total']} found ({SORTS[r['sort']][1]}):")
-        for m in r["items"]:
-            print(
-                f"{m['id']:>11}  {m['title'][:50]:<50} {m['subscriptions']:>9} subscribers  updated "
-                f"{_fmt_time(m['updated'])}"
-            )
-        return 0
+    if len(argv) >= 3 and argv[1] in COMMANDS:
+        return COMMANDS[argv[1]](argv[2:])
     print(__doc__.split("\n\n")[2])
     return 2
 

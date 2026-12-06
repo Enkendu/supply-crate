@@ -185,88 +185,105 @@ def maps_in(arks: StrPath) -> list[str]:
 
 
 # ---------------------------------------------------------------- listing sources
+def _current_world(d: Path, n: str) -> list[dict[str, Any]]:
+    """The current world of the server N in D, as a source (none if it has no world or can't be read)."""
+    mp = backups.map_name(d)
+    arks = d / backups.ARKS
+    if not (arks / f"{mp}.ark").is_file():
+        return []
+    try:
+        st = world_stats(arks, mp)
+    except OSError:
+        return []
+    return [
+        dict(
+            st,
+            id=f"server:{n}",
+            kind="server",
+            group="Your servers",
+            server=n,
+            full=True,
+            label=f"{_session(d)}: current world",
+            mods=server_mods(d),
+        )
+    ]
+
+
+def _backup_worlds(d: Path, n: str) -> list[dict[str, Any]]:
+    """The newest restorable backups, set-aside worlds and saves of the server N in D, as sources."""
+    try:
+        items = [
+            i for i in backups.list_items(d) if i["restorable"] and i["kind"] in ("backup", "aside", "save", "bak")
+        ]
+    except OSError:
+        items = []
+    mp, name, mods = backups.map_name(d), _session(d), server_mods(d)
+    out = []
+    for it in items[:MAX_BACKUPS_PER_SERVER]:
+        e = {
+            "id": f"backup:{n}:{it['id']}",
+            "kind": "backup",
+            "group": f"Backups of {name}",
+            "server": n,
+            "map": mp,
+            "time": it["time"],
+            "size": it["size"],
+            "full": it["scope"] == "full",
+            "label": f"{datetime.datetime.fromtimestamp(it['time']):%Y-%m-%d %H:%M} · {it['name']}",
+            "note": it["note"],
+            "mods": mods,
+            "format": "unknown",
+            "version": None,
+        }
+        if it["kind"] in ("save", "bak"):
+            f = launchline.save_format(backups.item_path(d, it)) or {}
+            e.update(format=f.get("format", "unknown"), version=f.get("version"))
+        out.append(e)
+    return out
+
+
+def _archive_worlds(root: Path) -> list[dict[str, Any]]:
+    """The worlds in the Archive folder's old installs (not in a server folder), as sources."""
+    base = ark_root(root)
+    arch = archive_dir(root)
+    if not arch.is_dir():
+        return []
+    out = []
+    for arks in find_saved_folders(arch):
+        saved = arks.parent
+        if any(_inside(saved, root / s) for s in _servers(root)):
+            continue
+        cfg = _saved_config(saved)
+        rel = str(saved.relative_to(base))
+        for mp in maps_in(arks):
+            try:
+                st = world_stats(arks, mp)
+            except OSError:
+                continue
+            out.append(
+                dict(
+                    st,
+                    id=f"folder:{rel}:{mp}",
+                    kind="folder",
+                    group="Old installs (Archive)",
+                    full=True,
+                    label=(f"{cfg['session']} · " if cfg["session"] else "") + rel,
+                    mods=cfg["mods"],
+                    path=str(saved),
+                )
+            )
+    return out
+
+
 def sources(root: StrPath, exclude: str | None = None, include_archive: bool = True) -> list[dict[str, Any]]:
     """Every world that can be imported, grouped: servers, backups, other folders (Archive)."""
     root = Path(root).absolute()
     out = []
     for n in _servers(root):
-        if n == exclude:
-            continue
-        d = root / n
-        mp = backups.map_name(d)
-        arks = d / backups.ARKS
-        name = _session(d)
-        mods = server_mods(d)
-        if (arks / f"{mp}.ark").is_file():
-            try:
-                st = world_stats(arks, mp)
-                out.append(
-                    dict(
-                        st,
-                        id=f"server:{n}",
-                        kind="server",
-                        group="Your servers",
-                        server=n,
-                        full=True,
-                        label=f"{name}: current world",
-                        mods=mods,
-                    )
-                )
-            except OSError:
-                pass
-        try:
-            items = [
-                i for i in backups.list_items(d) if i["restorable"] and i["kind"] in ("backup", "aside", "save", "bak")
-            ]
-        except OSError:
-            items = []
-        for it in items[:MAX_BACKUPS_PER_SERVER]:
-            e = {
-                "id": f"backup:{n}:{it['id']}",
-                "kind": "backup",
-                "group": f"Backups of {name}",
-                "server": n,
-                "map": mp,
-                "time": it["time"],
-                "size": it["size"],
-                "full": it["scope"] == "full",
-                "label": f"{datetime.datetime.fromtimestamp(it['time']):%Y-%m-%d %H:%M} · {it['name']}",
-                "note": it["note"],
-                "mods": mods,
-                "format": "unknown",
-                "version": None,
-            }
-            if it["kind"] in ("save", "bak"):
-                f = launchline.save_format(backups.item_path(d, it)) or {}
-                e.update(format=f.get("format", "unknown"), version=f.get("version"))
-            out.append(e)
+        if n != exclude:
+            out += _current_world(root / n, n) + _backup_worlds(root / n, n)
     if include_archive:
-        base = ark_root(root)
-        arch = archive_dir(root)
-        if arch.is_dir():
-            for arks in find_saved_folders(arch):
-                saved = arks.parent
-                if any(_inside(saved, root / s) for s in _servers(root)):
-                    continue
-                cfg = _saved_config(saved)
-                rel = str(saved.relative_to(base))
-                for mp in maps_in(arks):
-                    try:
-                        st = world_stats(arks, mp)
-                    except OSError:
-                        continue
-                    out.append(
-                        dict(
-                            st,
-                            id=f"folder:{rel}:{mp}",
-                            kind="folder",
-                            group="Old installs (Archive)",
-                            full=True,
-                            label=(f"{cfg['session']} · " if cfg["session"] else "") + rel,
-                            mods=cfg["mods"],
-                            path=str(saved),
-                        )
-                    )
+        out += _archive_worlds(root)
     return out
 
 
@@ -296,66 +313,79 @@ def _copy_world(arks: StrPath, mp: str, saved: StrPath, stage: StrPath, log: bac
     raise backups.BackupError(f"{src_label} kept saving while it was being copied. Try again in a minute.")
 
 
+def _resolve_server(root: Path, n: str) -> dict[str, Any]:
+    """resolve() for "server:<N>": the server's current world."""
+    if n not in _servers(root):
+        raise WorldImportError(f"There is no server called {n}.")
+    d = root / n
+    mp = backups.map_name(d)
+    arks = d / backups.ARKS
+    if not (arks / f"{mp}.ark").is_file():
+        raise WorldImportError(f"{_session(d)} has no saved world yet.")
+    label = f"{_session(d)}'s current world"
+
+    def stage(target_mp: str, st: str, log: backups.Log) -> None:
+        _copy_world(arks, mp, d / backups.SAVED, st, log, _session(d))
+        _rename_map(mp, target_mp)
+
+    return {"label": label, "map": mp, "full": True, "mods": server_mods(d), "stage": stage}
+
+
+def _resolve_backup(root: Path, rest: str) -> dict[str, Any]:
+    """resolve() for "backup:<server>:<backup id>": a backup, set-aside world or save of a server."""
+    n, _, bid = rest.partition(":")
+    if n not in _servers(root):
+        raise WorldImportError(f"There is no server called {n}.")
+    d = root / n
+    try:
+        it = backups.find(d, bid)
+    except backups.BackupError as e:
+        raise WorldImportError(str(e)) from e
+    if not it["restorable"] or it["scope"] not in ("full", "world"):
+        raise WorldImportError(f"{it['name']} can't be imported: {it['note']}")
+    mp = backups.map_name(d)
+
+    def stage(target_mp: str, st: str, log: backups.Log) -> None:  # noqa: ARG001  # same signature as the others
+        backups._stage(d, it, mp, st)
+        _rename_map(mp, target_mp)
+
+    return {
+        "label": f"{it['name']} (backup of {_session(d)})",
+        "map": mp,
+        "full": it["scope"] == "full",
+        "mods": server_mods(d),
+        "stage": stage,
+    }
+
+
+def _resolve_folder(root: Path, rest: str) -> dict[str, Any]:
+    """resolve() for "folder:<path>:<map>": a world in an old install inside the ArkServers folder."""
+    rel, _, mp = rest.rpartition(":")
+    base = ark_root(root)
+    saved = Path(os.path.normpath(base / rel))  # ".." is folded away before the inside-check below
+    if not rel or not _inside(saved, base) or not re.fullmatch(r"[A-Za-z0-9_]+", mp or ""):
+        raise WorldImportError("That folder is outside the ArkServers folder.")
+    arks = saved / "SavedArks"
+    if not (arks / f"{mp}.ark").is_file():
+        raise WorldImportError(f"No {mp}.ark in {rel}/SavedArks.")
+    cfg = _saved_config(saved)
+
+    def stage(target_mp: str, st: str, log: backups.Log) -> None:
+        _copy_world(arks, mp, saved, st, log, rel)
+        _rename_map(mp, target_mp)
+
+    return {"label": f"{rel}/SavedArks/{mp}.ark", "map": mp, "full": True, "mods": cfg["mods"], "stage": stage}
+
+
+RESOLVERS = {"server": _resolve_server, "backup": _resolve_backup, "folder": _resolve_folder}
+
+
 def resolve(root: StrPath, source_id: str) -> dict[str, Any]:
     """{label, map, full, mods, stage(target_map, stage_dir, log)} for a source id. Raises WorldImportError."""
-    root = Path(root).absolute()
     kind, _, rest = source_id.partition(":")
-    if kind == "server":
-        if rest not in _servers(root):
-            raise WorldImportError(f"There is no server called {rest}.")
-        d = root / rest
-        mp = backups.map_name(d)
-        arks = d / backups.ARKS
-        if not (arks / f"{mp}.ark").is_file():
-            raise WorldImportError(f"{_session(d)} has no saved world yet.")
-        label = f"{_session(d)}'s current world"
-
-        def stage(target_mp: str, st: str, log: backups.Log) -> None:
-            _copy_world(arks, mp, d / backups.SAVED, st, log, _session(d))
-            _rename_map(mp, target_mp)
-
-        return {"label": label, "map": mp, "full": True, "mods": server_mods(d), "stage": stage}
-    if kind == "backup":
-        n, _, bid = rest.partition(":")
-        if n not in _servers(root):
-            raise WorldImportError(f"There is no server called {n}.")
-        d = root / n
-        try:
-            it = backups.find(d, bid)
-        except backups.BackupError as e:
-            raise WorldImportError(str(e)) from e
-        if not it["restorable"] or it["scope"] not in ("full", "world"):
-            raise WorldImportError(f"{it['name']} can't be imported: {it['note']}")
-        mp = backups.map_name(d)
-
-        def stage(target_mp: str, st: str, log: backups.Log) -> None:  # noqa: ARG001  # same signature as the others
-            backups._stage(d, it, mp, st)
-            _rename_map(mp, target_mp)
-
-        return {
-            "label": f"{it['name']} (backup of {_session(d)})",
-            "map": mp,
-            "full": it["scope"] == "full",
-            "mods": server_mods(d),
-            "stage": stage,
-        }
-    if kind == "folder":
-        rel, _, mp = rest.rpartition(":")
-        base = ark_root(root)
-        saved = Path(os.path.normpath(base / rel))  # ".." is folded away before the inside-check below
-        if not rel or not _inside(saved, base) or not re.fullmatch(r"[A-Za-z0-9_]+", mp or ""):
-            raise WorldImportError("That folder is outside the ArkServers folder.")
-        arks = saved / "SavedArks"
-        if not (arks / f"{mp}.ark").is_file():
-            raise WorldImportError(f"No {mp}.ark in {rel}/SavedArks.")
-        cfg = _saved_config(saved)
-
-        def stage(target_mp: str, st: str, log: backups.Log) -> None:
-            _copy_world(arks, mp, saved, st, log, rel)
-            _rename_map(mp, target_mp)
-
-        return {"label": f"{rel}/SavedArks/{mp}.ark", "map": mp, "full": True, "mods": cfg["mods"], "stage": stage}
-    raise WorldImportError(f"Unknown world source: {source_id}")
+    if kind not in RESOLVERS:
+        raise WorldImportError(f"Unknown world source: {source_id}")
+    return RESOLVERS[kind](Path(root).absolute(), rest)
 
 
 def _rename_map(src_mp: str, target_mp: str) -> None:

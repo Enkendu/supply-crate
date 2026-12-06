@@ -270,21 +270,25 @@ class WebSocket:
         """Send a text message."""
         self._send_frame(WsOp.TEXT, text.encode())
 
+    def _read_frame(self) -> tuple[bool, int, bytes]:
+        """The next frame: (is it the last part of its message, opcode, unmasked payload)."""
+        b1, b2 = self._read(2)
+        n = b2 & 0x7F
+        if n == WS_LEN_16:
+            n = struct.unpack("!H", self._read(2))[0]
+        elif n == WS_LEN_64:
+            n = struct.unpack("!Q", self._read(8))[0]
+        mask = self._read(4) if b2 & 0x80 else None
+        data = self._read(n)
+        if mask:
+            data = bytes(b ^ mask[i % 4] for i, b in enumerate(data))
+        return bool(b1 & 0x80), b1 & 0x0F, data
+
     def recv(self) -> str:
         """Next complete text message. Answers pings; raises WebSocketClosedError when the other side closes."""
         parts, kind = [], None
         while True:
-            b1, b2 = self._read(2)
-            fin, op = b1 & 0x80, b1 & 0x0F
-            n = b2 & 0x7F
-            if n == WS_LEN_16:
-                n = struct.unpack("!H", self._read(2))[0]
-            elif n == WS_LEN_64:
-                n = struct.unpack("!Q", self._read(8))[0]
-            mask = self._read(4) if b2 & 0x80 else None
-            data = self._read(n)
-            if mask:
-                data = bytes(b ^ mask[i % 4] for i, b in enumerate(data))
+            fin, op, data = self._read_frame()
             if op == WsOp.CLOSE:
                 code = struct.unpack("!H", data[:2])[0] if len(data) >= 2 else 1005  # a 2-byte code
                 with contextlib.suppress(OSError):
@@ -495,59 +499,17 @@ class Bot:
     def run(self) -> None:
         """Stay connected until stop() is called or the token is refused."""
         backoff = 1
-        url = None
         while not self.stop_flag.is_set():
             try:
-                if self.session_id and self.resume_url:
-                    url = self.resume_url + ("&" if "?" in self.resume_url else "/?") + "v=10&encoding=json"
-                else:
-                    url = self.discord.gateway_url(self.token)
-                self.set_state("connecting", "Connecting to Discord…")
-                self.ws = ws = self.discord.connect(url)
-                hello = json.loads(ws.recv())
-                if hello.get("op") != GatewayOp.HELLO:
-                    raise WebSocketClosedError(1002, "no hello")
-                interval = hello["d"]["heartbeat_interval"] / 1000.0
-                self.acked = True
-                threading.Thread(target=self._heartbeat, args=(ws, interval), daemon=True).start()
-                if self.session_id:
-                    self.send(GatewayOp.RESUME, {"token": self.token, "session_id": self.session_id, "seq": self.seq})
-                else:
-                    self.send(
-                        GatewayOp.IDENTIFY,
-                        {
-                            "token": self.token,
-                            "intents": INTENTS,
-                            "properties": {
-                                "os": "linux",
-                                "browser": "ark-server-manager",
-                                "device": "ark-server-manager",
-                            },
-                        },
-                    )
+                ws = self._connect()
                 backoff = 1
                 while not self.stop_flag.is_set():
                     self.dispatch(json.loads(ws.recv()))
-            except WebSocketClosedError as e:
-                if self.stop_flag.is_set():
+            except (WebSocketClosedError, DiscordError, OSError, ValueError, KeyError) as e:
+                if self.stop_flag.is_set() and not isinstance(e, DiscordError):
                     break
-                if e.code in FATAL_CLOSE:
-                    self.set_state("error", FATAL_CLOSE[e.code])
-                    self.note(FATAL_CLOSE[e.code])
+                if self._gives_up_after(e):
                     return
-                if e.code in (4007, 4009, 1000):  # the session can't be resumed: identify again
-                    self.session_id, self.seq = None, None
-                self.set_state("connecting", f"Reconnecting (Discord closed the connection: {e.code}).")
-            except DiscordError as e:
-                if e.status == HTTPStatus.UNAUTHORIZED:
-                    self.set_state("error", FATAL_CLOSE[4004])
-                    self.note(FATAL_CLOSE[4004])
-                    return
-                self.set_state("connecting", str(e))
-            except (OSError, ValueError, KeyError) as e:
-                if self.stop_flag.is_set():
-                    break
-                self.set_state("connecting", f"Connection problem ({e}); retrying.")
             finally:
                 w, self.ws = self.ws, None
                 if w:
@@ -556,6 +518,62 @@ class Bot:
                 break
             backoff = min(backoff * 2, 60)
         self.set_state("off", "Stopped.")
+
+    def _connect(self) -> GatewaySocket:
+        """Open the Gateway (resuming the last session if there is one), start the heartbeat and log in."""
+        if self.session_id and self.resume_url:
+            url = self.resume_url + ("&" if "?" in self.resume_url else "/?") + "v=10&encoding=json"
+        else:
+            url = self.discord.gateway_url(self.token)
+        self.set_state("connecting", "Connecting to Discord…")
+        self.ws = ws = self.discord.connect(url)
+        hello = json.loads(ws.recv())
+        if hello.get("op") != GatewayOp.HELLO:
+            raise WebSocketClosedError(1002, "no hello")
+        interval = hello["d"]["heartbeat_interval"] / 1000.0
+        self.acked = True
+        threading.Thread(target=self._heartbeat, args=(ws, interval), daemon=True).start()
+        if self.session_id:
+            self.send(GatewayOp.RESUME, {"token": self.token, "session_id": self.session_id, "seq": self.seq})
+        else:
+            self.send(
+                GatewayOp.IDENTIFY,
+                {
+                    "token": self.token,
+                    "intents": INTENTS,
+                    "properties": {
+                        "os": "linux",
+                        "browser": "ark-server-manager",
+                        "device": "ark-server-manager",
+                    },
+                },
+            )
+        return ws
+
+    def _gives_up_after(self, e: Exception) -> bool:
+        """After the connection failed with E: show why, and return True if retrying can't help (bad token...)."""
+        if isinstance(e, WebSocketClosedError):
+            return self._closed_for_good(e)
+        if isinstance(e, DiscordError):
+            if e.status == HTTPStatus.UNAUTHORIZED:
+                self.set_state("error", FATAL_CLOSE[4004])
+                self.note(FATAL_CLOSE[4004])
+                return True
+            self.set_state("connecting", str(e))
+            return False
+        self.set_state("connecting", f"Connection problem ({e}); retrying.")
+        return False
+
+    def _closed_for_good(self, e: WebSocketClosedError) -> bool:
+        """After Discord closed the connection: True if it won't take us back (bad token, intents...)."""
+        if e.code in FATAL_CLOSE:
+            self.set_state("error", FATAL_CLOSE[e.code])
+            self.note(FATAL_CLOSE[e.code])
+            return True
+        if e.code in (4007, 4009, 1000):  # the session can't be resumed: identify again
+            self.session_id, self.seq = None, None
+        self.set_state("connecting", f"Reconnecting (Discord closed the connection: {e.code}).")
+        return False
 
     def stop(self) -> None:
         """Disconnect and stop run()."""
@@ -582,26 +600,34 @@ class Bot:
             time.sleep(1 + random.random() * 4)  # noqa: S311  # timing jitter, not security
             raise WebSocketClosedError(4000, "invalid session")
         elif op == GatewayOp.DISPATCH:
-            if t == "READY":
-                self.session_id = d["session_id"]
-                self.resume_url = d.get("resume_gateway_url")
-                u = d.get("user") or {}
-                self.app_id = (d.get("application") or {}).get("id") or self.app_id
-                self.status["user"] = u.get("global_name") or u.get("username")
-                self.set_state("connected", f"Connected as {self.status['user']}.")
-                self.note(f"Connected to Discord as {self.status['user']}.")
-                if not d.get("guilds"):
-                    self.note("The bot isn't in any Discord server yet. Use the invite link on the manager page.")
-            elif t == "RESUMED":
-                self.set_state("connected", f"Connected as {self.status.get('user')}.")
-            elif t == "GUILD_CREATE":
-                self.guilds[d["id"]] = d.get("name") or d["id"]
-                if d["id"] not in self.registered:
-                    threading.Thread(target=self.register, args=(d["id"],), daemon=True).start()
-            elif t == "GUILD_DELETE" and not d.get("unavailable"):
-                self.guilds.pop(d.get("id"), None)
-            elif t == "INTERACTION_CREATE":
-                threading.Thread(target=self.on_interaction, args=(d,), daemon=True).start()
+            self._on_event(t, d)
+
+    def _on_event(self, t: str | None, d: Any) -> None:
+        """Handle one Gateway event (a DISPATCH message) of type T with data D."""
+        if t == "READY":
+            self._on_ready(d)
+        elif t == "RESUMED":
+            self.set_state("connected", f"Connected as {self.status.get('user')}.")
+        elif t == "GUILD_CREATE":
+            self.guilds[d["id"]] = d.get("name") or d["id"]
+            if d["id"] not in self.registered:
+                threading.Thread(target=self.register, args=(d["id"],), daemon=True).start()
+        elif t == "GUILD_DELETE" and not d.get("unavailable"):
+            self.guilds.pop(d.get("id"), None)
+        elif t == "INTERACTION_CREATE":
+            threading.Thread(target=self.on_interaction, args=(d,), daemon=True).start()
+
+    def _on_ready(self, d: Any) -> None:
+        """Logged in: remember the session (to resume it later) and who the bot is."""
+        self.session_id = d["session_id"]
+        self.resume_url = d.get("resume_gateway_url")
+        u = d.get("user") or {}
+        self.app_id = (d.get("application") or {}).get("id") or self.app_id
+        self.status["user"] = u.get("global_name") or u.get("username")
+        self.set_state("connected", f"Connected as {self.status['user']}.")
+        self.note(f"Connected to Discord as {self.status['user']}.")
+        if not d.get("guilds"):
+            self.note("The bot isn't in any Discord server yet. Use the invite link on the manager page.")
 
     # ---------- slash commands
     COMMANDS: ClassVar[list[dict[str, Any]]] = [

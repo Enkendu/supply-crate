@@ -121,39 +121,51 @@ ACTION_ALERTS = {
 }
 
 
+def _normalize_restart(restart: dict[str, Any], r: dict[str, Any]) -> None:
+    """Apply the daily-restart part R of a settings change to RESTART."""
+    if "on" in r:
+        restart["on"] = bool(r["on"])
+    if "time" in r:
+        m = re.fullmatch(r"(\d{1,2}):(\d{2})", str(r["time"]).strip())
+        if not m or int(m.group(1)) > 23 or int(m.group(2)) > 59:
+            raise ValueError("Give the restart time as hours:minutes, for example 05:00.")
+        restart["time"] = f"{int(m.group(1)):02d}:{m.group(2)}"
+    if "days" in r:
+        restart["days"] = sorted({int(x) for x in (r["days"] or []) if str(x).isdigit() and 0 <= int(x) <= 6})
+
+
+def _normalize_updates(updates: dict[str, Any], u: dict[str, Any]) -> None:
+    """Apply the update-check part U of a settings change to UPDATES."""
+    if "on" in u:
+        updates["on"] = bool(u["on"])
+    if "every" in u:
+        e = int(u["every"]) if str(u["every"]).isdigit() else 0
+        if e not in EVERY_CHOICES:
+            raise ValueError(f"Check for updates every {', '.join(map(str, EVERY_CHOICES))} minutes.")
+        updates["every"] = e
+
+
+def _warn_minutes(value: object) -> int:
+    """The countdown in minutes (0 to 60) from the page's value; ValueError otherwise."""
+    try:
+        w = int(value)  # type: ignore[call-overload]  # anything from the page; int() decides
+    except (TypeError, ValueError):
+        w = -1
+    if not 0 <= w <= 60:
+        raise ValueError("The countdown is 0 to 60 minutes.")
+    return w
+
+
 def normalize(data: object, base: dict[str, Any] | None = None) -> dict[str, Any]:
     """Settings for one server from the page (partial is fine); raises ValueError with a readable message."""
     s: dict[str, Any] = json.loads(json.dumps(base or defaults()))
     data = data if isinstance(data, dict) else {}
-    r = data.get("restart")
-    if isinstance(r, dict):
-        if "on" in r:
-            s["restart"]["on"] = bool(r["on"])
-        if "time" in r:
-            m = re.fullmatch(r"(\d{1,2}):(\d{2})", str(r["time"]).strip())
-            if not m or int(m.group(1)) > 23 or int(m.group(2)) > 59:
-                raise ValueError("Give the restart time as hours:minutes, for example 05:00.")
-            s["restart"]["time"] = f"{int(m.group(1)):02d}:{m.group(2)}"
-        if "days" in r:
-            days = sorted({int(x) for x in (r["days"] or []) if str(x).isdigit() and 0 <= int(x) <= 6})
-            s["restart"]["days"] = days
-    u = data.get("updates")
-    if isinstance(u, dict):
-        if "on" in u:
-            s["updates"]["on"] = bool(u["on"])
-        if "every" in u:
-            e = int(u["every"]) if str(u["every"]).isdigit() else 0
-            if e not in EVERY_CHOICES:
-                raise ValueError(f"Check for updates every {', '.join(map(str, EVERY_CHOICES))} minutes.")
-            s["updates"]["every"] = e
+    if isinstance(data.get("restart"), dict):
+        _normalize_restart(s["restart"], data["restart"])
+    if isinstance(data.get("updates"), dict):
+        _normalize_updates(s["updates"], data["updates"])
     if "warn" in data:
-        try:
-            w = int(data["warn"])
-        except (TypeError, ValueError):
-            w = -1
-        if not 0 <= w <= 60:
-            raise ValueError("The countdown is 0 to 60 minutes.")
-        s["warn"] = w
+        s["warn"] = _warn_minutes(data["warn"])
     if "players" in data:
         if data["players"] not in ("countdown", "wait"):
             raise ValueError("players must be 'countdown' or 'wait'")
@@ -299,6 +311,35 @@ def check_game_update(ctr: str) -> tuple[bool | None, str]:
         return False, "game is up to date"
     last = [line.strip() for line in out.splitlines() if line.strip()]
     return None, (last[-1][:200] if last else f"arkmanager exited with {r.returncode}")
+
+
+def _loop_reasons(sig: dict[str, Any], state: str | None, restarts: int) -> str:
+    """Why the server looks stuck in a crash loop, for the alert."""
+    why = []
+    if state == "restarting" or restarts >= DOCKER_RESTARTS:
+        why.append("Docker keeps restarting the container")
+    if sig["crashes"]:
+        why.append(f"the game crashed {sig['crashes']} times in 20 minutes")
+    elif sig["runs"] >= CRASH_RUNS_NO_BASE:
+        why.append(f"the game started {sig['runs']} times in 20 minutes")
+    if sig["failedLoad"]:
+        why.append("ARK couldn't load the world (it wrote a FailedAndRestored.bak)")
+    return "; ".join(why) or "it keeps crashing"
+
+
+def _update_text(res: dict[str, Any]) -> str:
+    """What an update check RES found, for the alert: the game's text and the updated mods' names."""
+    what = []
+    if res["game"]:
+        what.append(res["gameText"])
+    if res["mods"]:
+        names = [m["title"] for m in res["mods"]]
+        what.append(
+            ("mod update: " if len(names) == 1 else "mod updates: ")
+            + ", ".join(names[:NAMES_SHOWN])
+            + (f" and {len(names) - NAMES_SHOWN} more" if len(names) > NAMES_SHOWN else "")
+        )
+    return "; ".join(what)
 
 
 class DockerCli:
@@ -596,53 +637,68 @@ class Scheduler:
         busy = bool(job and job.get("running"))
         self.watch_jobs(sid, ss, job, state, now)
         self.crash_check(sid, d, s, ss, state, base, restarts, busy, now)
-        job = self.host.job(sid)
-        busy = bool(job and job.get("running"))
-        # someone stopped the server by hand: drop what was waiting
-        if state != "running" and ss.get("pending"):
+        busy = self._busy(sid)
+        self._follow_pending(sid, ss, state, busy, now)
+        self._daily_restart(sid, s["restart"], ss, state, busy, now)
+        if self._update_check_due(sid, s["updates"], ss, state, base, now):
+            self.check_now(sid, auto=True)
+
+    def _busy(self, sid: str) -> bool:
+        """True while a job (start, stop, restart, ...) runs for the server."""
+        return bool((self.host.job(sid) or {}).get("running"))
+
+    def _follow_pending(self, sid: str, ss: dict[str, Any], state: str | None, busy: bool, now: float) -> None:
+        """A restart waiting for players to leave: drop it when the server stopped, run it when it's empty or late."""
+        if state != "running" and ss.get("pending"):  # someone stopped the server by hand: drop what was waiting
             p = ss.pop("pending")
             self.alert(sid, "restart", "⏹️", f"{{name}} was stopped, so the waiting restart ({p['reason']}) is dropped.")
-        # waiting for players to leave
         p = ss.get("pending")
-        if p and state == "running" and not busy:
-            online, n = self.host.players(sid)
-            if online and n == 0:
-                ss.pop("pending")
-                self.launch_restart(sid, p["reason"], p.get("chat", ""), now, note="everyone left", players=0)
-            elif now - p["since"] > WAIT_MAX:
-                ss.pop("pending")
-                self.launch_restart(sid, p["reason"], p.get("chat", ""), now, note=f"waited {WAIT_MAX // 3600} hours")
-        # daily restart
-        r = s["restart"]
-        if r["on"]:
-            lt = time.localtime(now)
-            today = time.strftime("%Y-%m-%d", lt)
-            h, m = map(int, r["time"].split(":"))
-            slot = time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday, h, m, 0, 0, 0, -1))
-            if lt.tm_wday in r["days"] and slot <= now < slot + DAILY_GRACE and ss.get("lastDaily") != today:
-                if state != "running":
-                    ss["lastDaily"] = today
-                    self.alert(sid, "info", "", "Daily restart skipped: {name} isn't running.")
-                elif ss.get("pending"):
-                    ss["lastDaily"] = today  # a restart is already waiting for players to leave
-                elif not busy and not ss.get("active"):
-                    ss["lastDaily"] = today
-                    self.trigger(sid, "daily restart", "(daily restart)", now)
-        # restart when an update comes out
-        u = s["updates"]
-        busy = bool((self.host.job(sid) or {}).get("running"))
-        if (
+        if not p or state != "running" or busy:
+            return
+        online, n = self.host.players(sid)
+        if online and n == 0:
+            ss.pop("pending")
+            self.launch_restart(sid, p["reason"], p.get("chat", ""), now, note="everyone left", players=0)
+        elif now - p["since"] > WAIT_MAX:
+            ss.pop("pending")
+            self.launch_restart(sid, p["reason"], p.get("chat", ""), now, note=f"waited {WAIT_MAX // 3600} hours")
+
+    def _daily_restart(
+        self, sid: str, r: dict[str, Any], ss: dict[str, Any], state: str | None, busy: bool, now: float
+    ) -> None:
+        """The daily restart R: once a day, within DAILY_GRACE of its time on one of its days."""
+        if not r["on"]:
+            return
+        lt = time.localtime(now)
+        today = time.strftime("%Y-%m-%d", lt)
+        h, m = map(int, r["time"].split(":"))
+        slot = time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday, h, m, 0, 0, 0, -1))
+        if lt.tm_wday not in r["days"] or not slot <= now < slot + DAILY_GRACE or ss.get("lastDaily") == today:
+            return
+        if state != "running":
+            ss["lastDaily"] = today
+            self.alert(sid, "info", "", "Daily restart skipped: {name} isn't running.")
+        elif ss.get("pending"):
+            ss["lastDaily"] = today  # a restart is already waiting for players to leave
+        elif not busy and not ss.get("active"):
+            ss["lastDaily"] = today
+            self.trigger(sid, "daily restart", "(daily restart)", now)
+
+    def _update_check_due(
+        self, sid: str, u: dict[str, Any], ss: dict[str, Any], state: str | None, base: float | None, now: float
+    ) -> bool:
+        """True when the automatic update check U is due: running, nothing else going on, and its time has come."""
+        return bool(
             u["on"]
             and state == "running"
-            and not busy
+            and not self._busy(sid)
             and not ss.get("pending")
             and not ss.get("active")
             and not ss.get("awaitUp")
             and sid not in self.checking
             and not (base and now - base < BOOT_GRACE)
             and now - ss.get("lastCheck", 0) >= u["every"] * 60
-        ):
-            self.check_now(sid, auto=True)
+        )
 
     # ---------- restarts
     def trigger(self, sid: str, reason: str, chat: str, now: float) -> None:
@@ -699,58 +755,75 @@ class Scheduler:
         self, sid: str, ss: dict[str, Any], job: dict[str, Any] | None, state: str | None, now: float
     ) -> None:
         """Follow restart and crash-guard jobs this scheduler launched, and alert on how they ended."""
+        self._follow_restart_job(sid, ss, job, now)
+        self._await_up(sid, ss, state, now)
+        self._follow_guard_job(sid, ss, job)
+
+    def _follow_restart_job(self, sid: str, ss: dict[str, Any], job: dict[str, Any] | None, now: float) -> None:
+        """The restart this scheduler launched: when it ends, wait for the server to come up, or alert."""
         a = ss.get("active")
-        if a:
-            if not job or job.get("started") != a["started"]:
-                ss.pop("active")  # the manager was restarted meanwhile; nothing left to follow
-            elif not job.get("running"):
-                ss.pop("active")
-                code = job.get("exitCode")
-                if code == 0:
-                    ss["awaitUp"] = {"since": now, "reason": a["reason"]}
-                elif code == EXIT_CANCELLED:
-                    self.alert(sid, "restart", "✋", f"The restart of {{name}} ({a['reason']}) was cancelled.")
-                else:
-                    tail = "\n".join((job.get("log") or "").strip().splitlines()[-4:])
-                    self.alert(
-                        sid,
-                        "restart",
-                        "🔴",
-                        f"Restarting {{name}} failed (exit code {code}). "
-                        "It may still be running or stopped; check it in the manager.",
-                        f"\n```\n{tail[-1500:]}\n```" if tail else "",
-                    )
+        if not a:
+            return
+        if not job or job.get("started") != a["started"]:
+            ss.pop("active")  # the manager was restarted meanwhile; nothing left to follow
+            return
+        if job.get("running"):
+            return
+        ss.pop("active")
+        code = job.get("exitCode")
+        if code == 0:
+            ss["awaitUp"] = {"since": now, "reason": a["reason"]}
+        elif code == EXIT_CANCELLED:
+            self.alert(sid, "restart", "✋", f"The restart of {{name}} ({a['reason']}) was cancelled.")
+        else:
+            tail = "\n".join((job.get("log") or "").strip().splitlines()[-4:])
+            self.alert(
+                sid,
+                "restart",
+                "🔴",
+                f"Restarting {{name}} failed (exit code {code}). "
+                "It may still be running or stopped; check it in the manager.",
+                f"\n```\n{tail[-1500:]}\n```" if tail else "",
+            )
+
+    def _await_up(self, sid: str, ss: dict[str, Any], state: str | None, now: float) -> None:
+        """After a restart: alert when the server answers again, or when it doesn't come back."""
         w = ss.get("awaitUp")
-        if w:
-            online, _count = self.host.players(sid) if state == "running" else (False, 0)
-            if online:
-                ss.pop("awaitUp")
-                mins = max(1, round((now - w["since"]) / 60))
-                self.alert(
-                    sid,
-                    "restart",
-                    "🟢",
-                    f"{{name}} is back up after the {w['reason']} (took about {mins} min to start).",
-                )
-            elif now - w["since"] > UP_TIMEOUT:
-                ss.pop("awaitUp")
-                self.alert(
-                    sid,
-                    "restart",
-                    "🟡",
-                    f"{{name}} still isn't answering {UP_TIMEOUT // 60} minutes after the "
-                    f"{w['reason']}. It may still be updating; check it in the manager.",
-                )
-            elif state not in ("running", "restarting") and now - w["since"] > STOPPED_GRACE:
-                ss.pop("awaitUp")
-                self.alert(sid, "restart", "🔴", f"{{name}} didn't come back after the {w['reason']}: it is stopped.")
+        if not w:
+            return
+        online, _count = self.host.players(sid) if state == "running" else (False, 0)
+        if online:
+            ss.pop("awaitUp")
+            mins = max(1, round((now - w["since"]) / 60))
+            self.alert(
+                sid,
+                "restart",
+                "🟢",
+                f"{{name}} is back up after the {w['reason']} (took about {mins} min to start).",
+            )
+        elif now - w["since"] > UP_TIMEOUT:
+            ss.pop("awaitUp")
+            self.alert(
+                sid,
+                "restart",
+                "🟡",
+                f"{{name}} still isn't answering {UP_TIMEOUT // 60} minutes after the "
+                f"{w['reason']}. It may still be updating; check it in the manager.",
+            )
+        elif state not in ("running", "restarting") and now - w["since"] > STOPPED_GRACE:
+            ss.pop("awaitUp")
+            self.alert(sid, "restart", "🔴", f"{{name}} didn't come back after the {w['reason']}: it is stopped.")
+
+    def _follow_guard_job(self, sid: str, ss: dict[str, Any], job: dict[str, Any] | None) -> None:
+        """The crash guard's stop: if a safe stop failed, force it; if a forced stop failed, alert."""
         g = ss.get("guardJob")
-        if g and job and job.get("started") == g["started"] and not job.get("running"):
-            ss.pop("guardJob")
-            if job.get("exitCode") != 0 and not g["force"]:
-                self.guard_stop(sid, True, "the normal stop failed")
-            elif job.get("exitCode") != 0:
-                self.alert(sid, "crash", "🔴", "Couldn't stop {name} after it kept crashing. Check it in the manager.")
+        if not (g and job and job.get("started") == g["started"] and not job.get("running")):
+            return
+        ss.pop("guardJob")
+        if job.get("exitCode") != 0 and not g["force"]:
+            self.guard_stop(sid, True, "the normal stop failed")
+        elif job.get("exitCode") != 0:
+            self.alert(sid, "crash", "🔴", "Couldn't stop {name} after it kept crashing. Check it in the manager.")
 
     # ---------- crash guard
     def crash_check(
@@ -771,41 +844,14 @@ class Scheduler:
             self.seen.pop(sid, None)
             self.loop_since.pop(sid, None)
             return
-        names = {n for n, _ in sig["ends"]}
-        if sid not in self.seen:
-            self.seen[sid] = names  # first look after a (manager) start: don't report old crashes
-        new = names - self.seen[sid]
-        self.seen[sid] |= names
-        if new and not sig["loop"] and not busy:
-            self.alert(
-                sid,
-                "crash",
-                "💥",
-                "{name} crashed and restarted itself"
-                + (f" ({sig['crashes']} times in the last 20 minutes)." if sig["crashes"] > 1 else "."),
-            )
-        if not sig["loop"] or busy:
-            self.loop_since.pop(sid, None)
-            return
-        if sid not in self.loop_since:
-            self.loop_since[sid] = now
-            return
-        if now - self.loop_since[sid] < CONFIRM:
+        self._report_new_crashes(sid, sig, busy)
+        if not self._loop_confirmed(sid, sig, busy, now):
             return
         key = str(base) if base else f"t{int(now // CRASH_WINDOW)}"
         if ss.get("loopHandled") == key:
             return
         ss["loopHandled"] = key
-        why = []
-        if state == "restarting" or restarts >= DOCKER_RESTARTS:
-            why.append("Docker keeps restarting the container")
-        if sig["crashes"]:
-            why.append(f"the game crashed {sig['crashes']} times in 20 minutes")
-        elif sig["runs"] >= CRASH_RUNS_NO_BASE:
-            why.append(f"the game started {sig['runs']} times in 20 minutes")
-        if sig["failedLoad"]:
-            why.append("ARK couldn't load the world (it wrote a FailedAndRestored.bak)")
-        why = "; ".join(why) or "it keeps crashing"
+        why = _loop_reasons(sig, state, restarts)
         if not s["crashGuard"]:
             self.alert(
                 sid,
@@ -820,6 +866,32 @@ class Scheduler:
             online, _ = self.host.players(sid)
             force = not online  # can't save without RCON
         self.guard_stop(sid, force, why, sig.get("lastSave"))
+
+    def _report_new_crashes(self, sid: str, sig: dict[str, Any], busy: bool) -> None:
+        """Alert on crashes not seen before (not during a crash loop or a job)."""
+        names = {n for n, _ in sig["ends"]}
+        if sid not in self.seen:
+            self.seen[sid] = names  # first look after a (manager) start: don't report old crashes
+        new = names - self.seen[sid]
+        self.seen[sid] |= names
+        if new and not sig["loop"] and not busy:
+            self.alert(
+                sid,
+                "crash",
+                "💥",
+                "{name} crashed and restarted itself"
+                + (f" ({sig['crashes']} times in the last 20 minutes)." if sig["crashes"] > 1 else "."),
+            )
+
+    def _loop_confirmed(self, sid: str, sig: dict[str, Any], busy: bool, now: float) -> bool:
+        """True once the server has looked stuck in a crash loop for CONFIRM seconds (and no job runs)."""
+        if not sig["loop"] or busy:
+            self.loop_since.pop(sid, None)
+            return False
+        if sid not in self.loop_since:
+            self.loop_since[sid] = now
+            return False
+        return now - self.loop_since[sid] >= CONFIRM
 
     def guard_stop(self, sid: str, force: bool, why: str, last_save: float | None = None) -> None:
         """Stop a crash-looping server (FORCE: without saving) as a manager job, and alert."""
@@ -859,67 +931,20 @@ class Scheduler:
     def _check(self, sid: str, auto: bool) -> None:
         """Thread body of check_now: check mods (Workshop) and game (arkmanager), maybe restart."""
         try:
-            d, ctr = self.host.folder(sid), self.host.container(sid)
-            res: dict[str, Any] = {"at": self.clock.time(), "game": None, "gameText": "", "mods": [], "error": None}
-            try:
-                mods = self.steam.server_mods(d, refresh=True)
-                res["mods"] = [
-                    {"id": m["id"], "title": m.get("title") or m["id"]} for m in mods["mods"] if m["status"] == "update"
-                ]
-                res["error"] = mods.get("error")
-            except Exception as e:
-                res["error"] = f"Couldn't check the mods: {e}"
-            running = self.host.states().get(sid) == "running"
-            if running and ctr:
-                res["game"], res["gameText"] = self.docker.check_game_update(ctr)
-            else:
-                res["gameText"] = "The game can only be checked while the server is running."
-            uos = update_on_start(d)
-            res["updateOnStart"] = uos
-            with self.lock:
-                ss = self.sst(sid)
-                ss["lastCheck"] = res["at"]
-                ss["lastCheckResult"] = res
+            res, running = self._look_for_updates(sid)
             found_game = bool(res["game"])
-            if not uos or not (found_game or res["mods"]) or not running:  # a restart wouldn't install it
-                self.save_state()
+            if not res["updateOnStart"] or not (found_game or res["mods"]) or not running:
+                self.save_state()  # a restart wouldn't install it
                 return
-            s = self.settings(sid)
-            if not (auto or s["updates"]["on"]):
+            if not (auto or self.settings(sid)["updates"]["on"]):
                 self.save_state()
                 return
             key = ("game:" + res["gameText"] + ";" if found_game else "") + ",".join(
                 sorted(m["id"] for m in res["mods"])
             )
-            what = []
-            if found_game:
-                what.append(res["gameText"])
-            if res["mods"]:
-                names = [m["title"] for m in res["mods"]]
-                what.append(
-                    ("mod update: " if len(names) == 1 else "mod updates: ")
-                    + ", ".join(names[:NAMES_SHOWN])
-                    + (f" and {len(names) - NAMES_SHOWN} more" if len(names) > NAMES_SHOWN else "")
-                )
-            what = "; ".join(what)
-            with self.lock:
-                ss = self.sst(sid)
-                base = self.bases.get(sid)
-                if key == ss.get("lastUpdateKey"):
-                    if base and base > ss.get("lastUpdateAt", 0) and ss.get("stuckKey") != key:
-                        ss["stuckKey"] = key
-                        self.alert(
-                            sid,
-                            "update",
-                            "🟡",
-                            f"{{name}} still shows an update after restarting for it ({what}). "
-                            "Not restarting again for the same update; check the Mods page.",
-                        )
-                    self.save_state()
-                    return
-                if ss.get("pending") or ss.get("active") or (self.host.job(sid) or {}).get("running"):
-                    return
-                ss["lastUpdateKey"], ss["lastUpdateAt"] = key, self.clock.time()
+            what = _update_text(res)
+            if not self._new_update(sid, key, what):
+                return
             self.alert(sid, "update", "⬆️", f"Update for {{name}}: {what}.")
             self.trigger(sid, "update", "for an update" if found_game else "for mod updates", self.clock.time())
             self.save_state()
@@ -928,6 +953,56 @@ class Scheduler:
         finally:
             with self.lock:
                 self.checking.discard(sid)
+
+    def _look_for_updates(self, sid: str) -> tuple[dict[str, Any], bool]:
+        """(the check's result, saved as the server's last check; whether the server is running)."""
+        d, ctr = self.host.folder(sid), self.host.container(sid)
+        res: dict[str, Any] = {"at": self.clock.time(), "game": None, "gameText": "", "mods": [], "error": None}
+        try:
+            mods = self.steam.server_mods(d, refresh=True)
+            res["mods"] = [
+                {"id": m["id"], "title": m.get("title") or m["id"]} for m in mods["mods"] if m["status"] == "update"
+            ]
+            res["error"] = mods.get("error")
+        except Exception as e:
+            res["error"] = f"Couldn't check the mods: {e}"
+        running = self.host.states().get(sid) == "running"
+        if running and ctr:
+            res["game"], res["gameText"] = self.docker.check_game_update(ctr)
+        else:
+            res["gameText"] = "The game can only be checked while the server is running."
+        res["updateOnStart"] = update_on_start(d)
+        with self.lock:
+            ss = self.sst(sid)
+            ss["lastCheck"] = res["at"]
+            ss["lastCheckResult"] = res
+        return res, running
+
+    def _new_update(self, sid: str, key: str, what: str) -> bool:
+        """True (and remembered) when the update KEY should restart the server now.
+
+        False for the update it already restarted for (alerting once if that restart didn't install it), or while
+        a restart is waiting or a job runs.
+        """
+        with self.lock:
+            ss = self.sst(sid)
+            base = self.bases.get(sid)
+            if key == ss.get("lastUpdateKey"):
+                if base and base > ss.get("lastUpdateAt", 0) and ss.get("stuckKey") != key:
+                    ss["stuckKey"] = key
+                    self.alert(
+                        sid,
+                        "update",
+                        "🟡",
+                        f"{{name}} still shows an update after restarting for it ({what}). "
+                        "Not restarting again for the same update; check the Mods page.",
+                    )
+                self.save_state()
+                return False
+            if ss.get("pending") or ss.get("active") or (self.host.job(sid) or {}).get("running"):
+                return False
+            ss["lastUpdateKey"], ss["lastUpdateAt"] = key, self.clock.time()
+            return True
 
     def cancel(self, sid: str) -> str | None:
         """Drop a restart that waits for players, or stop a countdown that is still running."""

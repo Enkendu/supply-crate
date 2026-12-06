@@ -192,8 +192,14 @@ JavaScript, CSS, HTML or shell linting. No CHANGELOG, SECURITY.md, `.editorconfi
     (the real ones by default). The tests hand in fakes instead of patching `container_started`,
     `check_game_update`, `rest`, `server_mods` and the Discord and Steam addresses. Still patched: the `/proc`
     paths and limits of `newserver`, `launchline` and `gamedata`, for D24's settings object. Same behaviour._
-21. **Short functions (D4).** The 12 functions over 60 lines and the 8 most complex ones become named steps; ruff's
+21. ✅ **Short functions (D4).** The 12 functions over 60 lines and the 8 most complex ones become named steps; ruff's
     complexity (`C90`) and length (`PLR0912`, `PLR0915`) limits switched on so they stay short.
+    _Done: every function in `supply_crate` that was over 60 lines or over ruff's limits is split into named
+    steps (backups, the Discord gateway, the game-data reader and summary, the new-server wizard, the scheduler,
+    world import, the launch line, the Workshop search and two handlers). Handlers refuse a wrong value with
+    `BadRequestError` (answered with 400 as before). `C901`, `PLR0912` and `PLR0915` are on for the shipped code;
+    `tests/test_function_length.py` fails on any function over 60 lines. Old and new code were run side by side on
+    the real game files, servers and settings, and on generated inputs: same results._
 22. **Typed data.** Dataclasses or `TypedDict`s for the data passed around inside the code (game-data records,
     schedules, backups, jobs) instead of `dict[str, Any]`; `Any` only at the JSON edges.
 23. **Errors and logging.** One small exception family mapped to HTTP answers (bad request 400, not found 404,

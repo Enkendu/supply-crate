@@ -180,8 +180,19 @@ def current_world(folder: StrPath) -> dict[str, Any]:
 def list_items(folder: StrPath) -> list[dict[str, Any]]:
     """Everything restorable for this server, newest first."""
     mp = map_name(folder)
-    items: list[dict[str, Any]] = []
+    items = [
+        *_backup_archives(folder, mp),
+        *_set_aside(folder, mp),
+        *_ark_copies(folder, mp),
+        *_settings_backups(folder),
+    ]
+    items.sort(key=lambda i: i["time"], reverse=True)
+    return items
 
+
+def _backup_archives(folder: StrPath, mp: str) -> list[dict[str, Any]]:
+    """The backup archives (full backups made by the manager or arkmanager)."""
+    items: list[dict[str, Any]] = []
     bdir = Path(folder, BACKUP_DIR)
     if bdir.is_dir():
         for root, _, files in os.walk(bdir):
@@ -207,7 +218,12 @@ def list_items(folder: StrPath) -> list[dict[str, Any]]:
                         else "World, player profiles, tribes, mod data and settings",
                     }
                 )
+    return items
 
+
+def _set_aside(folder: StrPath, mp: str) -> list[dict[str, Any]]:
+    """The worlds that restores and imports moved aside (undo points)."""
+    items: list[dict[str, Any]] = []
     adir = Path(folder, ASIDE_DIR)
     if adir.is_dir():
         for p in adir.iterdir():
@@ -235,7 +251,12 @@ def list_items(folder: StrPath) -> list[dict[str, Any]]:
                     else (note + " — no world file in it").strip(" —"),
                 }
             )
+    return items
 
+
+def _ark_copies(folder: StrPath, mp: str) -> list[dict[str, Any]]:
+    """ARK's own copies of the world in SavedArks: dated saves and .bak files."""
+    items: list[dict[str, Any]] = []
     arks = Path(folder, ARKS)
     if arks.is_dir():
         for p in arks.iterdir():
@@ -271,7 +292,12 @@ def list_items(folder: StrPath) -> list[dict[str, Any]]:
                         "note": BAK_KINDS[kind],
                     }
                 )
+    return items
 
+
+def _settings_backups(folder: StrPath) -> list[dict[str, Any]]:
+    """The settings backups in config-backups/."""
+    items: list[dict[str, Any]] = []
     cdir = Path(folder, CONFIG_BACKUPS)
     if cdir.is_dir():
         for p in cdir.iterdir():
@@ -297,8 +323,6 @@ def list_items(folder: StrPath) -> list[dict[str, Any]]:
                     "note": ", ".join(sorted({Path(dst).name for _, dst in files})),
                 }
             )
-
-    items.sort(key=lambda i: i["time"], reverse=True)
     return items
 
 
@@ -479,15 +503,7 @@ def create(folder: StrPath, log: Log = print) -> Path:
         raise BackupError(f"There is no saved world ({mp}.ark) to back up yet.")
     _wait_for_save(arks, mp, log)
     stamp = _now_stamp()
-    day_dir = Path(folder, BACKUP_DIR, stamp[:10])
-    try:
-        day_dir.mkdir(parents=True, exist_ok=True)
-    except OSError as e:
-        raise BackupError(f"Can't create {day_dir}: {e}") from e
-    if not os.access(day_dir, os.W_OK):
-        raise BackupError(
-            f"The manager can't write to {day_dir}. It must run as the same user as PUID in compose.yaml."
-        )
+    day_dir = _writable_backup_dir(folder, stamp[:10])
     out = day_dir / f"main.{stamp}.tar.bz2"
     for attempt in (1, 2):
         before = world.stat().st_mtime
@@ -495,18 +511,7 @@ def create(folder: StrPath, log: Log = print) -> Path:
         os.close(fd)
         tmp = Path(tmp_name)
         try:
-            with tarfile.open(tmp, "w:bz2") as tar:
-                tar.add(world, arcname=f"{stamp}/{mp}.ark")
-                for f in sorted(p.name for p in arks.iterdir()):
-                    if f.endswith(PLAYER_EXT):
-                        tar.add(arks / f, arcname=f"{stamp}/{f}")
-                sg = Path(folder, SAVEGAMES)
-                if sg.is_dir():
-                    tar.add(sg, arcname=f"{stamp}/SaveGames")
-                for name in ("GameUserSettings.ini", "Game.ini"):
-                    p = Path(folder, "config", name)
-                    if p.is_file():
-                        tar.add(p, arcname=f"{stamp}/{name}")
+            _write_backup(tmp, folder, mp, stamp)
             if world.stat().st_mtime != before:
                 raise BackupError("the world was saved again while the backup was being written")
             tmp.chmod(0o664)
@@ -524,6 +529,37 @@ def create(folder: StrPath, log: Log = print) -> Path:
             tmp.unlink(missing_ok=True)
             raise
     raise BackupError("the backup could not be written")  # not reached: the last attempt returns or raises
+
+
+def _writable_backup_dir(folder: StrPath, day: str) -> Path:
+    """data/backup/<day>, made if needed. Raises BackupError if it can't be made or written to."""
+    day_dir = Path(folder, BACKUP_DIR, day)
+    try:
+        day_dir.mkdir(parents=True, exist_ok=True)
+    except OSError as e:
+        raise BackupError(f"Can't create {day_dir}: {e}") from e
+    if not os.access(day_dir, os.W_OK):
+        raise BackupError(
+            f"The manager can't write to {day_dir}. It must run as the same user as PUID in compose.yaml."
+        )
+    return day_dir
+
+
+def _write_backup(path: Path, folder: StrPath, mp: str, stamp: str) -> None:
+    """Write the backup archive PATH: the world, player profiles, tribes, SaveGames and the settings, in STAMP/."""
+    arks = Path(folder, ARKS)
+    with tarfile.open(path, "w:bz2") as tar:
+        tar.add(arks / f"{mp}.ark", arcname=f"{stamp}/{mp}.ark")
+        for f in sorted(p.name for p in arks.iterdir()):
+            if f.endswith(PLAYER_EXT):
+                tar.add(arks / f, arcname=f"{stamp}/{f}")
+        sg = Path(folder, SAVEGAMES)
+        if sg.is_dir():
+            tar.add(sg, arcname=f"{stamp}/SaveGames")
+        for name in ("GameUserSettings.ini", "Game.ini"):
+            p = Path(folder, "config", name)
+            if p.is_file():
+                tar.add(p, arcname=f"{stamp}/{name}")
 
 
 def _wait_for_save(arks: StrPath, mp: str, log: Log, quiet_secs: float = 10, max_wait: float = 120) -> None:
@@ -625,6 +661,39 @@ def replace_world(
     mp = map_name(folder)
     arks = Path(folder, ARKS)
     saved = Path(folder, SAVED)
+    _check_world_can_be_replaced(folder, create_dirs)
+    stamp = _now_stamp()
+    aside_root = Path(folder, ASIDE_DIR)
+    aside_root.mkdir(parents=True, exist_ok=True)
+    stage = Path(tempfile.mkdtemp(dir=aside_root, prefix=f".staging-{stamp}-"))
+    try:
+        # 1. Prepare and check the backup before touching anything.
+        staged = _stage_world(stage_fn, stage, mp, label, full, log)
+        # 2. Move the current world (and what belongs with it) aside.
+        aside = _new_aside_folder(aside_root, stamp)
+        stamp = aside.name
+        moved = _move_world_aside(arks, saved, aside, mp, full, staged)
+        _note_aside(aside, label, ident, moved, log)
+        # 3. Put the backup in place.
+        _put_staged_in_place(stage, staged, arks, saved, aside, moved, log)
+        with (aside_root / "HISTORY.txt").open("a", encoding="utf-8") as f:
+            f.write(
+                f"{stamp}  restored {ident}  "
+                + (f"(previous world in {stamp}/)\n" if moved else "(there was no world before)\n")
+            )
+        log(f"Put {label} in place as {mp}.ark" + ("" if full else " (players and tribes unchanged)") + ".")
+        return {"aside": f"{ASIDE_DIR}/{stamp}" if moved else None}
+    finally:
+        shutil.rmtree(stage, ignore_errors=True)
+
+
+def _check_world_can_be_replaced(folder: StrPath, create_dirs: bool) -> None:
+    """Raise BackupError unless the server is stopped and its save folders exist and can be written.
+
+    With CREATE_DIRS, SavedArks/ is made first if the server has never been started.
+    """
+    arks = Path(folder, ARKS)
+    saved = Path(folder, SAVED)
     running = server_running(folder)
     if running is None:
         raise BackupError("Can't ask Docker whether the server is running, so nothing was changed.")
@@ -642,86 +711,94 @@ def replace_world(
             raise BackupError(f"{d} doesn't exist. Has this server been started at least once?")
         if not os.access(d, os.W_OK | os.X_OK):
             raise BackupError(f"The manager can't write to {d}. It must run as the same user as PUID in compose.yaml.")
-    stamp = _now_stamp()
-    aside_root = Path(folder, ASIDE_DIR)
-    aside_root.mkdir(parents=True, exist_ok=True)
-    stage = Path(tempfile.mkdtemp(dir=aside_root, prefix=f".staging-{stamp}-"))
-    try:
-        # 1. Prepare and check the backup before touching anything.
-        log(f"Preparing {label} ...")
-        stage_fn(mp, str(stage))
-        staged_world = stage / f"{mp}.ark"
-        if not staged_world.is_file() or staged_world.stat().st_size == 0:
-            raise BackupError(f"{label} doesn't contain a {mp}.ark world file. Nothing was changed.")
-        staged = sorted(p.name for p in stage.iterdir())
-        log(
-            f"  contains: {mp}.ark ({staged_world.stat().st_size / 1e6:.1f} MB)"
-            + (f", {sum(f.endswith(PLAYER_EXT) for f in staged)} player/tribe files" if full else "")
-            + (", mod data (SaveGames)" if "SaveGames" in staged else "")
-        )
 
-        # 2. Move the current world (and what belongs with it) aside.
-        n = 2
-        while (aside_root / stamp).exists():  # two restores/imports in the same second
-            stamp = f"{_now_stamp()}-{n}"
-            n += 1
-        aside = aside_root / stamp
-        aside.mkdir(parents=True)
-        moved = []
-        names = [f"{mp}.ark", f"{mp}.tmp"] + [f"{mp}_{k}.bak" for k in BAK_KINDS]
-        if full:
-            names += [p.name for p in arks.iterdir() if p.name.endswith(PLAYER_EXT)]
-        for f in names:
-            p = arks / f
-            if p.is_file():
-                shutil.move(p, aside / f)
-                moved.append(f)
-        if full and "SaveGames" in staged and (saved / "SaveGames").is_dir():
-            shutil.move(saved / "SaveGames", aside / "SaveGames")
-            moved.append("SaveGames/")
-        if moved:
-            with (aside / "INFO.txt").open("w", encoding="utf-8") as f:
-                f.write(
-                    f"Current world set aside on {stamp} before putting {label} in place\n"
-                    f"Restored item: {ident}\nMoved here: {', '.join(moved)}\n"
-                )
-            log(
-                f"Current world moved aside to {ASIDE_DIR}/{stamp}/ ({len(moved)} item(s)); restore it from the list "
-                "to undo."
-            )
-        else:
-            aside.rmdir()  # nothing to undo: there was no world yet
-            log("There was no world here yet, so nothing needed to be moved aside.")
 
-        # 3. Put the backup in place.
-        try:
-            for f in staged:
-                dst = saved / "SaveGames" if f == "SaveGames" else arks / f
-                shutil.move(stage / f, dst)
-                _open_perms(dst)
-        except BaseException as e:
-            log(f"Restore failed while copying ({e}); putting the previous world back.")
-            for f in staged:
-                dst = saved / "SaveGames" if f == "SaveGames" else arks / f
-                if (dst.exists() or dst.is_symlink()) and not (stage / f).exists():
-                    if dst.is_dir():
-                        shutil.rmtree(dst)
-                    else:
-                        dst.unlink()
-            for entry in moved:
-                f = entry.rstrip("/")
-                dst = saved / f if f == "SaveGames" else arks / f
-                shutil.move(aside / f, dst)
-            raise
-        with (aside_root / "HISTORY.txt").open("a", encoding="utf-8") as f:
+def _stage_world(
+    stage_fn: Callable[[str, str], None], stage: Path, mp: str, label: str, full: bool, log: Log
+) -> list[str]:
+    """Copy the new world into STAGE with stage_fn and check it has a world file; returns what STAGE holds."""
+    log(f"Preparing {label} ...")
+    stage_fn(mp, str(stage))
+    staged_world = stage / f"{mp}.ark"
+    if not staged_world.is_file() or staged_world.stat().st_size == 0:
+        raise BackupError(f"{label} doesn't contain a {mp}.ark world file. Nothing was changed.")
+    staged = sorted(p.name for p in stage.iterdir())
+    log(
+        f"  contains: {mp}.ark ({staged_world.stat().st_size / 1e6:.1f} MB)"
+        + (f", {sum(f.endswith(PLAYER_EXT) for f in staged)} player/tribe files" if full else "")
+        + (", mod data (SaveGames)" if "SaveGames" in staged else "")
+    )
+    return staged
+
+
+def _new_aside_folder(aside_root: Path, stamp: str) -> Path:
+    """A new, empty saves-set-aside/<STAMP>/ (STAMP-2, -3, ... for two restores or imports in the same second)."""
+    n = 2
+    while (aside_root / stamp).exists():
+        stamp = f"{_now_stamp()}-{n}"
+        n += 1
+    aside = aside_root / stamp
+    aside.mkdir(parents=True)
+    return aside
+
+
+def _move_world_aside(arks: Path, saved: Path, aside: Path, mp: str, full: bool, staged: list[str]) -> list[str]:
+    """Move the current world (and for FULL, the players, tribes and mod data) into ASIDE; returns what moved."""
+    moved = []
+    names = [f"{mp}.ark", f"{mp}.tmp"] + [f"{mp}_{k}.bak" for k in BAK_KINDS]
+    if full:
+        names += [p.name for p in arks.iterdir() if p.name.endswith(PLAYER_EXT)]
+    for f in names:
+        p = arks / f
+        if p.is_file():
+            shutil.move(p, aside / f)
+            moved.append(f)
+    if full and "SaveGames" in staged and (saved / "SaveGames").is_dir():
+        shutil.move(saved / "SaveGames", aside / "SaveGames")
+        moved.append("SaveGames/")
+    return moved
+
+
+def _note_aside(aside: Path, label: str, ident: str, moved: list[str], log: Log) -> None:
+    """Write ASIDE/INFO.txt about what was moved there, or remove ASIDE if nothing was (there was no world)."""
+    if moved:
+        with (aside / "INFO.txt").open("w", encoding="utf-8") as f:
             f.write(
-                f"{stamp}  restored {ident}  "
-                + (f"(previous world in {stamp}/)\n" if moved else "(there was no world before)\n")
+                f"Current world set aside on {aside.name} before putting {label} in place\n"
+                f"Restored item: {ident}\nMoved here: {', '.join(moved)}\n"
             )
-        log(f"Put {label} in place as {mp}.ark" + ("" if full else " (players and tribes unchanged)") + ".")
-        return {"aside": f"{ASIDE_DIR}/{stamp}" if moved else None}
-    finally:
-        shutil.rmtree(stage, ignore_errors=True)
+        log(
+            f"Current world moved aside to {ASIDE_DIR}/{aside.name}/ ({len(moved)} item(s)); restore it from the list "
+            "to undo."
+        )
+    else:
+        aside.rmdir()  # nothing to undo: there was no world yet
+        log("There was no world here yet, so nothing needed to be moved aside.")
+
+
+def _put_staged_in_place(
+    stage: Path, staged: list[str], arks: Path, saved: Path, aside: Path, moved: list[str], log: Log
+) -> None:
+    """Move the staged files into the save folders; if that fails, put the previous world (MOVED) back."""
+    try:
+        for f in staged:
+            dst = saved / "SaveGames" if f == "SaveGames" else arks / f
+            shutil.move(stage / f, dst)
+            _open_perms(dst)
+    except BaseException as e:
+        log(f"Restore failed while copying ({e}); putting the previous world back.")
+        for f in staged:
+            dst = saved / "SaveGames" if f == "SaveGames" else arks / f
+            if (dst.exists() or dst.is_symlink()) and not (stage / f).exists():
+                if dst.is_dir():
+                    shutil.rmtree(dst)
+                else:
+                    dst.unlink()
+        for entry in moved:
+            f = entry.rstrip("/")
+            dst = saved / f if f == "SaveGames" else arks / f
+            shutil.move(aside / f, dst)
+        raise
 
 
 def _stage(folder: StrPath, it: dict[str, Any], mp: str, stage: StrPath) -> None:

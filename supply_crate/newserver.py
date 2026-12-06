@@ -297,6 +297,12 @@ def defaults(root: StrPath) -> dict[str, Any]:
     }
 
 
+def _workshop_id(text: str) -> str:
+    """The mod ID in a Workshop link (…?id=123), or TEXT itself."""
+    m = re.search(r"[?&]id=(\d+)", text)
+    return m.group(1) if m else text
+
+
 def _mods(value: object) -> list[str]:
     """'1,2, 3' or a list, Workshop links allowed -> ['1','2','3'] (order kept, duplicates dropped)."""
     items = value if isinstance(value, list) else re.split(r"[\s,]+", str(value or ""))
@@ -305,8 +311,7 @@ def _mods(value: object) -> list[str]:
         it = str(item).strip()
         if not it:
             continue
-        m = re.search(r"[?&]id=(\d+)", it)
-        v = m.group(1) if m else it
+        v = _workshop_id(it)
         if not re.fullmatch(r"\d{4,12}", v):
             raise NewServerError(f"“{it}” isn't a Steam Workshop mod ID (a number) or Workshop link.")
         if v not in out:
@@ -314,50 +319,58 @@ def _mods(value: object) -> list[str]:
     return out
 
 
-def plan(root: StrPath, req: dict[str, Any], check_host: bool = True) -> tuple[dict[str, Any], list[str]]:
-    """Validate a wizard request. Returns (plan dict, [problems]). Never writes anything."""
-    root = Path(root).absolute()
-    problems = []
-    name = " ".join(str(req.get("name") or "").split())
+def _name_problems(name: str) -> list[str]:
+    """What is wrong with the server name NAME."""
     if not name:
-        problems.append("Give the server a name.")
-    elif len(name) > MAX_NAME:
-        problems.append(f"The server name is too long ({MAX_NAME} characters at most).")
-    elif re.search(r"[\"\\$`?]", name) or any(ord(c) < 32 for c in name):
-        problems.append("The server name can't contain \" \\ $ ` or ?.")
-    folder = str(req.get("folder") or "").strip() or (unique_folder(root, folder_from_name(name)) if name else "")
+        return ["Give the server a name."]
+    if len(name) > MAX_NAME:
+        return [f"The server name is too long ({MAX_NAME} characters at most)."]
+    if re.search(r"[\"\\$`?]", name) or any(ord(c) < 32 for c in name):
+        return ["The server name can't contain \" \\ $ ` or ?."]
+    return []
+
+
+def _folder_problems(root: Path, folder: str) -> list[str]:
+    """What is wrong with the folder name FOLDER for a new server in ROOT."""
     if folder and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", folder):
-        problems.append(
-            "The folder name can only use letters, numbers, - _ and . (and must start with a letter or number)."
-        )
-    elif folder and (
+        return ["The folder name can only use letters, numbers, - _ and . (and must start with a letter or number)."]
+    if folder and (
         folder.lower() in RESERVED_FOLDERS
         or (root / folder).exists()
         or folder.lower() in {e.name.lower() for e in root.iterdir()}
     ):
-        problems.append(f"There is already a folder called {folder} in {root}.")
-    map_id = str(req.get("map") or "TheIsland").strip()
+        return [f"There is already a folder called {folder} in {root}."]
+    return []
+
+
+def _map_problems(map_id: str, map_mod: str) -> list[str]:
+    """What is wrong with the map name MAP_ID and the map's mod ID MAP_MOD."""
+    problems = []
     if not re.fullmatch(r"[A-Za-z0-9_]{2,64}", map_id):
         problems.append("The map name can only use letters, numbers and _ (for example TheIsland or Ragnarok).")
-    map_mod = str(req.get("mapModId") or "").strip()
-    m = re.search(r"[?&]id=(\d+)", map_mod)
-    map_mod = m.group(1) if m else map_mod
     if map_mod and not re.fullmatch(r"\d{4,12}", map_mod):
         problems.append("The map's mod ID must be a Steam Workshop ID (a number).")
-    copy_from = str(req.get("copyFrom") or "").strip()
-    world = str(req.get("world") or "").strip()
-    world_src = None
-    if world:
-        try:
-            world_src = worlds.resolve(root, world)
-        except worlds.WorldImportError as e:
-            problems.append(f"World to import: {e}")
-        else:
-            if world_src["map"] != map_id:
-                problems.append(
-                    f"The world to import is for the map {world_src['map']}; set the map to {world_src['map']}."
-                )
-    raw_mods = req.get("mods")
+    return problems
+
+
+def _world_to_import(root: Path, world: str, map_id: str) -> tuple[dict[str, Any] | None, list[str]]:
+    """(the world WORLD to import, or None when none is given or it can't be found; its problems)."""
+    if not world:
+        return None, []
+    try:
+        world_src = worlds.resolve(root, world)
+    except worlds.WorldImportError as e:
+        return None, [f"World to import: {e}"]
+    if world_src["map"] != map_id:
+        return world_src, [f"The world to import is for the map {world_src['map']}; set the map to {world_src['map']}."]
+    return world_src, []
+
+
+def _mod_list(
+    root: Path, raw_mods: object, world_src: dict[str, Any] | None, copy_from: str, map_mod: str
+) -> tuple[list[str], list[str]]:
+    """(the new server's mods, problems). Not given: the imported world's or the copied server's mods."""
+    problems = []
     if raw_mods is None and world_src:  # not given: the mods the world was played with
         raw_mods = ",".join(world_src["mods"])
     if raw_mods is None and copy_from in server_folders(root):  # not given: the copied server's mods
@@ -369,8 +382,12 @@ def plan(root: StrPath, req: dict[str, Any], check_host: bool = True) -> tuple[d
         mods = []
     if map_mod:  # a mod map is loaded from its mod, which goes first in the list
         mods = [map_mod] + [x for x in mods if x != map_mod]
-    admin = str(req.get("adminPassword") or "")
-    join = str(req.get("joinPassword") or "")
+    return mods, problems
+
+
+def _password_problems(admin: str, join: str) -> list[str]:
+    """What is wrong with the admin and join passwords."""
+    problems = []
     if not admin:
         problems.append("Set an admin password (it is also the RCON password the manager uses).")
     for label, pw in (("admin password", admin), ("join password", join)):
@@ -380,6 +397,44 @@ def plan(root: StrPath, req: dict[str, Any], check_host: bool = True) -> tuple[d
             )
     if admin and join and admin == join:
         problems.append("Use a different admin password from the join password, or players could use admin commands.")
+    return problems
+
+
+def _name_clash_problems(root: Path, container: str, project: str) -> list[str]:
+    """Problems when the container or Compose project name is already used by a server or Docker."""
+    problems = []
+    _, containers, projects = taken(root)
+    if container in containers:
+        problems.append(
+            f"The container name {container} is already used by {containers[container]}. Pick another folder name."
+        )
+    elif container in (docker_names() or set()):
+        problems.append(f"A Docker container called {container} already exists. Pick another folder name.")
+    if project in projects:
+        problems.append(
+            f"The Docker Compose project name {project} is already used by {projects[project]}. Pick another "
+            "folder name."
+        )
+    return problems
+
+
+def plan(root: StrPath, req: dict[str, Any], check_host: bool = True) -> tuple[dict[str, Any], list[str]]:
+    """Validate a wizard request. Returns (plan dict, [problems]). Never writes anything."""
+    root = Path(root).absolute()
+    name = " ".join(str(req.get("name") or "").split())
+    problems = _name_problems(name)
+    folder = str(req.get("folder") or "").strip() or (unique_folder(root, folder_from_name(name)) if name else "")
+    problems += _folder_problems(root, folder)
+    map_id = str(req.get("map") or "TheIsland").strip()
+    map_mod = _workshop_id(str(req.get("mapModId") or "").strip())
+    problems += _map_problems(map_id, map_mod)
+    copy_from = str(req.get("copyFrom") or "").strip()
+    world = str(req.get("world") or "").strip()
+    world_src, world_problems = _world_to_import(root, world, map_id)
+    mods, mod_problems = _mod_list(root, req.get("mods"), world_src, copy_from, map_mod)
+    admin = str(req.get("adminPassword") or "")
+    join = str(req.get("joinPassword") or "")
+    problems += world_problems + mod_problems + _password_problems(admin, join)
     if copy_from and copy_from not in server_folders(root):
         problems.append(f"Can't copy settings from {copy_from}: no such server.")
     ports = req.get("ports") or {}
@@ -388,18 +443,7 @@ def plan(root: StrPath, req: dict[str, Any], check_host: bool = True) -> tuple[d
     container = container_from_folder(folder) if folder else ""
     project = project_from_folder(folder) if folder else ""
     if folder:
-        _, containers, projects = taken(root)
-        if container in containers:
-            problems.append(
-                f"The container name {container} is already used by {containers[container]}. Pick another folder name."
-            )
-        elif container in (docker_names() or set()):
-            problems.append(f"A Docker container called {container} already exists. Pick another folder name.")
-        if project in projects:
-            problems.append(
-                f"The Docker Compose project name {project} is already used by {projects[project]}. Pick another "
-                "folder name."
-            )
+        problems += _name_clash_problems(root, container, project)
     p = {
         "name": name,
         "folder": folder,
@@ -542,45 +586,62 @@ def render_env(base_text: str, p: dict[str, Any]) -> str:
     return "\n".join(out) + "\n"
 
 
+def _is_section_header(line: str) -> bool:
+    """True for an INI section header line such as [ServerSettings]."""
+    s = line.strip()
+    return s.startswith("[") and s.endswith("]")
+
+
+def _section_range(lines: list[str], section: str) -> tuple[int, int] | None:
+    """(header line, line after the section) of the first [SECTION] (case-insensitive), or None."""
+    sec, start = section.lower(), None
+    for i, line in enumerate(lines):
+        if _is_section_header(line):
+            if start is not None:
+                return start, i
+            if line.strip()[1:-1].lower() == sec:
+                start = i
+    return None if start is None else (start, len(lines))
+
+
+def _set_in_section(lines: list[str], start: int, end: int, key: str, value: str) -> tuple[list[str], bool]:
+    """Set KEY to VALUE in lines START+1..END and drop its duplicates; returns (lines, whether KEY was there)."""
+    out, hit = lines[: start + 1], False
+    for line in lines[start + 1 : end]:
+        s = line.strip()
+        if "=" in s and not s.startswith((";", "#")) and s.split("=", 1)[0].strip().lower() == key.lower():
+            if not hit:  # a duplicate of a single-value key would win in ARK: drop it
+                out.append(f"{s.split('=', 1)[0].strip()}={value}")
+                hit = True
+        else:
+            out.append(line)
+    return out + lines[end:], hit
+
+
+def _add_to_section(lines: list[str], start: int, line: str) -> None:
+    """Insert LINE at the end of the section whose header is line START, before its trailing blank lines."""
+    e = start + 1
+    while e < len(lines) and not _is_section_header(lines[e]):
+        e += 1
+    while e > start + 1 and not lines[e - 1].strip():
+        e -= 1
+    lines.insert(e, line)
+
+
 def ini_set(text: str, section: str, key: str, value: str, add: bool = False) -> str:
     """Line-preserving INI edit: replace key's value in [section] (case-insensitive); add it only if add=True."""
-    lines: list[Any] = text.replace("\r\n", "\n").split("\n")  # None marks a line to drop
-    sec, start, end = section.lower(), None, None
-    for i, line in enumerate(lines):
-        s = line.strip()
-        if s.startswith("[") and s.endswith("]"):
-            if start is not None:
-                end = i
-                break
-            if s[1:-1].lower() == sec:
-                start = i
-    if start is not None and end is None:
-        end = len(lines)
-    if start is not None:
-        hit = False
-        for i in range(start + 1, end):  # type: ignore[arg-type]  # end is set when start is
-            s = lines[i].strip()
-            if "=" in s and not s.startswith((";", "#")) and s.split("=", 1)[0].strip().lower() == key.lower():
-                if hit:
-                    lines[i] = None  # a duplicate of a single-value key would win in ARK: drop it
-                else:
-                    lines[i] = f"{s.split('=', 1)[0].strip()}={value}"
-                    hit = True
-        lines = [x for x in lines if x is not None]
-        if hit or not add:
+    lines = text.replace("\r\n", "\n").split("\n")
+    where = _section_range(lines, section)
+    if where is None:
+        if not add:
             return "\n".join(lines)
-        e = start + 1
-        while e < len(lines) and not (lines[e].strip().startswith("[") and lines[e].strip().endswith("]")):
-            e += 1
-        while e > start + 1 and not lines[e - 1].strip():
-            e -= 1
-        lines.insert(e, f"{key}={value}")
-        return "\n".join(lines)
-    if not add:
-        return "\n".join(lines)
-    while lines and not lines[-1].strip():
-        lines.pop()
-    return "\n".join([*lines, "", f"[{section}]", f"{key}={value}", ""])
+        while lines and not lines[-1].strip():
+            lines.pop()
+        return "\n".join([*lines, "", f"[{section}]", f"{key}={value}", ""])
+    lines, hit = _set_in_section(lines, *where, key, value)
+    if not hit and add:
+        _add_to_section(lines, where[0], f"{key}={value}")
+    return "\n".join(lines)
 
 
 def render_gus(base_text: str, p: dict[str, Any], max_players: str) -> str:
@@ -671,58 +732,54 @@ def _ids_from(root: StrPath, copy_from: str) -> dict[str, str]:
     return {"PUID": str(os.getuid()), "PGID": str(os.getgid())}
 
 
-def create(
-    root: StrPath, req: dict[str, Any], log: Callable[[str], object] = print, check_host: bool = True
-) -> dict[str, Any]:
-    """Write the new server folder. Returns the plan. Raises NewServerError with all problems."""
-    root = Path(root).absolute()
-    p, problems = plan(root, req, check_host=check_host)
-    if problems:
-        raise NewServerError("\n".join(problems))
-    src = root / p["copyFrom"] if p["copyFrom"] else None
+def _base_text(src: Path | None, rel: str, template_rel: str, fallback: str = "") -> str:
+    """The text of SRC/REL (the server copied from), else of the template's TEMPLATE_REL, else FALLBACK."""
+    return (_read(src / rel) if src else None) or _read(TEMPLATE / template_rel) or fallback
+
+
+def _compose_text(src: Path | None, p: dict[str, Any], tz: str, ids: dict[str, str]) -> tuple[str, list[str]]:
+    """(compose.yaml for the plan P, notes): from the copied server's file, or the template if its layout is odd."""
     tpl_compose = _read(TEMPLATE / "compose.yaml")
     if tpl_compose is None:
         raise NewServerError(f"Template not found: {TEMPLATE}")
-    tz = (compose_value(src, "TZ") if src else None) or _host_tz(root)
-    ids = _ids_from(root, p["copyFrom"])
-    notes = []
-    compose = None
+    notes: list[str] = []
     if src:
         try:
-            compose = render_compose(_read(src / "compose.yaml") or "", p, tz, ids)
+            return render_compose(_read(src / "compose.yaml") or "", p, tz, ids), notes
         except NewServerError as e:
             notes.append(f"{p['copyFrom']}'s compose.yaml has an unusual layout ({e}); used the standard one instead.")
-    if compose is None:
-        compose = render_compose(tpl_compose, p, tz, ids)
-    env_base = (_read(src / "server.env") if src else None) or _read(TEMPLATE / "server.env.example") or ""
-    env = render_env(env_base, p)
-    gus_src = (
-        (_read(src / "config" / "GameUserSettings.ini") if src else None)
-        or _read(TEMPLATE / "config" / "GameUserSettings.ini")
-        or "[ServerSettings]\n"
-    )
-    game_ini = (
-        (_read(src / "config" / "Game.ini") if src else None)
-        or _read(TEMPLATE / "config" / "Game.ini")
-        or "[/script/shootergame.shootergamemode]\n"
-    )
+    return render_compose(tpl_compose, p, tz, ids), notes
+
+
+def _server_files(root: Path, p: dict[str, Any]) -> tuple[dict[str, str], list[str]]:
+    """({relative path: text} of the new server's files, notes) for the plan P."""
+    src = root / p["copyFrom"] if p["copyFrom"] else None
+    tz = (compose_value(src, "TZ") if src else None) or _host_tz(root)
+    compose, notes = _compose_text(src, p, tz, _ids_from(root, p["copyFrom"]))
+    env = render_env(_base_text(src, "server.env", "server.env.example"), p)
+    gus_src = _base_text(src, "config/GameUserSettings.ini", "config/GameUserSettings.ini", "[ServerSettings]\n")
+    game_ini = _base_text(src, "config/Game.ini", "config/Game.ini", "[/script/shootergame.shootergamemode]\n")
     maxp = launchline.read_env_file(src / "server.env").get("MAX_PLAYERS") if src else None
     maxp = maxp or launchline.read_env_file(TEMPLATE / "server.env.example").get("MAX_PLAYERS") or "70"
-    gus = render_gus(gus_src, p, maxp)
-    readme = render_readme(p, REPO_DIR)
+    files = {
+        "compose.yaml": compose,
+        "server.env": env,
+        "config/GameUserSettings.ini": render_gus(gus_src, p, maxp),
+        "config/Game.ini": game_ini,
+        "README.md": render_readme(p, REPO_DIR),
+    }
+    return files, notes
 
-    # Build in a hidden folder next to the final one, then rename: the manager never sees a half-made server.
+
+def _write_server_folder(root: Path, p: dict[str, Any], files: dict[str, str]) -> None:
+    """Write FILES and the start/stop scripts to the plan's folder.
+
+    Built in a hidden folder next to the final one, then renamed: the manager never sees a half-made server.
+    """
     tmp = Path(tempfile.mkdtemp(prefix=f".new-{p['folder']}-", dir=root))
     try:
         (tmp / "config").mkdir()
         (tmp / "data").mkdir()  # made by us, so Docker doesn't create it owned by root
-        files = {
-            "compose.yaml": compose,
-            "server.env": env,
-            "config/GameUserSettings.ini": gus,
-            "config/Game.ini": game_ini,
-            "README.md": readme,
-        }
         for rel, text in files.items():
             with (tmp / rel).open("w", encoding="utf-8", newline="\n") as f:
                 f.write(text)
@@ -737,6 +794,18 @@ def create(
     except BaseException:
         shutil.rmtree(tmp, ignore_errors=True)
         raise
+
+
+def create(
+    root: StrPath, req: dict[str, Any], log: Callable[[str], object] = print, check_host: bool = True
+) -> dict[str, Any]:
+    """Write the new server folder. Returns the plan. Raises NewServerError with all problems."""
+    root = Path(root).absolute()
+    p, problems = plan(root, req, check_host=check_host)
+    if problems:
+        raise NewServerError("\n".join(problems))
+    files, notes = _server_files(root, p)
+    _write_server_folder(root, p, files)
     log(f"Created {p['path']}")
     p["notes"] = notes
     return p
@@ -823,6 +892,66 @@ def container_state(ctr: str) -> str | None:
         return None
 
 
+def _stopped_container(d: Path) -> tuple[str | None, str]:
+    """(container name, state) of the server in D; NewServerError if Docker can't tell or it isn't stopped.
+
+    The state is "" when there is no container.
+    """
+    ctr = launchline.container_name(d)
+    state = container_state(ctr) if ctr else ""
+    if state is None:
+        raise NewServerError("Can't ask Docker about the server's container, so nothing was changed.")
+    if state in ("running", "restarting", "paused"):
+        raise NewServerError(
+            f"The server is still {state}. Stop it first (Remove does this for you); "
+            "if it is stuck in a crash loop, use Force stop."
+        )
+    return ctr, state
+
+
+def _archive_folder_for(root: Path, d: Path, stamp: str) -> Path:
+    """Archive/<folder>-removed-<STAMP> for the server folder D; the Archive folder is made, on D's drive."""
+    dest_root = archive_dir(root)
+    try:
+        dest_root.mkdir(parents=True, exist_ok=True)
+    except OSError as e:
+        raise NewServerError(f"Can't create {dest_root}: {e}") from e
+    if dest_root.stat().st_dev != d.stat().st_dev:
+        raise NewServerError(
+            f"{dest_root} is on a different drive, so the folder can't simply be moved there. Nothing was changed."
+        )
+    return dest_root / f"{d.name}-removed-{stamp}"
+
+
+def _remove_container(d: Path, ctr: str, log: Callable[[str], object]) -> None:
+    """Remove the stopped container CTR of the server in D, and its Compose network."""
+    r = subprocess.run(["docker", "rm", ctr], check=False, capture_output=True, text=True, timeout=60)
+    if r.returncode != 0:
+        raise NewServerError(
+            f"Docker couldn't remove the container {ctr}: {(r.stderr or r.stdout).strip()}. Nothing was moved."
+        )
+    log(f"Removed the stopped container {ctr} (it is made again by ./start.sh if you bring the server back).")
+    project = compose_value(d, "name") or d.name.lower()
+    subprocess.run(
+        ["docker", "network", "rm", f"{project}_default"], check=False, capture_output=True, text=True, timeout=30
+    )
+
+
+def _write_removed_note(dest: Path, stamp: str, d: Path) -> None:
+    """REMOVED.txt in the archived folder DEST: when, from where, and how to bring it back (best effort)."""
+    try:
+        with (dest / "REMOVED.txt").open("w", encoding="utf-8") as f:
+            f.write(
+                f"Removed from the manager on {stamp}. It was {d}\n"
+                "Nothing was deleted: the world, backups, settings and game files are all in this folder.\n"
+                f"To bring it back: move this folder back to {d} and run ./start.sh there.\n"
+                "To free the disk space for good: delete this folder (the data/ folder holds the ~20 GB of game "
+                "files).\n"
+            )
+    except OSError:
+        pass
+
+
 def remove(root: StrPath, folder: str, log: Callable[[str], object] = print) -> Path:
     """Take a STOPPED server out of the manager.
 
@@ -834,54 +963,18 @@ def remove(root: StrPath, folder: str, log: Callable[[str], object] = print) -> 
     if folder not in server_folders(root):
         raise NewServerError(f"There is no server called {folder}.")
     d = root / folder
-    ctr = launchline.container_name(d)
-    state = container_state(ctr) if ctr else ""
-    if state is None:
-        raise NewServerError("Can't ask Docker about the server's container, so nothing was changed.")
-    if state in ("running", "restarting", "paused"):
-        raise NewServerError(
-            f"The server is still {state}. Stop it first (Remove does this for you); "
-            "if it is stuck in a crash loop, use Force stop."
-        )
-    dest_root = archive_dir(root)
+    ctr, state = _stopped_container(d)
     stamp = datetime.datetime.now().strftime("%Y-%m-%d_%H.%M.%S")
-    dest = dest_root / f"{folder}-removed-{stamp}"
-    try:
-        dest_root.mkdir(parents=True, exist_ok=True)
-    except OSError as e:
-        raise NewServerError(f"Can't create {dest_root}: {e}") from e
-    if dest_root.stat().st_dev != d.stat().st_dev:
-        raise NewServerError(
-            f"{dest_root} is on a different drive, so the folder can't simply be moved there. Nothing was changed."
-        )
-    if state:
-        r = subprocess.run(["docker", "rm", ctr], check=False, capture_output=True, text=True, timeout=60)  # type: ignore[list-item]  # state is only set when ctr is
-        if r.returncode != 0:
-            raise NewServerError(
-                f"Docker couldn't remove the container {ctr}: {(r.stderr or r.stdout).strip()}. Nothing was moved."
-            )
-        log(f"Removed the stopped container {ctr} (it is made again by ./start.sh if you bring the server back).")
-        project = compose_value(d, "name") or folder.lower()
-        subprocess.run(
-            ["docker", "network", "rm", f"{project}_default"], check=False, capture_output=True, text=True, timeout=30
-        )
+    dest = _archive_folder_for(root, d, stamp)
+    if state and ctr:
+        _remove_container(d, ctr, log)
     try:
         d.rename(dest)
     except OSError as e:
         raise NewServerError(
             f"Couldn't move {d} to {dest}: {e}. The container was removed; ./start.sh makes it again."
         ) from e
-    try:
-        with (dest / "REMOVED.txt").open("w", encoding="utf-8") as f:
-            f.write(
-                f"Removed from the manager on {stamp}. It was {d}\n"
-                "Nothing was deleted: the world, backups, settings and game files are all in this folder.\n"
-                f"To bring it back: move this folder back to {root}/{folder} and run ./start.sh there.\n"
-                "To free the disk space for good: delete this folder (the data/ folder holds the ~20 GB of game "
-                "files).\n"
-            )
-    except OSError:
-        pass
+    _write_removed_note(dest, stamp, d)
     log(f"Moved the server folder to {dest}. Nothing was deleted.")
     return dest
 
@@ -897,8 +990,8 @@ def _default_root() -> str:
     return str(nested if nested.is_dir() else parent)
 
 
-def main(argv: list[str]) -> int:
-    """Command-line entry point; returns the exit code (see the module docstring)."""
+def _parser() -> argparse.ArgumentParser:
+    """The command line's arguments."""
     ap = argparse.ArgumentParser(description="Create a new ARK server folder.", usage=__doc__)
     ap.add_argument("cmd", choices=("ports", "check", "create", "remove"))
     ap.add_argument("--server", help="remove: the server folder name (it must be stopped)")
@@ -912,28 +1005,41 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--admin-password")
     ap.add_argument("--join-password", default="")
     ap.add_argument("--ports", help="GAME,QUERY,RCON (raw socket = GAME+1)")
-    a = ap.parse_args(argv[1:])
-    if a.cmd == "ports":
-        used, _, _ = taken(a.root)
-        s = suggest_ports(a.root)
-        print(f"Suggested: game {s['game']}/udp, raw {s['raw']}/udp, query {s['query']}/udp, RCON {s['rcon']}/tcp")
-        for p in sorted(used):
-            print(f"  {p:5d}  {used[p]}")
-        return 0
-    if a.cmd == "remove":
-        if not a.server:
-            ap.error("remove needs --server <folder name>")
-        try:
-            remove(a.root, a.server, log=lambda *x: print(*x, flush=True))
-        except NewServerError as e:
-            print(f"ERROR: {e}", flush=True)
-            return 1
-        return 0
-    if a.cmd == "check":
-        r = preflight(a.root)
-        for c in r["checks"]:
-            print(f"[{c['level']}] {c['text']}")
-        return 0 if r["ok"] else 1
+    return ap
+
+
+def _cmd_ports(_ap: argparse.ArgumentParser, a: argparse.Namespace) -> int:
+    """The ports command: the suggested ports and the ones already used."""
+    used, _, _ = taken(a.root)
+    s = suggest_ports(a.root)
+    print(f"Suggested: game {s['game']}/udp, raw {s['raw']}/udp, query {s['query']}/udp, RCON {s['rcon']}/tcp")
+    for p in sorted(used):
+        print(f"  {p:5d}  {used[p]}")
+    return 0
+
+
+def _cmd_remove(ap: argparse.ArgumentParser, a: argparse.Namespace) -> int:
+    """The remove command (--server <folder>): take a stopped server out of the manager."""
+    if not a.server:
+        ap.error("remove needs --server <folder name>")
+    try:
+        remove(a.root, a.server, log=lambda *x: print(*x, flush=True))
+    except NewServerError as e:
+        print(f"ERROR: {e}", flush=True)
+        return 1
+    return 0
+
+
+def _cmd_check(_ap: argparse.ArgumentParser, a: argparse.Namespace) -> int:
+    """The check command: disk and memory before a first start."""
+    r = preflight(a.root)
+    for c in r["checks"]:
+        print(f"[{c['level']}] {c['text']}")
+    return 0 if r["ok"] else 1
+
+
+def _cmd_create(ap: argparse.ArgumentParser, a: argparse.Namespace) -> int:
+    """The create command (--name ...): write a new server folder."""
     if not a.name:
         ap.error("create needs --name")
     if a.ports:
@@ -968,6 +1074,16 @@ def main(argv: list[str]) -> int:
     )
     print(f"Start it with: cd '{p['path']}' && ./start.sh")
     return 0
+
+
+COMMANDS = {"ports": _cmd_ports, "remove": _cmd_remove, "check": _cmd_check, "create": _cmd_create}
+
+
+def main(argv: list[str]) -> int:
+    """Command-line entry point; returns the exit code (see the module docstring)."""
+    ap = _parser()
+    a = ap.parse_args(argv[1:])
+    return COMMANDS[a.cmd](ap, a)
 
 
 if __name__ == "__main__":

@@ -4,7 +4,7 @@ import re
 from typing import Any
 
 from ... import discordbot
-from ..base import HandlerBase, Route
+from ..base import BadRequestError, HandlerBase, Route
 
 
 def discord_info(bot: discordbot.Runner | None) -> dict[str, Any]:
@@ -55,30 +55,9 @@ class DiscordHandlers(HandlerBase):
         """PUT /api/discord: check and save bot settings, then restart the bot."""
         data = self.request_json()
         cfg = discordbot.load_config()
-        try:
-            if "allowedUsers" in data:
-                cfg["allowedUsers"] = discord_ids(data["allowedUsers"], "user")
-            if "allowedRoles" in data:
-                cfg["allowedRoles"] = discord_ids(data["allowedRoles"], "role")
-            if "channelId" in data:
-                ch = discord_ids(data["channelId"], "channel")
-                if len(ch) > 1:
-                    raise ValueError("Give one channel ID (or leave it empty for any channel).")
-                cfg["channelId"] = ch[0] if ch else ""
-        except ValueError as e:
-            return self.send_json(400, {"error": str(e)})
-        if "access" in data:
-            if data["access"] not in ("list", "discord"):
-                return self.send_json(400, {"error": "access must be 'list' or 'discord'"})
-            cfg["access"] = data["access"]
-        warning = None
-        token = str(data.get("token") or "").strip()
-        if token.lower().startswith("bot "):
-            token = token[4:].strip()
+        _apply_access(cfg, data)
+        token, warning = _token_from(data)
         if token:
-            problem, warning = discord_token_problem(token)
-            if problem:
-                return self.send_json(400, {"error": problem})
             cfg["token"] = token
         if data.get("clearToken"):
             cfg["token"], cfg["enabled"] = "", False
@@ -103,6 +82,39 @@ class DiscordHandlers(HandlerBase):
             return self.send_json(200, discordbot.check_token(cfg["token"]))
         except discordbot.DiscordError as e:
             return self.send_json(400, {"error": str(e)})
+
+
+def _apply_access(cfg: dict[str, Any], data: dict[str, Any]) -> None:
+    """Who may use the bot, from the page's DATA, into CFG; BadRequestError (400) when a value is wrong."""
+    try:
+        if "allowedUsers" in data:
+            cfg["allowedUsers"] = discord_ids(data["allowedUsers"], "user")
+        if "allowedRoles" in data:
+            cfg["allowedRoles"] = discord_ids(data["allowedRoles"], "role")
+        if "channelId" in data:
+            ch = discord_ids(data["channelId"], "channel")
+            if len(ch) > 1:
+                raise ValueError("Give one channel ID (or leave it empty for any channel).")
+            cfg["channelId"] = ch[0] if ch else ""
+    except ValueError as e:
+        raise BadRequestError(str(e)) from e
+    if "access" in data:
+        if data["access"] not in ("list", "discord"):
+            raise BadRequestError("access must be 'list' or 'discord'")
+        cfg["access"] = data["access"]
+
+
+def _token_from(data: dict[str, Any]) -> tuple[str, str | None]:
+    """(the bot token pasted on the page, without "Bot "; a warning about it or None); BadRequestError if wrong."""
+    token = str(data.get("token") or "").strip()
+    if token.lower().startswith("bot "):
+        token = token[4:].strip()
+    if not token:
+        return "", None
+    problem, warning = discord_token_problem(token)
+    if problem:
+        raise BadRequestError(problem)
+    return token, warning
 
 
 def discord_token_problem(token: str) -> tuple[str | None, str | None]:

@@ -36,15 +36,17 @@ select = [
     "S",    # security (bandit)
     "PTH",  # pathlib instead of os.path
     "PL",   # pylint
-    "C90",  # complexity (limits switched on in ROADMAP step D21)
+    "C90",  # complexity: at most 10 paths through a function (PL adds: 12 branches, 50 statements)
     "RET",  # return statements
     "ARG",  # unused arguments
     "PERF", # performance
     "ERA",  # commented-out code
 ]
 ignore = [
-    # Long functions are split in ROADMAP step D21; these limits are switched on then.
-    "C901", "PLR0911", "PLR0912", "PLR0913", "PLR0915", "PLR0917",
+    # Early returns are guard clauses: a handler answers each kind of wrong request with its own return.
+    "PLR0911",
+    # The scheduler's per-server steps get the server's state as arguments instead of through shared fields.
+    "PLR0913", "PLR0917",
     # Every command is a list run without a shell, and docker/bash/arkmanager are found on PATH on purpose.
     "S603", "S607",
     # Google style: __init__ arguments are described in the class docstring.
@@ -73,6 +75,7 @@ allow-magic-value-types = ["int", "str", "bytes"]
     "S310",    # tests only open http://127.0.0.1 URLs of the manager or a fake under test
     "S103",    # fake programs (docker, start.sh) must be executable
     "PTH",     # fixtures build fake server folders with os.path; the shipped code uses pathlib
+    "C901", "PLR0911", "PLR0912", "PLR0915",  # a fake (RCON) or fixture builder (game files) covers a whole format
 ]
 
 # mypy (https://mypy-lang.org/) checks the type hints:

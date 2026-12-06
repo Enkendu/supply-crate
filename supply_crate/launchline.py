@@ -217,9 +217,8 @@ def _arkopt(token: str) -> tuple[str, str]:
 
 
 # ---------------------------------------------------------------- the three lines
-def next_line(folder: StrPath) -> list[str]:
-    """Arguments (without the program) that the next start will use, plus where each part comes from."""
-    env = container_env(folder)
+def _config_variables(folder: StrPath, env: dict[str, str]) -> tuple[dict[str, str], list[str]]:
+    """({varname: value} from arkmanager.cfg and the instance file, the instance file's names in file order)."""
     inst = _read(Path(folder, AM_DIR, "instances", "main.cfg"))
     inst_text = inst.decode("utf-8", "replace") if inst is not None else DEFAULT_INSTANCE_CFG
     glob = (_read(Path(folder, AM_DIR, "arkmanager.cfg")) or b"").decode("utf-8", "replace")
@@ -228,41 +227,41 @@ def next_line(folder: StrPath) -> list[str]:
     for name, val in _cfg_assignments(inst_text, env):
         variables[name] = val
         order.append(name)
-    # The image's entrypoint: ARK_EXTRA_OPTS, DISABLE_BATTLEYE, ENABLE_CROSSPLAY become --arkopt arguments.
+    return variables, order
+
+
+def _entrypoint_options(env: dict[str, str]) -> list[str]:
+    """The image's entrypoint: ARK_EXTRA_OPTS, DISABLE_BATTLEYE, ENABLE_CROSSPLAY become --arkopt arguments."""
     extra = env.get("ARK_EXTRA_OPTS", "").split()
     if env.get("DISABLE_BATTLEYE", "").lower() == "true":
         extra.append("-NoBattlEye")
     if env.get("ENABLE_CROSSPLAY", "").lower() == "true":
         extra.append("-crossplay")
-    for tok in extra:
+    return extra
+
+
+def next_line(folder: StrPath) -> list[str]:
+    """Arguments (without the program) that the next start will use, plus where each part comes from."""
+    env = container_env(folder)
+    variables, order = _config_variables(folder, env)
+    for tok in _entrypoint_options(env):
         n, v = _arkopt(tok)
         variables[n] = v
     # arkmanager doRun: map, then ark_ options (config order, then the rest), ?listen, then flags/options.
-    url = env.get("SERVER_MAP") or "TheIsland"
-    used, opts = set(), []
-
-    def add(name: str) -> None:
-        """Add one config variable to the URL or the option list, once."""
-        if name in used:
-            return
-        used.add(name)
+    names = list(order)
+    for prefix in ("ark_", "arkflag_", "arkopt_"):
+        names += sorted(v for v in variables if v.startswith(prefix))
+    url, opts = env.get("SERVER_MAP") or "TheIsland", []
+    for name in dict.fromkeys(names):  # each once, first place kept
         val = variables[name]
         if name.startswith("ark_"):
-            nonlocal url
             key = name[4:]
             url += f"?{key}={val}" if val else f"?{key}"
         elif name.startswith("arkflag_"):
             opts.append("-" + name[8:])
         elif val:
             opts.append(f"-{name[7:]}={val}")
-
-    for name in order:
-        add(name)
-    for prefix in ("ark_", "arkflag_", "arkopt_"):
-        for name in sorted(v for v in variables if v.startswith(prefix)):
-            add(name)
-    url += "?listen"
-    return [url, *opts]
+    return [url + "?listen", *opts]
 
 
 def running_line(container: str | None, docker: str = "docker") -> list[str] | None:
@@ -501,82 +500,52 @@ def report(folder: StrPath, state: str | None = None, docker: str = "docker") ->
     }
 
 
+# What save_format_checks says, by id: {file} is the world file, {ver} its save version.
+SAVE_FORMAT_TEXTS = {
+    "noworld": "No saved world yet ({file}). The first save sets the format: with -newsaveformat the world is "
+    "written in the new format and will always need that switch.",
+    "newsave-missing": "{file} is in the new save format (version {ver}), but the next start won't have "
+    "-newsaveformat. The server would fail to load this world, fall back to an older copy and crash-loop. Add "
+    "-newsaveformat under Administration > Launch options > Other launch options. start.sh refuses to start the "
+    "server until it's there.",
+    "newsave-running": "The server is running WITHOUT -newsaveformat on a world in the new save format. It has "
+    "probably not loaded this world. Check the Server log before anyone plays, and stop it.",
+    "newsave-convert": "{file} is in the classic save format (version {ver}) and the next start has -newsaveformat. "
+    "ARK will write the new format at its next save, and from then on the world only loads with -newsaveformat "
+    "(one way). Back up first, or remove the switch if you didn't mean to convert.",
+    "format-unknown": "Couldn't tell the save format of {file} (version {ver}). Not checked.",
+    "newsave-ok": "{file} is in the new save format (version {ver}) and the launch line has -newsaveformat.",
+    "classic-ok": "{file} is in the classic save format (version {ver}); no -newsaveformat needed.",
+}
+
+
 def save_format_checks(world: dict[str, Any], nxt: Sequence[str], run: Sequence[str] | None) -> list[dict[str, str]]:
     """Messages ({level, id, text}) comparing the world's save format with the launch lines.
 
     NXT is the next start's line, RUN the live one (None when not running).
     """
-    out = []
     if not world.get("exists"):
-        out.append(
-            {
-                "level": "info",
-                "id": "noworld",
-                "text": f"No saved world yet ({world['file']}). The first save sets the format: with -newsaveformat "
-                "the world is written in the new format and will always need that switch.",
-            }
+        found = [("info", "noworld")]
+    else:
+        fmt = world.get("format")
+        nxt_has, run_has = has_flag(nxt, NEWSAVE_FLAG), (has_flag(run, NEWSAVE_FLAG) if run else None)
+        rules = (
+            (fmt == "new" and not nxt_has, "danger", "newsave-missing"),
+            (fmt == "new" and run is not None and not run_has, "danger", "newsave-running"),
+            (fmt == "classic" and nxt_has, "warn", "newsave-convert"),
+            (fmt == "unknown", "info", "format-unknown"),
+            (fmt == "new" and nxt_has and (run is None or run_has), "ok", "newsave-ok"),
+            (fmt == "classic" and not nxt_has, "ok", "classic-ok"),
         )
-        return out
-    fmt, ver = world.get("format"), world.get("version")
-    nxt_has, run_has = has_flag(nxt, NEWSAVE_FLAG), (has_flag(run, NEWSAVE_FLAG) if run else None)
-    if fmt == "new" and not nxt_has:
-        out.append(
-            {
-                "level": "danger",
-                "id": "newsave-missing",
-                "text": f"{world['file']} is in the new save format (version {ver}), but the next start won't have "
-                "-newsaveformat. The server would fail to load this world, fall back to an older copy and "
-                "crash-loop. Add -newsaveformat under Administration > Launch options > Other launch options. "
-                "start.sh refuses to start the server until it's there.",
-            }
-        )
-    if fmt == "new" and run is not None and not run_has:
-        out.append(
-            {
-                "level": "danger",
-                "id": "newsave-running",
-                "text": "The server is running WITHOUT -newsaveformat on a world in the new save format. It has "
-                "probably not loaded this world. Check the Server log before anyone plays, and stop it.",
-            }
-        )
-    if fmt == "classic" and nxt_has:
-        out.append(
-            {
-                "level": "warn",
-                "id": "newsave-convert",
-                "text": f"{world['file']} is in the classic save format (version {ver}) and the next start has "
-                "-newsaveformat. ARK will write the new format at its next save, and from then on the world "
-                "only loads with -newsaveformat (one way). Back up first, or remove the switch if you didn't "
-                "mean to convert.",
-            }
-        )
-    if fmt == "unknown":
-        out.append(
-            {
-                "level": "info",
-                "id": "format-unknown",
-                "text": f"Couldn't tell the save format of {world['file']} (version {ver}). Not checked.",
-            }
-        )
-    if fmt == "new" and nxt_has and (run is None or run_has):
-        out.append(
-            {
-                "level": "ok",
-                "id": "newsave-ok",
-                "text": (
-                    f"{world['file']} is in the new save format (version {ver}) and the launch line has -newsaveformat."
-                ),
-            }
-        )
-    if fmt == "classic" and not nxt_has:
-        out.append(
-            {
-                "level": "ok",
-                "id": "classic-ok",
-                "text": f"{world['file']} is in the classic save format (version {ver}); no -newsaveformat needed.",
-            }
-        )
-    return out
+        found = [(level, ident) for applies, level, ident in rules if applies]
+    return [
+        {
+            "level": level,
+            "id": ident,
+            "text": SAVE_FORMAT_TEXTS[ident].format(file=world["file"], ver=world.get("version")),
+        }
+        for level, ident in found
+    ]
 
 
 def env_text_blocks_world(folder: StrPath, env_text: str) -> str | None:
@@ -602,20 +571,17 @@ def env_text_blocks_world(folder: StrPath, env_text: str) -> str | None:
 
 
 # ---------------------------------------------------------------- CLI
-def main(argv: list[str]) -> int:
-    """Command-line entry point; returns the exit code (see the module docstring)."""
-    if len(argv) != 3 or argv[1] not in ("show", "check", "json"):
-        sys.exit(__doc__)
-    folder = Path(argv[2]).absolute()
-    if argv[1] == "check":
-        world = world_info(folder)
-        checks = save_format_checks(world, next_line(folder), None)
-        bad = [c for c in checks if c["level"] == "danger"]
-        for c in checks:
-            if c["level"] in ("danger", "warn"):
-                print(("REFUSING TO START: " if c["level"] == "danger" else "Note: ") + c["text"])
-        return EXIT_BLOCK if bad else 0
-    state = None
+def _check_before_start(folder: Path) -> int:
+    """The check command: print the save-format problems; EXIT_BLOCK when one must stop the start."""
+    checks = save_format_checks(world_info(folder), next_line(folder), None)
+    for c in checks:
+        if c["level"] in ("danger", "warn"):
+            print(("REFUSING TO START: " if c["level"] == "danger" else "Note: ") + c["text"])
+    return EXIT_BLOCK if any(c["level"] == "danger" for c in checks) else 0
+
+
+def _container_state(folder: Path) -> str | None:
+    """The state of the server's container ("running", ...), or None when Docker can't tell."""
     try:
         ctr = container_name(folder)
         r = subprocess.run(
@@ -625,13 +591,13 @@ def main(argv: list[str]) -> int:
             text=True,
             timeout=10,
         )
-        state = r.stdout.strip() if r.returncode == 0 else None
     except (OSError, subprocess.SubprocessError, TypeError):
-        pass
-    rep = report(folder, state)
-    if argv[1] == "json":
-        print(json.dumps(rep, indent=2))
-        return 0
+        return None
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
+def _print_report(rep: dict[str, Any]) -> None:
+    """The show command's text: world, running or last logged line, next line, checks and pending changes."""
     w = rep["world"]
     print(
         f"World:   {w['file']}"
@@ -647,6 +613,20 @@ def main(argv: list[str]) -> int:
         print(f"[{c['level']}] {c['text']}")
     for d in rep["pending"]:
         print(f"  changes at restart: {d['what']}: {d['from']} -> {d['to']}")
+
+
+def main(argv: list[str]) -> int:
+    """Command-line entry point; returns the exit code (see the module docstring)."""
+    if len(argv) != 3 or argv[1] not in ("show", "check", "json"):
+        sys.exit(__doc__)
+    folder = Path(argv[2]).absolute()
+    if argv[1] == "check":
+        return _check_before_start(folder)
+    rep = report(folder, _container_state(folder))
+    if argv[1] == "json":
+        print(json.dumps(rep, indent=2))
+    else:
+        _print_report(rep)
     return 0
 
 
