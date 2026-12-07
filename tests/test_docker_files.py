@@ -1,5 +1,5 @@
 """The optional container for the manager (docker/): the image has what the manager needs, the compose file keeps
-it on this PC, and nothing about running it in a terminal changes."""
+it on this PC, and nothing about running it in a terminal changes. Also the GitHub workflow that checks it."""
 
 import re
 from pathlib import Path
@@ -51,3 +51,19 @@ class DockerFilesTest(CheckCase):
         self.check("same default servers folder as settings.py", '"$parent/Servers"' in text)
         self.check("Archive found as worlds.ark_root does", '"$ARK_SERVERS_ROOT/Archive"' in text)
         self.check("terminal launcher unchanged", Path(REPO_DIR, "ark-manager.py").is_file())
+
+
+class WorkflowTest(CheckCase):
+    """The GitHub workflow: read-only, and every action pinned to a commit hash (a tag can be moved)."""
+
+    def test_pinned_and_read_only(self) -> None:
+        """Each `uses:` names a 40-character commit hash; the workflow may only read the repository."""
+        for wf in sorted((REPO_DIR / ".github" / "workflows").glob("*.yml")):
+            text = wf.read_text()
+            uses = re.findall(r"uses:\s*(\S+)", text)
+            self.check(f"{wf.name}: uses actions", bool(uses))
+            for u in uses:
+                self.check(
+                    f"{wf.name}: {u} pinned to a commit", re.fullmatch(r"[\w.-]+/[\w.-]+@[0-9a-f]{40}", u) is not None
+                )
+            self.check(f"{wf.name}: read-only", "permissions:\n  contents: read" in text)

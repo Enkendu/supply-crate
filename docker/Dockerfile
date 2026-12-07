@@ -3,6 +3,8 @@
 FROM python:3.13-slim
 
 # The manager drives the game servers with Bash and the Docker command line (docker and docker compose).
+# Not pinned to exact versions: Debian's stable packages only get fixes, and `docker/manager.sh update` picks them up.
+# hadolint ignore=DL3008
 RUN apt-get update \
     && apt-get install -y --no-install-recommends bash docker-cli docker-compose \
     && rm -rf /var/lib/apt/lists/*
