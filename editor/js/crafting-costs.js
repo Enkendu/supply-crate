@@ -3,7 +3,14 @@
 import { GAME_SECTION } from './constants.js';
 import { html } from './html.js';
 import { $, $$, CRAFTING_PAGE, formatArkFloat, formatNumber, state } from './state.js';
-import { addPickerHtml, rerenderPage, wireAddPicker, wireSearchBox } from './components.js';
+import {
+  addPickerHtml,
+  dropExactCopies,
+  exactCopiesText,
+  rerenderPage,
+  wireAddPicker,
+  wireSearchBox,
+} from './components.js';
 import { registerPage } from './pages.js';
 import {
   gameDataItemName,
@@ -205,17 +212,11 @@ function craftingPageHtml() {
   );
   const dups = Object.values(count).filter((n) => n > 1).length;
   let h = html`<h2 class="mt-4">Crafting costs</h2>\n  <div class="note">Change what an item costs to craft. Each entry replaces the item’s whole recipe, so list every resource it should need. Works for mod items too.\n  Changes take effect after <b>Save</b> and ${state.mode === 'api' ? html`a <b>Restart</b>` : 'a restart'}. Stored in Game.ini as <code>${CRAFTING_COSTS_KEY}</code>.</div>`;
-  const seen = new Set(),
-    copies = list.filter((e) => {
-      const k = e.raw.trim();
-      if (seen.has(k)) return true;
-      seen.add(k);
-      return false;
-    }).length;
+  const copies = dropExactCopies(list).gone;
   if (dups)
     h = html`${h}<div class="note warn">${dups} item${dups > 1 ? 's are' : ' is'} listed more than once. ARK uses only one recipe per item, so keep one entry and remove the others to be sure which one counts. They’re marked in red below.${
       copies
-        ? html`<div class="mt-8"><button type="button" class="btn small" id="crDedupe">Remove the ${copies} exact cop${copies === 1 ? 'y' : 'ies'}</button> <span class="help">Identical lines: one of each is kept, so nothing changes in game.</span></div>`
+        ? html`<div class="mt-8"><button type="button" class="btn small" id="crDedupe">Remove the ${exactCopiesText(copies)}</button> <span class="help">Identical lines: one of each is kept, so nothing changes in game.</span></div>`
         : ''
     }</div>`;
   h = html`${h}<div class="toolbar"><input type="search" id="crQ" placeholder="Search items or resources…" value="${craftingState.q}"><button type="button" class="btn primary" id="crAdd">＋ Add an item</button></div>`;
@@ -283,22 +284,11 @@ function wireCraftingPage() {
   const dd = $('#crDedupe');
   if (dd)
     dd.onclick = () => {
-      const seen = new Set(),
-        keep = [];
-      let gone = 0;
-      for (const e of craftingOverrides()) {
-        const k = e.raw.trim();
-        if (seen.has(k)) {
-          gone++;
-          continue;
-        }
-        seen.add(k);
-        keep.push(e.raw);
-      }
+      const { keep, gone } = dropExactCopies(craftingOverrides());
       writeCraftingOverrides(keep);
       craftingState.open = new Set();
       rerenderCraftingPage();
-      toast(`Removed ${gone} exact cop${gone === 1 ? 'y' : 'ies'}. Click Save to keep it.`);
+      toast(`Removed ${exactCopiesText(gone)}. Click Save to keep it.`);
     };
   wireRescanLink();
   wireAddPicker({

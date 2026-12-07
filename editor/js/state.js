@@ -248,6 +248,20 @@ export function formatNumber(v) {
   return String(+n.toFixed(6));
 }
 /**
+ * A time (Unix seconds) as a local date and time, e.g. 6 Dec 2026, 14:05.
+ * @param {number} t
+ * @returns {string}
+ */
+export function formatDateTime(t) {
+  return new Date(t * 1000).toLocaleString([], {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+/**
  * Whether v is setting c's default (undefined, not set, counts as the default).
  * @param {Setting} c
  * @param {string | undefined} v

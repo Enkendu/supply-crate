@@ -1,6 +1,8 @@
 /* The palette, spacing scale and corner radii: the only place with colour values (Stylelint checks this). */
 /* stylelint-disable color-no-hex */
 :root {
+  /* stylelint-disable-next-line value-keyword-case -- font family names, not keywords */
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
   --bg: #14161a;
   --panel: #1c1f25;
   --panel2: #23272f;
@@ -362,11 +364,7 @@ h2 {
 }
 
 .row .key {
-  font:
-    12px ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    monospace;
+  font: 12px var(--font-mono);
   color: var(--muted);
 }
 
@@ -666,11 +664,7 @@ textarea {
 .logb {
   flex: 1;
   overflow: auto;
-  font:
-    12.5px/1.45 ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    monospace;
+  font: 12.5px/1.45 var(--font-mono);
   padding: var(--space-8) var(--space-12);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -763,11 +757,7 @@ table.diff {
   width: 100%;
   border-collapse: collapse;
   background: var(--pre-bg);
-  font:
-    12px/1.5 ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    monospace;
+  font: 12px/1.5 var(--font-mono);
 }
 
 table.diff td {
@@ -988,11 +978,7 @@ table.diff tr.gap td {
 }
 
 .pl .key {
-  font:
-    12px ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    monospace;
+  font: 12px var(--font-mono);
   color: var(--muted);
 }
 
@@ -1021,11 +1007,7 @@ table.diff tr.gap td {
   height: 300px;
   overflow: auto;
   padding: var(--space-8) var(--space-12);
-  font:
-    12.5px/1.45 ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    monospace;
+  font: 12.5px/1.45 var(--font-mono);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   color: var(--console-text);
@@ -1050,7 +1032,8 @@ table.diff tr.gap td {
   color: var(--muted);
 }
 
-.bk {
+.bk,
+.lt {
   width: 100%;
   border-collapse: collapse;
   background: var(--panel);
@@ -1067,7 +1050,8 @@ table.diff tr.gap td {
   vertical-align: top;
 }
 
-.bk th {
+.bk th,
+.lt th {
   color: var(--muted);
   font-weight: 550;
   font-size: 12px;
@@ -1093,11 +1077,7 @@ table.diff tr.gap td {
 }
 
 .bk .nm {
-  font:
-    11.5px ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    monospace;
+  font: 11.5px var(--font-mono);
   color: var(--muted);
   word-break: break-all;
 }
@@ -1163,11 +1143,7 @@ main a:not(.btn) {
   border: 1px solid var(--line);
   border-radius: var(--radius-8);
   padding: var(--space-10) var(--space-12);
-  font:
-    12.5px/1.55 ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    monospace;
+  font: 12.5px/1.55 var(--font-mono);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   color: var(--field-text);
@@ -1196,15 +1172,6 @@ main a:not(.btn) {
   margin: 0;
 }
 
-.lt {
-  width: 100%;
-  border-collapse: collapse;
-  background: var(--panel);
-  border-radius: var(--radius-8);
-  overflow: hidden;
-  margin-bottom: var(--space-6);
-}
-
 .lt th,
 .lt td {
   border-bottom: 1px solid var(--line);
@@ -1213,27 +1180,13 @@ main a:not(.btn) {
   vertical-align: top;
 }
 
-.lt th {
-  color: var(--muted);
-  font-weight: 550;
-  font-size: 12px;
-}
-
 .lt td.k {
-  font:
-    12.5px ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    monospace;
+  font: 12.5px var(--font-mono);
   white-space: nowrap;
 }
 
 .lt td.v {
-  font:
-    12.5px ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    monospace;
+  font: 12.5px var(--font-mono);
   word-break: break-all;
 }
 
@@ -1342,21 +1295,13 @@ main a:not(.btn) {
 }
 
 .crprow .key {
-  font:
-    11.5px ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    monospace;
+  font: 11.5px var(--font-mono);
   color: var(--muted);
   overflow-wrap: anywhere;
 }
 
 .crrow .key {
-  font:
-    12px ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    monospace;
+  font: 12px var(--font-mono);
   color: var(--muted);
   overflow-wrap: anywhere;
 }
@@ -1440,11 +1385,7 @@ main a:not(.btn) {
   padding: var(--space-10) var(--space-12);
   max-height: 320px;
   overflow: auto;
-  font:
-    12px/1.45 ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    monospace;
+  font: 12px/1.45 var(--font-mono);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   margin: 0;

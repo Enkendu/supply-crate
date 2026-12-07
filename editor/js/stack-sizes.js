@@ -3,7 +3,15 @@
 import { GAME_SECTION, GUS_SECTION } from './constants.js';
 import { html } from './html.js';
 import { $, $$, STACK_SIZES_PAGE, formatNumber, state } from './state.js';
-import { addPickerHtml, rerenderPage, wireAddPicker, wirePageLinks, wireSearchBox } from './components.js';
+import {
+  addPickerHtml,
+  dropExactCopies,
+  exactCopiesText,
+  rerenderPage,
+  wireAddPicker,
+  wirePageLinks,
+  wireSearchBox,
+} from './components.js';
 import { registerPage } from './pages.js';
 import { gameDataList, gameDataStatusHtml, normalStackSize, wireRescanLink } from './game-data.js';
 import { itemKind, itemName } from './crafting-costs.js';
@@ -95,17 +103,11 @@ function stackSizesPageHtml() {
     dups = Object.values(count).filter((n) => n > 1).length;
   let h = html`<h2 class="mt-4">Stack sizes</h2>\n  <div class="note">Change how many of an item fit in one inventory slot. Works for mod items too. Changes take effect after <b>Save</b> and ${state.mode === 'api' ? html`a <b>Restart</b>` : 'a restart'}. Stored in Game.ini as <code>${STACK_SIZE_KEY}</code>.\n  <div class="mt-6">This server’s <b>Item stack size</b> multiplier is <b>×${formatNumber(m)}</b> (<a href="#" data-stgomult>Engrams &amp; Crafting</a>). It multiplies every normal stack size, and your numbers here too unless <b>Ignore the multiplier</b> is on.</div></div>`;
   h = html`${h}${gameDataStatusHtml()}`;
-  const seen = new Set(),
-    copies = list.filter((e) => {
-      const k = e.raw.trim();
-      if (seen.has(k)) return true;
-      seen.add(k);
-      return false;
-    }).length;
+  const copies = dropExactCopies(list).gone;
   if (dups)
     h = html`${h}<div class="note warn">${dups} item${dups > 1 ? 's are' : ' is'} listed more than once. ARK uses only one stack size per item, so keep one entry. They’re marked in red below.${
       copies
-        ? html`<div class="mt-8"><button type="button" class="btn small" id="stDedupe">Remove the ${copies} exact cop${copies === 1 ? 'y' : 'ies'}</button></div>`
+        ? html`<div class="mt-8"><button type="button" class="btn small" id="stDedupe">Remove the ${exactCopiesText(copies)}</button></div>`
         : ''
     }</div>`;
   h = html`${h}<div class="toolbar"><input type="search" id="stQ" placeholder="Search items…" value="${stackSizesState.q}"><button type="button" class="btn primary" id="stAdd">＋ Add an item</button></div>`;
@@ -240,21 +242,10 @@ function wireStackSizesPage() {
   const dd = $('#stDedupe');
   if (dd)
     dd.onclick = () => {
-      const seen = new Set(),
-        keep = [];
-      let gone = 0;
-      for (const e of stackOverrides()) {
-        const k = e.raw.trim();
-        if (seen.has(k)) {
-          gone++;
-          continue;
-        }
-        seen.add(k);
-        keep.push(e.raw);
-      }
+      const { keep, gone } = dropExactCopies(stackOverrides());
       writeStackOverrides(keep);
       rerenderStackSizesPage();
-      toast(`Removed ${gone} exact cop${gone === 1 ? 'y' : 'ies'}. Click Save to keep it.`);
+      toast(`Removed ${exactCopiesText(gone)}. Click Save to keep it.`);
     };
   const bulk = async (how) => {
     const f = Number($('#stBulk').value);

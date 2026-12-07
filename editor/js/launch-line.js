@@ -2,7 +2,7 @@
 
 import { LAUNCH_FLAGS } from './constants.js';
 import { html, joinHtml, setHtml } from './html.js';
-import { $, $$, LAUNCH_PAGE, state } from './state.js';
+import { $, $$, LAUNCH_PAGE, formatDateTime, state } from './state.js';
 import { wirePageLinks } from './components.js';
 import { registerPage, renderNav } from './pages.js';
 import { apiGet, apiPath } from './api.js';
@@ -100,15 +100,6 @@ function commandLineHtml(v) {
     a.startsWith('-') ? html`<span class="o">${a}</span>` : html`<span class="u">${/\s/.test(a) ? `"${a}"` : a}</span>`;
   return html`<div class="ll">${joinHtml(v.args.map(part), ' ')}</div>`;
 }
-function formatCheckTime(t) {
-  return new Date(t * 1000).toLocaleString([], {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
 function launchOptionMeaning(tok) {
   const k = tok.split('=')[0].toLowerCase(),
     f = launchLineState.data.flags || {};
@@ -158,7 +149,7 @@ function launchPageHtml() {
         : w.format === 'classic'
           ? html`<span class="chip">Classic save format · v${w.version}</span>`
           : html`<span class="chip">Unknown format · v${w.version}</span>`;
-    h = html`${h}<b>${w.file}</b>${fmt}<span class="help">last saved ${formatCheckTime(w.time)}</span>`;
+    h = html`${h}<b>${w.file}</b>${fmt}<span class="help">last saved ${formatDateTime(w.time)}</span>`;
   } else h = html`${h}<b>No saved world yet</b><span class="help">${w.file} appears after the first save.</span>`;
   h = html`${h}<span class="grow"></span><span class="chip ${running ? 'run' : 'off'}">${running ? 'Running' : 'Stopped'}</span></div>`;
   for (const c of d.checks) h = html`${h}<div class="note ${CHECK_LEVEL_CLASS[c.level] ?? ''}">${c.text}</div>`;
@@ -171,7 +162,7 @@ function launchPageHtml() {
       ? ` ${d.logged.newer} newer log${d.logged.newer > 1 ? 's don’t' : ' doesn’t'} have it (ARK writes ` +
         `its log in 4 KB blocks, so a run that was stopped early may never record its command line).`
       : '';
-    h = html`${h}<div class="llh"><h2>Last logged</h2><span class="help">server started ${formatCheckTime(d.logged.time)} · ${d.logged.file}</span><span class="grow"></span><button type="button" class="btn small" data-llcopy="logged">Copy</button></div>\n      <div class="help mb-6">${running ? 'The game process isn’t up yet, so this is' : 'The server is stopped. This is'} the newest command line ARK wrote to its own log.${gap}</div>${commandLineHtml(d.logged)}`;
+    h = html`${h}<div class="llh"><h2>Last logged</h2><span class="help">server started ${formatDateTime(d.logged.time)} · ${d.logged.file}</span><span class="grow"></span><button type="button" class="btn small" data-llcopy="logged">Copy</button></div>\n      <div class="help mb-6">${running ? 'The game process isn’t up yet, so this is' : 'The server is stopped. This is'} the newest command line ARK wrote to its own log.${gap}</div>${commandLineHtml(d.logged)}`;
   }
   h = html`${h}<div class="llh"><h2>Next start</h2><span class="help">built from server.env and compose.yaml, the way the container builds it</span><span class="grow"></span><button type="button" class="btn small" data-llcopy="next">Copy</button></div>${commandLineHtml(d.next)}`;
   if (d.pending.length) {

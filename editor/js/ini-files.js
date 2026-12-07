@@ -1,16 +1,10 @@
 /* ---------- INI model: edits lines in place so comments, order and unknown keys survive ---------- */
 
-/**
- * An INI file (GameUserSettings.ini or Game.ini) as lines. Keys are found case-insensitively; edits
- * change only the lines they must, so comments, order and unknown keys are kept.
- */
-export class IniFile {
-  /** @param {string} text  the file's text (a BOM and Windows line ends are dropped) */
+/** A text file as lines (Windows line ends become \n), and whether it changed since it was opened or saved. */
+class LineFile {
+  /** @param {string} text  the file's text */
   constructor(text) {
-    this.lines = text
-      .replace(/^\uFEFF/, '')
-      .replace(/\r\n?/g, '\n')
-      .split('\n');
+    this.lines = text.replace(/\r\n?/g, '\n').split('\n');
     if (this.lines.at(-1) === '') this.lines.pop();
     this.orig = this.text();
   }
@@ -27,6 +21,17 @@ export class IniFile {
    */
   dirty() {
     return this.text() !== this.orig;
+  }
+}
+
+/**
+ * An INI file (GameUserSettings.ini or Game.ini) as lines. Keys are found case-insensitively; edits
+ * change only the lines they must, so comments, order and unknown keys are kept.
+ */
+export class IniFile extends LineFile {
+  /** @param {string} text  the file's text (a BOM and Windows line ends are dropped) */
+  constructor(text) {
+    super(text.replace(/^\uFEFF/, ''));
   }
   /**
    * Where section sec is: [its header line, the line after its last], or null.
@@ -193,27 +198,7 @@ export class IniFile {
   }
 }
 /** A server.env file (KEY=value lines, `export` allowed) as lines; edits change only their own line. */
-export class EnvFile {
-  /** @param {string} text  the file's text */
-  constructor(text) {
-    this.lines = text.replace(/\r\n?/g, '\n').split('\n');
-    if (this.lines.at(-1) === '') this.lines.pop();
-    this.orig = this.text();
-  }
-  /**
-   * The file's text now, ending with a line end.
-   * @returns {string}
-   */
-  text() {
-    return this.lines.join('\n') + '\n';
-  }
-  /**
-   * Whether the text differs from `orig` (the text when opened or last saved).
-   * @returns {boolean}
-   */
-  dirty() {
-    return this.text() !== this.orig;
-  }
+export class EnvFile extends LineFile {
   /**
    * The line number of key k, or -1.
    * @param {string} k

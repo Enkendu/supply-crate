@@ -13,7 +13,7 @@ function loadState(gus = '[ServerSettings]\n', game = '[/script/shootergame.shoo
     'ini-files.js',
     'state.js',
     `state.G = new IniFile(${JSON.stringify(gus)});\nstate.M = new IniFile(${JSON.stringify(game)});`,
-    'this.api = { state, readSetting, writeSetting, originalSetting, clearSetting, settingFilesLabel, isTruthy, formatArkFloat, formatNumber, isDefaultValue, labelFromKey, guessSettingType };',
+    'this.api = { state, readSetting, writeSetting, originalSetting, clearSetting, settingFilesLabel, isTruthy, formatArkFloat, formatNumber, isDefaultValue, labelFromKey, guessSettingType, formatDateTime };',
   ]);
   return page.api;
 }
@@ -83,4 +83,18 @@ test('labels and types are made for settings that are not in the catalog', () =>
   assert.equal(s.guessSettingType('-12'), 'i');
   assert.equal(s.guessSettingType('.5'), 'n');
   assert.equal(s.guessSettingType('1e5'), 's');
+});
+
+test('formatDateTime writes a time in seconds as a date and time, the same way on every page', () => {
+  const s = loadState();
+  const seconds = new Date(2026, 0, 2, 3, 4).getTime() / 1000;
+  const want = new Date(seconds * 1000).toLocaleString([], {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  assert.equal(s.formatDateTime(seconds), want);
+  assert.match(want, /2026/);
 });

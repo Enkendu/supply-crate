@@ -8,9 +8,19 @@ const page = vm.createContext({ state: { mode: 'api' } });
 runEditorCode(page, [
   'html.js',
   'components.js',
-  'this.api = { classNameFromText, pickerHits, pickerHtml, pickerRowHtml, addPickerHtml, html };',
+  'this.api = { classNameFromText, pickerHits, pickerHtml, pickerRowHtml, addPickerHtml, html, wordsFromClassName, dropExactCopies, exactCopiesText };',
 ]);
-const { classNameFromText, pickerHits, pickerHtml, pickerRowHtml, addPickerHtml, html } = page.api;
+const {
+  classNameFromText,
+  pickerHits,
+  pickerHtml,
+  pickerRowHtml,
+  addPickerHtml,
+  html,
+  wordsFromClassName,
+  dropExactCopies,
+  exactCopiesText,
+} = page.api;
 
 test('classNameFromText takes class names, quoted names and blueprint paths', () => {
   assert.equal(classNameFromText('PrimalItemResource_Stone_C'), 'PrimalItemResource_Stone_C');
@@ -113,4 +123,21 @@ test('addPickerHtml marks what is already listed and offers the class name box',
   }).text;
   assert.match(empty, /The engram list isn’t ready yet/);
   assert.match(empty, /id="enNewCancel">Cancel/);
+});
+
+test('wordsFromClassName splits on underscores and capitals, or falls back', () => {
+  assert.equal(wordsFromClassName('Snow_CaveEntries', 'X_C'), 'Snow Cave Entries');
+  assert.equal(wordsFromClassName('__', 'X_C'), 'X_C');
+  assert.equal(wordsFromClassName('', 'X_C'), 'X_C');
+});
+
+test('dropExactCopies keeps the first of each line (spaces around it ignored) and counts the rest', () => {
+  const entries = [{ raw: 'a' }, { raw: 'b' }, { raw: ' a ' }, { raw: 'a' }, { raw: 'c' }];
+  assert.deepEqual(
+    { ...dropExactCopies(entries), keep: [...dropExactCopies(entries).keep] },
+    { keep: ['a', 'b', 'c'], gone: 2 },
+  );
+  assert.equal(dropExactCopies([]).gone, 0);
+  assert.equal(exactCopiesText(1), '1 exact copy');
+  assert.equal(exactCopiesText(3), '3 exact copies');
 });

@@ -3,7 +3,8 @@
 
 import { html, joinHtml } from './html.js';
 import { apiGet, apiPath } from './api.js';
-import { formatBackupSize, formatBackupTime } from './backups.js';
+import { formatBackupSize } from './backups.js';
+import { formatDateTime } from './state.js';
 
 /** @import { Html } from './html.js' */
 
@@ -101,7 +102,7 @@ export function worldInfoHtml(src) {
   if (!src) return html``;
   /** @type {(Html | string)[]} */
   const bits = [html`Map <b>${src.map}</b>`];
-  if (src.time) bits.push('saved ' + formatBackupTime(src.time));
+  if (src.time) bits.push('saved ' + formatDateTime(src.time));
   if (src.size) bits.push(formatBackupSize(src.size));
   if (src.players != null)
     bits.push(`${src.players} player${src.players == 1 ? '' : 's'}, ${src.tribes} tribe${src.tribes == 1 ? '' : 's'}`);

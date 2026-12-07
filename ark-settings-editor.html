@@ -8,6 +8,8 @@
 /* The palette, spacing scale and corner radii: the only place with colour values (Stylelint checks this). */
 /* stylelint-disable color-no-hex */
 :root {
+  /* stylelint-disable-next-line value-keyword-case -- font family names, not keywords */
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
   --bg: #14161a;
   --panel: #1c1f25;
   --panel2: #23272f;
@@ -369,11 +371,7 @@ h2 {
 }
 
 .row .key {
-  font:
-    12px ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    monospace;
+  font: 12px var(--font-mono);
   color: var(--muted);
 }
 
@@ -673,11 +671,7 @@ textarea {
 .logb {
   flex: 1;
   overflow: auto;
-  font:
-    12.5px/1.45 ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    monospace;
+  font: 12.5px/1.45 var(--font-mono);
   padding: var(--space-8) var(--space-12);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -770,11 +764,7 @@ table.diff {
   width: 100%;
   border-collapse: collapse;
   background: var(--pre-bg);
-  font:
-    12px/1.5 ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    monospace;
+  font: 12px/1.5 var(--font-mono);
 }
 
 table.diff td {
@@ -995,11 +985,7 @@ table.diff tr.gap td {
 }
 
 .pl .key {
-  font:
-    12px ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    monospace;
+  font: 12px var(--font-mono);
   color: var(--muted);
 }
 
@@ -1028,11 +1014,7 @@ table.diff tr.gap td {
   height: 300px;
   overflow: auto;
   padding: var(--space-8) var(--space-12);
-  font:
-    12.5px/1.45 ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    monospace;
+  font: 12.5px/1.45 var(--font-mono);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   color: var(--console-text);
@@ -1057,7 +1039,8 @@ table.diff tr.gap td {
   color: var(--muted);
 }
 
-.bk {
+.bk,
+.lt {
   width: 100%;
   border-collapse: collapse;
   background: var(--panel);
@@ -1074,7 +1057,8 @@ table.diff tr.gap td {
   vertical-align: top;
 }
 
-.bk th {
+.bk th,
+.lt th {
   color: var(--muted);
   font-weight: 550;
   font-size: 12px;
@@ -1100,11 +1084,7 @@ table.diff tr.gap td {
 }
 
 .bk .nm {
-  font:
-    11.5px ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    monospace;
+  font: 11.5px var(--font-mono);
   color: var(--muted);
   word-break: break-all;
 }
@@ -1170,11 +1150,7 @@ main a:not(.btn) {
   border: 1px solid var(--line);
   border-radius: var(--radius-8);
   padding: var(--space-10) var(--space-12);
-  font:
-    12.5px/1.55 ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    monospace;
+  font: 12.5px/1.55 var(--font-mono);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   color: var(--field-text);
@@ -1203,15 +1179,6 @@ main a:not(.btn) {
   margin: 0;
 }
 
-.lt {
-  width: 100%;
-  border-collapse: collapse;
-  background: var(--panel);
-  border-radius: var(--radius-8);
-  overflow: hidden;
-  margin-bottom: var(--space-6);
-}
-
 .lt th,
 .lt td {
   border-bottom: 1px solid var(--line);
@@ -1220,27 +1187,13 @@ main a:not(.btn) {
   vertical-align: top;
 }
 
-.lt th {
-  color: var(--muted);
-  font-weight: 550;
-  font-size: 12px;
-}
-
 .lt td.k {
-  font:
-    12.5px ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    monospace;
+  font: 12.5px var(--font-mono);
   white-space: nowrap;
 }
 
 .lt td.v {
-  font:
-    12.5px ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    monospace;
+  font: 12.5px var(--font-mono);
   word-break: break-all;
 }
 
@@ -1349,21 +1302,13 @@ main a:not(.btn) {
 }
 
 .crprow .key {
-  font:
-    11.5px ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    monospace;
+  font: 11.5px var(--font-mono);
   color: var(--muted);
   overflow-wrap: anywhere;
 }
 
 .crrow .key {
-  font:
-    12px ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    monospace;
+  font: 12px var(--font-mono);
   color: var(--muted);
   overflow-wrap: anywhere;
 }
@@ -1447,11 +1392,7 @@ main a:not(.btn) {
   padding: var(--space-10) var(--space-12);
   max-height: 320px;
   overflow: auto;
-  font:
-    12px/1.45 ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    monospace;
+  font: 12px/1.45 var(--font-mono);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   margin: 0;
@@ -2133,17 +2074,11 @@ function setHtml(el, content, property = 'innerHTML') {
 }
 /* ---------- INI model: edits lines in place so comments, order and unknown keys survive ---------- */
 
-/**
- * An INI file (GameUserSettings.ini or Game.ini) as lines. Keys are found case-insensitively; edits
- * change only the lines they must, so comments, order and unknown keys are kept.
- */
-class IniFile {
-  /** @param {string} text  the file's text (a BOM and Windows line ends are dropped) */
+/** A text file as lines (Windows line ends become \n), and whether it changed since it was opened or saved. */
+class LineFile {
+  /** @param {string} text  the file's text */
   constructor(text) {
-    this.lines = text
-      .replace(/^\uFEFF/, '')
-      .replace(/\r\n?/g, '\n')
-      .split('\n');
+    this.lines = text.replace(/\r\n?/g, '\n').split('\n');
     if (this.lines.at(-1) === '') this.lines.pop();
     this.orig = this.text();
   }
@@ -2160,6 +2095,17 @@ class IniFile {
    */
   dirty() {
     return this.text() !== this.orig;
+  }
+}
+
+/**
+ * An INI file (GameUserSettings.ini or Game.ini) as lines. Keys are found case-insensitively; edits
+ * change only the lines they must, so comments, order and unknown keys are kept.
+ */
+class IniFile extends LineFile {
+  /** @param {string} text  the file's text (a BOM and Windows line ends are dropped) */
+  constructor(text) {
+    super(text.replace(/^\uFEFF/, ''));
   }
   /**
    * Where section sec is: [its header line, the line after its last], or null.
@@ -2326,27 +2272,7 @@ class IniFile {
   }
 }
 /** A server.env file (KEY=value lines, `export` allowed) as lines; edits change only their own line. */
-class EnvFile {
-  /** @param {string} text  the file's text */
-  constructor(text) {
-    this.lines = text.replace(/\r\n?/g, '\n').split('\n');
-    if (this.lines.at(-1) === '') this.lines.pop();
-    this.orig = this.text();
-  }
-  /**
-   * The file's text now, ending with a line end.
-   * @returns {string}
-   */
-  text() {
-    return this.lines.join('\n') + '\n';
-  }
-  /**
-   * Whether the text differs from `orig` (the text when opened or last saved).
-   * @returns {boolean}
-   */
-  dirty() {
-    return this.text() !== this.orig;
-  }
+class EnvFile extends LineFile {
   /**
    * The line number of key k, or -1.
    * @param {string} k
@@ -2621,6 +2547,20 @@ function formatNumber(v) {
   const n = Number(v);
   if (!isFinite(n)) return String(v);
   return String(+n.toFixed(6));
+}
+/**
+ * A time (Unix seconds) as a local date and time, e.g. 6 Dec 2026, 14:05.
+ * @param {number} t
+ * @returns {string}
+ */
+function formatDateTime(t) {
+  return new Date(t * 1000).toLocaleString([], {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 }
 /**
  * Whether v is setting c's default (undefined, not set, counts as the default).
@@ -3411,15 +3351,6 @@ function commandLineHtml(v) {
     a.startsWith('-') ? html`<span class="o">${a}</span>` : html`<span class="u">${/\s/.test(a) ? `"${a}"` : a}</span>`;
   return html`<div class="ll">${joinHtml(v.args.map(part), ' ')}</div>`;
 }
-function formatCheckTime(t) {
-  return new Date(t * 1000).toLocaleString([], {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
 function launchOptionMeaning(tok) {
   const k = tok.split('=')[0].toLowerCase(),
     f = launchLineState.data.flags || {};
@@ -3469,7 +3400,7 @@ function launchPageHtml() {
         : w.format === 'classic'
           ? html`<span class="chip">Classic save format · v${w.version}</span>`
           : html`<span class="chip">Unknown format · v${w.version}</span>`;
-    h = html`${h}<b>${w.file}</b>${fmt}<span class="help">last saved ${formatCheckTime(w.time)}</span>`;
+    h = html`${h}<b>${w.file}</b>${fmt}<span class="help">last saved ${formatDateTime(w.time)}</span>`;
   } else h = html`${h}<b>No saved world yet</b><span class="help">${w.file} appears after the first save.</span>`;
   h = html`${h}<span class="grow"></span><span class="chip ${running ? 'run' : 'off'}">${running ? 'Running' : 'Stopped'}</span></div>`;
   for (const c of d.checks) h = html`${h}<div class="note ${CHECK_LEVEL_CLASS[c.level] ?? ''}">${c.text}</div>`;
@@ -3482,7 +3413,7 @@ function launchPageHtml() {
       ? ` ${d.logged.newer} newer log${d.logged.newer > 1 ? 's don’t' : ' doesn’t'} have it (ARK writes ` +
         `its log in 4 KB blocks, so a run that was stopped early may never record its command line).`
       : '';
-    h = html`${h}<div class="llh"><h2>Last logged</h2><span class="help">server started ${formatCheckTime(d.logged.time)} · ${d.logged.file}</span><span class="grow"></span><button type="button" class="btn small" data-llcopy="logged">Copy</button></div>\n      <div class="help mb-6">${running ? 'The game process isn’t up yet, so this is' : 'The server is stopped. This is'} the newest command line ARK wrote to its own log.${gap}</div>${commandLineHtml(d.logged)}`;
+    h = html`${h}<div class="llh"><h2>Last logged</h2><span class="help">server started ${formatDateTime(d.logged.time)} · ${d.logged.file}</span><span class="grow"></span><button type="button" class="btn small" data-llcopy="logged">Copy</button></div>\n      <div class="help mb-6">${running ? 'The game process isn’t up yet, so this is' : 'The server is stopped. This is'} the newest command line ARK wrote to its own log.${gap}</div>${commandLineHtml(d.logged)}`;
   }
   h = html`${h}<div class="llh"><h2>Next start</h2><span class="help">built from server.env and compose.yaml, the way the container builds it</span><span class="grow"></span><button type="button" class="btn small" data-llcopy="next">Copy</button></div>${commandLineHtml(d.next)}`;
   if (d.pending.length) {
@@ -4302,7 +4233,7 @@ function worldInfoHtml(src) {
   if (!src) return html``;
   /** @type {(Html | string)[]} */
   const bits = [html`Map <b>${src.map}</b>`];
-  if (src.time) bits.push('saved ' + formatBackupTime(src.time));
+  if (src.time) bits.push('saved ' + formatDateTime(src.time));
   if (src.size) bits.push(formatBackupSize(src.size));
   if (src.players != null)
     bits.push(`${src.players} player${src.players == 1 ? '' : 's'}, ${src.tribes} tribe${src.tribes == 1 ? '' : 's'}`);
@@ -4376,20 +4307,6 @@ function formatBackupSize(n) {
       : Math.max(1, Math.round(n / 1e3)) + ' KB';
 }
 /**
- * A time (Unix seconds) as a local date and time, e.g. 6 Dec 2026, 14:05.
- * @param {number} t
- * @returns {string}
- */
-function formatBackupTime(t) {
-  return new Date(t * 1000).toLocaleString([], {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
-/**
  * How long ago a time (Unix seconds) was: just now, 5 min ago, 3 h ago, 2 days ago.
  * @param {number} t
  * @returns {string}
@@ -4440,7 +4357,7 @@ function backupsTableHtml(kind) {
   let h = html`<table class="bk"><thead><tr><th>When</th><th class="w">What</th><th>Size</th><th></th></tr></thead><tbody>`;
   for (const it of rows) {
     const i = backupsState.data.items.indexOf(it);
-    h = html`${h}<tr class="${it.restorable ? '' : 'no'}"><td><div class="when">${formatBackupTime(it.time)}</div><div class="ago">${formatTimeAgo(it.time)}</div></td>\n      <td class="w">${it.note}<div class="nm">${it.name}</div></td><td class="sz">${formatBackupSize(it.size)}</td>\n      <td class="a"><a class="btn small" href="${apiPath('servers', state.server, 'backups', 'download', { id: it.id })}" download title="Download a copy to this device">Download</a>\n      ${it.restorable ? html`<button type="button" class="btn small" data-restore="${i}">Restore</button>` : ''}${kind === 'aside' ? html` <button type="button" class="btn small danger" data-bkdel="${i}" title="Permanently delete this undo point">Delete</button>` : ''}</td></tr>`;
+    h = html`${h}<tr class="${it.restorable ? '' : 'no'}"><td><div class="when">${formatDateTime(it.time)}</div><div class="ago">${formatTimeAgo(it.time)}</div></td>\n      <td class="w">${it.note}<div class="nm">${it.name}</div></td><td class="sz">${formatBackupSize(it.size)}</td>\n      <td class="a"><a class="btn small" href="${apiPath('servers', state.server, 'backups', 'download', { id: it.id })}" download title="Download a copy to this device">Download</a>\n      ${it.restorable ? html`<button type="button" class="btn small" data-restore="${i}">Restore</button>` : ''}${kind === 'aside' ? html` <button type="button" class="btn small danger" data-bkdel="${i}" title="Permanently delete this undo point">Delete</button>` : ''}</td></tr>`;
   }
   h = html`${h}</tbody></table>`;
   if (all.length > LIM)
@@ -4458,7 +4375,7 @@ function backupsPageHtml() {
   let h = html`<h2 class="mt-4">Current world</h2><div class="cur">`;
   h = html`${h}${
     c.exists
-      ? html`<b>${c.file}</b><span>last saved ${formatBackupTime(c.time)} <span class="help">(${formatTimeAgo(c.time)})</span></span><span class="help">${formatBackupSize(c.size)}</span>`
+      ? html`<b>${c.file}</b><span>last saved ${formatDateTime(c.time)} <span class="help">(${formatTimeAgo(c.time)})</span></span><span class="help">${formatBackupSize(c.size)}</span>`
       : html`<b>No saved world yet</b><span class="help">${c.file} appears after the server’s first save.</span>`
   }`;
   h = html`${h}<span class="grow"></span><span class="chip ${running ? 'run' : 'off'}">${running ? 'Running' : 'Stopped'}</span></div>`;
@@ -4514,7 +4431,7 @@ function wireBackupsPage() {
       const it = backupsState.data.items[b.dataset.bkdel];
       deleteBackups(
         [it],
-        `Delete the undo point from ${formatBackupTime(it.time)} (${formatBackupSize(it.size)})?\n\nThis ` +
+        `Delete the undo point from ${formatDateTime(it.time)} (${formatBackupSize(it.size)})?\n\nThis ` +
           `permanently deletes the world${it.scope === 'full' ? ' and player files' : ''} that a restore ` +
           `or import set aside then. It can't be undone.\n\nYour current world and your backups aren't ` +
           `touched.`,
@@ -4530,7 +4447,7 @@ function wireBackupsPage() {
       deleteBackups(
         old,
         `Delete ${old.length} older undo point${old.length === 1 ? '' : 's'} (${formatBackupSize(tot)}` +
-          `)?\n\nThe newest one, from ${formatBackupTime(all[0].time)}, is kept. The others are ` +
+          `)?\n\nThe newest one, from ${formatDateTime(all[0].time)}, is kept. The others are ` +
           `permanently deleted. It can't be undone.\n\nYour current world and your backups aren't touched.`,
       );
     };
@@ -4578,7 +4495,7 @@ async function createBackup() {
   }
 }
 async function restoreBackup(it) {
-  const when = formatBackupTime(it.time),
+  const when = formatDateTime(it.time),
     running = backupsState.data.state === 'running';
   if (it.scope === 'settings') {
     if (
@@ -7403,6 +7320,52 @@ function wireAddPicker({ prefix, pageState, rerender, kind, addClassName, onClas
     };
   wireClassNameInput(prefix, kind, addClassName, onClassEscape);
 }
+
+/**
+ * Words from the rest of a class name: `Snow_CaveEntries` -> `Snow Cave Entries`. FALLBACK when nothing is left.
+ * @param {string} rest what is left of the class name after the caller took its own prefixes off
+ * @param {string} fallback
+ * @returns {string}
+ */
+function wordsFromClassName(rest, fallback) {
+  return (
+    rest
+      .split('_')
+      .filter(Boolean)
+      .map((w) => w.replace(/([a-z])([A-Z])/g, '$1 $2'))
+      .join(' ') || fallback
+  );
+}
+
+/**
+ * Split override lines into the ones to keep and how many exact copies (same text) of an earlier line there are.
+ * @param {{ raw: string }[]} entries
+ * @returns {{ keep: string[], gone: number }}
+ */
+function dropExactCopies(entries) {
+  const seen = new Set(),
+    keep = [];
+  let gone = 0;
+  for (const e of entries) {
+    const k = e.raw.trim();
+    if (seen.has(k)) {
+      gone++;
+      continue;
+    }
+    seen.add(k);
+    keep.push(e.raw);
+  }
+  return { keep, gone };
+}
+
+/**
+ * "1 exact copy" / "3 exact copies".
+ * @param {number} n
+ * @returns {string}
+ */
+function exactCopiesText(n) {
+  return `${n} exact cop${n === 1 ? 'y' : 'ies'}`;
+}
 /* ---------- Crafting costs page (ConfigOverrideItemCraftingCosts in Game.ini) ---------- */
 
 
@@ -7595,17 +7558,11 @@ function craftingPageHtml() {
   );
   const dups = Object.values(count).filter((n) => n > 1).length;
   let h = html`<h2 class="mt-4">Crafting costs</h2>\n  <div class="note">Change what an item costs to craft. Each entry replaces the item’s whole recipe, so list every resource it should need. Works for mod items too.\n  Changes take effect after <b>Save</b> and ${state.mode === 'api' ? html`a <b>Restart</b>` : 'a restart'}. Stored in Game.ini as <code>${CRAFTING_COSTS_KEY}</code>.</div>`;
-  const seen = new Set(),
-    copies = list.filter((e) => {
-      const k = e.raw.trim();
-      if (seen.has(k)) return true;
-      seen.add(k);
-      return false;
-    }).length;
+  const copies = dropExactCopies(list).gone;
   if (dups)
     h = html`${h}<div class="note warn">${dups} item${dups > 1 ? 's are' : ' is'} listed more than once. ARK uses only one recipe per item, so keep one entry and remove the others to be sure which one counts. They’re marked in red below.${
       copies
-        ? html`<div class="mt-8"><button type="button" class="btn small" id="crDedupe">Remove the ${copies} exact cop${copies === 1 ? 'y' : 'ies'}</button> <span class="help">Identical lines: one of each is kept, so nothing changes in game.</span></div>`
+        ? html`<div class="mt-8"><button type="button" class="btn small" id="crDedupe">Remove the ${exactCopiesText(copies)}</button> <span class="help">Identical lines: one of each is kept, so nothing changes in game.</span></div>`
         : ''
     }</div>`;
   h = html`${h}<div class="toolbar"><input type="search" id="crQ" placeholder="Search items or resources…" value="${craftingState.q}"><button type="button" class="btn primary" id="crAdd">＋ Add an item</button></div>`;
@@ -7673,22 +7630,11 @@ function wireCraftingPage() {
   const dd = $('#crDedupe');
   if (dd)
     dd.onclick = () => {
-      const seen = new Set(),
-        keep = [];
-      let gone = 0;
-      for (const e of craftingOverrides()) {
-        const k = e.raw.trim();
-        if (seen.has(k)) {
-          gone++;
-          continue;
-        }
-        seen.add(k);
-        keep.push(e.raw);
-      }
+      const { keep, gone } = dropExactCopies(craftingOverrides());
       writeCraftingOverrides(keep);
       craftingState.open = new Set();
       rerenderCraftingPage();
-      toast(`Removed ${gone} exact cop${gone === 1 ? 'y' : 'ies'}. Click Save to keep it.`);
+      toast(`Removed ${exactCopiesText(gone)}. Click Save to keep it.`);
     };
   wireRescanLink();
   wireAddPicker({
@@ -8084,13 +8030,7 @@ function crateLabel(cls) {
     .replace(/^Supply(Crate|Create)_?/, '')
     .replace(/Level0*(\d+)/g, 'Level $1')
     .replace(/Tier(\d+)/g, 'Tier $1');
-  return (
-    s
-      .split('_')
-      .filter(Boolean)
-      .map((w) => w.replace(/([a-z])([A-Z])/g, '$1 $2'))
-      .join(' ') || cls
-  );
+  return wordsFromClassName(s, cls);
 }
 function lootRange(a, b) {
   return a === b ? formatNumber(a) : `${formatNumber(a)}–${formatNumber(b)}`;
@@ -8609,13 +8549,7 @@ function areaLabel(cls) {
     .replace(/_C$/, '')
     .replace(/DinoSpawnEntries_?/i, '')
     .replace(/^_+|_+$/g, '');
-  return (
-    s
-      .split('_')
-      .filter(Boolean)
-      .map((w) => w.replace(/([a-z])([A-Z])/g, '$1 $2'))
-      .join(' ') || cls
-  );
+  return wordsFromClassName(s, cls);
 }
 function normalArea(cls) {
   return (currentGameData()?.spawns || []).find((x) => sameCls(x.cls, cls)) || null;
@@ -10580,17 +10514,11 @@ function stackSizesPageHtml() {
     dups = Object.values(count).filter((n) => n > 1).length;
   let h = html`<h2 class="mt-4">Stack sizes</h2>\n  <div class="note">Change how many of an item fit in one inventory slot. Works for mod items too. Changes take effect after <b>Save</b> and ${state.mode === 'api' ? html`a <b>Restart</b>` : 'a restart'}. Stored in Game.ini as <code>${STACK_SIZE_KEY}</code>.\n  <div class="mt-6">This server’s <b>Item stack size</b> multiplier is <b>×${formatNumber(m)}</b> (<a href="#" data-stgomult>Engrams &amp; Crafting</a>). It multiplies every normal stack size, and your numbers here too unless <b>Ignore the multiplier</b> is on.</div></div>`;
   h = html`${h}${gameDataStatusHtml()}`;
-  const seen = new Set(),
-    copies = list.filter((e) => {
-      const k = e.raw.trim();
-      if (seen.has(k)) return true;
-      seen.add(k);
-      return false;
-    }).length;
+  const copies = dropExactCopies(list).gone;
   if (dups)
     h = html`${h}<div class="note warn">${dups} item${dups > 1 ? 's are' : ' is'} listed more than once. ARK uses only one stack size per item, so keep one entry. They’re marked in red below.${
       copies
-        ? html`<div class="mt-8"><button type="button" class="btn small" id="stDedupe">Remove the ${copies} exact cop${copies === 1 ? 'y' : 'ies'}</button></div>`
+        ? html`<div class="mt-8"><button type="button" class="btn small" id="stDedupe">Remove the ${exactCopiesText(copies)}</button></div>`
         : ''
     }</div>`;
   h = html`${h}<div class="toolbar"><input type="search" id="stQ" placeholder="Search items…" value="${stackSizesState.q}"><button type="button" class="btn primary" id="stAdd">＋ Add an item</button></div>`;
@@ -10725,21 +10653,10 @@ function wireStackSizesPage() {
   const dd = $('#stDedupe');
   if (dd)
     dd.onclick = () => {
-      const seen = new Set(),
-        keep = [];
-      let gone = 0;
-      for (const e of stackOverrides()) {
-        const k = e.raw.trim();
-        if (seen.has(k)) {
-          gone++;
-          continue;
-        }
-        seen.add(k);
-        keep.push(e.raw);
-      }
+      const { keep, gone } = dropExactCopies(stackOverrides());
       writeStackOverrides(keep);
       rerenderStackSizesPage();
-      toast(`Removed ${gone} exact cop${gone === 1 ? 'y' : 'ies'}. Click Save to keep it.`);
+      toast(`Removed ${exactCopiesText(gone)}. Click Save to keep it.`);
     };
   const bulk = async (how) => {
     const f = Number($('#stBulk').value);

@@ -10,6 +10,7 @@ import {
   rerenderPage,
   wireClassNameInput,
   wireSearchBox,
+  wordsFromClassName,
 } from './components.js';
 import { registerPage } from './pages.js';
 import {
@@ -232,13 +233,7 @@ function crateLabel(cls) {
     .replace(/^Supply(Crate|Create)_?/, '')
     .replace(/Level0*(\d+)/g, 'Level $1')
     .replace(/Tier(\d+)/g, 'Tier $1');
-  return (
-    s
-      .split('_')
-      .filter(Boolean)
-      .map((w) => w.replace(/([a-z])([A-Z])/g, '$1 $2'))
-      .join(' ') || cls
-  );
+  return wordsFromClassName(s, cls);
 }
 function lootRange(a, b) {
   return a === b ? formatNumber(a) : `${formatNumber(a)}–${formatNumber(b)}`;

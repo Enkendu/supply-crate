@@ -4,7 +4,14 @@
 import { GAME_SECTION } from './constants.js';
 import { html, joinHtml } from './html.js';
 import { $, $$, DINO_PAGE, formatNumber, state } from './state.js';
-import { pickerHits, pickerHtml, pickerRowHtml, rerenderPage, wireSearchBox } from './components.js';
+import {
+  pickerHits,
+  pickerHtml,
+  pickerRowHtml,
+  rerenderPage,
+  wireSearchBox,
+  wordsFromClassName,
+} from './components.js';
 import { registerPage } from './pages.js';
 import { currentGameData, dinoInfo, gameDataStatusHtml, wireRescanLink } from './game-data.js';
 import {
@@ -97,13 +104,7 @@ function areaLabel(cls) {
     .replace(/_C$/, '')
     .replace(/DinoSpawnEntries_?/i, '')
     .replace(/^_+|_+$/g, '');
-  return (
-    s
-      .split('_')
-      .filter(Boolean)
-      .map((w) => w.replace(/([a-z])([A-Z])/g, '$1 $2'))
-      .join(' ') || cls
-  );
+  return wordsFromClassName(s, cls);
 }
 function normalArea(cls) {
   return (currentGameData()?.spawns || []).find((x) => sameCls(x.cls, cls)) || null;

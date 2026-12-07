@@ -259,3 +259,49 @@ export function wireAddPicker({ prefix, pageState, rerender, kind, addClassName,
     };
   wireClassNameInput(prefix, kind, addClassName, onClassEscape);
 }
+
+/**
+ * Words from the rest of a class name: `Snow_CaveEntries` -> `Snow Cave Entries`. FALLBACK when nothing is left.
+ * @param {string} rest what is left of the class name after the caller took its own prefixes off
+ * @param {string} fallback
+ * @returns {string}
+ */
+export function wordsFromClassName(rest, fallback) {
+  return (
+    rest
+      .split('_')
+      .filter(Boolean)
+      .map((w) => w.replace(/([a-z])([A-Z])/g, '$1 $2'))
+      .join(' ') || fallback
+  );
+}
+
+/**
+ * Split override lines into the ones to keep and how many exact copies (same text) of an earlier line there are.
+ * @param {{ raw: string }[]} entries
+ * @returns {{ keep: string[], gone: number }}
+ */
+export function dropExactCopies(entries) {
+  const seen = new Set(),
+    keep = [];
+  let gone = 0;
+  for (const e of entries) {
+    const k = e.raw.trim();
+    if (seen.has(k)) {
+      gone++;
+      continue;
+    }
+    seen.add(k);
+    keep.push(e.raw);
+  }
+  return { keep, gone };
+}
+
+/**
+ * "1 exact copy" / "3 exact copies".
+ * @param {number} n
+ * @returns {string}
+ */
+export function exactCopiesText(n) {
+  return `${n} exact cop${n === 1 ? 'y' : 'ies'}`;
+}

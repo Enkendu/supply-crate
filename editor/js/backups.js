@@ -1,7 +1,7 @@
 /* ---------- backups ---------- */
 
 import { html, setHtml } from './html.js';
-import { $, $$, BACKUPS_PAGE, REMOVE_PAGE, state } from './state.js';
+import { $, $$, BACKUPS_PAGE, REMOVE_PAGE, formatDateTime, state } from './state.js';
 import { goToPage } from './components.js';
 import { registerPage, renderNav } from './pages.js';
 import { apiGet, apiPath, apiPost } from './api.js';
@@ -54,20 +54,6 @@ export function formatBackupSize(n) {
       : Math.max(1, Math.round(n / 1e3)) + ' KB';
 }
 /**
- * A time (Unix seconds) as a local date and time, e.g. 6 Dec 2026, 14:05.
- * @param {number} t
- * @returns {string}
- */
-export function formatBackupTime(t) {
-  return new Date(t * 1000).toLocaleString([], {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
-/**
  * How long ago a time (Unix seconds) was: just now, 5 min ago, 3 h ago, 2 days ago.
  * @param {number} t
  * @returns {string}
@@ -118,7 +104,7 @@ function backupsTableHtml(kind) {
   let h = html`<table class="bk"><thead><tr><th>When</th><th class="w">What</th><th>Size</th><th></th></tr></thead><tbody>`;
   for (const it of rows) {
     const i = backupsState.data.items.indexOf(it);
-    h = html`${h}<tr class="${it.restorable ? '' : 'no'}"><td><div class="when">${formatBackupTime(it.time)}</div><div class="ago">${formatTimeAgo(it.time)}</div></td>\n      <td class="w">${it.note}<div class="nm">${it.name}</div></td><td class="sz">${formatBackupSize(it.size)}</td>\n      <td class="a"><a class="btn small" href="${apiPath('servers', state.server, 'backups', 'download', { id: it.id })}" download title="Download a copy to this device">Download</a>\n      ${it.restorable ? html`<button type="button" class="btn small" data-restore="${i}">Restore</button>` : ''}${kind === 'aside' ? html` <button type="button" class="btn small danger" data-bkdel="${i}" title="Permanently delete this undo point">Delete</button>` : ''}</td></tr>`;
+    h = html`${h}<tr class="${it.restorable ? '' : 'no'}"><td><div class="when">${formatDateTime(it.time)}</div><div class="ago">${formatTimeAgo(it.time)}</div></td>\n      <td class="w">${it.note}<div class="nm">${it.name}</div></td><td class="sz">${formatBackupSize(it.size)}</td>\n      <td class="a"><a class="btn small" href="${apiPath('servers', state.server, 'backups', 'download', { id: it.id })}" download title="Download a copy to this device">Download</a>\n      ${it.restorable ? html`<button type="button" class="btn small" data-restore="${i}">Restore</button>` : ''}${kind === 'aside' ? html` <button type="button" class="btn small danger" data-bkdel="${i}" title="Permanently delete this undo point">Delete</button>` : ''}</td></tr>`;
   }
   h = html`${h}</tbody></table>`;
   if (all.length > LIM)
@@ -136,7 +122,7 @@ function backupsPageHtml() {
   let h = html`<h2 class="mt-4">Current world</h2><div class="cur">`;
   h = html`${h}${
     c.exists
-      ? html`<b>${c.file}</b><span>last saved ${formatBackupTime(c.time)} <span class="help">(${formatTimeAgo(c.time)})</span></span><span class="help">${formatBackupSize(c.size)}</span>`
+      ? html`<b>${c.file}</b><span>last saved ${formatDateTime(c.time)} <span class="help">(${formatTimeAgo(c.time)})</span></span><span class="help">${formatBackupSize(c.size)}</span>`
       : html`<b>No saved world yet</b><span class="help">${c.file} appears after the server’s first save.</span>`
   }`;
   h = html`${h}<span class="grow"></span><span class="chip ${running ? 'run' : 'off'}">${running ? 'Running' : 'Stopped'}</span></div>`;
@@ -192,7 +178,7 @@ function wireBackupsPage() {
       const it = backupsState.data.items[b.dataset.bkdel];
       deleteBackups(
         [it],
-        `Delete the undo point from ${formatBackupTime(it.time)} (${formatBackupSize(it.size)})?\n\nThis ` +
+        `Delete the undo point from ${formatDateTime(it.time)} (${formatBackupSize(it.size)})?\n\nThis ` +
           `permanently deletes the world${it.scope === 'full' ? ' and player files' : ''} that a restore ` +
           `or import set aside then. It can't be undone.\n\nYour current world and your backups aren't ` +
           `touched.`,
@@ -208,7 +194,7 @@ function wireBackupsPage() {
       deleteBackups(
         old,
         `Delete ${old.length} older undo point${old.length === 1 ? '' : 's'} (${formatBackupSize(tot)}` +
-          `)?\n\nThe newest one, from ${formatBackupTime(all[0].time)}, is kept. The others are ` +
+          `)?\n\nThe newest one, from ${formatDateTime(all[0].time)}, is kept. The others are ` +
           `permanently deleted. It can't be undone.\n\nYour current world and your backups aren't touched.`,
       );
     };
@@ -256,7 +242,7 @@ async function createBackup() {
   }
 }
 async function restoreBackup(it) {
-  const when = formatBackupTime(it.time),
+  const when = formatDateTime(it.time),
     running = backupsState.data.state === 'running';
   if (it.scope === 'settings') {
     if (
