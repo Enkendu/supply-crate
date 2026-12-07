@@ -30,6 +30,8 @@ things work; the notes say so when it does.
 
 ### Changed
 
+- The page's JavaScript tests now also drive the whole page in jsdom (every page, button and field); they cover
+  over 80% of its lines, and `npm test` fails if that drops.
 - A repeated-code check (`scripts/find_duplicates.py`) runs with the other checks; the editor's repeated code
   (date format, exact-copy removal, class-name labels, two file classes, the monospace font) is now shared.
 - The settings page's long functions are split into short named steps, and ESLint keeps them short (at most 60
