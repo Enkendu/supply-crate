@@ -8383,8 +8383,7 @@ function itemsDropText(items, weights) {
   return joinHtml(
     items.map(
       (c, j) =>
-        itemName(c) +
-        (items.length > 1 && !even ? html` <span class="help">${Math.round((weights[j] / total) * 100)}%</span>` : ''),
+        html`${itemName(c)}${items.length > 1 && !even ? html` <span class="help">${Math.round((weights[j] / total) * 100)}%</span>` : ''}`,
     ),
     ', ',
   );
@@ -8405,10 +8404,12 @@ function normalSetHtml(st) {
 function normalEntryHtml(e) {
   const blueprint = e.bp ? ' · always a blueprint' : e.bpChance ? ` · ${Math.round(e.bpChance * 100)}% blueprint` : '';
   return html`<div class="ltent"><div>${
-    itemsDropText(
-      e.items,
-      e.items.map((_, j) => e.weights[j] ?? 1),
-    ) || html`<span class="help">No items</span>`
+    e.items.length
+      ? itemsDropText(
+          e.items,
+          e.items.map((_, j) => e.weights[j] ?? 1),
+        )
+      : html`<span class="help">No items</span>`
   }</div><div class="help">Quantity ${lootRange(e.minQty, e.maxQty)} · quality ${lootRange(e.minQ, e.maxQ)}${blueprint} · weight ${formatNumber(e.weight)}</div></div>`;
 }
 
@@ -8458,7 +8459,7 @@ function lootEntryHtml(e, path) {
             : ''
       }<button type="button" class="ltx" data-ltdelitem="${path}" data-j="${j}" title="Remove ${itemName(it.cls)}" aria-label="Remove ${itemName(it.cls)}">×</button></span>`,
   );
-  return html`<div class="ltent"><div class="crres">${chips || html`<span class="chip bad">No items yet</span>`}<button type="button" class="btn small" data-ltpick="${path}">＋ Item</button>${
+  return html`<div class="ltent"><div class="crres">${items.length ? chips : html`<span class="chip bad">No items yet</span>`}<button type="button" class="btn small" data-ltpick="${path}">＋ Item</button>${
     items.length > 1
       ? html`<button type="button" class="btn small" data-ltchances="${path}" title="How often each item is picked, when the entry gives one">${edit ? 'Done' : 'Chances'}</button>`
       : ''

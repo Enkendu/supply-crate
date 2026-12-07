@@ -69,6 +69,9 @@ things work; the notes say so when it does.
   the repo folder if there is one, else the folder around it).
 - The server log panel shows the log again, and its Clear button and the console's Clear button work (they
   stopped working with the HTML helper above, before any release).
+- Loot crates: a crate's normal loot shows each item's chance again (it showed `<span ...>` text instead), and an
+  entry without items says "No items" (normal loot) or "No items yet" (your changes) again. Both broke with the
+  HTML helper above, before any release.
 
 ## [0.1.0] - 2026-12-05
 

@@ -155,6 +155,9 @@ test('a changed crate shows its editor, the picker, item chances and the normal 
   assert.match(view, /Normal loot \(for comparison\)/);
   assert.match(view, /data-ltdelitem="s0.e0"/);
   assert.match(view, /<span class="help">75%<\/span>/);
+  assert.match(view, /No items yet/);
+  assert.match(view, /<div>Pick <span class="help">25%<\/span>, Hatchet <span class="help">75%<\/span><\/div>/);
+  assert.match(view, /<div><span class="help">No items<\/span><\/div>/);
   p.lootState.chances.add('s0.e0');
   p.lootState.pick = 's0.e0';
   p.lootState.pickQ = 'hatchet';
