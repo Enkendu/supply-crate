@@ -8,10 +8,13 @@
     "lint": "eslint . && stylelint editor/style.css && html-validate editor/index.html && prettier --check editor/ tests/js/ tests/browser/ *.js *.json .htmlvalidate.json",
     "test": "node --test --experimental-test-coverage --test-coverage-include=editor/js/** --test-coverage-lines=93 --test-coverage-branches=85 --test-coverage-functions=90 tests/js/",
     "test:browser": "node --test tests/browser/",
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "test:mutation": "stryker run"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/tap-runner": "10.1.1",
     "axe-core": "4.14.1",
     "eslint": "10.16.0",
     "globals": "17.15.0",
@@ -25,5 +28,9 @@
   },
   "engines": {
     "node": ">=20"
+  },
+  "overrides": {
+    "minimatch": "11.0.10",
+    "glob": "15.0.2"
   }
 }

@@ -27,3 +27,7 @@ node_modules/
 .idea/
 .DS_Store
 *.swp
+
+# Mutation testing (npm run test:mutation)
+.stryker-tmp/
+reports/

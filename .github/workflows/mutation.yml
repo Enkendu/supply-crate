@@ -1,0 +1,39 @@
+name: mutation
+
+# Mutation testing of the editor modules a push or pull request changes (the whole set takes hours: run
+# `npm run test:mutation` locally for that). Fails when their score is below the minimum in stryker.config.json.
+on:
+  push:
+    paths: ['editor/js/**', 'tests/js/**', 'stryker.config.json', '.github/workflows/mutation.yml']
+  pull_request:
+    paths: ['editor/js/**', 'tests/js/**', 'stryker.config.json', '.github/workflows/mutation.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Actions are pinned to a full commit hash (a tag can be moved); the comment says which version it is.
+jobs:
+  changed-modules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '26'
+      - name: Install the tools (versions pinned in package.json)
+        run: npm ci --no-fund --no-audit
+      - name: Mutation test the changed modules
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: scripts/mutation-changed.sh "$BASE"

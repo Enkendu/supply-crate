@@ -32,6 +32,8 @@ things work; the notes say so when it does.
 
 - The page's JavaScript tests now also drive the whole page in jsdom (every page, button and field); they cover
   over 93% of its lines, and `npm test` fails if that drops.
+- Mutation testing of the page's JavaScript with StrykerJS (`npm run test:mutation`; GitHub runs it on the
+  modules a change touches): it shows which small changes to the code no test would notice.
 - The editor's JavaScript is type-checked in TypeScript's strict mode (no unchecked `null`, no implicit `any`).
   Nothing changes on the page.
 - A repeated-code check (`scripts/find_duplicates.py`) runs with the other checks; the editor's repeated code

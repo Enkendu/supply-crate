@@ -11,7 +11,8 @@ const CATALOG = [
 ];
 const page = vm.createContext({});
 runEditorCode(page, [
-  ['constants.js', (code) => code.replace('/*CATALOG*/ []', JSON.stringify(CATALOG))],
+  'constants.js',
+  `CATALOG.push(...${JSON.stringify(CATALOG)});`,
   'ini-files.js',
   'html.js',
   // stubs for what the page part needs

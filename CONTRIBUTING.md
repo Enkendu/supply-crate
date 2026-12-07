@@ -150,6 +150,21 @@ rules: give each new control a name (`<label>` or `aria-label`), each button `ty
 button an `aria-label`. It finds Firefox or Chrome on its own (or set `SUPPLY_CRATE_TEST_BROWSER` to the program) and is
 skipped when there is none; GitHub runs it in Chrome.
 
+Mutation testing checks the tests themselves: [StrykerJS](https://stryker-mutator.io/) (a development tool only)
+makes thousands of small changes to `editor/js/` one at a time (a `<` becomes `<=`, a condition `true`, a text
+empty) and runs the tests that reach that line; a change no test notices "survives" and shows a missing check.
+
+```bash
+npm run test:mutation                                # every module, about 2.5 hours on 16 cores
+npx stryker run --mutate editor/js/ini-files.js      # one module, a few minutes
+```
+
+The report is `reports/mutation/index.html` (each surviving change in its place); `--incremental` (on by default
+in `stryker.config.json`) retests only what changed since the last run. It fails when the score drops below the
+minimum in `stryker.config.json` ("thresholds" "break"): raise it with the tests, as with coverage. When a module
+changes, kill its new survivors with a test, or explain in a `// Stryker disable next-line <mutator>: why` comment
+why the change cannot matter.
+
 ## Don't repeat yourself
 
 When two places need the same logic, write it once and call it from both (shared page helpers are in

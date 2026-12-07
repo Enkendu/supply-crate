@@ -20,12 +20,24 @@ export function editorSource(name) {
 }
 
 /**
+ * Under mutation testing (npm run test:mutation), hand the vm CONTEXT the test process's mutation state, so the
+ * changed code in it knows which change is switched on and reports what it ran. Does nothing otherwise.
+ */
+function shareMutationState(context) {
+  const state = globalThis.__stryker__;
+  if (!state || context.__stryker__) return;
+  state.activeMutant ??= process.env.__STRYKER_ACTIVE_MUTANT__;
+  context.__stryker__ = state;
+}
+
+/**
  * Run PARTS in the vm CONTEXT, in order, sharing one top-level scope as in the page. A part is the name of an
  * editor/js module ('html.js'), [name, change] to run the module's code through change(code) first, or code
  * (stubs, or `this.api = {...}` to hand functions to the test). Modules run as their own files, so
  * `node --test --experimental-test-coverage` counts their lines.
  */
 export function runEditorCode(context, parts) {
+  shareMutationState(context);
   for (const part of parts) {
     const [name, change] = Array.isArray(part) ? part : [part, null];
     if (MODULE_NAME.test(name)) {
