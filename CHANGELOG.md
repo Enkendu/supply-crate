@@ -32,6 +32,8 @@ things work; the notes say so when it does.
 
 - A repeated-code check (`scripts/find_duplicates.py`) runs with the other checks; the editor's repeated code
   (date format, exact-copy removal, class-name labels, two file classes, the monospace font) is now shared.
+- The settings page's long functions are split into short named steps, and ESLint keeps them short (at most 60
+  lines, complexity 10, 4 parameters, 4 levels deep), as the Python code already was. Nothing changes on the page.
 - Optional git hooks (`scripts/install-hooks.sh`): quick checks before each commit, every check before each push.
   `scripts/check.sh --quick` runs the quick ones by hand.
 - An empty `ARK_MANAGER_PASSWORD` means no password (as if it weren't set).

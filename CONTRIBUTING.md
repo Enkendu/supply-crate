@@ -92,7 +92,9 @@ plain JavaScript, with types in JSDoc comments (`@param`, `@returns`, `@typedef`
 and shared types such as `Page`, `Setting`, `GameData` and `Html` sit next to their owner and are imported with
 `/** @import { Html } from './html.js' */`. `npm run typecheck` checks them with the TypeScript compiler (settings in
 `tsconfig.json`). Elements are found with `$(selector)` and `$$(selector)` from `state.js`, which the type check knows
-(ESLint refuses a direct `querySelector`). Tests are in `tests/js/` and `tests/browser/` (see Tests below). Looks live in `style.css`, never in `style=""`: colours, spacing (`--space-N`) and corner radii
+(ESLint refuses a direct `querySelector`). Functions stay short and simple, as in the Python code: ESLint fails on
+more than 60 lines, a complexity over 10, more than 4 parameters or more than 4 levels of nesting; split such a
+function into named steps. Tests are in `tests/js/` and `tests/browser/` (see Tests below). Looks live in `style.css`, never in `style=""`: colours, spacing (`--space-N`) and corner radii
 (`--radius-N`) come from the custom properties at its top, small layout helpers (`mt-8`, `grow`, `hstack`, …) sit at
 its end, and class names are kebab-case (Stylelint and ESLint check all of this). After
 editing anything in `editor/`:

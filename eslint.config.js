@@ -42,6 +42,12 @@ export default [
       'no-restricted-syntax': ['error', ...PAGE_RULES],
       // The page asks with its own dialog (dialog.js: askToConfirm, askForText, showTextToCopy).
       'no-alert': 'error',
+      // Short, simple functions, the same limits as the Python code (ruff C901, PLR0912/0915 and
+      // tests/test_function_length.py): split a long one into named steps.
+      complexity: ['error', 10],
+      'max-lines-per-function': ['error', { max: 60, skipBlankLines: true, skipComments: true }],
+      'max-depth': ['error', 4],
+      'max-params': ['error', 4],
     },
   },
   {

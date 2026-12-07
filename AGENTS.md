@@ -25,8 +25,9 @@ Read this before changing anything in Supply Crate. It applies in every new chat
 - Don't repeat yourself: reuse or extract a shared function instead of copying code (`python3
   scripts/find_duplicates.py` fails on 6+ repeated lines; `scripts/duplicates-allowed.txt` lists the few kept on
   purpose, each with its reason).
-- New or changed code: type hints and a docstring on public functions, descriptive names, short functions,
-  ruff-clean, and a test. Data passed around inside the code gets a `TypedDict` (or a dataclass);
+- New or changed code: type hints and a docstring on public functions, descriptive names, short functions
+  (at most 60 lines and complexity 10; page functions also at most 4 parameters and 4 levels deep: ruff and ESLint
+  check this), ruff-clean, and a test. Data passed around inside the code gets a `TypedDict` (or a dataclass);
   `dict[str, Any]` only where JSON comes in or goes out.
 - Errors: a request handler refuses with an error from `supply_crate/web/errors.py` (`raise NotFoundError(...)`),
   never by writing an error answer itself. The manager logs with `logging.getLogger(__name__)`, not `print`
