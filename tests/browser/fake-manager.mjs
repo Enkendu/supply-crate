@@ -460,24 +460,36 @@ function send(res, status, body, type = 'application/json', headers = {}) {
   res.end(type === 'application/json' ? JSON.stringify(body) : body);
 }
 
+/** The whole body of request REQ, as text. */
+function readBody(req) {
+  return new Promise((resolve) => {
+    let body = '';
+    req.on('data', (chunk) => (body += chunk));
+    req.on('end', () => resolve(body));
+  });
+}
+
 /**
  * Start the fake manager on a free port. With api false, it only serves the page (as if opened without a manager).
- * Returns { url, requests, bodies, missing, close() }; requests lists every request as "METHOD path", bodies the
- * ["METHOD path", body] of every POST and PUT, missing the API requests the fake has no answer for (a 404, which
- * Chrome logs as a console error but Firefox doesn't).
+ * ANSWERS adds or replaces answers: "METHOD path" (path without api/) -> function(body, query) returning the JSON
+ * answer, or { status, body } for another status than 200. Returns { url, requests, bodies, missing, close() };
+ * requests lists every request as "METHOD path", bodies the ["METHOD path", body] of every POST and PUT, missing
+ * the API requests the fake has no answer for (a 404, which Chrome logs as a console error but Firefox doesn't).
  */
-export async function startFakeManager({ api = true } = {}) {
+export async function startFakeManager({ api = true, answers = {} } = {}) {
   const requests = [],
     bodies = [],
     missing = [],
     policy = pagePolicy();
-  const server = createServer((req, res) => {
+  const server = createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
     requests.push(`${req.method} ${url.pathname}`);
-    if (req.method !== 'GET') {
-      let body = '';
-      req.on('data', (chunk) => (body += chunk));
-      req.on('end', () => bodies.push([`${req.method} ${url.pathname}`, body]));
+    const body = req.method === 'GET' ? '' : await readBody(req);
+    if (req.method !== 'GET') bodies.push([`${req.method} ${url.pathname}`, body]);
+    const own = api && answers[`${req.method} ${url.pathname.slice('/api/'.length)}`];
+    if (own) {
+      const a = own(body ? JSON.parse(body) : null, url.searchParams);
+      return a && a.status ? send(res, a.status, a.body) : send(res, 200, a);
     }
     if (url.pathname === '/')
       return send(res, 200, readFileSync(PAGE, 'utf8'), 'text/html; charset=utf-8', {
