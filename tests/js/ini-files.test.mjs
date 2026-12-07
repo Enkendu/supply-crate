@@ -7,6 +7,7 @@ import { runEditorCode } from './editor-source.mjs';
 const page = vm.createContext({});
 runEditorCode(page, ['ini-files.js', 'this.api = { IniFile, EnvFile };']);
 const { IniFile, EnvFile } = page.api;
+const plain = (x) => JSON.parse(JSON.stringify(x));
 
 const GUS = `; made by hand
 [ServerSettings]
@@ -102,4 +103,74 @@ test('server.env: values are read as written and set in place or added', () => {
   f.set('MAX_PLAYERS', '10');
   assert.equal(f.text(), '# server\nSESSION_NAME=Other\nexport ADMIN_PASSWORD="a b"\nMAX_PLAYERS=10\n');
   assert.equal(f.dirty(), true);
+});
+
+test('old Mac line ends (a lone CR) split lines too; a BOM is dropped only at the start', () => {
+  assert.equal(new IniFile('[A]\rx=1\r').text(), '[A]\nx=1\n');
+  assert.equal(new IniFile('[A]\nx=a﻿b\n').get('A', 'x'), 'a﻿b');
+});
+
+test('section headers may have spaces around them; a value ending in ] is not a header', () => {
+  const f = new IniFile('  [A]  \nx=(a)]\n[B]\ny=2\n');
+  assert.deepEqual(plain(f.sections()), ['A', 'B']);
+  assert.deepEqual(plain(f.range('A')), [0, 2]);
+  assert.equal(f.get('A', 'x'), '(a)]');
+  const g = new IniFile('[A]\n[x\ny=1\n');
+  assert.deepEqual(plain(g.sections()), ['A']);
+  assert.equal(g.get('A', 'y'), '1');
+});
+
+test('a key line may have an empty key; a section that is missing has no entries', () => {
+  assert.deepEqual(plain(IniFile.kv('=x')), ['', 'x']);
+  assert.deepEqual(plain(IniFile.kv('  k = v  ')), ['k', 'v']);
+  assert.deepEqual(plain(new IniFile('[A]\nx=1\n').entries('B')), []);
+});
+
+test('a new section is added after one blank line, also when the last line is only spaces or the file is empty', () => {
+  const f = new IniFile('[A]\nx=1\n');
+  f.set('B', 'y', 2);
+  assert.equal(f.text(), '[A]\nx=1\n\n[B]\ny=2\n');
+  const g = new IniFile('[A]\nx=1\n\n');
+  g.set('B', 'y', 2);
+  assert.equal(g.text(), '[A]\nx=1\n\n[B]\ny=2\n');
+  const h = new IniFile('[A]\nx=1\n   \n');
+  h.setAll('B', 'y', ['1']);
+  assert.equal(h.text(), '[A]\nx=1\n   \n[B]\ny=1\n');
+  const e = new IniFile('');
+  e.set('B', 'y', 2);
+  assert.equal(e.text(), '[B]\ny=2\n');
+});
+
+test('a new key goes after the last line of its section that has more than spaces', () => {
+  const f = new IniFile('[A]\nx=1\n   \n[B]\n');
+  f.set('A', 'y', 2);
+  assert.equal(f.text(), '[A]\nx=1\ny=2\n   \n[B]\n');
+});
+
+test('set and remove handle a key listed three times', () => {
+  const f = new IniFile('[A]\nx=1\nx=2\ny=0\nx=3\n');
+  f.set('A', 'x', 9);
+  assert.equal(f.text(), '[A]\nx=9\ny=0\n');
+  const g = new IniFile('[A]\nx=1\nx=2\ny=0\nx=3\n');
+  g.remove('A', 'x');
+  assert.equal(g.text(), '[A]\ny=0\n');
+});
+
+test('setAll with the same count rewrites only the values that changed, in the key spelling of the file', () => {
+  const f = new IniFile('[A]\nKey = a\nKey = b\n');
+  f.setAll('A', 'key', ['a', 'c']);
+  assert.equal(f.text(), '[A]\nKey = a\nKey=c\n');
+});
+
+test('server.env: export lines with any spacing, and a key is not matched by a longer key', () => {
+  const env = new EnvFile('  export  MAP=TheIsland\nMAP_NAME=x\n');
+  assert.equal(env.get('MAP'), 'TheIsland');
+  assert.equal(new EnvFile('MAP_NAME=x\n').get('MAP'), undefined);
+  assert.equal(new EnvFile('NOexport MAP=x\n').get('MAP'), undefined);
+});
+
+test('a comment or section line indented with spaces is not a key line, even with = in it', () => {
+  assert.equal(IniFile.kv('   ; x=1'), null);
+  assert.equal(IniFile.kv('  # x=1'), null);
+  assert.equal(IniFile.kv('  [x=1]'), null);
 });

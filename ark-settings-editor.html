@@ -2192,6 +2192,7 @@ class IniFile extends LineFile {
    */
   insertPoint(r) {
     let e = r[1];
+    // Stryker disable next-line ConditionalExpression,EqualityOperator,ArithmeticOperator: the header line above stops it anyway
     while (e > r[0] + 1 && !this.lines[e - 1].trim()) e--;
     return e;
   }
@@ -2245,6 +2246,7 @@ class IniFile extends LineFile {
     }
     if (ix.length) {
       at = ix[0];
+      // Stryker disable next-line MethodExpression: ix is not used after this
       for (const i of ix.slice().reverse()) this.lines.splice(i, 1);
     } else {
       const r = this.range(sec);
@@ -2292,6 +2294,7 @@ class EnvFile extends LineFile {
    * @returns {number}
    */
   find(k) {
+    // Stryker disable next-line Regex: without ^ only text before "export" would be left, which no key starts with
     return this.lines.findIndex((l) => l.replace(/^\s*export\s+/, '').startsWith(k + '='));
   }
   /**

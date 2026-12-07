@@ -71,3 +71,73 @@ test('passwords are hidden', () => {
   assert.equal(shownLine('; old ServerPassword=x'), '; old ServerPassword=x', 'a comment is left as it is');
   assert.equal(shownLine('DifficultyOffset=1'), 'DifficultyOffset=1');
 });
+
+/** The length of the longest common subsequence of A and B, worked out the plain recursive way. */
+function lcsLength(a, b) {
+  const memo = new Map();
+  const go = (i, j) => {
+    if (i === a.length || j === b.length) return 0;
+    const key = i * 100 + j;
+    if (!memo.has(key)) memo.set(key, a[i] === b[j] ? go(i + 1, j + 1) + 1 : Math.max(go(i + 1, j), go(i, j + 1)));
+    return memo.get(key);
+  };
+  return go(0, 0);
+}
+/** Lines of up to 8 lines from a few letters, made from SEED the same way each run. */
+function madeUpLines(seed) {
+  let s = seed;
+  const next = () => (s = (Math.imul(s, 1103515245) + 12345) >>> 0) >>> 16;
+  return Array.from({ length: next() % 9 }, () => 'abcd'[next() % 4]);
+}
+
+test('any two texts: the steps rebuild both, keep as many lines as possible, and number them right', () => {
+  for (let seed = 1; seed <= 400; seed++) {
+    const a = madeUpLines(seed * 2),
+      b = madeUpLines(seed * 2 + 1);
+    const lines = plain(lineDiff(a.map((l) => l + '\n').join(''), b.map((l) => l + '\n').join('')));
+    const what = `${a.join('')} → ${b.join('')}`;
+    assert.deepEqual(
+      lines.filter((l) => l.kind !== '+').map((l) => l.text),
+      a,
+      what,
+    );
+    assert.deepEqual(
+      lines.filter((l) => l.kind !== '-').map((l) => l.text),
+      b,
+      what,
+    );
+    assert.equal(lines.filter((l) => l.kind === ' ').length, lcsLength(a, b), what);
+    assert.deepEqual(
+      lines.filter((l) => l.before !== null).map((l) => l.before),
+      a.map((_, i) => i + 1),
+      what,
+    );
+    assert.deepEqual(
+      lines.filter((l) => l.after !== null).map((l) => l.after),
+      b.map((_, i) => i + 1),
+      what,
+    );
+    // a removed line comes before the line added in its place
+    for (let i = 1; i < lines.length; i++) assert.ok(!(lines[i - 1].kind === '+' && lines[i].kind === '-'), what);
+  }
+});
+
+test('old Mac line ends (a lone CR) split lines too', () => {
+  assert.deepEqual(short(lineDiff('a\rb\r', 'a\nb\n')), [' a', ' b']);
+});
+
+test('a long part that differs is compared line by line up to 4 million cells, then shown as removed and added', () => {
+  const middle = Array.from({ length: 1998 }, (_, i) => `L${i}`);
+  const at = (first, last, n = 0) => [first, ...middle, ...Array(n).fill('extra'), last].join('\n') + '\n';
+  const kept = plain(lineDiff(at('a', 'z'), at('b', 'y'))).filter((l) => l.kind === ' ').length;
+  assert.equal(kept, 1998);
+  const tooBig = plain(lineDiff(at('a', 'z', 1), at('b', 'y')));
+  assert.equal(tooBig.filter((l) => l.kind === ' ').length, 0);
+  assert.deepEqual([tooBig[0].kind, tooBig[2000].kind, tooBig[2001].kind, tooBig.at(-1).kind], ['-', '-', '+', '+']);
+});
+
+test('password values are hidden also when indented or with more after "password" in the key', () => {
+  assert.equal(shownLine('  ServerPassword=secret'), '  ServerPassword=•••••• (hidden)');
+  assert.equal(shownLine('AdminPasswordOld=secret'), 'AdminPasswordOld=•••••• (hidden)');
+  assert.equal(shownLine('ServerPassword=   '), 'ServerPassword=   ');
+});
