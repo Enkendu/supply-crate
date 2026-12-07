@@ -3,10 +3,13 @@
 // so these tests check what the page does and shows; the browser test checks how it looks and its accessibility.
 import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
-import { startFakeManager } from '../browser/fake-manager.mjs';
+import { NOW as FAKE_NOW, startFakeManager } from '../browser/fake-manager.mjs';
 import { pageModules, runEditorCode } from './editor-source.mjs';
 
 const INDEX = new URL('../../editor/index.html', import.meta.url);
+// The page shows times in the test's time zone; with views recorded its clock also stands still (at FAKE_NOW).
+process.env.TZ = 'UTC';
+const FAKE_NOW_MS = FAKE_NOW * 1000;
 // Every page opened, kept to the end: node reads the coverage when the tests end, and a page whose scripts were
 // garbage collected by then would count as never run.
 const OPENED = [];
@@ -25,8 +28,17 @@ function addMissingBrowserParts(w) {
       this.dispatchEvent(new w.Event('close'));
     };
   }
+  // The log streams the page opens, newest last: a test plays the server's side with onopen/onmessage/onerror.
+  w.logStreams = [];
   w.EventSource = class EventSource {
-    close() {}
+    constructor(url) {
+      this.url = url;
+      this.closed = false;
+      w.logStreams.push(this);
+    }
+    close() {
+      this.closed = true;
+    }
   };
   Object.defineProperty(w.navigator, 'clipboard', { value: { writeText: async () => {} } });
   w.URL.createObjectURL = () => 'blob:made-up';
@@ -34,10 +46,62 @@ function addMissingBrowserParts(w) {
 }
 
 /**
- * Open the page, with the fake manager (api true; ANSWERS as for startFakeManager) or without one (as when the file
- * is opened from disk), wait until it has asked for what it needs, and return helpers. Every error the page throws goes into errors. Call close().
+ * What the page shows: the message at the bottom, an open question, #main's HTML one tag per line, and the changes
+ * shown before saving when they are open.
  */
-export async function openEditorPage({ api = true, answers = {} } = {}) {
+function viewText(doc) {
+  const ask = doc.querySelector('#ask');
+  return [
+    `toast: ${doc.querySelector('#toast').textContent}`,
+    `question: ${ask.open ? doc.querySelector('#askText').textContent : ''}`,
+    doc.querySelector('#main').innerHTML.replace(/>\s*</g, '>\n<'),
+    ...(doc.querySelector('#review').open
+      ? ['review:', doc.querySelector('#reviewBody').innerHTML.replace(/>\s*</g, '>\n<')]
+      : []),
+  ].join('\n');
+}
+// Saved as the text itself, not as a JavaScript string, so the .snapshot file reads like the page.
+const VIEW_SERIALIZER = { serializers: [(text) => text] };
+
+/**
+ * Make the page repeatable: its clock (Date.now() and new Date()) always says NOW (milliseconds since 1970), its
+ * random numbers (crypto.getRandomValues) are the same on every run, and its repeating timers wait for the test.
+ */
+function makeRepeatable(context, now) {
+  context.__now = now;
+  // Timers that repeat (status refreshes every few seconds) run only when the test calls page.runRepeatingTimers().
+  context.repeatingTimers = new Map();
+  let nextTimer = 1;
+  context.setInterval = (fn, ms) => {
+    context.repeatingTimers.set(nextTimer, { fn, ms });
+    return nextTimer++;
+  };
+  context.clearInterval = (id) => context.repeatingTimers.delete(id);
+  runEditorCode(context, [
+    `window.Date = class FixedDate extends Date {
+       constructor(...args) { if (args.length) super(...args); else super(__now); }
+       static now() { return __now; }
+     };
+     let __seed = 1;
+     crypto.getRandomValues = (array) => {
+       for (let i = 0; i < array.length; i++) array[i] = __seed = (Math.imul(__seed, 1103515245) + 12345) >>> 0;
+       return array;
+     };`,
+  ]);
+}
+
+/**
+ * Open the page, with the fake manager (api true; ANSWERS as for startFakeManager) or without one (as when the file
+ * is opened from disk), wait until it has asked for what it needs, and return helpers. Every error the page throws
+ * goes into errors. Call close().
+ *
+ * With VIEWS (a test's context, `t`), every view the page shows after an action (#main, the message at the bottom
+ * and an open question) is compared with the one saved in the test file's .snapshot file, so a change to anything
+ * a page shows is noticed; the page's clock then stands still, its random numbers repeat, and its repeating timers
+ * run only on page.runRepeatingTimers(). page.viewsTo(t) moves the views to another test
+ * (VIEWS true: a page shared by several tests, which each call viewsTo).
+ */
+export async function openEditorPage({ api = true, answers = {}, views } = {}) {
   const fake = await startFakeManager({ api, answers });
   const dom = new JSDOM(readFileSync(INDEX, 'utf8'), {
     url: fake.url,
@@ -49,9 +113,20 @@ export async function openEditorPage({ api = true, answers = {} } = {}) {
   const errors = [];
   w.addEventListener('error', (e) => errors.push(e.message));
   w.addEventListener('unhandledrejection', (e) => errors.push(String(e.reason)));
-  w.fetch = (url, options) => fetch(new URL(url, fake.url), options);
+  let answering = 0; // requests the page has made that have no answer yet
+  w.fetch = async (url, options) => {
+    answering++;
+    try {
+      return await fetch(new URL(url, fake.url), options);
+    } finally {
+      answering--;
+    }
+  };
   w.AbortController = AbortController;
   addMissingBrowserParts(w);
+  if (views) makeRepeatable(dom.getInternalVMContext(), FAKE_NOW_MS);
+  let viewsTest = views === true ? undefined : views;
+  let lastView = '';
   try {
     runEditorCode(dom.getInternalVMContext(), pageModules({ withStartup: true }));
   } catch (err) {
@@ -70,13 +145,34 @@ export async function openEditorPage({ api = true, answers = {} } = {}) {
       if (!el) throw new Error(`nothing matches ${selector}`);
       return el;
     },
-    /** Wait until the page has made no new request for a moment and its timers of 0 ms have run. */
+    /** Wait until every request has its answer, no new one came for a moment, and timers of 0 ms have run. */
     async settle() {
       let seen = -1;
-      while (seen !== fake.requests.length) {
+      while (seen !== fake.requests.length || answering) {
         seen = fake.requests.length;
         await new Promise((r) => setTimeout(r, 40));
       }
+      page.recordView();
+    },
+    /** Compare the view with the saved one if views are recorded and it changed since the last. */
+    recordView() {
+      if (!viewsTest) return;
+      const view = viewText(w.document);
+      if (view === lastView) return;
+      lastView = view;
+      viewsTest.assert.snapshot(view, VIEW_SERIALIZER);
+    },
+    /** With views: the intervals (ms) of the page's repeating timers. */
+    repeatingTimers: () => [...w.repeatingTimers.values()].map((r) => r.ms).sort((a, b) => a - b),
+    /** With views: run each repeating timer once, as if its time had come, then settle. */
+    async runRepeatingTimers() {
+      for (const { fn } of [...w.repeatingTimers.values()]) fn();
+      await page.settle();
+    },
+    /** Record the views from now on in test T (a test's context). */
+    viewsTo(t) {
+      viewsTest = t;
+      lastView = '';
     },
     /** Click SELECTOR and settle. */
     async click(selector) {

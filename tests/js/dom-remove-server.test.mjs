@@ -2,9 +2,9 @@
 // followed, a failed removal can be left, and a finished one opens the next server. Run with: npm test
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { NOW } from '../browser/fake-manager.mjs';
 import { openEditorPage } from './dom-page.mjs';
 
-const NOW = Math.round(Date.now() / 1000);
 const SID = 'test-island';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -19,9 +19,9 @@ function removeAnswers(fake) {
   };
 }
 
-test('Remove server: the name unlocks Remove; a failed removal shows its log and can be left', async () => {
+test('Remove server: the name unlocks Remove; a failed removal shows its log and can be left', async (t) => {
   const fake = { job: null };
-  const page = await openEditorPage({ answers: removeAnswers(fake) });
+  const page = await openEditorPage({ views: t, answers: removeAnswers(fake) });
   try {
     await page.open('Remove server');
     assert.match(page.text(), /Remove Test Island/);
@@ -52,9 +52,9 @@ test('Remove server: the name unlocks Remove; a failed removal shows its log and
   }
 });
 
-test('Remove server: a finished removal opens the next server and says where the folder went', async () => {
+test('Remove server: a finished removal opens the next server and says where the folder went', async (t) => {
   const fake = { job: null };
-  const page = await openEditorPage({ answers: removeAnswers(fake) });
+  const page = await openEditorPage({ views: t, answers: removeAnswers(fake) });
   try {
     await page.open('Remove server');
     await page.type('#rmName', SID);

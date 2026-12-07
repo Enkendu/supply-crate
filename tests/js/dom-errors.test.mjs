@@ -7,8 +7,9 @@ import { openEditorPage } from './dom-page.mjs';
 const SID = 'test-island';
 const fail = () => ({ status: 500, body: { error: 'Made-up failure' } });
 
-test('every page that asks the manager for its data says why when that fails', async () => {
+test('every page that asks the manager for its data says why when that fails', async (t) => {
   const page = await openEditorPage({
+    views: t,
     answers: {
       [`GET servers/${SID}/backups`]: fail,
       [`GET servers/${SID}/mods`]: fail,
@@ -51,9 +52,10 @@ test('every page that asks the manager for its data says why when that fails', a
   }
 });
 
-test('actions the manager refuses show its reason', async () => {
+test('actions the manager refuses show its reason', async (t) => {
   const refuse = () => ({ status: 409, body: { error: 'Made-up refusal' } });
   const page = await openEditorPage({
+    views: t,
     answers: {
       [`POST servers/${SID}/backups/create`]: refuse,
       [`POST servers/${SID}/backups/delete`]: refuse,

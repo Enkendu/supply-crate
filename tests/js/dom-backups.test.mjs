@@ -2,9 +2,9 @@
 // restore settings, delete undo points, and import a world. Run with: npm test
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { NOW } from '../browser/fake-manager.mjs';
 import { openEditorPage } from './dom-page.mjs';
 
-const NOW = Math.round(Date.now() / 1000);
 const SID = 'test-island';
 const item = (id, kind, scope, ago, note = '') => ({
   id,
@@ -75,8 +75,8 @@ function backupsAnswers(extra = {}) {
   };
 }
 
-test('Backups: back up now, restore a backup whose save format differs, and restore settings', async () => {
-  const page = await openEditorPage({ answers: backupsAnswers() });
+test('Backups: back up now, restore a backup whose save format differs, and restore settings', async (t) => {
+  const page = await openEditorPage({ views: t, answers: backupsAnswers() });
   try {
     await page.open('Backups');
     assert.match(page.text(), /A made-up warning\./);
@@ -111,8 +111,8 @@ test('Backups: back up now, restore a backup whose save format differs, and rest
   }
 });
 
-test('Backups: delete one undo point or the older ones, and import a world with its mods', async () => {
-  const page = await openEditorPage({ answers: backupsAnswers() });
+test('Backups: delete one undo point or the older ones, and import a world with its mods', async (t) => {
+  const page = await openEditorPage({ views: t, answers: backupsAnswers() });
   try {
     await page.open('Backups');
     await page.click('[data-bkdel="4"]');

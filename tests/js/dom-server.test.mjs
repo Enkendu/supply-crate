@@ -2,9 +2,9 @@
 // and force stop, the status chip, the job's end, saving files and switching servers. Run with: npm test
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { NOW } from '../browser/fake-manager.mjs';
 import { openEditorPage } from './dom-page.mjs';
 
-const NOW = Math.round(Date.now() / 1000);
 const ISLAND = 'test-island';
 /** A server as GET servers lists it. */
 const srv = (id, name, extra = {}) => ({
@@ -49,9 +49,9 @@ async function endJob(page, fake, exitCode, log) {
 }
 const sent = (page, request) => page.fake.bodies.filter(([r]) => r === request).map(([, b]) => JSON.parse(b));
 
-test('Save world runs a save job; the chip and the buttons follow it, and its end is announced', async () => {
+test('Save world runs a save job; the chip and the buttons follow it, and its end is announced', async (t) => {
   const fake = serverFake();
-  const page = await openEditorPage({ answers: fake.answers });
+  const page = await openEditorPage({ views: t, answers: fake.answers });
   try {
     assert.equal(page.$('#srvState').textContent, 'Running');
     assert.equal(page.$('#btnStart').disabled, true);
@@ -72,9 +72,9 @@ test('Save world runs a save job; the chip and the buttons follow it, and its en
   }
 });
 
-test('Stop asks how long to warn players; a stop that fails on RCON offers a force stop', async () => {
+test('Stop asks how long to warn players; a stop that fails on RCON offers a force stop', async (t) => {
   const fake = serverFake();
-  const page = await openEditorPage({ answers: fake.answers });
+  const page = await openEditorPage({ views: t, answers: fake.answers });
   try {
     await page.click('#btnStop');
     assert.match(page.question(), /Warn players how many minutes/);
@@ -97,10 +97,10 @@ test('Stop asks how long to warn players; a stop that fails on RCON offers a for
   }
 });
 
-test('a crash loop shows on the chip, with a Force stop button that explains why', async () => {
+test('a crash loop shows on the chip, with a Force stop button that explains why', async (t) => {
   const fake = serverFake();
   fake.island = { crash: { loop: true, runs: 4, crashes: 3, failedLoad: true, lastSave: null } };
-  const page = await openEditorPage({ answers: fake.answers });
+  const page = await openEditorPage({ views: t, answers: fake.answers });
   try {
     assert.equal(page.$('#srvState').textContent, 'Running · crash loop?');
     assert.match(page.$('#srvState').title, /crashed 3 times.*FailedAndRestored/);
@@ -145,10 +145,10 @@ test('a crash loop shows on the chip, with a Force stop button that explains why
   }
 });
 
-test('Restart with unsaved changes offers to save them first; a refused action shows why', async () => {
+test('Restart with unsaved changes offers to save them first; a refused action shows why', async (t) => {
   const fake = serverFake();
   fake.answers[`POST servers/${ISLAND}/start`] = () => ({ status: 409, body: { error: 'Busy: a save is running.' } });
-  const page = await openEditorPage({ answers: fake.answers });
+  const page = await openEditorPage({ views: t, answers: fake.answers });
   try {
     await page.open('Players');
     await page.type('input[type=number][data-id="c:XPMultiplier"]', '3');
@@ -170,7 +170,7 @@ test('Restart with unsaved changes offers to save them first; a refused action s
   }
 });
 
-test('saving files warns before dropping -newsaveformat, and switching servers asks about unsaved changes', async () => {
+test('saving files warns before dropping -newsaveformat, and switching servers asks about unsaved changes', async (t) => {
   const fake = serverFake();
   let tries = 0;
   fake.answers[`PUT servers/${ISLAND}/files`] = (body) => {
@@ -180,7 +180,7 @@ test('saving files warns before dropping -newsaveformat, and switching servers a
     return { saved: ['server.env'], backup: 'config-backups/x' };
   };
   fake.docker = false;
-  const page = await openEditorPage({ answers: fake.answers });
+  const page = await openEditorPage({ views: t, answers: fake.answers });
   try {
     assert.match(page.toast(), /Docker isn’t reachable/);
     await page.type('[data-id="e:SESSION_NAME"]', 'Renamed');

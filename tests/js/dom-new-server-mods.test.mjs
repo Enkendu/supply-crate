@@ -11,8 +11,9 @@ async function afterTyping(page) {
 }
 const sent = (page, request) => page.fake.bodies.filter(([r]) => r === request).map(([, b]) => JSON.parse(b));
 
-test('New server: the form asks the manager for a plan and fills in maps, settings, mods, passwords and ports', async () => {
+test('New server: the form asks the manager for a plan and fills in maps, settings, mods, passwords and ports', async (t) => {
   const page = await openEditorPage({
+    views: t,
     answers: {
       'POST new-server': () => ({
         problems: [],
@@ -81,8 +82,9 @@ test('New server: the form asks the manager for a plan and fills in maps, settin
   }
 });
 
-test('New server: a failed first-start check can be overridden; the new server opens with a message', async () => {
+test('New server: a failed first-start check can be overridden; the new server opens with a message', async (t) => {
   const page = await openEditorPage({
+    views: t,
     answers: {
       'POST new-server': (body) => {
         if (body.dryRun) return { problems: [], plan: { name: 'Two', folder: 'two', container: 'ark-two', world: '' } };
@@ -132,8 +134,9 @@ test('New server: a failed first-start check can be overridden; the new server o
   }
 });
 
-test('Mods: add by link or ID, move, remove, check again, and refuse what is not a mod', async () => {
+test('Mods: add by link or ID, move, remove, check again, and refuse what is not a mod', async (t) => {
   const page = await openEditorPage({
+    views: t,
     answers: {
       'GET workshop': (_body, query) => ({
         items: Object.fromEntries(
@@ -191,7 +194,7 @@ test('Mods: add by link or ID, move, remove, check again, and refuse what is not
   }
 });
 
-test('Mods: the Workshop search asks for a key, searches, shows more, adds a mod, and changes or removes the key', async () => {
+test('Mods: the Workshop search asks for a key, searches, shows more, adds a mod, and changes or removes the key', async (t) => {
   const fake = { key: { hasKey: false, keyEnd: '' } };
   const item = (id, extra = {}) => ({
     id,
@@ -208,6 +211,7 @@ test('Mods: the Workshop search asks for a key, searches, shows more, adds a mod
     ...extra,
   });
   const page = await openEditorPage({
+    views: t,
     answers: {
       'GET steamkey': () => fake.key,
       'PUT steamkey': (body) =>

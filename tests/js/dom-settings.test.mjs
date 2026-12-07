@@ -1,14 +1,14 @@
 // The settings pages in jsdom, with files opened in the browser (no manager): every kind of control writes its
 // file, and Save shows the changes, then downloads the files. Run with: npm test
 import assert from 'node:assert/strict';
-import { after, before, test } from 'node:test';
+import { after, before, beforeEach, test } from 'node:test';
 import { FIXTURE_FILES } from '../browser/fake-manager.mjs';
 import { openEditorPage } from './dom-page.mjs';
 
 const GAME_SECTION = '/script/shootergame.shootergamemode';
 let page;
 before(async () => {
-  page = await openEditorPage({ api: false });
+  page = await openEditorPage({ api: false, views: true });
   assert.match(page.text(), /Open server folder/);
   await page.openFiles([
     ['GameUserSettings.ini', FIXTURE_FILES.GUS],
@@ -18,6 +18,7 @@ before(async () => {
   ]);
 });
 after(() => page.close());
+beforeEach((t) => page.viewsTo(t));
 
 /** The open page's state (the editor's store). */
 const state = () => page.window.eval('state');

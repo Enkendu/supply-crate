@@ -1,15 +1,16 @@
 // The Loot crates and Dino spawns pages in jsdom against the fake manager: every button and field changes the
 // right Game.ini line. Run with: npm test
 import assert from 'node:assert/strict';
-import { after, before, test } from 'node:test';
+import { after, before, beforeEach, test } from 'node:test';
 import { openEditorPage } from './dom-page.mjs';
 
 const SECTION = '/script/shootergame.shootergamemode';
 let page;
 before(async () => {
-  page = await openEditorPage();
+  page = await openEditorPage({ views: true });
 });
 after(() => page.close());
+beforeEach((t) => page.viewsTo(t));
 
 const lines = (key) =>
   JSON.parse(page.window.eval(`JSON.stringify(state.M.getAll(${JSON.stringify(SECTION)}, ${JSON.stringify(key)}))`));

@@ -1,0 +1,3789 @@
+exports[`Server log: follow the log, mark errors, pause, resume, clear and close 1`] = `
+toast: 
+question: 
+<div class="toolbar">
+<input type="search" id="q" placeholder="Search all settings (name or INI key)…" value="">
+<label>
+<input type="checkbox" id="onlyChanged"> Only changed from default</label>
+</div>
+<div class="help mt-n4 mb-12">Gold rows differ from the game default. A blue edge marks unsaved edits. Settings take effect after you click <b>Restart</b>.</div>
+<div id="llAdmin">
+</div>
+<div class="row rounded mb-14">
+<div>
+<div class="lab">Schedules &amp; crash guard</div>
+<div class="help">Daily restart, restart for updates, and what happens if this server keeps crashing.</div>
+</div>
+<div class="ctl stack">
+<div id="scSummary">Daily restart 05:00 · no update restarts · crash guard on</div>
+<button type="button" class="btn small" data-scgo="">Edit schedules…</button>
+</div>
+<div>
+</div>
+</div>
+<h2>Launch settings (server.env)</h2>
+<div class="note">These are passed on the command line and override the same settings in the INI files.</div>
+<div class="row">
+<div>
+<div class="lab">Server name (shown in server list)</div>
+<div class="key">SESSION_NAME</div>
+</div>
+<div class="ctl">
+<input type="text" class="" data-id="e:SESSION_NAME" data-t="s" aria-label="Server name (shown in server list)" value="Test Island">
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Join password</div>
+<div class="key">SERVER_PASSWORD</div>
+</div>
+<div class="ctl">
+<input type="password" class="" data-id="e:SERVER_PASSWORD" data-t="p" aria-label="Join password" value="" autocomplete="off">
+<button type="button" class="btn small" data-peek="e:SERVER_PASSWORD">Show</button>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Admin / RCON password</div>
+<div class="key">ADMIN_PASSWORD</div>
+</div>
+<div class="ctl">
+<input type="password" class="" data-id="e:ADMIN_PASSWORD" data-t="p" aria-label="Admin / RCON password" value="adminpass" autocomplete="off">
+<button type="button" class="btn small" data-peek="e:ADMIN_PASSWORD">Show</button>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Max players</div>
+<div class="key">MAX_PLAYERS</div>
+</div>
+<div class="ctl">
+<input type="number" class="" data-id="e:MAX_PLAYERS" data-t="i" aria-label="Max players" step="1" value="10">
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Mods (Steam Workshop IDs, in load order)</div>
+<div class="key">GAME_MOD_IDS</div>
+<div class="help">Names, pictures and updates from the Steam Workshop are on the Mods page.</div>
+</div>
+<div class="ctl stack">
+<div id="modSummary">
+<div>Made-up mod 1 · Made-up mod 2</div>
+<div class="help text-warn">1 update available</div>
+</div>
+<button type="button" class="btn small" data-mdgo="">Manage mods…</button>
+</div>
+<div>
+</div>
+</div>
+<h2>Launch options (server.env)</h2>
+<div class="note">Switches passed to the server when it starts. They apply after a Restart. See the whole command line under <a href="#" data-golaunch="">Launch line</a>.</div>
+<div id="llLive">
+</div>
+<div class="row">
+<div>
+<div class="lab">Disable BattlEye anti-cheat</div>
+<div class="key">DISABLE_BATTLEYE</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-be="" aria-label="Disable BattlEye anti-cheat">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Active event</div>
+<div class="key">-ActiveEvent</div>
+<div class="help">Seasonal decorations, dinos and loot</div>
+</div>
+<div class="ctl">
+<select class="btn" data-event="" aria-label="Active event">
+<option value="" selected="">None</option>
+<option value="WinterWonderland">Winter Wonderland</option>
+<option value="Easter">Eggcellent Adventure (Easter)</option>
+<option value="FearEvolved">Fear Evolved (Halloween)</option>
+<option value="TurkeyTrial">Turkey Trial (Thanksgiving)</option>
+<option value="vday">Love Evolved (Valentine’s)</option>
+<option value="Summer">Summer Bash</option>
+<option value="birthday">ARK Anniversary</option>
+<option value="Arkaeology">ARKaeology</option>
+<option value="ExtinctionChronicles">Extinction Chronicles</option>
+<option value="PAX">PAX</option>
+</select>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Allow flyers in caves</div>
+<div class="key">-ForceAllowCaveFlyers</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-ForceAllowCaveFlyers" aria-label="Allow flyers in caves" checked="">
+<span>
+</span>
+</label>
+<span class="help">On</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Kick idle players</div>
+<div class="key">-EnableIdlePlayerKick</div>
+<div class="help">Uses “Kick idle players after” below</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-EnableIdlePlayerKick" aria-label="Kick idle players">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Wild dino wipe at every start</div>
+<div class="key">-ForceRespawnDinos</div>
+<div class="help">Respawns all wild dinos each time the server starts</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-ForceRespawnDinos" aria-label="Wild dino wipe at every start">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Crossplay with Epic Games players</div>
+<div class="key">-crossplay</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-crossplay" aria-label="Crossplay with Epic Games players">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Whitelist only</div>
+<div class="key">-exclusivejoin</div>
+<div class="help">Only players on the server’s allowed list can join</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-exclusivejoin" aria-label="Whitelist only">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Auto-destroy abandoned structures</div>
+<div class="key">-AutoDestroyStructures</div>
+<div class="help">Uses “Auto-destroy old structures” in Structures</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-AutoDestroyStructures" aria-label="Auto-destroy abandoned structures">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Allow transfers from any server</div>
+<div class="key">-NoTransferFromFiltering</div>
+<div class="help">Cluster setups only</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-NoTransferFromFiltering" aria-label="Allow transfers from any server">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Keep the whole map active</div>
+<div class="key">-PreventHibernation</div>
+<div class="help">Dinos and crops update even with no players nearby. Uses more CPU and RAM</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-PreventHibernation" aria-label="Keep the whole map active">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Write a server game log</div>
+<div class="key">-servergamelog</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-servergamelog" aria-label="Write a server game log" checked="">
+<span>
+</span>
+</label>
+<span class="help">On</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Include tribe logs in the game log</div>
+<div class="key">-servergamelogincludetribelogs</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-servergamelogincludetribelogs" aria-label="Include tribe logs in the game log">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Use official dynamic config</div>
+<div class="key">-UseDynamicConfig</div>
+<div class="help">Lets Wildcard’s live event settings apply</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-UseDynamicConfig" aria-label="Use official dynamic config">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Faster startup (use cache)</div>
+<div class="key">-usecache</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-usecache" aria-label="Faster startup (use cache)">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Other launch options</div>
+<div class="key">ARK_EXTRA_OPTS</div>
+<div class="help">Anything else, separated by spaces, e.g. <code>-clusterid=mycluster</code>
+</div>
+</div>
+<div class="ctl">
+<input type="text" data-otherlaunch="" aria-label="Other launch options" value="" spellcheck="false">
+</div>
+<div>
+</div>
+</div>
+<h2>Game settings</h2>
+<div class="row changed ">
+<div>
+<div class="lab">Server name (shown in server list)<span class="tag env">server.env wins</span>
+</div>
+<div class="key">SessionName · GameUserSettings.ini</div>
+<div class="help">Set at the top of this page (server.env) — that value is what the server uses.</div>
+</div>
+<div class="ctl">
+<input type="text" class="" data-id="c:SessionName" data-t="s" aria-label="Server name (shown in server list)" value="Test Island">
+</div>
+<div class="acts">
+<button type="button" class="btn small" data-reset="SessionName" title="Remove from file and use the game default">Use default</button>
+</div>
+</div>
+<div class="row changed ">
+<div>
+<div class="lab">Join password<span class="tag env">server.env wins</span>
+</div>
+<div class="key">ServerPassword · GameUserSettings.ini</div>
+<div class="help">Set at the top of this page (server.env) — that value is what the server uses.</div>
+</div>
+<div class="ctl">
+<input type="password" class="" data-id="c:ServerPassword" data-t="p" aria-label="Join password" value="" autocomplete="off">
+<button type="button" class="btn small" data-peek="c:ServerPassword">Show</button>
+</div>
+<div class="acts">
+<button type="button" class="btn small" data-reset="ServerPassword" title="Remove from file and use the game default">Use default</button>
+</div>
+</div>
+<div class="row changed ">
+<div>
+<div class="lab">Admin / RCON password<span class="tag env">server.env wins</span>
+</div>
+<div class="key">ServerAdminPassword · GameUserSettings.ini</div>
+<div class="help">Set at the top of this page (server.env) — that value is what the server uses.</div>
+</div>
+<div class="ctl">
+<input type="password" class="" data-id="c:ServerAdminPassword" data-t="p" aria-label="Admin / RCON password" value="adminpass" autocomplete="off">
+<button type="button" class="btn small" data-peek="c:ServerAdminPassword">Show</button>
+</div>
+<div class="acts">
+<button type="button" class="btn small" data-reset="ServerAdminPassword" title="Remove from file and use the game default">Use default</button>
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Spectator password<span class="tag def">default</span>
+</div>
+<div class="key">SpectatorPassword · GameUserSettings.ini</div>
+</div>
+<div class="ctl">
+<input type="password" class="unset" data-id="c:SpectatorPassword" data-t="p" aria-label="Spectator password" value="" autocomplete="off">
+<button type="button" class="btn small" data-peek="c:SpectatorPassword">Show</button>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Max players<span class="tag def">default</span>
+<span class="tag env">server.env wins</span>
+</div>
+<div class="key">MaxPlayers · GameUserSettings.ini · default 70</div>
+<div class="help">Set at the top of this page (server.env) — that value is what the server uses.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:MaxPlayers" data-t="i" aria-label="Max players (slider)" min="1" max="200" step="1" value="70">
+<input type="number" class="unset" data-id="c:MaxPlayers" data-t="i" aria-label="Max players" step="1" value="70">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row changed ">
+<div>
+<div class="lab">Message of the day</div>
+<div class="key">Message · GameUserSettings.ini</div>
+</div>
+<div class="ctl">
+<input type="text" class="" data-id="c:Message" data-t="s" aria-label="Message of the day" value="Welcome">
+</div>
+<div class="acts">
+<button type="button" class="btn small" data-reset="Message" title="Remove from file and use the game default">Use default</button>
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Message of the day duration (seconds)<span class="tag def">default</span>
+</div>
+<div class="key">Duration · GameUserSettings.ini · default 20</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:Duration" data-t="i" aria-label="Message of the day duration (seconds) (slider)" min="0" max="300" step="1" value="20">
+<input type="number" class="unset" data-id="c:Duration" data-t="i" aria-label="Message of the day duration (seconds)" step="1" value="20">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">RCON enabled<span class="tag def">default</span>
+</div>
+<div class="key">RCONEnabled · GameUserSettings.ini · default True</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:RCONEnabled" data-t="b" aria-label="RCON enabled" checked="">
+<span>
+</span>
+</label>
+<span class="help unset">On</span>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">RCON port<span class="tag def">default</span>
+</div>
+<div class="key">RCONPort · GameUserSettings.ini · default 27020</div>
+<div class="help">Set by RCON_PORT in compose.yaml</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:RCONPort" data-t="i" aria-label="RCON port (slider)" min="1" max="65535" step="1" value="27020">
+<input type="number" class="unset" data-id="c:RCONPort" data-t="i" aria-label="RCON port" step="1" value="27020">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">RCON game log buffer (lines)<span class="tag def">default</span>
+</div>
+<div class="key">RCONServerGameLogBuffer · GameUserSettings.ini · default 600</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:RCONServerGameLogBuffer" data-t="i" aria-label="RCON game log buffer (lines) (slider)" min="0" max="10000" step="50" value="600">
+<input type="number" class="unset" data-id="c:RCONServerGameLogBuffer" data-t="i" aria-label="RCON game log buffer (lines)" step="1" value="600">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Send tribe logs to RCON<span class="tag def">default</span>
+</div>
+<div class="key">ServerRCONOutputTribeLogs · GameUserSettings.ini · default False</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:ServerRCONOutputTribeLogs" data-t="b" aria-label="Send tribe logs to RCON">
+<span>
+</span>
+</label>
+<span class="help unset">Off</span>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Log admin commands to chat<span class="tag def">default</span>
+</div>
+<div class="key">AdminLogging · GameUserSettings.ini · default False</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:AdminLogging" data-t="b" aria-label="Log admin commands to chat">
+<span>
+</span>
+</label>
+<span class="help unset">Off</span>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Notify admin commands in chat<span class="tag def">default</span>
+</div>
+<div class="key">NotifyAdminCommandsInChat · Game.ini + GameUserSettings.ini · default False</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:NotifyAdminCommandsInChat" data-t="b" aria-label="Notify admin commands in chat">
+<span>
+</span>
+</label>
+<span class="help unset">Off</span>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Auto-save every (minutes)<span class="tag def">default</span>
+</div>
+<div class="key">AutoSavePeriodMinutes · GameUserSettings.ini · default 15</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:AutoSavePeriodMinutes" data-t="n" aria-label="Auto-save every (minutes) (slider)" min="1" max="120" step="1" value="15">
+<input type="number" class="unset" data-id="c:AutoSavePeriodMinutes" data-t="n" aria-label="Auto-save every (minutes)" step="0.1" value="15">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Kick idle players after (seconds)<span class="tag def">default</span>
+</div>
+<div class="key">KickIdlePlayersPeriod · GameUserSettings.ini · default 3600</div>
+<div class="help">Only works with the “Kick idle players” launch option turned on</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:KickIdlePlayersPeriod" data-t="i" aria-label="Kick idle players after (seconds) (slider)" min="0" max="86400" step="60" value="3600">
+<input type="number" class="unset" data-id="c:KickIdlePlayersPeriod" data-t="i" aria-label="Kick idle players after (seconds)" step="1" value="3600">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Ban list URL<span class="tag def">default</span>
+</div>
+<div class="key">BanListURL · GameUserSettings.ini</div>
+</div>
+<div class="ctl">
+<input type="text" class="unset" data-id="c:BanListURL" data-t="s" aria-label="Ban list URL" value="">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Dynamic config URL<span class="tag def">default</span>
+</div>
+<div class="key">CustomDynamicConfigUrl · GameUserSettings.ini</div>
+</div>
+<div class="ctl">
+<input type="text" class="unset" data-id="c:CustomDynamicConfigUrl" data-t="s" aria-label="Dynamic config URL" value="">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Live tuning URL<span class="tag def">default</span>
+</div>
+<div class="key">CustomLiveTuningUrl · GameUserSettings.ini</div>
+</div>
+<div class="ctl">
+<input type="text" class="unset" data-id="c:CustomLiveTuningUrl" data-t="s" aria-label="Live tuning URL" value="">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Active mods (load order)<span class="tag def">default</span>
+<span class="tag env">server.env wins</span>
+</div>
+<div class="key">ActiveMods · GameUserSettings.ini</div>
+<div class="help">Set at the top of this page (server.env) — that value is what the server uses.</div>
+</div>
+<div class="ctl">
+<input type="text" class="unset" data-id="c:ActiveMods" data-t="s" aria-label="Active mods (load order)" value="">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Show anniversary content<span class="tag def">default</span>
+</div>
+<div class="key">ShowAnniversaryContent · GameUserSettings.ini · default True</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:ShowAnniversaryContent" data-t="b" aria-label="Show anniversary content" checked="">
+<span>
+</span>
+</label>
+<span class="help unset">On</span>
+</div>
+<div class="acts">
+</div>
+</div>
+`;
+
+exports[`Server log: follow the log, mark errors, pause, resume, clear and close 2`] = `
+toast: Made-up refusal
+question: 
+<div class="toolbar">
+<input type="search" id="q" placeholder="Search all settings (name or INI key)…" value="">
+<label>
+<input type="checkbox" id="onlyChanged"> Only changed from default</label>
+</div>
+<div class="help mt-n4 mb-12">Gold rows differ from the game default. A blue edge marks unsaved edits. Settings take effect after you click <b>Restart</b>.</div>
+<div id="llAdmin">
+</div>
+<div class="row rounded mb-14">
+<div>
+<div class="lab">Schedules &amp; crash guard</div>
+<div class="help">Daily restart, restart for updates, and what happens if this server keeps crashing.</div>
+</div>
+<div class="ctl stack">
+<div id="scSummary">Daily restart 05:00 · no update restarts · crash guard on</div>
+<button type="button" class="btn small" data-scgo="">Edit schedules…</button>
+</div>
+<div>
+</div>
+</div>
+<h2>Launch settings (server.env)</h2>
+<div class="note">These are passed on the command line and override the same settings in the INI files.</div>
+<div class="row">
+<div>
+<div class="lab">Server name (shown in server list)</div>
+<div class="key">SESSION_NAME</div>
+</div>
+<div class="ctl">
+<input type="text" class="" data-id="e:SESSION_NAME" data-t="s" aria-label="Server name (shown in server list)" value="Test Island">
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Join password</div>
+<div class="key">SERVER_PASSWORD</div>
+</div>
+<div class="ctl">
+<input type="password" class="" data-id="e:SERVER_PASSWORD" data-t="p" aria-label="Join password" value="" autocomplete="off">
+<button type="button" class="btn small" data-peek="e:SERVER_PASSWORD">Show</button>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Admin / RCON password</div>
+<div class="key">ADMIN_PASSWORD</div>
+</div>
+<div class="ctl">
+<input type="password" class="" data-id="e:ADMIN_PASSWORD" data-t="p" aria-label="Admin / RCON password" value="adminpass" autocomplete="off">
+<button type="button" class="btn small" data-peek="e:ADMIN_PASSWORD">Show</button>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Max players</div>
+<div class="key">MAX_PLAYERS</div>
+</div>
+<div class="ctl">
+<input type="number" class="" data-id="e:MAX_PLAYERS" data-t="i" aria-label="Max players" step="1" value="10">
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Mods (Steam Workshop IDs, in load order)</div>
+<div class="key">GAME_MOD_IDS</div>
+<div class="help">Names, pictures and updates from the Steam Workshop are on the Mods page.</div>
+</div>
+<div class="ctl stack">
+<div id="modSummary">
+<div>Made-up mod 1 · Made-up mod 2</div>
+<div class="help text-warn">1 update available</div>
+</div>
+<button type="button" class="btn small" data-mdgo="">Manage mods…</button>
+</div>
+<div>
+</div>
+</div>
+<h2>Launch options (server.env)</h2>
+<div class="note">Switches passed to the server when it starts. They apply after a Restart. See the whole command line under <a href="#" data-golaunch="">Launch line</a>.</div>
+<div id="llLive">
+</div>
+<div class="row">
+<div>
+<div class="lab">Disable BattlEye anti-cheat</div>
+<div class="key">DISABLE_BATTLEYE</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-be="" aria-label="Disable BattlEye anti-cheat">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Active event</div>
+<div class="key">-ActiveEvent</div>
+<div class="help">Seasonal decorations, dinos and loot</div>
+</div>
+<div class="ctl">
+<select class="btn" data-event="" aria-label="Active event">
+<option value="" selected="">None</option>
+<option value="WinterWonderland">Winter Wonderland</option>
+<option value="Easter">Eggcellent Adventure (Easter)</option>
+<option value="FearEvolved">Fear Evolved (Halloween)</option>
+<option value="TurkeyTrial">Turkey Trial (Thanksgiving)</option>
+<option value="vday">Love Evolved (Valentine’s)</option>
+<option value="Summer">Summer Bash</option>
+<option value="birthday">ARK Anniversary</option>
+<option value="Arkaeology">ARKaeology</option>
+<option value="ExtinctionChronicles">Extinction Chronicles</option>
+<option value="PAX">PAX</option>
+</select>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Allow flyers in caves</div>
+<div class="key">-ForceAllowCaveFlyers</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-ForceAllowCaveFlyers" aria-label="Allow flyers in caves" checked="">
+<span>
+</span>
+</label>
+<span class="help">On</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Kick idle players</div>
+<div class="key">-EnableIdlePlayerKick</div>
+<div class="help">Uses “Kick idle players after” below</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-EnableIdlePlayerKick" aria-label="Kick idle players">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Wild dino wipe at every start</div>
+<div class="key">-ForceRespawnDinos</div>
+<div class="help">Respawns all wild dinos each time the server starts</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-ForceRespawnDinos" aria-label="Wild dino wipe at every start">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Crossplay with Epic Games players</div>
+<div class="key">-crossplay</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-crossplay" aria-label="Crossplay with Epic Games players">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Whitelist only</div>
+<div class="key">-exclusivejoin</div>
+<div class="help">Only players on the server’s allowed list can join</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-exclusivejoin" aria-label="Whitelist only">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Auto-destroy abandoned structures</div>
+<div class="key">-AutoDestroyStructures</div>
+<div class="help">Uses “Auto-destroy old structures” in Structures</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-AutoDestroyStructures" aria-label="Auto-destroy abandoned structures">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Allow transfers from any server</div>
+<div class="key">-NoTransferFromFiltering</div>
+<div class="help">Cluster setups only</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-NoTransferFromFiltering" aria-label="Allow transfers from any server">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Keep the whole map active</div>
+<div class="key">-PreventHibernation</div>
+<div class="help">Dinos and crops update even with no players nearby. Uses more CPU and RAM</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-PreventHibernation" aria-label="Keep the whole map active">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Write a server game log</div>
+<div class="key">-servergamelog</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-servergamelog" aria-label="Write a server game log" checked="">
+<span>
+</span>
+</label>
+<span class="help">On</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Include tribe logs in the game log</div>
+<div class="key">-servergamelogincludetribelogs</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-servergamelogincludetribelogs" aria-label="Include tribe logs in the game log">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Use official dynamic config</div>
+<div class="key">-UseDynamicConfig</div>
+<div class="help">Lets Wildcard’s live event settings apply</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-UseDynamicConfig" aria-label="Use official dynamic config">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Faster startup (use cache)</div>
+<div class="key">-usecache</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-usecache" aria-label="Faster startup (use cache)">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Other launch options</div>
+<div class="key">ARK_EXTRA_OPTS</div>
+<div class="help">Anything else, separated by spaces, e.g. <code>-clusterid=mycluster</code>
+</div>
+</div>
+<div class="ctl">
+<input type="text" data-otherlaunch="" aria-label="Other launch options" value="" spellcheck="false">
+</div>
+<div>
+</div>
+</div>
+<h2>Game settings</h2>
+<div class="row changed ">
+<div>
+<div class="lab">Server name (shown in server list)<span class="tag env">server.env wins</span>
+</div>
+<div class="key">SessionName · GameUserSettings.ini</div>
+<div class="help">Set at the top of this page (server.env) — that value is what the server uses.</div>
+</div>
+<div class="ctl">
+<input type="text" class="" data-id="c:SessionName" data-t="s" aria-label="Server name (shown in server list)" value="Test Island">
+</div>
+<div class="acts">
+<button type="button" class="btn small" data-reset="SessionName" title="Remove from file and use the game default">Use default</button>
+</div>
+</div>
+<div class="row changed ">
+<div>
+<div class="lab">Join password<span class="tag env">server.env wins</span>
+</div>
+<div class="key">ServerPassword · GameUserSettings.ini</div>
+<div class="help">Set at the top of this page (server.env) — that value is what the server uses.</div>
+</div>
+<div class="ctl">
+<input type="password" class="" data-id="c:ServerPassword" data-t="p" aria-label="Join password" value="" autocomplete="off">
+<button type="button" class="btn small" data-peek="c:ServerPassword">Show</button>
+</div>
+<div class="acts">
+<button type="button" class="btn small" data-reset="ServerPassword" title="Remove from file and use the game default">Use default</button>
+</div>
+</div>
+<div class="row changed ">
+<div>
+<div class="lab">Admin / RCON password<span class="tag env">server.env wins</span>
+</div>
+<div class="key">ServerAdminPassword · GameUserSettings.ini</div>
+<div class="help">Set at the top of this page (server.env) — that value is what the server uses.</div>
+</div>
+<div class="ctl">
+<input type="password" class="" data-id="c:ServerAdminPassword" data-t="p" aria-label="Admin / RCON password" value="adminpass" autocomplete="off">
+<button type="button" class="btn small" data-peek="c:ServerAdminPassword">Show</button>
+</div>
+<div class="acts">
+<button type="button" class="btn small" data-reset="ServerAdminPassword" title="Remove from file and use the game default">Use default</button>
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Spectator password<span class="tag def">default</span>
+</div>
+<div class="key">SpectatorPassword · GameUserSettings.ini</div>
+</div>
+<div class="ctl">
+<input type="password" class="unset" data-id="c:SpectatorPassword" data-t="p" aria-label="Spectator password" value="" autocomplete="off">
+<button type="button" class="btn small" data-peek="c:SpectatorPassword">Show</button>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Max players<span class="tag def">default</span>
+<span class="tag env">server.env wins</span>
+</div>
+<div class="key">MaxPlayers · GameUserSettings.ini · default 70</div>
+<div class="help">Set at the top of this page (server.env) — that value is what the server uses.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:MaxPlayers" data-t="i" aria-label="Max players (slider)" min="1" max="200" step="1" value="70">
+<input type="number" class="unset" data-id="c:MaxPlayers" data-t="i" aria-label="Max players" step="1" value="70">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row changed ">
+<div>
+<div class="lab">Message of the day</div>
+<div class="key">Message · GameUserSettings.ini</div>
+</div>
+<div class="ctl">
+<input type="text" class="" data-id="c:Message" data-t="s" aria-label="Message of the day" value="Welcome">
+</div>
+<div class="acts">
+<button type="button" class="btn small" data-reset="Message" title="Remove from file and use the game default">Use default</button>
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Message of the day duration (seconds)<span class="tag def">default</span>
+</div>
+<div class="key">Duration · GameUserSettings.ini · default 20</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:Duration" data-t="i" aria-label="Message of the day duration (seconds) (slider)" min="0" max="300" step="1" value="20">
+<input type="number" class="unset" data-id="c:Duration" data-t="i" aria-label="Message of the day duration (seconds)" step="1" value="20">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">RCON enabled<span class="tag def">default</span>
+</div>
+<div class="key">RCONEnabled · GameUserSettings.ini · default True</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:RCONEnabled" data-t="b" aria-label="RCON enabled" checked="">
+<span>
+</span>
+</label>
+<span class="help unset">On</span>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">RCON port<span class="tag def">default</span>
+</div>
+<div class="key">RCONPort · GameUserSettings.ini · default 27020</div>
+<div class="help">Set by RCON_PORT in compose.yaml</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:RCONPort" data-t="i" aria-label="RCON port (slider)" min="1" max="65535" step="1" value="27020">
+<input type="number" class="unset" data-id="c:RCONPort" data-t="i" aria-label="RCON port" step="1" value="27020">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">RCON game log buffer (lines)<span class="tag def">default</span>
+</div>
+<div class="key">RCONServerGameLogBuffer · GameUserSettings.ini · default 600</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:RCONServerGameLogBuffer" data-t="i" aria-label="RCON game log buffer (lines) (slider)" min="0" max="10000" step="50" value="600">
+<input type="number" class="unset" data-id="c:RCONServerGameLogBuffer" data-t="i" aria-label="RCON game log buffer (lines)" step="1" value="600">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Send tribe logs to RCON<span class="tag def">default</span>
+</div>
+<div class="key">ServerRCONOutputTribeLogs · GameUserSettings.ini · default False</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:ServerRCONOutputTribeLogs" data-t="b" aria-label="Send tribe logs to RCON">
+<span>
+</span>
+</label>
+<span class="help unset">Off</span>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Log admin commands to chat<span class="tag def">default</span>
+</div>
+<div class="key">AdminLogging · GameUserSettings.ini · default False</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:AdminLogging" data-t="b" aria-label="Log admin commands to chat">
+<span>
+</span>
+</label>
+<span class="help unset">Off</span>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Notify admin commands in chat<span class="tag def">default</span>
+</div>
+<div class="key">NotifyAdminCommandsInChat · Game.ini + GameUserSettings.ini · default False</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:NotifyAdminCommandsInChat" data-t="b" aria-label="Notify admin commands in chat">
+<span>
+</span>
+</label>
+<span class="help unset">Off</span>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Auto-save every (minutes)<span class="tag def">default</span>
+</div>
+<div class="key">AutoSavePeriodMinutes · GameUserSettings.ini · default 15</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:AutoSavePeriodMinutes" data-t="n" aria-label="Auto-save every (minutes) (slider)" min="1" max="120" step="1" value="15">
+<input type="number" class="unset" data-id="c:AutoSavePeriodMinutes" data-t="n" aria-label="Auto-save every (minutes)" step="0.1" value="15">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Kick idle players after (seconds)<span class="tag def">default</span>
+</div>
+<div class="key">KickIdlePlayersPeriod · GameUserSettings.ini · default 3600</div>
+<div class="help">Only works with the “Kick idle players” launch option turned on</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:KickIdlePlayersPeriod" data-t="i" aria-label="Kick idle players after (seconds) (slider)" min="0" max="86400" step="60" value="3600">
+<input type="number" class="unset" data-id="c:KickIdlePlayersPeriod" data-t="i" aria-label="Kick idle players after (seconds)" step="1" value="3600">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Ban list URL<span class="tag def">default</span>
+</div>
+<div class="key">BanListURL · GameUserSettings.ini</div>
+</div>
+<div class="ctl">
+<input type="text" class="unset" data-id="c:BanListURL" data-t="s" aria-label="Ban list URL" value="">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Dynamic config URL<span class="tag def">default</span>
+</div>
+<div class="key">CustomDynamicConfigUrl · GameUserSettings.ini</div>
+</div>
+<div class="ctl">
+<input type="text" class="unset" data-id="c:CustomDynamicConfigUrl" data-t="s" aria-label="Dynamic config URL" value="">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Live tuning URL<span class="tag def">default</span>
+</div>
+<div class="key">CustomLiveTuningUrl · GameUserSettings.ini</div>
+</div>
+<div class="ctl">
+<input type="text" class="unset" data-id="c:CustomLiveTuningUrl" data-t="s" aria-label="Live tuning URL" value="">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Active mods (load order)<span class="tag def">default</span>
+<span class="tag env">server.env wins</span>
+</div>
+<div class="key">ActiveMods · GameUserSettings.ini</div>
+<div class="help">Set at the top of this page (server.env) — that value is what the server uses.</div>
+</div>
+<div class="ctl">
+<input type="text" class="unset" data-id="c:ActiveMods" data-t="s" aria-label="Active mods (load order)" value="">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Show anniversary content<span class="tag def">default</span>
+</div>
+<div class="key">ShowAnniversaryContent · GameUserSettings.ini · default True</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:ShowAnniversaryContent" data-t="b" aria-label="Show anniversary content" checked="">
+<span>
+</span>
+</label>
+<span class="help unset">On</span>
+</div>
+<div class="acts">
+</div>
+</div>
+`;
+
+exports[`Server log: opening another server follows its log; the terminal opens on the server PC 1`] = `
+toast: 
+question: 
+<div class="toolbar">
+<input type="search" id="q" placeholder="Search all settings (name or INI key)…" value="">
+<label>
+<input type="checkbox" id="onlyChanged"> Only changed from default</label>
+</div>
+<div class="help mt-n4 mb-12">Gold rows differ from the game default. A blue edge marks unsaved edits. Settings take effect after you click <b>Restart</b>.</div>
+<div id="llAdmin">
+</div>
+<div class="row rounded mb-14">
+<div>
+<div class="lab">Schedules &amp; crash guard</div>
+<div class="help">Daily restart, restart for updates, and what happens if this server keeps crashing.</div>
+</div>
+<div class="ctl stack">
+<div id="scSummary">Daily restart 05:00 · no update restarts · crash guard on</div>
+<button type="button" class="btn small" data-scgo="">Edit schedules…</button>
+</div>
+<div>
+</div>
+</div>
+<h2>Launch settings (server.env)</h2>
+<div class="note">These are passed on the command line and override the same settings in the INI files.</div>
+<div class="row">
+<div>
+<div class="lab">Server name (shown in server list)</div>
+<div class="key">SESSION_NAME</div>
+</div>
+<div class="ctl">
+<input type="text" class="" data-id="e:SESSION_NAME" data-t="s" aria-label="Server name (shown in server list)" value="Test Island">
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Join password</div>
+<div class="key">SERVER_PASSWORD</div>
+</div>
+<div class="ctl">
+<input type="password" class="" data-id="e:SERVER_PASSWORD" data-t="p" aria-label="Join password" value="" autocomplete="off">
+<button type="button" class="btn small" data-peek="e:SERVER_PASSWORD">Show</button>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Admin / RCON password</div>
+<div class="key">ADMIN_PASSWORD</div>
+</div>
+<div class="ctl">
+<input type="password" class="" data-id="e:ADMIN_PASSWORD" data-t="p" aria-label="Admin / RCON password" value="adminpass" autocomplete="off">
+<button type="button" class="btn small" data-peek="e:ADMIN_PASSWORD">Show</button>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Max players</div>
+<div class="key">MAX_PLAYERS</div>
+</div>
+<div class="ctl">
+<input type="number" class="" data-id="e:MAX_PLAYERS" data-t="i" aria-label="Max players" step="1" value="10">
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Mods (Steam Workshop IDs, in load order)</div>
+<div class="key">GAME_MOD_IDS</div>
+<div class="help">Names, pictures and updates from the Steam Workshop are on the Mods page.</div>
+</div>
+<div class="ctl stack">
+<div id="modSummary">
+<div>Made-up mod 1 · Made-up mod 2</div>
+<div class="help text-warn">1 update available</div>
+</div>
+<button type="button" class="btn small" data-mdgo="">Manage mods…</button>
+</div>
+<div>
+</div>
+</div>
+<h2>Launch options (server.env)</h2>
+<div class="note">Switches passed to the server when it starts. They apply after a Restart. See the whole command line under <a href="#" data-golaunch="">Launch line</a>.</div>
+<div id="llLive">
+</div>
+<div class="row">
+<div>
+<div class="lab">Disable BattlEye anti-cheat</div>
+<div class="key">DISABLE_BATTLEYE</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-be="" aria-label="Disable BattlEye anti-cheat">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Active event</div>
+<div class="key">-ActiveEvent</div>
+<div class="help">Seasonal decorations, dinos and loot</div>
+</div>
+<div class="ctl">
+<select class="btn" data-event="" aria-label="Active event">
+<option value="" selected="">None</option>
+<option value="WinterWonderland">Winter Wonderland</option>
+<option value="Easter">Eggcellent Adventure (Easter)</option>
+<option value="FearEvolved">Fear Evolved (Halloween)</option>
+<option value="TurkeyTrial">Turkey Trial (Thanksgiving)</option>
+<option value="vday">Love Evolved (Valentine’s)</option>
+<option value="Summer">Summer Bash</option>
+<option value="birthday">ARK Anniversary</option>
+<option value="Arkaeology">ARKaeology</option>
+<option value="ExtinctionChronicles">Extinction Chronicles</option>
+<option value="PAX">PAX</option>
+</select>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Allow flyers in caves</div>
+<div class="key">-ForceAllowCaveFlyers</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-ForceAllowCaveFlyers" aria-label="Allow flyers in caves" checked="">
+<span>
+</span>
+</label>
+<span class="help">On</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Kick idle players</div>
+<div class="key">-EnableIdlePlayerKick</div>
+<div class="help">Uses “Kick idle players after” below</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-EnableIdlePlayerKick" aria-label="Kick idle players">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Wild dino wipe at every start</div>
+<div class="key">-ForceRespawnDinos</div>
+<div class="help">Respawns all wild dinos each time the server starts</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-ForceRespawnDinos" aria-label="Wild dino wipe at every start">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Crossplay with Epic Games players</div>
+<div class="key">-crossplay</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-crossplay" aria-label="Crossplay with Epic Games players">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Whitelist only</div>
+<div class="key">-exclusivejoin</div>
+<div class="help">Only players on the server’s allowed list can join</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-exclusivejoin" aria-label="Whitelist only">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Auto-destroy abandoned structures</div>
+<div class="key">-AutoDestroyStructures</div>
+<div class="help">Uses “Auto-destroy old structures” in Structures</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-AutoDestroyStructures" aria-label="Auto-destroy abandoned structures">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Allow transfers from any server</div>
+<div class="key">-NoTransferFromFiltering</div>
+<div class="help">Cluster setups only</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-NoTransferFromFiltering" aria-label="Allow transfers from any server">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Keep the whole map active</div>
+<div class="key">-PreventHibernation</div>
+<div class="help">Dinos and crops update even with no players nearby. Uses more CPU and RAM</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-PreventHibernation" aria-label="Keep the whole map active">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Write a server game log</div>
+<div class="key">-servergamelog</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-servergamelog" aria-label="Write a server game log" checked="">
+<span>
+</span>
+</label>
+<span class="help">On</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Include tribe logs in the game log</div>
+<div class="key">-servergamelogincludetribelogs</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-servergamelogincludetribelogs" aria-label="Include tribe logs in the game log">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Use official dynamic config</div>
+<div class="key">-UseDynamicConfig</div>
+<div class="help">Lets Wildcard’s live event settings apply</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-UseDynamicConfig" aria-label="Use official dynamic config">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Faster startup (use cache)</div>
+<div class="key">-usecache</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-usecache" aria-label="Faster startup (use cache)">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Other launch options</div>
+<div class="key">ARK_EXTRA_OPTS</div>
+<div class="help">Anything else, separated by spaces, e.g. <code>-clusterid=mycluster</code>
+</div>
+</div>
+<div class="ctl">
+<input type="text" data-otherlaunch="" aria-label="Other launch options" value="" spellcheck="false">
+</div>
+<div>
+</div>
+</div>
+<h2>Game settings</h2>
+<div class="row changed ">
+<div>
+<div class="lab">Server name (shown in server list)<span class="tag env">server.env wins</span>
+</div>
+<div class="key">SessionName · GameUserSettings.ini</div>
+<div class="help">Set at the top of this page (server.env) — that value is what the server uses.</div>
+</div>
+<div class="ctl">
+<input type="text" class="" data-id="c:SessionName" data-t="s" aria-label="Server name (shown in server list)" value="Test Island">
+</div>
+<div class="acts">
+<button type="button" class="btn small" data-reset="SessionName" title="Remove from file and use the game default">Use default</button>
+</div>
+</div>
+<div class="row changed ">
+<div>
+<div class="lab">Join password<span class="tag env">server.env wins</span>
+</div>
+<div class="key">ServerPassword · GameUserSettings.ini</div>
+<div class="help">Set at the top of this page (server.env) — that value is what the server uses.</div>
+</div>
+<div class="ctl">
+<input type="password" class="" data-id="c:ServerPassword" data-t="p" aria-label="Join password" value="" autocomplete="off">
+<button type="button" class="btn small" data-peek="c:ServerPassword">Show</button>
+</div>
+<div class="acts">
+<button type="button" class="btn small" data-reset="ServerPassword" title="Remove from file and use the game default">Use default</button>
+</div>
+</div>
+<div class="row changed ">
+<div>
+<div class="lab">Admin / RCON password<span class="tag env">server.env wins</span>
+</div>
+<div class="key">ServerAdminPassword · GameUserSettings.ini</div>
+<div class="help">Set at the top of this page (server.env) — that value is what the server uses.</div>
+</div>
+<div class="ctl">
+<input type="password" class="" data-id="c:ServerAdminPassword" data-t="p" aria-label="Admin / RCON password" value="adminpass" autocomplete="off">
+<button type="button" class="btn small" data-peek="c:ServerAdminPassword">Show</button>
+</div>
+<div class="acts">
+<button type="button" class="btn small" data-reset="ServerAdminPassword" title="Remove from file and use the game default">Use default</button>
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Spectator password<span class="tag def">default</span>
+</div>
+<div class="key">SpectatorPassword · GameUserSettings.ini</div>
+</div>
+<div class="ctl">
+<input type="password" class="unset" data-id="c:SpectatorPassword" data-t="p" aria-label="Spectator password" value="" autocomplete="off">
+<button type="button" class="btn small" data-peek="c:SpectatorPassword">Show</button>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Max players<span class="tag def">default</span>
+<span class="tag env">server.env wins</span>
+</div>
+<div class="key">MaxPlayers · GameUserSettings.ini · default 70</div>
+<div class="help">Set at the top of this page (server.env) — that value is what the server uses.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:MaxPlayers" data-t="i" aria-label="Max players (slider)" min="1" max="200" step="1" value="70">
+<input type="number" class="unset" data-id="c:MaxPlayers" data-t="i" aria-label="Max players" step="1" value="70">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row changed ">
+<div>
+<div class="lab">Message of the day</div>
+<div class="key">Message · GameUserSettings.ini</div>
+</div>
+<div class="ctl">
+<input type="text" class="" data-id="c:Message" data-t="s" aria-label="Message of the day" value="Welcome">
+</div>
+<div class="acts">
+<button type="button" class="btn small" data-reset="Message" title="Remove from file and use the game default">Use default</button>
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Message of the day duration (seconds)<span class="tag def">default</span>
+</div>
+<div class="key">Duration · GameUserSettings.ini · default 20</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:Duration" data-t="i" aria-label="Message of the day duration (seconds) (slider)" min="0" max="300" step="1" value="20">
+<input type="number" class="unset" data-id="c:Duration" data-t="i" aria-label="Message of the day duration (seconds)" step="1" value="20">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">RCON enabled<span class="tag def">default</span>
+</div>
+<div class="key">RCONEnabled · GameUserSettings.ini · default True</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:RCONEnabled" data-t="b" aria-label="RCON enabled" checked="">
+<span>
+</span>
+</label>
+<span class="help unset">On</span>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">RCON port<span class="tag def">default</span>
+</div>
+<div class="key">RCONPort · GameUserSettings.ini · default 27020</div>
+<div class="help">Set by RCON_PORT in compose.yaml</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:RCONPort" data-t="i" aria-label="RCON port (slider)" min="1" max="65535" step="1" value="27020">
+<input type="number" class="unset" data-id="c:RCONPort" data-t="i" aria-label="RCON port" step="1" value="27020">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">RCON game log buffer (lines)<span class="tag def">default</span>
+</div>
+<div class="key">RCONServerGameLogBuffer · GameUserSettings.ini · default 600</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:RCONServerGameLogBuffer" data-t="i" aria-label="RCON game log buffer (lines) (slider)" min="0" max="10000" step="50" value="600">
+<input type="number" class="unset" data-id="c:RCONServerGameLogBuffer" data-t="i" aria-label="RCON game log buffer (lines)" step="1" value="600">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Send tribe logs to RCON<span class="tag def">default</span>
+</div>
+<div class="key">ServerRCONOutputTribeLogs · GameUserSettings.ini · default False</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:ServerRCONOutputTribeLogs" data-t="b" aria-label="Send tribe logs to RCON">
+<span>
+</span>
+</label>
+<span class="help unset">Off</span>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Log admin commands to chat<span class="tag def">default</span>
+</div>
+<div class="key">AdminLogging · GameUserSettings.ini · default False</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:AdminLogging" data-t="b" aria-label="Log admin commands to chat">
+<span>
+</span>
+</label>
+<span class="help unset">Off</span>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Notify admin commands in chat<span class="tag def">default</span>
+</div>
+<div class="key">NotifyAdminCommandsInChat · Game.ini + GameUserSettings.ini · default False</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:NotifyAdminCommandsInChat" data-t="b" aria-label="Notify admin commands in chat">
+<span>
+</span>
+</label>
+<span class="help unset">Off</span>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Auto-save every (minutes)<span class="tag def">default</span>
+</div>
+<div class="key">AutoSavePeriodMinutes · GameUserSettings.ini · default 15</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:AutoSavePeriodMinutes" data-t="n" aria-label="Auto-save every (minutes) (slider)" min="1" max="120" step="1" value="15">
+<input type="number" class="unset" data-id="c:AutoSavePeriodMinutes" data-t="n" aria-label="Auto-save every (minutes)" step="0.1" value="15">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Kick idle players after (seconds)<span class="tag def">default</span>
+</div>
+<div class="key">KickIdlePlayersPeriod · GameUserSettings.ini · default 3600</div>
+<div class="help">Only works with the “Kick idle players” launch option turned on</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:KickIdlePlayersPeriod" data-t="i" aria-label="Kick idle players after (seconds) (slider)" min="0" max="86400" step="60" value="3600">
+<input type="number" class="unset" data-id="c:KickIdlePlayersPeriod" data-t="i" aria-label="Kick idle players after (seconds)" step="1" value="3600">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Ban list URL<span class="tag def">default</span>
+</div>
+<div class="key">BanListURL · GameUserSettings.ini</div>
+</div>
+<div class="ctl">
+<input type="text" class="unset" data-id="c:BanListURL" data-t="s" aria-label="Ban list URL" value="">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Dynamic config URL<span class="tag def">default</span>
+</div>
+<div class="key">CustomDynamicConfigUrl · GameUserSettings.ini</div>
+</div>
+<div class="ctl">
+<input type="text" class="unset" data-id="c:CustomDynamicConfigUrl" data-t="s" aria-label="Dynamic config URL" value="">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Live tuning URL<span class="tag def">default</span>
+</div>
+<div class="key">CustomLiveTuningUrl · GameUserSettings.ini</div>
+</div>
+<div class="ctl">
+<input type="text" class="unset" data-id="c:CustomLiveTuningUrl" data-t="s" aria-label="Live tuning URL" value="">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Active mods (load order)<span class="tag def">default</span>
+<span class="tag env">server.env wins</span>
+</div>
+<div class="key">ActiveMods · GameUserSettings.ini</div>
+<div class="help">Set at the top of this page (server.env) — that value is what the server uses.</div>
+</div>
+<div class="ctl">
+<input type="text" class="unset" data-id="c:ActiveMods" data-t="s" aria-label="Active mods (load order)" value="">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Show anniversary content<span class="tag def">default</span>
+</div>
+<div class="key">ShowAnniversaryContent · GameUserSettings.ini · default True</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:ShowAnniversaryContent" data-t="b" aria-label="Show anniversary content" checked="">
+<span>
+</span>
+</label>
+<span class="help unset">On</span>
+</div>
+<div class="acts">
+</div>
+</div>
+`;
+
+exports[`Server log: opening another server follows its log; the terminal opens on the server PC 2`] = `
+toast: 
+question: 
+<div class="toolbar">
+<input type="search" id="q" placeholder="Search all settings (name or INI key)…" value="">
+<label>
+<input type="checkbox" id="onlyChanged"> Only changed from default</label>
+</div>
+<div class="help mt-n4 mb-12">Gold rows differ from the game default. A blue edge marks unsaved edits. Settings take effect after you click <b>Restart</b>.</div>
+<div id="llAdmin">
+</div>
+<div class="row rounded mb-14">
+<div>
+<div class="lab">Schedules &amp; crash guard</div>
+<div class="help">Daily restart, restart for updates, and what happens if this server keeps crashing.</div>
+</div>
+<div class="ctl stack">
+<div id="scSummary">No daily restart · no update restarts · crash guard on</div>
+<button type="button" class="btn small" data-scgo="">Edit schedules…</button>
+</div>
+<div>
+</div>
+</div>
+<h2>Launch settings (server.env)</h2>
+<div class="note">These are passed on the command line and override the same settings in the INI files.</div>
+<div class="row">
+<div>
+<div class="lab">Server name (shown in server list)</div>
+<div class="key">SESSION_NAME</div>
+</div>
+<div class="ctl">
+<input type="text" class="" data-id="e:SESSION_NAME" data-t="s" aria-label="Server name (shown in server list)" value="Test Center">
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Join password</div>
+<div class="key">SERVER_PASSWORD</div>
+</div>
+<div class="ctl">
+<input type="password" class="" data-id="e:SERVER_PASSWORD" data-t="p" aria-label="Join password" value="" autocomplete="off">
+<button type="button" class="btn small" data-peek="e:SERVER_PASSWORD">Show</button>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Admin / RCON password</div>
+<div class="key">ADMIN_PASSWORD</div>
+</div>
+<div class="ctl">
+<input type="password" class="" data-id="e:ADMIN_PASSWORD" data-t="p" aria-label="Admin / RCON password" value="" autocomplete="off">
+<button type="button" class="btn small" data-peek="e:ADMIN_PASSWORD">Show</button>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Max players</div>
+<div class="key">MAX_PLAYERS</div>
+</div>
+<div class="ctl">
+<input type="number" class="" data-id="e:MAX_PLAYERS" data-t="i" aria-label="Max players" step="1" value="">
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Mods (Steam Workshop IDs, in load order)</div>
+<div class="key">GAME_MOD_IDS</div>
+<div class="help">Names, pictures and updates from the Steam Workshop are on the Mods page.</div>
+</div>
+<div class="ctl stack">
+<div id="modSummary">
+<span class="help">No mods.</span>
+</div>
+<button type="button" class="btn small" data-mdgo="">Manage mods…</button>
+</div>
+<div>
+</div>
+</div>
+<h2>Launch options (server.env)</h2>
+<div class="note">Switches passed to the server when it starts. They apply after a Restart. See the whole command line under <a href="#" data-golaunch="">Launch line</a>.</div>
+<div id="llLive">
+</div>
+<div class="row">
+<div>
+<div class="lab">Disable BattlEye anti-cheat</div>
+<div class="key">DISABLE_BATTLEYE</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-be="" aria-label="Disable BattlEye anti-cheat">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Active event</div>
+<div class="key">-ActiveEvent</div>
+<div class="help">Seasonal decorations, dinos and loot</div>
+</div>
+<div class="ctl">
+<select class="btn" data-event="" aria-label="Active event">
+<option value="" selected="">None</option>
+<option value="WinterWonderland">Winter Wonderland</option>
+<option value="Easter">Eggcellent Adventure (Easter)</option>
+<option value="FearEvolved">Fear Evolved (Halloween)</option>
+<option value="TurkeyTrial">Turkey Trial (Thanksgiving)</option>
+<option value="vday">Love Evolved (Valentine’s)</option>
+<option value="Summer">Summer Bash</option>
+<option value="birthday">ARK Anniversary</option>
+<option value="Arkaeology">ARKaeology</option>
+<option value="ExtinctionChronicles">Extinction Chronicles</option>
+<option value="PAX">PAX</option>
+</select>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Allow flyers in caves</div>
+<div class="key">-ForceAllowCaveFlyers</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-ForceAllowCaveFlyers" aria-label="Allow flyers in caves">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Kick idle players</div>
+<div class="key">-EnableIdlePlayerKick</div>
+<div class="help">Uses “Kick idle players after” below</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-EnableIdlePlayerKick" aria-label="Kick idle players">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Wild dino wipe at every start</div>
+<div class="key">-ForceRespawnDinos</div>
+<div class="help">Respawns all wild dinos each time the server starts</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-ForceRespawnDinos" aria-label="Wild dino wipe at every start">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Crossplay with Epic Games players</div>
+<div class="key">-crossplay</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-crossplay" aria-label="Crossplay with Epic Games players">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Whitelist only</div>
+<div class="key">-exclusivejoin</div>
+<div class="help">Only players on the server’s allowed list can join</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-exclusivejoin" aria-label="Whitelist only">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Auto-destroy abandoned structures</div>
+<div class="key">-AutoDestroyStructures</div>
+<div class="help">Uses “Auto-destroy old structures” in Structures</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-AutoDestroyStructures" aria-label="Auto-destroy abandoned structures">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Allow transfers from any server</div>
+<div class="key">-NoTransferFromFiltering</div>
+<div class="help">Cluster setups only</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-NoTransferFromFiltering" aria-label="Allow transfers from any server">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Keep the whole map active</div>
+<div class="key">-PreventHibernation</div>
+<div class="help">Dinos and crops update even with no players nearby. Uses more CPU and RAM</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-PreventHibernation" aria-label="Keep the whole map active">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Write a server game log</div>
+<div class="key">-servergamelog</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-servergamelog" aria-label="Write a server game log">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Include tribe logs in the game log</div>
+<div class="key">-servergamelogincludetribelogs</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-servergamelogincludetribelogs" aria-label="Include tribe logs in the game log">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Use official dynamic config</div>
+<div class="key">-UseDynamicConfig</div>
+<div class="help">Lets Wildcard’s live event settings apply</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-UseDynamicConfig" aria-label="Use official dynamic config">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Faster startup (use cache)</div>
+<div class="key">-usecache</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-usecache" aria-label="Faster startup (use cache)">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Other launch options</div>
+<div class="key">ARK_EXTRA_OPTS</div>
+<div class="help">Anything else, separated by spaces, e.g. <code>-clusterid=mycluster</code>
+</div>
+</div>
+<div class="ctl">
+<input type="text" data-otherlaunch="" aria-label="Other launch options" value="" spellcheck="false">
+</div>
+<div>
+</div>
+</div>
+<h2>Game settings</h2>
+<div class="row  ">
+<div>
+<div class="lab">Server name (shown in server list)<span class="tag def">default</span>
+<span class="tag env">server.env wins</span>
+</div>
+<div class="key">SessionName · GameUserSettings.ini</div>
+<div class="help">Set at the top of this page (server.env) — that value is what the server uses.</div>
+</div>
+<div class="ctl">
+<input type="text" class="unset" data-id="c:SessionName" data-t="s" aria-label="Server name (shown in server list)" value="">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Join password<span class="tag def">default</span>
+<span class="tag env">server.env wins</span>
+</div>
+<div class="key">ServerPassword · GameUserSettings.ini</div>
+<div class="help">Set at the top of this page (server.env) — that value is what the server uses.</div>
+</div>
+<div class="ctl">
+<input type="password" class="unset" data-id="c:ServerPassword" data-t="p" aria-label="Join password" value="" autocomplete="off">
+<button type="button" class="btn small" data-peek="c:ServerPassword">Show</button>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Admin / RCON password<span class="tag def">default</span>
+<span class="tag env">server.env wins</span>
+</div>
+<div class="key">ServerAdminPassword · GameUserSettings.ini</div>
+<div class="help">Set at the top of this page (server.env) — that value is what the server uses.</div>
+</div>
+<div class="ctl">
+<input type="password" class="unset" data-id="c:ServerAdminPassword" data-t="p" aria-label="Admin / RCON password" value="" autocomplete="off">
+<button type="button" class="btn small" data-peek="c:ServerAdminPassword">Show</button>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Spectator password<span class="tag def">default</span>
+</div>
+<div class="key">SpectatorPassword · GameUserSettings.ini</div>
+</div>
+<div class="ctl">
+<input type="password" class="unset" data-id="c:SpectatorPassword" data-t="p" aria-label="Spectator password" value="" autocomplete="off">
+<button type="button" class="btn small" data-peek="c:SpectatorPassword">Show</button>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Max players<span class="tag def">default</span>
+<span class="tag env">server.env wins</span>
+</div>
+<div class="key">MaxPlayers · GameUserSettings.ini · default 70</div>
+<div class="help">Set at the top of this page (server.env) — that value is what the server uses.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:MaxPlayers" data-t="i" aria-label="Max players (slider)" min="1" max="200" step="1" value="70">
+<input type="number" class="unset" data-id="c:MaxPlayers" data-t="i" aria-label="Max players" step="1" value="70">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Message of the day<span class="tag def">default</span>
+</div>
+<div class="key">Message · GameUserSettings.ini</div>
+</div>
+<div class="ctl">
+<input type="text" class="unset" data-id="c:Message" data-t="s" aria-label="Message of the day" value="">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Message of the day duration (seconds)<span class="tag def">default</span>
+</div>
+<div class="key">Duration · GameUserSettings.ini · default 20</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:Duration" data-t="i" aria-label="Message of the day duration (seconds) (slider)" min="0" max="300" step="1" value="20">
+<input type="number" class="unset" data-id="c:Duration" data-t="i" aria-label="Message of the day duration (seconds)" step="1" value="20">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">RCON enabled<span class="tag def">default</span>
+</div>
+<div class="key">RCONEnabled · GameUserSettings.ini · default True</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:RCONEnabled" data-t="b" aria-label="RCON enabled" checked="">
+<span>
+</span>
+</label>
+<span class="help unset">On</span>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">RCON port<span class="tag def">default</span>
+</div>
+<div class="key">RCONPort · GameUserSettings.ini · default 27020</div>
+<div class="help">Set by RCON_PORT in compose.yaml</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:RCONPort" data-t="i" aria-label="RCON port (slider)" min="1" max="65535" step="1" value="27020">
+<input type="number" class="unset" data-id="c:RCONPort" data-t="i" aria-label="RCON port" step="1" value="27020">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">RCON game log buffer (lines)<span class="tag def">default</span>
+</div>
+<div class="key">RCONServerGameLogBuffer · GameUserSettings.ini · default 600</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:RCONServerGameLogBuffer" data-t="i" aria-label="RCON game log buffer (lines) (slider)" min="0" max="10000" step="50" value="600">
+<input type="number" class="unset" data-id="c:RCONServerGameLogBuffer" data-t="i" aria-label="RCON game log buffer (lines)" step="1" value="600">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Send tribe logs to RCON<span class="tag def">default</span>
+</div>
+<div class="key">ServerRCONOutputTribeLogs · GameUserSettings.ini · default False</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:ServerRCONOutputTribeLogs" data-t="b" aria-label="Send tribe logs to RCON">
+<span>
+</span>
+</label>
+<span class="help unset">Off</span>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Log admin commands to chat<span class="tag def">default</span>
+</div>
+<div class="key">AdminLogging · GameUserSettings.ini · default False</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:AdminLogging" data-t="b" aria-label="Log admin commands to chat">
+<span>
+</span>
+</label>
+<span class="help unset">Off</span>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Notify admin commands in chat<span class="tag def">default</span>
+</div>
+<div class="key">NotifyAdminCommandsInChat · Game.ini + GameUserSettings.ini · default False</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:NotifyAdminCommandsInChat" data-t="b" aria-label="Notify admin commands in chat">
+<span>
+</span>
+</label>
+<span class="help unset">Off</span>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Auto-save every (minutes)<span class="tag def">default</span>
+</div>
+<div class="key">AutoSavePeriodMinutes · GameUserSettings.ini · default 15</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:AutoSavePeriodMinutes" data-t="n" aria-label="Auto-save every (minutes) (slider)" min="1" max="120" step="1" value="15">
+<input type="number" class="unset" data-id="c:AutoSavePeriodMinutes" data-t="n" aria-label="Auto-save every (minutes)" step="0.1" value="15">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Kick idle players after (seconds)<span class="tag def">default</span>
+</div>
+<div class="key">KickIdlePlayersPeriod · GameUserSettings.ini · default 3600</div>
+<div class="help">Only works with the “Kick idle players” launch option turned on</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:KickIdlePlayersPeriod" data-t="i" aria-label="Kick idle players after (seconds) (slider)" min="0" max="86400" step="60" value="3600">
+<input type="number" class="unset" data-id="c:KickIdlePlayersPeriod" data-t="i" aria-label="Kick idle players after (seconds)" step="1" value="3600">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Ban list URL<span class="tag def">default</span>
+</div>
+<div class="key">BanListURL · GameUserSettings.ini</div>
+</div>
+<div class="ctl">
+<input type="text" class="unset" data-id="c:BanListURL" data-t="s" aria-label="Ban list URL" value="">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Dynamic config URL<span class="tag def">default</span>
+</div>
+<div class="key">CustomDynamicConfigUrl · GameUserSettings.ini</div>
+</div>
+<div class="ctl">
+<input type="text" class="unset" data-id="c:CustomDynamicConfigUrl" data-t="s" aria-label="Dynamic config URL" value="">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Live tuning URL<span class="tag def">default</span>
+</div>
+<div class="key">CustomLiveTuningUrl · GameUserSettings.ini</div>
+</div>
+<div class="ctl">
+<input type="text" class="unset" data-id="c:CustomLiveTuningUrl" data-t="s" aria-label="Live tuning URL" value="">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Active mods (load order)<span class="tag def">default</span>
+<span class="tag env">server.env wins</span>
+</div>
+<div class="key">ActiveMods · GameUserSettings.ini</div>
+<div class="help">Set at the top of this page (server.env) — that value is what the server uses.</div>
+</div>
+<div class="ctl">
+<input type="text" class="unset" data-id="c:ActiveMods" data-t="s" aria-label="Active mods (load order)" value="">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Show anniversary content<span class="tag def">default</span>
+</div>
+<div class="key">ShowAnniversaryContent · GameUserSettings.ini · default True</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:ShowAnniversaryContent" data-t="b" aria-label="Show anniversary content" checked="">
+<span>
+</span>
+</label>
+<span class="help unset">On</span>
+</div>
+<div class="acts">
+</div>
+</div>
+`;
+
+exports[`Server log: opening another server follows its log; the terminal opens on the server PC 3`] = `
+toast: Opened a made-up terminal on the server PC.
+question: 
+<div class="toolbar">
+<input type="search" id="q" placeholder="Search all settings (name or INI key)…" value="">
+<label>
+<input type="checkbox" id="onlyChanged"> Only changed from default</label>
+</div>
+<div class="help mt-n4 mb-12">Gold rows differ from the game default. A blue edge marks unsaved edits. Settings take effect after you click <b>Restart</b>.</div>
+<div id="llAdmin">
+</div>
+<div class="row rounded mb-14">
+<div>
+<div class="lab">Schedules &amp; crash guard</div>
+<div class="help">Daily restart, restart for updates, and what happens if this server keeps crashing.</div>
+</div>
+<div class="ctl stack">
+<div id="scSummary">No daily restart · no update restarts · crash guard on</div>
+<button type="button" class="btn small" data-scgo="">Edit schedules…</button>
+</div>
+<div>
+</div>
+</div>
+<h2>Launch settings (server.env)</h2>
+<div class="note">These are passed on the command line and override the same settings in the INI files.</div>
+<div class="row">
+<div>
+<div class="lab">Server name (shown in server list)</div>
+<div class="key">SESSION_NAME</div>
+</div>
+<div class="ctl">
+<input type="text" class="" data-id="e:SESSION_NAME" data-t="s" aria-label="Server name (shown in server list)" value="Test Center">
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Join password</div>
+<div class="key">SERVER_PASSWORD</div>
+</div>
+<div class="ctl">
+<input type="password" class="" data-id="e:SERVER_PASSWORD" data-t="p" aria-label="Join password" value="" autocomplete="off">
+<button type="button" class="btn small" data-peek="e:SERVER_PASSWORD">Show</button>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Admin / RCON password</div>
+<div class="key">ADMIN_PASSWORD</div>
+</div>
+<div class="ctl">
+<input type="password" class="" data-id="e:ADMIN_PASSWORD" data-t="p" aria-label="Admin / RCON password" value="" autocomplete="off">
+<button type="button" class="btn small" data-peek="e:ADMIN_PASSWORD">Show</button>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Max players</div>
+<div class="key">MAX_PLAYERS</div>
+</div>
+<div class="ctl">
+<input type="number" class="" data-id="e:MAX_PLAYERS" data-t="i" aria-label="Max players" step="1" value="">
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Mods (Steam Workshop IDs, in load order)</div>
+<div class="key">GAME_MOD_IDS</div>
+<div class="help">Names, pictures and updates from the Steam Workshop are on the Mods page.</div>
+</div>
+<div class="ctl stack">
+<div id="modSummary">
+<span class="help">No mods.</span>
+</div>
+<button type="button" class="btn small" data-mdgo="">Manage mods…</button>
+</div>
+<div>
+</div>
+</div>
+<h2>Launch options (server.env)</h2>
+<div class="note">Switches passed to the server when it starts. They apply after a Restart. See the whole command line under <a href="#" data-golaunch="">Launch line</a>.</div>
+<div id="llLive">
+</div>
+<div class="row">
+<div>
+<div class="lab">Disable BattlEye anti-cheat</div>
+<div class="key">DISABLE_BATTLEYE</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-be="" aria-label="Disable BattlEye anti-cheat">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Active event</div>
+<div class="key">-ActiveEvent</div>
+<div class="help">Seasonal decorations, dinos and loot</div>
+</div>
+<div class="ctl">
+<select class="btn" data-event="" aria-label="Active event">
+<option value="" selected="">None</option>
+<option value="WinterWonderland">Winter Wonderland</option>
+<option value="Easter">Eggcellent Adventure (Easter)</option>
+<option value="FearEvolved">Fear Evolved (Halloween)</option>
+<option value="TurkeyTrial">Turkey Trial (Thanksgiving)</option>
+<option value="vday">Love Evolved (Valentine’s)</option>
+<option value="Summer">Summer Bash</option>
+<option value="birthday">ARK Anniversary</option>
+<option value="Arkaeology">ARKaeology</option>
+<option value="ExtinctionChronicles">Extinction Chronicles</option>
+<option value="PAX">PAX</option>
+</select>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Allow flyers in caves</div>
+<div class="key">-ForceAllowCaveFlyers</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-ForceAllowCaveFlyers" aria-label="Allow flyers in caves">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Kick idle players</div>
+<div class="key">-EnableIdlePlayerKick</div>
+<div class="help">Uses “Kick idle players after” below</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-EnableIdlePlayerKick" aria-label="Kick idle players">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Wild dino wipe at every start</div>
+<div class="key">-ForceRespawnDinos</div>
+<div class="help">Respawns all wild dinos each time the server starts</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-ForceRespawnDinos" aria-label="Wild dino wipe at every start">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Crossplay with Epic Games players</div>
+<div class="key">-crossplay</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-crossplay" aria-label="Crossplay with Epic Games players">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Whitelist only</div>
+<div class="key">-exclusivejoin</div>
+<div class="help">Only players on the server’s allowed list can join</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-exclusivejoin" aria-label="Whitelist only">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Auto-destroy abandoned structures</div>
+<div class="key">-AutoDestroyStructures</div>
+<div class="help">Uses “Auto-destroy old structures” in Structures</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-AutoDestroyStructures" aria-label="Auto-destroy abandoned structures">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Allow transfers from any server</div>
+<div class="key">-NoTransferFromFiltering</div>
+<div class="help">Cluster setups only</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-NoTransferFromFiltering" aria-label="Allow transfers from any server">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Keep the whole map active</div>
+<div class="key">-PreventHibernation</div>
+<div class="help">Dinos and crops update even with no players nearby. Uses more CPU and RAM</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-PreventHibernation" aria-label="Keep the whole map active">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Write a server game log</div>
+<div class="key">-servergamelog</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-servergamelog" aria-label="Write a server game log">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Include tribe logs in the game log</div>
+<div class="key">-servergamelogincludetribelogs</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-servergamelogincludetribelogs" aria-label="Include tribe logs in the game log">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Use official dynamic config</div>
+<div class="key">-UseDynamicConfig</div>
+<div class="help">Lets Wildcard’s live event settings apply</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-UseDynamicConfig" aria-label="Use official dynamic config">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Faster startup (use cache)</div>
+<div class="key">-usecache</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-usecache" aria-label="Faster startup (use cache)">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Other launch options</div>
+<div class="key">ARK_EXTRA_OPTS</div>
+<div class="help">Anything else, separated by spaces, e.g. <code>-clusterid=mycluster</code>
+</div>
+</div>
+<div class="ctl">
+<input type="text" data-otherlaunch="" aria-label="Other launch options" value="" spellcheck="false">
+</div>
+<div>
+</div>
+</div>
+<h2>Game settings</h2>
+<div class="row  ">
+<div>
+<div class="lab">Server name (shown in server list)<span class="tag def">default</span>
+<span class="tag env">server.env wins</span>
+</div>
+<div class="key">SessionName · GameUserSettings.ini</div>
+<div class="help">Set at the top of this page (server.env) — that value is what the server uses.</div>
+</div>
+<div class="ctl">
+<input type="text" class="unset" data-id="c:SessionName" data-t="s" aria-label="Server name (shown in server list)" value="">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Join password<span class="tag def">default</span>
+<span class="tag env">server.env wins</span>
+</div>
+<div class="key">ServerPassword · GameUserSettings.ini</div>
+<div class="help">Set at the top of this page (server.env) — that value is what the server uses.</div>
+</div>
+<div class="ctl">
+<input type="password" class="unset" data-id="c:ServerPassword" data-t="p" aria-label="Join password" value="" autocomplete="off">
+<button type="button" class="btn small" data-peek="c:ServerPassword">Show</button>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Admin / RCON password<span class="tag def">default</span>
+<span class="tag env">server.env wins</span>
+</div>
+<div class="key">ServerAdminPassword · GameUserSettings.ini</div>
+<div class="help">Set at the top of this page (server.env) — that value is what the server uses.</div>
+</div>
+<div class="ctl">
+<input type="password" class="unset" data-id="c:ServerAdminPassword" data-t="p" aria-label="Admin / RCON password" value="" autocomplete="off">
+<button type="button" class="btn small" data-peek="c:ServerAdminPassword">Show</button>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Spectator password<span class="tag def">default</span>
+</div>
+<div class="key">SpectatorPassword · GameUserSettings.ini</div>
+</div>
+<div class="ctl">
+<input type="password" class="unset" data-id="c:SpectatorPassword" data-t="p" aria-label="Spectator password" value="" autocomplete="off">
+<button type="button" class="btn small" data-peek="c:SpectatorPassword">Show</button>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Max players<span class="tag def">default</span>
+<span class="tag env">server.env wins</span>
+</div>
+<div class="key">MaxPlayers · GameUserSettings.ini · default 70</div>
+<div class="help">Set at the top of this page (server.env) — that value is what the server uses.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:MaxPlayers" data-t="i" aria-label="Max players (slider)" min="1" max="200" step="1" value="70">
+<input type="number" class="unset" data-id="c:MaxPlayers" data-t="i" aria-label="Max players" step="1" value="70">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Message of the day<span class="tag def">default</span>
+</div>
+<div class="key">Message · GameUserSettings.ini</div>
+</div>
+<div class="ctl">
+<input type="text" class="unset" data-id="c:Message" data-t="s" aria-label="Message of the day" value="">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Message of the day duration (seconds)<span class="tag def">default</span>
+</div>
+<div class="key">Duration · GameUserSettings.ini · default 20</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:Duration" data-t="i" aria-label="Message of the day duration (seconds) (slider)" min="0" max="300" step="1" value="20">
+<input type="number" class="unset" data-id="c:Duration" data-t="i" aria-label="Message of the day duration (seconds)" step="1" value="20">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">RCON enabled<span class="tag def">default</span>
+</div>
+<div class="key">RCONEnabled · GameUserSettings.ini · default True</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:RCONEnabled" data-t="b" aria-label="RCON enabled" checked="">
+<span>
+</span>
+</label>
+<span class="help unset">On</span>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">RCON port<span class="tag def">default</span>
+</div>
+<div class="key">RCONPort · GameUserSettings.ini · default 27020</div>
+<div class="help">Set by RCON_PORT in compose.yaml</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:RCONPort" data-t="i" aria-label="RCON port (slider)" min="1" max="65535" step="1" value="27020">
+<input type="number" class="unset" data-id="c:RCONPort" data-t="i" aria-label="RCON port" step="1" value="27020">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">RCON game log buffer (lines)<span class="tag def">default</span>
+</div>
+<div class="key">RCONServerGameLogBuffer · GameUserSettings.ini · default 600</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:RCONServerGameLogBuffer" data-t="i" aria-label="RCON game log buffer (lines) (slider)" min="0" max="10000" step="50" value="600">
+<input type="number" class="unset" data-id="c:RCONServerGameLogBuffer" data-t="i" aria-label="RCON game log buffer (lines)" step="1" value="600">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Send tribe logs to RCON<span class="tag def">default</span>
+</div>
+<div class="key">ServerRCONOutputTribeLogs · GameUserSettings.ini · default False</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:ServerRCONOutputTribeLogs" data-t="b" aria-label="Send tribe logs to RCON">
+<span>
+</span>
+</label>
+<span class="help unset">Off</span>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Log admin commands to chat<span class="tag def">default</span>
+</div>
+<div class="key">AdminLogging · GameUserSettings.ini · default False</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:AdminLogging" data-t="b" aria-label="Log admin commands to chat">
+<span>
+</span>
+</label>
+<span class="help unset">Off</span>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Notify admin commands in chat<span class="tag def">default</span>
+</div>
+<div class="key">NotifyAdminCommandsInChat · Game.ini + GameUserSettings.ini · default False</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:NotifyAdminCommandsInChat" data-t="b" aria-label="Notify admin commands in chat">
+<span>
+</span>
+</label>
+<span class="help unset">Off</span>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Auto-save every (minutes)<span class="tag def">default</span>
+</div>
+<div class="key">AutoSavePeriodMinutes · GameUserSettings.ini · default 15</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:AutoSavePeriodMinutes" data-t="n" aria-label="Auto-save every (minutes) (slider)" min="1" max="120" step="1" value="15">
+<input type="number" class="unset" data-id="c:AutoSavePeriodMinutes" data-t="n" aria-label="Auto-save every (minutes)" step="0.1" value="15">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Kick idle players after (seconds)<span class="tag def">default</span>
+</div>
+<div class="key">KickIdlePlayersPeriod · GameUserSettings.ini · default 3600</div>
+<div class="help">Only works with the “Kick idle players” launch option turned on</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:KickIdlePlayersPeriod" data-t="i" aria-label="Kick idle players after (seconds) (slider)" min="0" max="86400" step="60" value="3600">
+<input type="number" class="unset" data-id="c:KickIdlePlayersPeriod" data-t="i" aria-label="Kick idle players after (seconds)" step="1" value="3600">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Ban list URL<span class="tag def">default</span>
+</div>
+<div class="key">BanListURL · GameUserSettings.ini</div>
+</div>
+<div class="ctl">
+<input type="text" class="unset" data-id="c:BanListURL" data-t="s" aria-label="Ban list URL" value="">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Dynamic config URL<span class="tag def">default</span>
+</div>
+<div class="key">CustomDynamicConfigUrl · GameUserSettings.ini</div>
+</div>
+<div class="ctl">
+<input type="text" class="unset" data-id="c:CustomDynamicConfigUrl" data-t="s" aria-label="Dynamic config URL" value="">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Live tuning URL<span class="tag def">default</span>
+</div>
+<div class="key">CustomLiveTuningUrl · GameUserSettings.ini</div>
+</div>
+<div class="ctl">
+<input type="text" class="unset" data-id="c:CustomLiveTuningUrl" data-t="s" aria-label="Live tuning URL" value="">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Active mods (load order)<span class="tag def">default</span>
+<span class="tag env">server.env wins</span>
+</div>
+<div class="key">ActiveMods · GameUserSettings.ini</div>
+<div class="help">Set at the top of this page (server.env) — that value is what the server uses.</div>
+</div>
+<div class="ctl">
+<input type="text" class="unset" data-id="c:ActiveMods" data-t="s" aria-label="Active mods (load order)" value="">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Show anniversary content<span class="tag def">default</span>
+</div>
+<div class="key">ShowAnniversaryContent · GameUserSettings.ini · default True</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:ShowAnniversaryContent" data-t="b" aria-label="Show anniversary content" checked="">
+<span>
+</span>
+</label>
+<span class="help unset">On</span>
+</div>
+<div class="acts">
+</div>
+</div>
+`;
+
+exports[`Server log: opening another server follows its log; the terminal opens on the server PC 4`] = `
+toast: Opened a made-up terminal on the server PC.
+question: 
+<div class="toolbar">
+<input type="search" id="q" placeholder="Search all settings (name or INI key)…" value="">
+<label>
+<input type="checkbox" id="onlyChanged"> Only changed from default</label>
+</div>
+<div class="help mt-n4 mb-12">Gold rows differ from the game default. A blue edge marks unsaved edits. Settings take effect after you click <b>Restart</b>.</div>
+<div id="llAdmin">
+</div>
+<div class="row rounded mb-14">
+<div>
+<div class="lab">Schedules &amp; crash guard</div>
+<div class="help">Daily restart, restart for updates, and what happens if this server keeps crashing.</div>
+</div>
+<div class="ctl stack">
+<div id="scSummary">Daily restart 05:00 · no update restarts · crash guard on</div>
+<button type="button" class="btn small" data-scgo="">Edit schedules…</button>
+</div>
+<div>
+</div>
+</div>
+<h2>Launch settings (server.env)</h2>
+<div class="note">These are passed on the command line and override the same settings in the INI files.</div>
+<div class="row">
+<div>
+<div class="lab">Server name (shown in server list)</div>
+<div class="key">SESSION_NAME</div>
+</div>
+<div class="ctl">
+<input type="text" class="" data-id="e:SESSION_NAME" data-t="s" aria-label="Server name (shown in server list)" value="Test Island">
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Join password</div>
+<div class="key">SERVER_PASSWORD</div>
+</div>
+<div class="ctl">
+<input type="password" class="" data-id="e:SERVER_PASSWORD" data-t="p" aria-label="Join password" value="" autocomplete="off">
+<button type="button" class="btn small" data-peek="e:SERVER_PASSWORD">Show</button>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Admin / RCON password</div>
+<div class="key">ADMIN_PASSWORD</div>
+</div>
+<div class="ctl">
+<input type="password" class="" data-id="e:ADMIN_PASSWORD" data-t="p" aria-label="Admin / RCON password" value="adminpass" autocomplete="off">
+<button type="button" class="btn small" data-peek="e:ADMIN_PASSWORD">Show</button>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Max players</div>
+<div class="key">MAX_PLAYERS</div>
+</div>
+<div class="ctl">
+<input type="number" class="" data-id="e:MAX_PLAYERS" data-t="i" aria-label="Max players" step="1" value="10">
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Mods (Steam Workshop IDs, in load order)</div>
+<div class="key">GAME_MOD_IDS</div>
+<div class="help">Names, pictures and updates from the Steam Workshop are on the Mods page.</div>
+</div>
+<div class="ctl stack">
+<div id="modSummary">
+<div>Made-up mod 1 · Made-up mod 2</div>
+<div class="help text-warn">1 update available</div>
+</div>
+<button type="button" class="btn small" data-mdgo="">Manage mods…</button>
+</div>
+<div>
+</div>
+</div>
+<h2>Launch options (server.env)</h2>
+<div class="note">Switches passed to the server when it starts. They apply after a Restart. See the whole command line under <a href="#" data-golaunch="">Launch line</a>.</div>
+<div id="llLive">
+</div>
+<div class="row">
+<div>
+<div class="lab">Disable BattlEye anti-cheat</div>
+<div class="key">DISABLE_BATTLEYE</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-be="" aria-label="Disable BattlEye anti-cheat">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Active event</div>
+<div class="key">-ActiveEvent</div>
+<div class="help">Seasonal decorations, dinos and loot</div>
+</div>
+<div class="ctl">
+<select class="btn" data-event="" aria-label="Active event">
+<option value="" selected="">None</option>
+<option value="WinterWonderland">Winter Wonderland</option>
+<option value="Easter">Eggcellent Adventure (Easter)</option>
+<option value="FearEvolved">Fear Evolved (Halloween)</option>
+<option value="TurkeyTrial">Turkey Trial (Thanksgiving)</option>
+<option value="vday">Love Evolved (Valentine’s)</option>
+<option value="Summer">Summer Bash</option>
+<option value="birthday">ARK Anniversary</option>
+<option value="Arkaeology">ARKaeology</option>
+<option value="ExtinctionChronicles">Extinction Chronicles</option>
+<option value="PAX">PAX</option>
+</select>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Allow flyers in caves</div>
+<div class="key">-ForceAllowCaveFlyers</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-ForceAllowCaveFlyers" aria-label="Allow flyers in caves" checked="">
+<span>
+</span>
+</label>
+<span class="help">On</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Kick idle players</div>
+<div class="key">-EnableIdlePlayerKick</div>
+<div class="help">Uses “Kick idle players after” below</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-EnableIdlePlayerKick" aria-label="Kick idle players">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Wild dino wipe at every start</div>
+<div class="key">-ForceRespawnDinos</div>
+<div class="help">Respawns all wild dinos each time the server starts</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-ForceRespawnDinos" aria-label="Wild dino wipe at every start">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Crossplay with Epic Games players</div>
+<div class="key">-crossplay</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-crossplay" aria-label="Crossplay with Epic Games players">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Whitelist only</div>
+<div class="key">-exclusivejoin</div>
+<div class="help">Only players on the server’s allowed list can join</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-exclusivejoin" aria-label="Whitelist only">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Auto-destroy abandoned structures</div>
+<div class="key">-AutoDestroyStructures</div>
+<div class="help">Uses “Auto-destroy old structures” in Structures</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-AutoDestroyStructures" aria-label="Auto-destroy abandoned structures">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Allow transfers from any server</div>
+<div class="key">-NoTransferFromFiltering</div>
+<div class="help">Cluster setups only</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-NoTransferFromFiltering" aria-label="Allow transfers from any server">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Keep the whole map active</div>
+<div class="key">-PreventHibernation</div>
+<div class="help">Dinos and crops update even with no players nearby. Uses more CPU and RAM</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-PreventHibernation" aria-label="Keep the whole map active">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Write a server game log</div>
+<div class="key">-servergamelog</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-servergamelog" aria-label="Write a server game log" checked="">
+<span>
+</span>
+</label>
+<span class="help">On</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Include tribe logs in the game log</div>
+<div class="key">-servergamelogincludetribelogs</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-servergamelogincludetribelogs" aria-label="Include tribe logs in the game log">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Use official dynamic config</div>
+<div class="key">-UseDynamicConfig</div>
+<div class="help">Lets Wildcard’s live event settings apply</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-UseDynamicConfig" aria-label="Use official dynamic config">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Faster startup (use cache)</div>
+<div class="key">-usecache</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-usecache" aria-label="Faster startup (use cache)">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Other launch options</div>
+<div class="key">ARK_EXTRA_OPTS</div>
+<div class="help">Anything else, separated by spaces, e.g. <code>-clusterid=mycluster</code>
+</div>
+</div>
+<div class="ctl">
+<input type="text" data-otherlaunch="" aria-label="Other launch options" value="" spellcheck="false">
+</div>
+<div>
+</div>
+</div>
+<h2>Game settings</h2>
+<div class="row changed ">
+<div>
+<div class="lab">Server name (shown in server list)<span class="tag env">server.env wins</span>
+</div>
+<div class="key">SessionName · GameUserSettings.ini</div>
+<div class="help">Set at the top of this page (server.env) — that value is what the server uses.</div>
+</div>
+<div class="ctl">
+<input type="text" class="" data-id="c:SessionName" data-t="s" aria-label="Server name (shown in server list)" value="Test Island">
+</div>
+<div class="acts">
+<button type="button" class="btn small" data-reset="SessionName" title="Remove from file and use the game default">Use default</button>
+</div>
+</div>
+<div class="row changed ">
+<div>
+<div class="lab">Join password<span class="tag env">server.env wins</span>
+</div>
+<div class="key">ServerPassword · GameUserSettings.ini</div>
+<div class="help">Set at the top of this page (server.env) — that value is what the server uses.</div>
+</div>
+<div class="ctl">
+<input type="password" class="" data-id="c:ServerPassword" data-t="p" aria-label="Join password" value="" autocomplete="off">
+<button type="button" class="btn small" data-peek="c:ServerPassword">Show</button>
+</div>
+<div class="acts">
+<button type="button" class="btn small" data-reset="ServerPassword" title="Remove from file and use the game default">Use default</button>
+</div>
+</div>
+<div class="row changed ">
+<div>
+<div class="lab">Admin / RCON password<span class="tag env">server.env wins</span>
+</div>
+<div class="key">ServerAdminPassword · GameUserSettings.ini</div>
+<div class="help">Set at the top of this page (server.env) — that value is what the server uses.</div>
+</div>
+<div class="ctl">
+<input type="password" class="" data-id="c:ServerAdminPassword" data-t="p" aria-label="Admin / RCON password" value="adminpass" autocomplete="off">
+<button type="button" class="btn small" data-peek="c:ServerAdminPassword">Show</button>
+</div>
+<div class="acts">
+<button type="button" class="btn small" data-reset="ServerAdminPassword" title="Remove from file and use the game default">Use default</button>
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Spectator password<span class="tag def">default</span>
+</div>
+<div class="key">SpectatorPassword · GameUserSettings.ini</div>
+</div>
+<div class="ctl">
+<input type="password" class="unset" data-id="c:SpectatorPassword" data-t="p" aria-label="Spectator password" value="" autocomplete="off">
+<button type="button" class="btn small" data-peek="c:SpectatorPassword">Show</button>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Max players<span class="tag def">default</span>
+<span class="tag env">server.env wins</span>
+</div>
+<div class="key">MaxPlayers · GameUserSettings.ini · default 70</div>
+<div class="help">Set at the top of this page (server.env) — that value is what the server uses.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:MaxPlayers" data-t="i" aria-label="Max players (slider)" min="1" max="200" step="1" value="70">
+<input type="number" class="unset" data-id="c:MaxPlayers" data-t="i" aria-label="Max players" step="1" value="70">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row changed ">
+<div>
+<div class="lab">Message of the day</div>
+<div class="key">Message · GameUserSettings.ini</div>
+</div>
+<div class="ctl">
+<input type="text" class="" data-id="c:Message" data-t="s" aria-label="Message of the day" value="Welcome">
+</div>
+<div class="acts">
+<button type="button" class="btn small" data-reset="Message" title="Remove from file and use the game default">Use default</button>
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Message of the day duration (seconds)<span class="tag def">default</span>
+</div>
+<div class="key">Duration · GameUserSettings.ini · default 20</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:Duration" data-t="i" aria-label="Message of the day duration (seconds) (slider)" min="0" max="300" step="1" value="20">
+<input type="number" class="unset" data-id="c:Duration" data-t="i" aria-label="Message of the day duration (seconds)" step="1" value="20">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">RCON enabled<span class="tag def">default</span>
+</div>
+<div class="key">RCONEnabled · GameUserSettings.ini · default True</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:RCONEnabled" data-t="b" aria-label="RCON enabled" checked="">
+<span>
+</span>
+</label>
+<span class="help unset">On</span>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">RCON port<span class="tag def">default</span>
+</div>
+<div class="key">RCONPort · GameUserSettings.ini · default 27020</div>
+<div class="help">Set by RCON_PORT in compose.yaml</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:RCONPort" data-t="i" aria-label="RCON port (slider)" min="1" max="65535" step="1" value="27020">
+<input type="number" class="unset" data-id="c:RCONPort" data-t="i" aria-label="RCON port" step="1" value="27020">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">RCON game log buffer (lines)<span class="tag def">default</span>
+</div>
+<div class="key">RCONServerGameLogBuffer · GameUserSettings.ini · default 600</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:RCONServerGameLogBuffer" data-t="i" aria-label="RCON game log buffer (lines) (slider)" min="0" max="10000" step="50" value="600">
+<input type="number" class="unset" data-id="c:RCONServerGameLogBuffer" data-t="i" aria-label="RCON game log buffer (lines)" step="1" value="600">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Send tribe logs to RCON<span class="tag def">default</span>
+</div>
+<div class="key">ServerRCONOutputTribeLogs · GameUserSettings.ini · default False</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:ServerRCONOutputTribeLogs" data-t="b" aria-label="Send tribe logs to RCON">
+<span>
+</span>
+</label>
+<span class="help unset">Off</span>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Log admin commands to chat<span class="tag def">default</span>
+</div>
+<div class="key">AdminLogging · GameUserSettings.ini · default False</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:AdminLogging" data-t="b" aria-label="Log admin commands to chat">
+<span>
+</span>
+</label>
+<span class="help unset">Off</span>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Notify admin commands in chat<span class="tag def">default</span>
+</div>
+<div class="key">NotifyAdminCommandsInChat · Game.ini + GameUserSettings.ini · default False</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:NotifyAdminCommandsInChat" data-t="b" aria-label="Notify admin commands in chat">
+<span>
+</span>
+</label>
+<span class="help unset">Off</span>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Auto-save every (minutes)<span class="tag def">default</span>
+</div>
+<div class="key">AutoSavePeriodMinutes · GameUserSettings.ini · default 15</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:AutoSavePeriodMinutes" data-t="n" aria-label="Auto-save every (minutes) (slider)" min="1" max="120" step="1" value="15">
+<input type="number" class="unset" data-id="c:AutoSavePeriodMinutes" data-t="n" aria-label="Auto-save every (minutes)" step="0.1" value="15">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Kick idle players after (seconds)<span class="tag def">default</span>
+</div>
+<div class="key">KickIdlePlayersPeriod · GameUserSettings.ini · default 3600</div>
+<div class="help">Only works with the “Kick idle players” launch option turned on</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:KickIdlePlayersPeriod" data-t="i" aria-label="Kick idle players after (seconds) (slider)" min="0" max="86400" step="60" value="3600">
+<input type="number" class="unset" data-id="c:KickIdlePlayersPeriod" data-t="i" aria-label="Kick idle players after (seconds)" step="1" value="3600">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Ban list URL<span class="tag def">default</span>
+</div>
+<div class="key">BanListURL · GameUserSettings.ini</div>
+</div>
+<div class="ctl">
+<input type="text" class="unset" data-id="c:BanListURL" data-t="s" aria-label="Ban list URL" value="">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Dynamic config URL<span class="tag def">default</span>
+</div>
+<div class="key">CustomDynamicConfigUrl · GameUserSettings.ini</div>
+</div>
+<div class="ctl">
+<input type="text" class="unset" data-id="c:CustomDynamicConfigUrl" data-t="s" aria-label="Dynamic config URL" value="">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Live tuning URL<span class="tag def">default</span>
+</div>
+<div class="key">CustomLiveTuningUrl · GameUserSettings.ini</div>
+</div>
+<div class="ctl">
+<input type="text" class="unset" data-id="c:CustomLiveTuningUrl" data-t="s" aria-label="Live tuning URL" value="">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Active mods (load order)<span class="tag def">default</span>
+<span class="tag env">server.env wins</span>
+</div>
+<div class="key">ActiveMods · GameUserSettings.ini</div>
+<div class="help">Set at the top of this page (server.env) — that value is what the server uses.</div>
+</div>
+<div class="ctl">
+<input type="text" class="unset" data-id="c:ActiveMods" data-t="s" aria-label="Active mods (load order)" value="">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Show anniversary content<span class="tag def">default</span>
+</div>
+<div class="key">ShowAnniversaryContent · GameUserSettings.ini · default True</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:ShowAnniversaryContent" data-t="b" aria-label="Show anniversary content" checked="">
+<span>
+</span>
+</label>
+<span class="help unset">On</span>
+</div>
+<div class="acts">
+</div>
+</div>
+`;

@@ -8,7 +8,8 @@ import { createServer } from 'node:http';
 
 const PAGE = new URL('../../ark-settings-editor.html', import.meta.url);
 const REPO = new URL('../../', import.meta.url);
-const NOW = 1_800_000_000;
+/** The fake manager's "now" (seconds since 1970): its times are this or a bit before. */
+export const NOW = 1_800_000_000;
 const SERVER = 'test-island';
 
 const GUS = `[ServerSettings]

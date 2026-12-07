@@ -20,9 +20,10 @@ const settings = (extra = {}) => ({
 });
 const sent = (page, request) => page.fake.bodies.filter(([r]) => r === request).map(([, b]) => JSON.parse(b));
 
-test('Discord bot: choose who may use the commands, save, check and remove the token', async () => {
+test('Discord bot: choose who may use the commands, save, check and remove the token', async (t) => {
   const fake = { data: settings() };
   const page = await openEditorPage({
+    views: t,
     answers: {
       // { status, body }: the settings have a status field of their own, which the fake would take for the HTTP one
       'GET discord': () => ({ status: 200, body: fake.data }),
@@ -84,9 +85,10 @@ test('Discord bot: choose who may use the commands, save, check and remove the t
   }
 });
 
-test('Discord bot: the alert switches, the alert channel and a test message are saved right away', async () => {
+test('Discord bot: the alert switches, the alert channel and a test message are saved right away', async (t) => {
   const fake = { schedules: null };
   const page = await openEditorPage({
+    views: t,
     answers: {
       'PUT schedules/alerts': (body) => ({ ...fake.schedules, alerts: { ...fake.schedules.alerts, ...body } }),
       'POST schedules/alerts/test': () => ({ ok: true }),

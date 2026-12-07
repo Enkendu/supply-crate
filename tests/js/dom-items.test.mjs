@@ -1,7 +1,7 @@
 // The item pages in jsdom against the fake manager (its made-up game data): Crafting costs, Stack sizes and
 // Engrams add, change and remove their Game.ini lines. Run with: npm test
 import assert from 'node:assert/strict';
-import { after, before, test } from 'node:test';
+import { after, before, beforeEach, test } from 'node:test';
 import { FIXTURE_FILES } from '../browser/fake-manager.mjs';
 import { openEditorPage } from './dom-page.mjs';
 
@@ -18,6 +18,7 @@ const GAME =
 let page;
 before(async () => {
   page = await openEditorPage({
+    views: true,
     answers: {
       'GET servers/test-island/files': () => ({
         files: { G: FIXTURE_FILES.GUS, M: GAME, env: FIXTURE_FILES.ENV },
@@ -28,6 +29,7 @@ before(async () => {
   });
 });
 after(() => page.close());
+beforeEach((t) => page.viewsTo(t));
 
 /** The lines of KEY in the open Game.ini. */
 const lines = (key) =>
