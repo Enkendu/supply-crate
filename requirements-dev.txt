@@ -1,0 +1,5 @@
+# The Python tools used to check Supply Crate (not needed to run it: it uses only the standard library).
+# GitHub installs exactly these versions; `pip install -r requirements-dev.txt` (in a venv) or pipx gives you the same.
+ruff==0.17.6
+mypy==2.3.1
+coverage==7.18.0

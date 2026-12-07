@@ -26,9 +26,9 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '26'
-      - name: Install the checkers (versions pinned here and in package.json)
+      - name: Install the checkers (versions pinned in requirements-dev.txt and package.json)
         run: |
-          python3 -m pip install --quiet ruff==0.17.6 mypy==2.3.1 coverage==7.18.0
+          python3 -m pip install --quiet -r requirements-dev.txt
           npm ci --no-fund --no-audit
       # The same script contributors run locally (ShellCheck comes with the runner).
       - name: All checks and the tests (fake RCON, Docker, Discord and Steam; nothing real is contacted)

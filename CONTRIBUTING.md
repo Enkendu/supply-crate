@@ -149,12 +149,15 @@ scripts/check.sh --fix    # format the Python, JavaScript and CSS first
 scripts/check.sh --quick  # all but the browser test and the Python tests (a few seconds)
 ```
 
-It needs ruff, mypy and coverage.py (`pipx install ruff mypy coverage`), Node.js (run `npm ci` once; tool versions
+It needs ruff, mypy and coverage.py (the versions in `requirements-dev.txt`), Node.js (run `npm ci` once; tool versions
 are pinned in `package.json`) and ShellCheck (from your package manager). GitHub runs the same script on every
 push, and the tests also on the oldest and newest supported Python versions. It also checks the Dockerfile with
 [hadolint](https://github.com/hadolint/hadolint), builds the manager's image and checks `docker/compose.yaml`. The
 workflow may only read the repository, and each action in it is pinned to a commit hash (with its version in a
-comment): to update one, look up the new version's hash.
+comment): to update one, look up the new version's hash. A second workflow (`audit.yml`) looks for known
+vulnerabilities in the development tools with `npm audit` and [pip-audit](https://github.com/pypa/pip-audit): when
+`package.json`, `package-lock.json` or `requirements-dev.txt` change, and every Monday. The Python tools' versions
+are in `requirements-dev.txt`.
 
 To have git run them for you, run `scripts/install-hooks.sh` once (optional): then every commit runs the quick
 checks and every push runs all of them, and either stops if something fails. `--no-verify` skips them once;
