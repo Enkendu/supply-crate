@@ -65,20 +65,29 @@ class Clone:
 
 
 def meaningful_lines(path: Path) -> list[Line]:
-    """The lines of PATH that count, without docstrings' and comments' text."""
-    rel = path.relative_to(REPO).as_posix()
-    mark = COMMENT.get(path.suffix, "#")
+    """The lines of PATH (a file in the repo) that count."""
+    return lines_that_count(path.read_text(encoding="utf-8"), path.relative_to(REPO).as_posix())
+
+
+def lines_that_count(source: str, rel: str) -> list[Line]:
+    """The lines of SOURCE (the text of file REL) that count: no blank lines, comments, docstrings or imports."""
+    suffix = Path(rel).suffix
+    mark = COMMENT.get(suffix, "#")
     out: list[Line] = []
     in_doc = in_import = False
-    for number, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+    for number, raw in enumerate(source.splitlines(), 1):
         text = raw.strip()
-        if path.suffix == ".py" and text.startswith(('"""', "'''")):
-            closes = len(text) >= 6 and text.endswith(text[:3])
-            in_doc = not in_doc if not closes else in_doc
+        if in_doc:  # inside a docstring until a line ends it
+            in_doc = not text.endswith(('"""', "'''"))
             continue
-        if in_doc or not text or text.startswith((mark, "*", "/*")):
+        if suffix == ".py" and text.startswith(('"""', "'''")):
+            in_doc = len(text) < 6 or not text.endswith(text[:3])
             continue
-        if IMPORT.match(text) or (in_import and IMPORT_CONTINUED.match(text)):
+        if not text or text.startswith((mark, "*", "/*")):
+            continue
+        if in_import and IMPORT_CONTINUED.match(text):
+            continue
+        if IMPORT.match(text):
             in_import = text.endswith(("(", "{"))
             continue
         in_import = False
@@ -103,9 +112,7 @@ def find_clones(files: dict[str, list[Line]], min_lines: int) -> list[Clone]:
         for path, i in starts:
             seen.update((path, i + k) for k in range(length - min_lines + 1))
         first = files[starts[0][0]][starts[0][1] : starts[0][1] + length]
-        places = tuple(
-            (path, files[path][i].number, files[path][i + length - 1].number) for path, i in sorted(starts)
-        )
+        places = tuple((path, files[path][i].number, files[path][i + length - 1].number) for path, i in sorted(starts))
         clones.append(Clone(places, length, "\n".join(line.text for line in first)))
     return sorted(clones, key=lambda c: (-c.lines, c.places))
 
@@ -131,10 +138,10 @@ def allowed_keys() -> dict[str, str]:
     if not ALLOWED.is_file():
         return {}
     out = {}
-    for line in ALLOWED.read_text(encoding="utf-8").splitlines():
-        line = line.split("#", 1)[0].strip()
-        if line:
-            key, _, reason = line.partition(" ")
+    for raw in ALLOWED.read_text(encoding="utf-8").splitlines():
+        entry = raw.split("#", 1)[0].strip()
+        if entry:
+            key, _, reason = entry.partition(" ")
             out[key] = reason.strip()
     return out
 

@@ -49,6 +49,8 @@ step "JavaScript types (tsc)"
 npm run --silent typecheck
 step "JavaScript tests (node --test)"
 npm run --silent test
+step "No repeated code (scripts/find_duplicates.py)"
+python3 scripts/find_duplicates.py
 step "Shell scripts (ShellCheck)"
 shellcheck -x scripts/*.sh templates/server/*.sh docker/*.sh .githooks/*
 if [ "$quick" = 1 ]; then

@@ -1,0 +1,4 @@
+# Repeated code that is kept on purpose, for scripts/find_duplicates.py. One line each:
+#   <key>  <why it stays repeated>
+# The key is the one find_duplicates.py prints. Prefer moving the code into one shared function; list it here only
+# when the copies are alike by chance and would change for different reasons.

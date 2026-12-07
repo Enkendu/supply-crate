@@ -22,6 +22,9 @@ Read this before changing anything in Supply Crate. It applies in every new chat
   (ESLint, Stylelint, html-validate, Prettier), `npm run typecheck`, `npm test` and `npm run test:browser` clean. Set HTML only with
   `` setHtml(el, html`...`) ``. Give exported functions JSDoc types (`@param`, `@returns`). Every control needs an accessible name and every button a `type` (the browser test runs axe-core).
 - Shell scripts: `set -euo pipefail`, a usage line, and `shellcheck -x scripts/*.sh templates/server/*.sh` clean.
+- Don't repeat yourself: reuse or extract a shared function instead of copying code (`python3
+  scripts/find_duplicates.py` fails on 6+ repeated lines; `scripts/duplicates-allowed.txt` lists the few kept on
+  purpose, each with its reason).
 - New or changed code: type hints and a docstring on public functions, descriptive names, short functions,
   ruff-clean, and a test. Data passed around inside the code gets a `TypedDict` (or a dataclass);
   `dict[str, Any]` only where JSON comes in or goes out.

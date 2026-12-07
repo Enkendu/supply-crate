@@ -72,6 +72,7 @@ allow-magic-value-types = ["int", "str", "bytes"]
 # and a job's output is what the page shows.
 "supply_crate/{backups,discordbot,gamedata,launchline,newserver,rcon,schedules,workshop,worlds}.py" = ["T201"]
 "editor/build.py" = ["T201"]
+"scripts/find_duplicates.py" = ["T201"]  # a command-line tool: its report is its output
 "tests/*" = [
     "E501",    # long fixture lines (shell scripts, INI and log samples) must stay exactly as they are
     "D",       # test names say what they check
@@ -91,7 +92,7 @@ allow-magic-value-types = ["int", "str", "bytes"]
 #   mypy                 settings below; also run in .github/workflows/tests.yml
 [tool.mypy]
 python_version = "3.10"
-files = ["ark-manager.py", "supply_crate", "editor/build.py", "scripts/api_docs.py", "tests"]
+files = ["ark-manager.py", "supply_crate", "editor/build.py", "scripts/api_docs.py", "scripts/find_duplicates.py", "tests"]
 strict = true
 # The code often reuses a short name for a value of another type (e.g. `cls` as text, later as a number).
 allow_redefinition_new = true

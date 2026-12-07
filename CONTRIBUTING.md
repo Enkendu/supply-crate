@@ -35,6 +35,7 @@ ark-server-manager/
     scripts/check.sh                every check and the tests, as GitHub runs them
     scripts/install-hooks.sh        optional: git runs the checks before each commit and push (.githooks/)
     scripts/api_docs.py             writes docs/api.md from the route table
+    scripts/find_duplicates.py      finds repeated code (see "Don't repeat yourself" below)
     docs/                           architecture, the HTTP API, running in Docker, decision records, the screenshot
     docker/                         the optional container for the manager (Dockerfile, compose.yaml, manager.sh)
     templates/server/               starting point for a new server folder
@@ -140,6 +141,15 @@ the server log. On every page it runs [axe-core](https://github.com/dequelabs/ax
 rules: give each new control a name (`<label>` or `aria-label`), each button `type="button"`, and an icon-only
 button an `aria-label`. It finds Firefox or Chrome on its own (or set `SUPPLY_CRATE_TEST_BROWSER` to the program) and is
 skipped when there is none; GitHub runs it in Chrome.
+
+## Don't repeat yourself
+
+When two places need the same logic, write it once and call it from both (shared page helpers are in
+`editor/js/components.js` and `state.js`; the manager's in the module that owns the data). `scripts/check.sh` runs
+`python3 scripts/find_duplicates.py`, which fails when 6 or more lines of code (not counting blank lines, comments
+and imports) appear twice in the package, the editor's JavaScript and CSS or the scripts. Copies that only look
+alike and would change for different reasons may stay: list the key it prints in `scripts/duplicates-allowed.txt`
+with the reason. The tests are not checked: each spells out its case.
 
 ## Before committing
 
