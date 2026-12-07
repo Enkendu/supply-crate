@@ -78,6 +78,15 @@ export async function askForText(message, value = '') {
 }
 
 /**
+ * Ask how many minutes of in-game warning players get before the server stops.
+ * @returns {Promise<number | null>} whole minutes (0 or more), or null for Cancel
+ */
+export async function askWarnMinutes() {
+  const w = await askForText('Warn players how many minutes before shutting down? (0 = no warning)', '5');
+  return w === null ? null : Math.max(0, parseInt(w, 10) || 0);
+}
+
+/**
  * Show text to copy by hand, selected (where the clipboard can't be used).
  * @param {string} message
  * @param {string} text

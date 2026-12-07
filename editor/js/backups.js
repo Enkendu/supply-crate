@@ -2,10 +2,10 @@
 
 import { html, setHtml } from './html.js';
 import { $, $$, BACKUPS_PAGE, REMOVE_PAGE, formatDateTime, state } from './state.js';
-import { goToPage } from './components.js';
+import { goToPage, listen } from './components.js';
 import { registerPage, renderNav } from './pages.js';
 import { apiGet, apiPath, apiPost } from './api.js';
-import { askForText, askToConfirm } from './dialog.js';
+import { askToConfirm, askWarnMinutes } from './dialog.js';
 import { loadServer, refreshServerStatus, watchJob } from './server-api.js';
 import { openServerLog } from './server-log.js';
 import { changedFiles, toast } from './settings-pages.js';
@@ -115,51 +115,72 @@ function backupsPageHtml() {
   if (backupsState.err && !backupsState.data)
     return html`<div class="note warn">Couldn’t load backups: ${backupsState.err}</div><div class="toolbar"><button type="button" class="btn" id="bkReload">Try again</button></div>`;
   if (!backupsState.data) return html`<div class="empty">Loading backups…</div>`;
-  const d = backupsState.data,
-    c = d.current,
-    running = d.state === 'running',
-    busy = isServerBusy();
-  let h = html`<h2 class="mt-4">Current world</h2><div class="cur">`;
-  h = html`${h}${
-    c.exists
-      ? html`<b>${c.file}</b><span>last saved ${formatDateTime(c.time)} <span class="help">(${formatTimeAgo(c.time)})</span></span><span class="help">${formatBackupSize(c.size)}</span>`
-      : html`<b>No saved world yet</b><span class="help">${c.file} appears after the server’s first save.</span>`
-  }`;
-  h = html`${h}<span class="grow"></span><span class="chip ${running ? 'run' : 'off'}">${running ? 'Running' : 'Stopped'}</span></div>`;
-  for (const w of c.warnings) h = html`${h}<div class="note warn">${w}</div>`;
-  h = html`${h}<div class="toolbar"><button type="button" class="btn primary" id="bkNow" ${busy || !c.exists ? 'disabled' : ''}>Back up now</button>\n    <span class="help">${running ? 'Saves the world first (players keep playing), then writes a backup.' : 'Writes a backup of the saved world.'}</span>\n    <span class="grow"></span><button type="button" class="btn small" id="bkImportJump" ${busy ? 'disabled' : ''}>Import a world…</button><button type="button" class="btn small" id="bkReload">Refresh</button></div>`;
-  if (busy)
-    h = html`${h}<div class="note">The server is busy (${state.servers.find((x) => x.id === state.server)?.job?.action || 'working'}). Restore is available again when it finishes. Follow along in the Server log.</div>`;
-  for (const [kind, title, help] of BK_SECTIONS) {
-    const n = d.items.filter((i) => i.kind === kind).length;
-    if (!n && kind !== 'backup') continue;
-    h = html`${h}<h2>${title} <span class="help">${help}</span></h2>`;
-    if (kind === 'aside' && n > 1) {
-      const old = d.items.filter((i) => i.kind === 'aside').slice(1),
-        tot = old.reduce((a, i) => a + i.size, 0);
-      h = html`${h}<div class="toolbar"><button type="button" class="btn small danger" id="bkDelOld" ${busy ? 'disabled' : ''}>Delete older undo points…</button><span class="help">Keeps the newest one; frees ${formatBackupSize(tot)}.</span></div>`;
-    }
-    h = html`${h}${n ? backupsTableHtml(kind) : html`<div class="empty py-16">No backups yet.</div>`}`;
-  }
+  const busy = isServerBusy();
+  let h = html`${currentWorldHtml(backupsState.data, busy)}${backupSectionsHtml(backupsState.data.items, busy)}`;
   h = html`${h}${importSectionHtml()}`;
   h = html`${h}<div class="note mt-18">A restore never deletes anything: the current world is moved to <code>saves-set-aside/</code> in the server folder and shows up above under <b>Undo points</b>, where it stays until you delete it. Backups live in <code>data/backup/</code>; arkmanager removes the oldest ones when they pass <code>MAX_BACKUP_SIZE_MB</code> in compose.yaml.</div>`;
   h = html`${h}<div class="toolbar mt-22"><button type="button" class="btn small danger" id="bkRemove">Remove this server…</button><span class="help">Takes it out of the manager and moves its folder to Archive/. Nothing is deleted.</span></div>`;
   return h;
+}
+/** The saved world now, its warnings, and Back up now. */
+function currentWorldHtml(d, busy) {
+  const c = d.current,
+    running = d.state === 'running';
+  let h = html`<h2 class="mt-4">Current world</h2><div class="cur">`;
+  h = html`${h}${savedWorldHtml(c)}`;
+  h = html`${h}<span class="grow"></span><span class="chip ${running ? 'run' : 'off'}">${running ? 'Running' : 'Stopped'}</span></div>`;
+  for (const w of c.warnings) h = html`${h}<div class="note warn">${w}</div>`;
+  h = html`${h}<div class="toolbar"><button type="button" class="btn primary" id="bkNow" ${busy || !c.exists ? 'disabled' : ''}>Back up now</button>\n    <span class="help">${running ? 'Saves the world first (players keep playing), then writes a backup.' : 'Writes a backup of the saved world.'}</span>\n    <span class="grow"></span><button type="button" class="btn small" id="bkImportJump" ${busy ? 'disabled' : ''}>Import a world…</button><button type="button" class="btn small" id="bkReload">Refresh</button></div>`;
+  return busy ? html`${h}${busyNoteHtml()}` : h;
+}
+function savedWorldHtml(c) {
+  return c.exists
+    ? html`<b>${c.file}</b><span>last saved ${formatDateTime(c.time)} <span class="help">(${formatTimeAgo(c.time)})</span></span><span class="help">${formatBackupSize(c.size)}</span>`
+    : html`<b>No saved world yet</b><span class="help">${c.file} appears after the server’s first save.</span>`;
+}
+function busyNoteHtml() {
+  return html`<div class="note">The server is busy (${state.servers.find((x) => x.id === state.server)?.job?.action || 'working'}). Restore is available again when it finishes. Follow along in the Server log.</div>`;
+}
+/** Backups, then undo points (with Delete older…), each as a table. */
+function backupSectionsHtml(items, busy) {
+  let h = html``;
+  for (const [kind, title, help] of BK_SECTIONS) {
+    const n = items.filter((i) => i.kind === kind).length;
+    if (!n && kind !== 'backup') continue;
+    h = html`${h}<h2>${title} <span class="help">${help}</span></h2>`;
+    if (kind === 'aside' && n > 1) h = html`${h}${deleteOlderHtml(items, busy)}`;
+    h = html`${h}${n ? backupsTableHtml(kind) : html`<div class="empty py-16">No backups yet.</div>`}`;
+  }
+  return h;
+}
+function deleteOlderHtml(items, busy) {
+  const tot = olderUndoPoints(items).reduce((a, i) => a + i.size, 0);
+  return html`<div class="toolbar"><button type="button" class="btn small danger" id="bkDelOld" ${busy ? 'disabled' : ''}>Delete older undo points…</button><span class="help">Keeps the newest one; frees ${formatBackupSize(tot)}.</span></div>`;
+}
+/** Every undo point but the newest. */
+function olderUndoPoints(items) {
+  return items.filter((i) => i.kind === 'aside').slice(1);
 }
 function wireBackupsPage() {
   if (!backupsState.data && !backupsState.err) {
     loadBackups();
     return;
   }
-  const r = $('#bkReload');
-  if (r)
-    r.onclick = () => {
-      backupsState.data = null;
-      setHtml($('#main'), backupsPageHtml());
-      loadBackups();
-    };
+  listen('#bkReload', 'click', () => {
+    backupsState.data = null;
+    setHtml($('#main'), backupsPageHtml());
+    loadBackups();
+  });
   if (!backupsState.data) return;
   $('#bkNow').onclick = createBackup;
+  wireBackupRows();
+  listen('#bkDelOld', 'click', deleteOlderUndoPoints);
+  wireImportSection();
+  listen('#bkImportJump', 'click', jumpToImport);
+  listen('#bkRemove', 'click', () => goToPage(REMOVE_PAGE));
+}
+/** Show all / fewer, Restore and Delete in the tables. */
+function wireBackupRows() {
   $$('[data-more]').forEach(
     (b) =>
       (b.onclick = () => {
@@ -174,46 +195,41 @@ function wireBackupsPage() {
   });
   $$('[data-bkdel]').forEach((b) => {
     b.disabled = isServerBusy();
-    b.onclick = () => {
-      const it = backupsState.data.items[b.dataset.bkdel];
-      deleteBackups(
-        [it],
-        `Delete the undo point from ${formatDateTime(it.time)} (${formatBackupSize(it.size)})?\n\nThis ` +
-          `permanently deletes the world${it.scope === 'full' ? ' and player files' : ''} that a restore ` +
-          `or import set aside then. It can't be undone.\n\nYour current world and your backups aren't ` +
-          `touched.`,
-      );
-    };
+    b.onclick = () => deleteUndoPoint(backupsState.data.items[b.dataset.bkdel]);
   });
-  const dob = $('#bkDelOld');
-  if (dob)
-    dob.onclick = () => {
-      const all = backupsState.data.items.filter((i) => i.kind === 'aside'),
-        old = all.slice(1),
-        tot = old.reduce((a, i) => a + i.size, 0);
-      deleteBackups(
-        old,
-        `Delete ${old.length} older undo point${old.length === 1 ? '' : 's'} (${formatBackupSize(tot)}` +
-          `)?\n\nThe newest one, from ${formatDateTime(all[0].time)}, is kept. The others are ` +
-          `permanently deleted. It can't be undone.\n\nYour current world and your backups aren't touched.`,
-      );
-    };
-  wireImportSection();
-  const ij = $('#bkImportJump');
-  if (ij)
-    ij.onclick = () => {
-      if (!importState.open) {
-        importState.open = true;
-        importState.src = '';
-        importState.mods = false;
-        rerenderBackupsPage();
-        if (!worldsListedFor(state.server)) loadWorlds(state.server, rerenderBackupsPage);
-      }
-      const h = [...$$('#main h2')].find((x) => x.textContent.startsWith('Import a world'));
-      if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    };
-  const rm = $('#bkRemove');
-  if (rm) rm.onclick = () => goToPage(REMOVE_PAGE);
+}
+function deleteUndoPoint(it) {
+  deleteBackups(
+    [it],
+    `Delete the undo point from ${formatDateTime(it.time)} (${formatBackupSize(it.size)})?\n\nThis ` +
+      `permanently deletes the world${it.scope === 'full' ? ' and player files' : ''} that a restore ` +
+      `or import set aside then. It can't be undone.\n\nYour current world and your backups aren't ` +
+      `touched.`,
+  );
+}
+function deleteOlderUndoPoints() {
+  const all = backupsState.data.items.filter((i) => i.kind === 'aside'),
+    old = olderUndoPoints(backupsState.data.items),
+    tot = old.reduce((a, i) => a + i.size, 0);
+  deleteBackups(
+    old,
+    `Delete ${old.length} older undo point${old.length === 1 ? '' : 's'} (${formatBackupSize(tot)}` +
+      `)?\n\nThe newest one, from ${formatDateTime(all[0].time)}, is kept. The others are ` +
+      `permanently deleted. It can't be undone.\n\nYour current world and your backups aren't touched.`,
+  );
+}
+/** Open the import section (if closed) and scroll to it. */
+function jumpToImport() {
+  if (!importState.open) openImportSection();
+  const h = [...$$('#main h2')].find((x) => x.textContent.startsWith('Import a world'));
+  if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function openImportSection() {
+  importState.open = true;
+  importState.src = '';
+  importState.mods = false;
+  rerenderBackupsPage();
+  if (!worldsListedFor(state.server)) loadWorlds(state.server, rerenderBackupsPage);
 }
 async function deleteBackups(items, msg) {
   if (!(await askToConfirm(msg))) return;
@@ -242,85 +258,18 @@ async function createBackup() {
   }
 }
 async function restoreBackup(it) {
-  const when = formatDateTime(it.time),
-    running = backupsState.data.state === 'running';
+  const running = backupsState.data.state === 'running';
   if (it.scope === 'settings') {
-    if (
-      changedFiles().length &&
-      !(await askToConfirm('You have unsaved changes in the editor. They will be lost. Continue?'))
-    )
-      return;
-    if (
-      !(await askToConfirm(
-        `Restore settings from ${when}?\n\nReplaces: ${it.note}\nThe current files are kept in ` +
-          `config-backups/ first.\n\n` +
-          (running
-            ? 'The server keeps running; the restored settings apply the next time it starts (use Restart).'
-            : 'They apply the next time the server starts.'),
-      ))
-    )
-      return;
-    try {
-      const j = await apiPost(apiPath('servers', state.server, 'backups', 'restore'), { id: it.id });
-      toast(`Restored ${j.settings.restored.join(', ')}. Previous versions: ${j.settings.previous}.`);
-      await loadServer(state.server);
-      loadBackups();
-    } catch (err) {
-      toast(err.message, true);
-    }
+    await restoreSettings(it, running);
     return;
   }
-  // Does the backup's world fit the launch options? (-newsaveformat worlds only load with -newsaveformat)
-  let fc = null,
-    matchFormat = false;
+  const format = await checkSaveFormat(it);
+  if (!format) return;
+  if (!(await askToConfirm(restoreQuestion(it, format, running)))) return;
+  const options = await askRestoreOptions(running);
+  if (!options) return;
   try {
-    toast('Checking the backup’s save format…');
-    fc = await apiGet(apiPath('servers', state.server, 'backups', 'format', { id: it.id }));
-  } catch {
-    // no answer: restore without the save-format warning
-  }
-  if (fc && fc.match === false) {
-    const fix = fc.format === 'new' ? 'add -newsaveformat to' : 'remove -newsaveformat from';
-    if (
-      !(await askToConfirm(
-        `⚠ Save format doesn’t match\n\n${fc.text}\n\nRestore it and ${fix} the launch options so ` +
-          `they fit this world? (The current server.env is kept in config-backups/.)`,
-        { ok: 'Restore and change the launch options', cancel: 'Don’t restore' },
-      ))
-    )
-      return;
-    matchFormat = true;
-  }
-  const what =
-    it.scope === 'full'
-      ? 'the world, player profiles, tribes and mod data'
-      : 'the world only (players and tribes stay as they are now)';
-  let msg = `Restore the ${when} backup?\n\nThis puts back ${what}.\n`;
-  if (matchFormat)
-    msg +=
-      `The launch options will be changed to ${fc.format === 'new' ? 'include' : 'leave out'} ` +
-      `-newsaveformat to fit this world.\n`;
-  else if (fc && fc.text) msg += `\n${fc.text}\n`;
-  msg += running ? '\nThe server will warn players, save, and stop first. ' : '\n';
-  msg +=
-    `Your current world is moved to saves-set-aside/ (nothing is deleted) and listed under “Undo ` +
-    `points”, so you can go back.`;
-  if (!(await askToConfirm(msg))) return;
-  const body = { id: it.id, warnMinutes: 0, startAfter: false, matchFormat };
-  if (running) {
-    const w = await askForText('Warn players how many minutes before shutting down? (0 = no warning)', '5');
-    if (w === null) return;
-    body.warnMinutes = Math.max(0, parseInt(w, 10) || 0);
-    body.startAfter = await askToConfirm('Start the server again after restoring?', {
-      ok: 'Start it again',
-      cancel: 'Leave it stopped',
-    });
-  } else
-    body.startAfter = await askToConfirm('Start the server after restoring?', {
-      ok: 'Start it',
-      cancel: 'Leave it stopped',
-    });
-  try {
+    const body = { id: it.id, ...options, matchFormat: format.matchFormat };
     const j = await apiPost(apiPath('servers', state.server, 'backups', 'restore'), body);
     watchJob(state.server, j.job);
     if ($('#logPanel').hidden) openServerLog();
@@ -336,66 +285,135 @@ async function restoreBackup(it) {
     toast(err.message, true);
   }
 }
+/** Put back the settings files of a settings backup (the server keeps running). */
+async function restoreSettings(it, running) {
+  if (
+    changedFiles().length &&
+    !(await askToConfirm('You have unsaved changes in the editor. They will be lost. Continue?'))
+  )
+    return;
+  if (
+    !(await askToConfirm(
+      `Restore settings from ${formatDateTime(it.time)}?\n\nReplaces: ${it.note}\nThe current files are kept in ` +
+        `config-backups/ first.\n\n` +
+        (running
+          ? 'The server keeps running; the restored settings apply the next time it starts (use Restart).'
+          : 'They apply the next time the server starts.'),
+    ))
+  )
+    return;
+  try {
+    const j = await apiPost(apiPath('servers', state.server, 'backups', 'restore'), { id: it.id });
+    toast(`Restored ${j.settings.restored.join(', ')}. Previous versions: ${j.settings.previous}.`);
+    await loadServer(state.server);
+    loadBackups();
+  } catch (err) {
+    toast(err.message, true);
+  }
+}
+/**
+ * Does the backup's world fit the launch options? (-newsaveformat worlds only load with -newsaveformat.)
+ * Returns {fc, matchFormat}, or null when the user doesn't restore after a mismatch.
+ */
+async function checkSaveFormat(it) {
+  let fc = null;
+  try {
+    toast('Checking the backup’s save format…');
+    fc = await apiGet(apiPath('servers', state.server, 'backups', 'format', { id: it.id }));
+  } catch {
+    // no answer: restore without the save-format warning
+  }
+  if (!fc || fc.match !== false) return { fc, matchFormat: false };
+  const fix = fc.format === 'new' ? 'add -newsaveformat to' : 'remove -newsaveformat from';
+  const ok = await askToConfirm(
+    `⚠ Save format doesn’t match\n\n${fc.text}\n\nRestore it and ${fix} the launch options so ` +
+      `they fit this world? (The current server.env is kept in config-backups/.)`,
+    { ok: 'Restore and change the launch options', cancel: 'Don’t restore' },
+  );
+  return ok ? { fc, matchFormat: true } : null;
+}
+function restoreQuestion(it, { fc, matchFormat }, running) {
+  const what =
+    it.scope === 'full'
+      ? 'the world, player profiles, tribes and mod data'
+      : 'the world only (players and tribes stay as they are now)';
+  let msg = `Restore the ${formatDateTime(it.time)} backup?\n\nThis puts back ${what}.\n`;
+  if (matchFormat)
+    msg +=
+      `The launch options will be changed to ${fc.format === 'new' ? 'include' : 'leave out'} ` +
+      `-newsaveformat to fit this world.\n`;
+  else if (fc && fc.text) msg += `\n${fc.text}\n`;
+  msg += running ? '\nThe server will warn players, save, and stop first. ' : '\n';
+  return (
+    msg +
+    `Your current world is moved to saves-set-aside/ (nothing is deleted) and listed under “Undo ` +
+    `points”, so you can go back.`
+  );
+}
+/** {warnMinutes, startAfter} for a restore, or null when cancelled. */
+async function askRestoreOptions(running) {
+  if (!running)
+    return {
+      warnMinutes: 0,
+      startAfter: await askToConfirm('Start the server after restoring?', {
+        ok: 'Start it',
+        cancel: 'Leave it stopped',
+      }),
+    };
+  const warnMinutes = await askWarnMinutes();
+  if (warnMinutes === null) return null;
+  const startAfter = await askToConfirm('Start the server again after restoring?', {
+    ok: 'Start it again',
+    cancel: 'Leave it stopped',
+  });
+  return { warnMinutes, startAfter };
+}
 /* ---------- import a world into this server (Backups page) ---------- */
 const importState = { open: false, src: '', mods: false };
 function importSectionHtml() {
-  const running = backupsState.data.state === 'running',
-    busy = isServerBusy(),
+  const busy = isServerBusy(),
     mp = backupsState.data.current.map;
-  let h = html`<h2>Import a world <span class="help">Bring in a world from another server, any server’s backup, or an old install in Archive/.</span></h2>`;
+  const h = html`<h2>Import a world <span class="help">Bring in a world from another server, any server’s backup, or an old install in Archive/.</span></h2>`;
   if (!importState.open)
     return html`${h}<div class="toolbar"><button type="button" class="btn" id="imOpen" ${busy ? 'disabled' : ''}>Import a world…</button><span class="help">Only worlds for ${mp} can go into this server.</span></div>`;
   if (worldsError())
     return html`${h}<div class="note warn">Couldn’t look for worlds: ${worldsError()}</div><div class="toolbar"><button type="button" class="btn" id="imRetry">Try again</button></div>`;
   if (!worldsListedFor(state.server)) return html`${h}<div class="empty py-16">Looking for worlds…</div>`;
+  return html`${h}${importFormHtml(mp, busy)}`;
+}
+/** Pick a world for map MP, see what it holds, choose its mods, and Import. */
+function importFormHtml(mp, busy) {
+  const running = backupsState.data.state === 'running';
   const n = worldsList().filter((s) => s.map === mp).length,
     src = findWorld(importState.src);
   const found = n ? `${n} world${n == 1 ? '' : 's'} for ${mp} found.` : `No other worlds for ${mp} found.`;
-  h = html`${h}<div class="row"><div><div class="lab">World</div><div class="help">${found}</div></div><div class="ctl nwctl">${worldSelectHtml('imSrc', importState.src, mp)}</div><div></div></div>`;
-  if (src) {
-    h = html`${h}<div class="note">${worldInfoHtml(src)}</div>`;
-    if (src.mods?.length)
-      h = html`${h}<div class="row"><div><div class="lab">Mods</div><div class="help">The mods this world was played with: ${src.mods.join(', ')}. Items, dinos and structures from mods this server doesn’t load disappear when the world loads.</div></div><div class="ctl"><label class="sw"><input type="checkbox" id="imMods" ${importState.mods ? 'checked' : ''}><span></span></label><span class="help">Use this mod list</span></div><div></div></div>`;
-  }
-  h = html`${h}<div class="toolbar"><button type="button" class="btn primary" id="imGo" ${!src || busy ? 'disabled' : ''}>Import</button><button type="button" class="btn" id="imClose">Cancel</button>\n    <span class="help">${running ? 'The server warns players, saves and stops first. ' : ''}Your current world is moved to <code>saves-set-aside/</code> first (an undo point), never deleted.</span></div>`;
-  return h;
+  let h = html`<div class="row"><div><div class="lab">World</div><div class="help">${found}</div></div><div class="ctl nwctl">${worldSelectHtml('imSrc', importState.src, mp)}</div><div></div></div>`;
+  if (src) h = html`${h}<div class="note">${worldInfoHtml(src)}</div>${importModsRowHtml(src)}`;
+  return html`${h}<div class="toolbar"><button type="button" class="btn primary" id="imGo" ${!src || busy ? 'disabled' : ''}>Import</button><button type="button" class="btn" id="imClose">Cancel</button>\n    <span class="help">${running ? 'The server warns players, saves and stops first. ' : ''}Your current world is moved to <code>saves-set-aside/</code> first (an undo point), never deleted.</span></div>`;
+}
+function importModsRowHtml(src) {
+  if (!src.mods?.length) return html``;
+  return html`<div class="row"><div><div class="lab">Mods</div><div class="help">The mods this world was played with: ${src.mods.join(', ')}. Items, dinos and structures from mods this server doesn’t load disappear when the world loads.</div></div><div class="ctl"><label class="sw"><input type="checkbox" id="imMods" ${importState.mods ? 'checked' : ''}><span></span></label><span class="help">Use this mod list</span></div><div></div></div>`;
 }
 function wireImportSection() {
-  const o = $('#imOpen');
-  if (o)
-    o.onclick = () => {
-      importState.open = true;
-      importState.src = '';
-      importState.mods = false;
-      rerenderBackupsPage();
-      if (!worldsListedFor(state.server)) loadWorlds(state.server, rerenderBackupsPage);
-    };
-  const r = $('#imRetry');
-  if (r)
-    r.onclick = () => {
-      rerenderBackupsPage();
-      loadWorlds(state.server, rerenderBackupsPage);
-    };
-  const c = $('#imClose');
-  if (c)
-    c.onclick = () => {
-      importState.open = false;
-      rerenderBackupsPage();
-    };
-  const s = $('#imSrc');
-  if (s)
-    s.onchange = () => {
-      importState.src = s.value;
-      importState.mods = false;
-      rerenderBackupsPage();
-    };
-  const m = $('#imMods');
-  if (m)
-    m.onchange = () => {
-      importState.mods = m.checked;
-    };
-  const g = $('#imGo');
-  if (g) g.onclick = importWorld;
+  listen('#imOpen', 'click', openImportSection);
+  listen('#imRetry', 'click', () => {
+    rerenderBackupsPage();
+    loadWorlds(state.server, rerenderBackupsPage);
+  });
+  listen('#imClose', 'click', () => {
+    importState.open = false;
+    rerenderBackupsPage();
+  });
+  listen('#imSrc', 'change', (s) => {
+    importState.src = s.value;
+    importState.mods = false;
+    rerenderBackupsPage();
+  });
+  listen('#imMods', 'change', (m) => {
+    importState.mods = m.checked;
+  });
+  listen('#imGo', 'click', () => importWorld());
 }
 function rerenderBackupsPage() {
   if (state.cat === BACKUPS_PAGE) {
@@ -408,8 +426,7 @@ function rerenderBackupsPage() {
 async function importWorld() {
   const src = findWorld(importState.src);
   if (!src) return;
-  const running = backupsState.data.state === 'running',
-    name = state.servers.find((x) => x.id === state.server)?.name || state.server;
+  const running = backupsState.data.state === 'running';
   if (
     changedFiles().length &&
     !(await askToConfirm(
@@ -417,21 +434,12 @@ async function importWorld() {
     ))
   )
     return;
-  let msg =
-    `Import “${src.label}” into ${name}?\n\nThis world replaces the current ` +
-    `one: ${src.full ? 'the world, player profiles, tribes and mod data' : 'the world only (players and tribes stay as they are now)'}` +
-    `.\n`;
-  msg += running ? '\nThe server will warn players, save, and stop first. ' : '\n';
-  msg +=
-    'Your current world is moved to saves-set-aside/ (nothing is deleted) and listed under “Undo points”, so you can go back.';
-  if (src.format === 'new' || src.format === 'classic')
-    msg += `\n\nThis world uses the ${saveFormatLabel(src.format)}; the launch options are set to match.`;
-  if (!(await askToConfirm(msg))) return;
+  if (!(await askToConfirm(importQuestion(src, running)))) return;
   const body = { source: src.id, warnMinutes: 0, startAfter: false, copyMods: importState.mods };
   if (running) {
-    const w = await askForText('Warn players how many minutes before shutting down? (0 = no warning)', '5');
-    if (w === null) return;
-    body.warnMinutes = Math.max(0, parseInt(w, 10) || 0);
+    const warnMinutes = await askWarnMinutes();
+    if (warnMinutes === null) return;
+    body.warnMinutes = warnMinutes;
   }
   body.startAfter = await askToConfirm('Start the server after importing?', {
     ok: 'Start it',
@@ -449,6 +457,19 @@ async function importWorld() {
   } catch (err) {
     toast(err.message, true);
   }
+}
+function importQuestion(src, running) {
+  const name = state.servers.find((x) => x.id === state.server)?.name || state.server;
+  let msg =
+    `Import “${src.label}” into ${name}?\n\nThis world replaces the current ` +
+    `one: ${src.full ? 'the world, player profiles, tribes and mod data' : 'the world only (players and tribes stay as they are now)'}` +
+    `.\n`;
+  msg += running ? '\nThe server will warn players, save, and stop first. ' : '\n';
+  msg +=
+    'Your current world is moved to saves-set-aside/ (nothing is deleted) and listed under “Undo points”, so you can go back.';
+  if (src.format === 'new' || src.format === 'classic')
+    msg += `\n\nThis world uses the ${saveFormatLabel(src.format)}; the launch options are set to match.`;
+  return msg;
 }
 
 /** Another server was opened: drop what this page showed for the last one. */

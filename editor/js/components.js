@@ -26,6 +26,35 @@ export function rerenderPage(pageHtml, wirePage) {
 }
 
 /**
+ * Give the element matching SELECTOR a handler for EVENT, when the page has that element.
+ * @param {string} selector
+ * @param {'click' | 'input' | 'change' | 'keydown'} event
+ * @param {(el: any, e: any) => unknown} handler  gets the element and the event
+ * @returns {any} the element, or null
+ */
+export function listen(selector, event, handler) {
+  const el = $(selector);
+  // The handler's result is dropped: an `on...` handler that returns false would cancel the event.
+  if (el)
+    el['on' + event] = (e) => {
+      handler(el, e);
+    };
+  return el;
+}
+
+/**
+ * Run FN when Enter is pressed in the field matching SELECTOR.
+ * @param {string} selector
+ * @param {() => unknown} fn
+ * @returns {any} the field, or null
+ */
+export function onEnter(selector, fn) {
+  return listen(selector, 'keydown', (_el, e) => {
+    if (e.key === 'Enter') fn();
+  });
+}
+
+/**
  * Open another page at its top.
  * @param {string} name
  */

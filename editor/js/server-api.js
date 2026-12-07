@@ -6,7 +6,7 @@ import { $, BACKUPS_PAGE, DISCORD_PAGE, NEW_PAGE, state } from './state.js';
 import { findPage, isPageIn, render, tellPagesServerOpened } from './pages.js';
 import { apiGet, apiPath, apiPost, apiPut } from './api.js';
 import { loadBackups } from './backups.js';
-import { askForText, askToConfirm } from './dialog.js';
+import { askToConfirm, askWarnMinutes } from './dialog.js';
 import { leaveManagerPage, openDiscordPage } from './discord.js';
 import { loadLaunchLine } from './launch-line.js';
 import { openNewServerPage } from './new-server.js';
@@ -99,11 +99,7 @@ export async function loadServer(id) {
   try {
     const j = await apiGet(apiPath('servers', id, 'files'));
     state.server = id;
-    try {
-      localStorage.setItem('arkServer', id);
-    } catch {
-      // storage blocked (private window): the choice just isn't remembered
-    }
+    rememberServer(id);
     serverFiles.base = { ...j.files };
     state.names = j.names;
     state.warnings = j.warnings || [];
@@ -120,6 +116,14 @@ export async function loadServer(id) {
     followServerLog(id);
   } catch (err) {
     toast('Could not load server: ' + err.message, true);
+  }
+}
+/** Open this server again next time the page loads. */
+function rememberServer(id) {
+  try {
+    localStorage.setItem('arkServer', id);
+  } catch {
+    // storage blocked (private window): the choice just isn't remembered
   }
 }
 /**
@@ -165,6 +169,27 @@ export async function saveFilesToServer(files) {
     toast('Save failed: ' + err.message, true);
   }
 }
+const JOB_CHIP_TEXT = {
+  start: 'Starting…',
+  stop: 'Stopping (saving)…',
+  restart: 'Restarting…',
+  save: 'Saving world…',
+  forcestop: 'Force stopping…',
+  restore: 'Restoring…',
+  backup: 'Backing up…',
+  import: 'Importing world…',
+  remove: 'Removing…',
+};
+const JOB_LABEL = {
+  start: 'Start',
+  stop: 'Stop',
+  restart: 'Restart',
+  save: 'World save',
+  forcestop: 'Force stop',
+  restore: 'Restore',
+  backup: 'Backup',
+  import: 'World import',
+};
 /**
  * Ask the manager for every server's state and update the header (status, buttons, job messages).
  * @returns {Promise<void>}
@@ -184,99 +209,96 @@ export async function refreshServerStatus() {
     chip.className = 'chip';
     return;
   }
-  const busy = s.job && s.job.running;
-  if (busy && s.job.scheduled) {
-    chip.textContent = 'Scheduled restart…';
-    chip.title = s.job.note || '';
-    chip.className = 'chip busy';
-  } else if (busy && s.job.guard) {
-    chip.textContent = 'Crash guard stopping…';
-    chip.title = s.job.note || '';
-    chip.className = 'chip bad';
-  } else if (busy) {
-    chip.textContent =
-      {
-        start: 'Starting…',
-        stop: 'Stopping (saving)…',
-        restart: 'Restarting…',
-        save: 'Saving world…',
-        forcestop: 'Force stopping…',
-        restore: 'Restoring…',
-        backup: 'Backing up…',
-        import: 'Importing world…',
-        remove: 'Removing…',
-      }[s.job.action] || 'Working…';
-    chip.className = 'chip busy';
-  } else if (s.state === 'restarting') {
-    chip.textContent = 'Restarting · crash loop?';
-    chip.title = 'Docker keeps restarting the container. ' + (s.status || '');
-    chip.className = 'chip bad';
-  } else if (s.state === 'running' && s.crash?.loop) {
-    chip.textContent = 'Running · crash loop?';
-    chip.title = describeCrashLoop(s);
-    chip.className = 'chip bad';
-  } else if (s.state === 'running') {
-    chip.textContent = 'Running';
-    chip.title = s.status;
-    chip.className = 'chip run';
-  } else {
-    chip.textContent = s.state === 'unknown' ? 'Status unknown' : s.state === 'not created' ? 'Stopped' : 'Stopped';
-    chip.title = s.status || s.state;
-    chip.className = 'chip off';
-  }
-  const unk = s.state === 'unknown';
-  $('#btnStart').disabled = busy || (!unk && s.state === 'running') || !s.canStart;
-  $('#btnStop').disabled = busy || (!unk && s.state !== 'running') || !s.canStop;
-  $('#btnRestart').disabled = busy || (!unk && s.state !== 'running') || !s.canStop || !s.canStart;
-  const fb = $('#btnForce');
-  fb.hidden = !s.canStop || !(s.state === 'restarting' || (s.state === 'running' && s.crash?.loop));
-  fb.disabled = busy;
-  const sw = $('#btnSaveWorld');
-  sw.disabled = busy || (!unk && s.state !== 'running') || s.saveCooldown > 0;
-  sw.textContent = s.saveCooldown > 0 && !busy ? `Save world (${s.saveCooldown}s)` : 'Save world';
+  const look = s.job?.running ? busyChip(s.job) : idleChip(s);
+  chip.textContent = look.text;
+  chip.className = look.cls;
+  if ('title' in look) chip.title = look.title;
+  updateActionButtons(s);
+  updateRescueButtons(s);
   if (s.job && !s.job.running && watchedJob.key === state.server + s.job.started) {
     watchedJob.key = null;
-    const label =
-      {
-        start: 'Start',
-        stop: 'Stop',
-        restart: 'Restart',
-        save: 'World save',
-        forcestop: 'Force stop',
-        restore: 'Restore',
-        backup: 'Backup',
-        import: 'World import',
-      }[s.job.action] || s.job.action;
-    if (['restore', 'backup', 'import'].includes(s.job.action) && state.cat === BACKUPS_PAGE) loadBackups();
-    if (
-      s.job.action === 'restore' &&
-      /launch options matched/.test(s.job.note || '') &&
-      s.job.exitCode === 0 &&
-      !changedFiles().length
-    )
-      loadServer(state.server); // server.env changed
-    if (s.job.action === 'import') {
-      const c = state.cat;
-      loadServer(state.server).then(() => {
-        if (c === NEW_PAGE && state.cat !== NEW_PAGE) {
-          state.cat = NEW_PAGE;
-          render();
-        }
-      });
-    } // server.env may have changed
-    loadLaunchLine();
-    const tail = s.job.log.trim().split('\n').slice(-4).join('\n');
-    if (s.job.exitCode === 0)
-      toast(
-        `${label} finished.` +
-          (s.job.action === 'save' || s.job.action === 'backup' ? '\n' + tail.split('\n').pop() : ''),
-      );
-    else {
-      toast(`${label} failed.\n${tail}`, true);
-      if ((s.job.action === 'stop' || s.job.action === 'restart') && /RCON|--force/.test(s.job.log))
-        confirmForceStop(`${label} couldn't talk to the server:\n${tail}`);
-    }
+    reportFinishedJob(s.job);
   }
+}
+/** The status chip while a job runs (a plain job keeps the chip's tooltip). */
+function busyChip(job) {
+  if (job.scheduled) return { text: 'Scheduled restart…', cls: 'chip busy', title: job.note || '' };
+  if (job.guard) return { text: 'Crash guard stopping…', cls: 'chip bad', title: job.note || '' };
+  return { text: JOB_CHIP_TEXT[job.action] || 'Working…', cls: 'chip busy' };
+}
+/** The status chip when no job runs. */
+function idleChip(s) {
+  if (s.state === 'restarting')
+    return {
+      text: 'Restarting · crash loop?',
+      cls: 'chip bad',
+      title: 'Docker keeps restarting the container. ' + (s.status || ''),
+    };
+  if (s.state === 'running' && s.crash?.loop)
+    return { text: 'Running · crash loop?', cls: 'chip bad', title: describeCrashLoop(s) };
+  if (s.state === 'running') return { text: 'Running', cls: 'chip run', title: s.status };
+  return { text: s.state === 'unknown' ? 'Status unknown' : 'Stopped', cls: 'chip off', title: s.status || s.state };
+}
+/** Start, Stop and Restart: off while a job runs, when the server is already up (or down), or can't be. */
+function updateActionButtons(s) {
+  const busy = Boolean(s.job?.running),
+    unk = s.state === 'unknown';
+  const startBlocked = busy || (!unk && s.state === 'running') || !s.canStart;
+  const stopBlocked = busy || (!unk && s.state !== 'running') || !s.canStop;
+  $('#btnStart').disabled = startBlocked;
+  $('#btnStop').disabled = stopBlocked;
+  $('#btnRestart').disabled = stopBlocked || !s.canStart;
+}
+/** Force stop (shown only for a crash loop) and Save world (with its cool-down). */
+function updateRescueButtons(s) {
+  const busy = Boolean(s.job?.running);
+  const fb = $('#btnForce');
+  fb.hidden = !s.canStop || !inCrashLoop(s);
+  fb.disabled = busy;
+  const sw = $('#btnSaveWorld');
+  sw.disabled = busy || (s.state !== 'unknown' && s.state !== 'running') || s.saveCooldown > 0;
+  sw.textContent = s.saveCooldown > 0 && !busy ? `Save world (${s.saveCooldown}s)` : 'Save world';
+}
+/** Whether Docker keeps restarting the server or the game keeps crashing. */
+function inCrashLoop(s) {
+  return s.state === 'restarting' || (s.state === 'running' && Boolean(s.crash?.loop));
+}
+/** A job this page started has ended: reload what it changed and say how it went. */
+function reportFinishedJob(job) {
+  const label = JOB_LABEL[job.action] || job.action;
+  reloadAfterJob(job);
+  loadLaunchLine();
+  const tail = job.log.trim().split('\n').slice(-4).join('\n');
+  if (job.exitCode === 0) {
+    toast(
+      `${label} finished.` + (job.action === 'save' || job.action === 'backup' ? '\n' + tail.split('\n').pop() : ''),
+    );
+    return;
+  }
+  toast(`${label} failed.\n${tail}`, true);
+  if ((job.action === 'stop' || job.action === 'restart') && /RCON|--force/.test(job.log))
+    confirmForceStop(`${label} couldn't talk to the server:\n${tail}`);
+}
+/** Reload the backups list and the server's files where the ended job changed them. */
+function reloadAfterJob(job) {
+  if (['restore', 'backup', 'import'].includes(job.action) && state.cat === BACKUPS_PAGE) loadBackups();
+  if (
+    job.action === 'restore' &&
+    /launch options matched/.test(job.note || '') &&
+    job.exitCode === 0 &&
+    !changedFiles().length
+  )
+    loadServer(state.server); // server.env changed
+  if (job.action === 'import') reloadAfterImport(); // server.env may have changed
+}
+function reloadAfterImport() {
+  const c = state.cat;
+  loadServer(state.server).then(() => {
+    if (c === NEW_PAGE && state.cat !== NEW_PAGE) {
+      state.cat = NEW_PAGE;
+      render();
+    }
+  });
 }
 function describeCrashLoop(s) {
   const c = s.crash || {},
@@ -317,16 +339,9 @@ export async function confirmForceStop(reason) {
  * @returns {Promise<void>}
  */
 export async function runServerAction(action) {
-  if (changedFiles().length && action !== 'save' && action !== 'forcestop') {
-    if (action !== 'stop' && (await askToConfirm('You have unsaved changes. Save them first so the server uses them?')))
-      await saveFilesToServer(changedFiles());
-  }
-  let body = {};
-  if (action === 'stop' || action === 'restart') {
-    const w = await askForText('Warn players how many minutes before shutting down? (0 = no warning)', '5');
-    if (w === null) return;
-    body.warnMinutes = Math.max(0, parseInt(w, 10) || 0);
-  }
+  await offerToSaveFirst(action);
+  const body = await actionBody(action);
+  if (!body) return;
   try {
     const j = await apiPost(apiPath('servers', state.server, action), body);
     watchJob(state.server, j.job);
@@ -342,6 +357,18 @@ export async function runServerAction(action) {
   } catch (err) {
     toast(err.message, true);
   }
+}
+/** Before a start or restart, offer to save unsaved changes so the server uses them. */
+async function offerToSaveFirst(action) {
+  if (!changedFiles().length || ['save', 'forcestop', 'stop'].includes(action)) return;
+  if (await askToConfirm('You have unsaved changes. Save them first so the server uses them?'))
+    await saveFilesToServer(changedFiles());
+}
+/** The request body for ACTION: a stop or restart asks how many minutes to warn players (null: cancelled). */
+async function actionBody(action) {
+  if (action !== 'stop' && action !== 'restart') return {};
+  const warnMinutes = await askWarnMinutes();
+  return warnMinutes === null ? null : { warnMinutes };
 }
 /**
  * Fill the server dropdown and pick a server (the open one unless pick is given).
