@@ -1,7 +1,7 @@
 /* ---------- live server log ---------- */
 
 import { html, setHtml } from './html.js';
-import { $, state } from './state.js';
+import { $, openServerName, state } from './state.js';
 import { apiPath, apiPost } from './api.js';
 import { toast } from './settings-pages.js';
 
@@ -38,7 +38,7 @@ export function followServerLog(id) {
 function connectServerLog() {
   if (serverLogState.es) serverLogState.es.close();
   serverLogState.srv = state.server;
-  $('#logSrv').textContent = state.servers.find((s) => s.id === state.server)?.name || state.server;
+  $('#logSrv').textContent = openServerName();
   setHtml($('#logBody'), html``);
   serverLogState.held = [];
   setLogStatus('connecting…');

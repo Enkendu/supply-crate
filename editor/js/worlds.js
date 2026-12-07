@@ -104,12 +104,19 @@ export function worldInfoHtml(src) {
   const bits = [html`Map <b>${src.map}</b>`];
   if (src.time) bits.push('saved ' + formatDateTime(src.time));
   if (src.size) bits.push(formatBackupSize(src.size));
-  if (src.players != null)
-    bits.push(`${src.players} player${src.players == 1 ? '' : 's'}, ${src.tribes} tribe${src.tribes == 1 ? '' : 's'}`);
+  if (src.players != null) bits.push(playersAndTribesText(src));
   if (!src.full) bits.push(html`<b>world only</b>: no players or tribes in it`);
   if (saveFormatLabel(src.format)) bits.push(saveFormatLabel(src.format));
-  bits.push(src.mods?.length ? `${src.mods.length} mod${src.mods.length == 1 ? '' : 's'}` : 'no mods');
+  bits.push(modCountText(src.mods));
   return joinHtml(bits, ' · ');
+}
+/** "3 players, 1 tribe". */
+function playersAndTribesText(src) {
+  return `${src.players} player${src.players == 1 ? '' : 's'}, ${src.tribes} tribe${src.tribes == 1 ? '' : 's'}`;
+}
+/** "2 mods" or "no mods". */
+function modCountText(mods) {
+  return mods?.length ? `${mods.length} mod${mods.length == 1 ? '' : 's'}` : 'no mods';
 }
 /**
  * A select of the worlds by group, with id and value picked; with map, only that map's worlds can be
@@ -126,13 +133,15 @@ export function worldSelectHtml(id, value, map) {
   let h = html`<select class="btn" id="${id}"><option value="">Choose a world…</option>`;
   for (const [g, items] of Object.entries(groups)) {
     h = html`${h}<optgroup label="${g}">`;
-    for (const s of items) {
-      const off = map && s.map !== map;
-      h = html`${h}<option value="${s.id}" ${s.id === value ? 'selected' : ''} ${off ? 'disabled' : ''}>${s.label}${map && !off ? '' : ` (${s.map})`}</option>`;
-    }
+    for (const s of items) h = html`${h}${worldOptionHtml(s, value, map)}`;
     h = html`${h}</optgroup>`;
   }
   return html`${h}</select>`;
+}
+/** One world of the select: picked if it is VALUE, turned off if MAP is given and it is another map. */
+function worldOptionHtml(s, value, map) {
+  const off = map && s.map !== map;
+  return html`<option value="${s.id}" ${s.id === value ? 'selected' : ''} ${off ? 'disabled' : ''}>${s.label}${map && !off ? '' : ` (${s.map})`}</option>`;
 }
 /**
  * The world with this id, or undefined.

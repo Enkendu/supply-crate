@@ -1,7 +1,7 @@
 /* ---------- Mods page (Steam Workshop details) ---------- */
 
 import { html, setHtml } from './html.js';
-import { $, $$, MODS_PAGE, state } from './state.js';
+import { $, $$, MODS_PAGE, openServerName, state } from './state.js';
 import { listen, onEnter } from './components.js';
 import { registerPage, renderNav } from './pages.js';
 import { apiGet, apiPath, apiPut } from './api.js';
@@ -20,15 +20,24 @@ const modsState = {
   adding: false,
   seq: 0,
 };
-const getModIds = () =>
-  (state.env?.get('GAME_MOD_IDS') || '')
+/**
+ * The open server's mod IDs (GAME_MOD_IDS in server.env), in load order.
+ * @returns {string[]}
+ */
+export function getModIds() {
+  return (state.env?.get('GAME_MOD_IDS') || '')
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
-const setModIds = (a) => {
+}
+/**
+ * Set the open server's mod IDs (empty ones are dropped).
+ * @param {string[]} a
+ */
+export function setModIds(a) {
   state.env.set('GAME_MOD_IDS', a.filter(Boolean).join(','));
   updateSaveButton();
-};
+}
 function formatModSize(b) {
   return b == null
     ? ''
@@ -127,7 +136,7 @@ function modsPageHtml() {
   return h;
 }
 function modsToolbarHtml() {
-  const name = state.servers.find((s) => s.id === state.server)?.name || state.server;
+  const name = openServerName();
   return html`<h2 class="mt-4">Mods for ${name}</h2>\n  <div class="note">The server loads these Steam Workshop mods in this order (first in the list loads first). Changes take effect after <b>Save</b> and a restart; the server downloads new mods and updates when it starts.\n  Removing a mod from a world that uses it deletes everything from that mod (items, dinos, structures).</div>\n  <div class="toolbar"><input class="grow min-w-200" type="text" id="mdAdd" value="${modsState.add}" placeholder="Paste a Workshop link or mod ID (several are fine)" spellcheck="false" autocomplete="off">\n    <button type="button" class="btn primary" id="mdAddBtn" ${modsState.adding ? 'disabled' : ''}>${modsState.adding ? 'Checking…' : 'Add'}</button>\n    <button type="button" class="btn" id="msOpen">${modSearchState.open ? 'Close search' : 'Search the Workshop…'}</button>\n    <button type="button" class="btn small" id="mdRefresh" ${modsState.loading ? 'disabled' : ''}>Check the Workshop again</button></div>`;
 }
 /** The mods in the list, with what the Workshop says about each (or a placeholder while it is asked). */

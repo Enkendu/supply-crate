@@ -35,11 +35,11 @@ import {
   state,
   writeSetting,
 } from './state.js';
-import { goToPage, wirePageLinks } from './components.js';
+import { goToPage, listen, wirePageLinks } from './components.js';
 import { PAGES, registerPage, render, renderNav } from './pages.js';
 import { askForText, askToConfirm } from './dialog.js';
 import { launchLineAdminNotes, launchLineLiveNote } from './launch-line.js';
-import { loadModsIfNeeded, modsSummaryHtml } from './mods.js';
+import { getModIds, loadModsIfNeeded, modsSummaryHtml, setModIds } from './mods.js';
 import { openSchedulesPage, schedulesAdminRowHtml } from './schedules.js';
 
 /** @import { FileId } from './state.js' */
@@ -51,40 +51,59 @@ function matchesSearch(c) {
   return c.l.toLowerCase().includes(q) || c.k.toLowerCase().includes(q) || c.h?.toLowerCase().includes(q);
 }
 
-function controlHtml(id, t, v, c, disabled, label) {
-  const dis = disabled ? 'disabled' : '';
-  const unset = v === undefined,
-    shown = unset ? (c?.d ?? '') : v;
-  if (t === 'b')
-    return html`<label class="sw"><input type="checkbox" data-id="${id}" data-t="b" aria-label="${label}" ${isTruthy(shown) ? 'checked' : ''} ${dis}><span></span></label><span class="help ${unset ? 'unset' : ''}">${isTruthy(shown) ? 'On' : 'Off'}</span>`;
-  if (t === 'n' || t === 'i') {
-    const has = c && c.mn !== '' && c.mx !== '';
-    const num = shown === '' ? '' : formatNumber(shown);
-    const step = t === 'i' ? c?.st || 1 : Number(c?.mx) > 100 && Number(c?.st) > 0.1 ? c.st : 0.1;
-    const slider = has
-      ? html`<input type="range" data-id="${id}" data-t="${t}" aria-label="${label} (slider)" min="${c.mn}" max="${c.mx}" step="${step}" value="${num === '' ? c.mn : Math.min(Math.max(Number(num), Number(c.mn)), Number(c.mx))}" ${dis}>`
-      : '';
-    return html`${slider}<input type="number" class="${unset ? 'unset' : ''}" data-id="${id}" data-t="${t}" aria-label="${label}" step="${t === 'i' ? 1 : 0.1}" value="${num}" ${dis}>`;
-  }
-  return html`<input type="${t === 'p' ? 'password' : 'text'}" class="${unset ? 'unset' : ''}" data-id="${id}" data-t="${t}" aria-label="${label}" value="${shown}" ${dis} ${t === 'p' ? html`autocomplete="off"` : ''}>${t === 'p' ? html`<button type="button" class="btn small" data-peek="${id}">Show</button>` : ''}`;
+/**
+ * The control for a value V: a switch, a number (with a slider when the setting has a range) or a text box.
+ * T is the type (b, n, i, p or s), C the catalog setting when there is one (for its default and range).
+ */
+function controlHtml(id, v, { t, c = null, label }) {
+  const unset = v === undefined;
+  const ctl = { id, t, c, label, unset, shown: unset ? (c?.d ?? '') : v };
+  if (t === 'b') return switchControlHtml(ctl);
+  if (t === 'n' || t === 'i') return numberControlHtml(ctl);
+  return textControlHtml(ctl);
+}
+function switchControlHtml({ id, label, unset, shown }) {
+  const on = isTruthy(shown);
+  return html`<label class="sw"><input type="checkbox" data-id="${id}" data-t="b" aria-label="${label}" ${on ? 'checked' : ''}><span></span></label><span class="help ${unset ? 'unset' : ''}">${on ? 'On' : 'Off'}</span>`;
+}
+function numberControlHtml(ctl) {
+  const { id, t, c, label, unset, shown } = ctl;
+  const num = shown === '' ? '' : formatNumber(shown);
+  const slider = c && c.mn !== '' && c.mx !== '' ? sliderHtml(ctl, num) : '';
+  return html`${slider}<input type="number" class="${unset ? 'unset' : ''}" data-id="${id}" data-t="${t}" aria-label="${label}" step="${t === 'i' ? 1 : 0.1}" value="${num}">`;
+}
+function sliderHtml({ id, t, c, label }, num) {
+  const step = t === 'i' ? c.st || 1 : Number(c.mx) > 100 && Number(c.st) > 0.1 ? c.st : 0.1;
+  const at = num === '' ? c.mn : Math.min(Math.max(Number(num), Number(c.mn)), Number(c.mx));
+  return html`<input type="range" data-id="${id}" data-t="${t}" aria-label="${label} (slider)" min="${c.mn}" max="${c.mx}" step="${step}" value="${at}">`;
+}
+function textControlHtml({ id, t, label, unset, shown }) {
+  const secret = t === 'p';
+  return html`<input type="${secret ? 'password' : 'text'}" class="${unset ? 'unset' : ''}" data-id="${id}" data-t="${t}" aria-label="${label}" value="${shown}" ${secret ? html`autocomplete="off"` : ''}>${secret ? html`<button type="button" class="btn small" data-peek="${id}">Show</button>` : ''}`;
 }
 
 function settingRowHtml(c) {
   const v = readSetting(c),
     changed = !isDefaultValue(c, v);
-  const envKey = ENV_OVERRIDES[c.k.toLowerCase()],
-    envOn = envKey && state.env;
+  const envOn = ENV_OVERRIDES[c.k.toLowerCase()] && state.env;
   const edited = v !== originalSetting(c);
-  const tags = html`${edited ? html`<span class="tag uns">unsaved</span>` : ''}${v === undefined ? html`<span class="tag def">default</span>` : ''}${envOn ? html`<span class="tag env">server.env wins</span>` : ''}`;
-  const help = c.h && !envOn ? html`<div class="help">${c.h}</div>` : '';
-  const envHelp = envOn
-    ? html`<div class="help">Set at the top of this page (server.env) — that value is what the server uses.</div>`
-    : '';
   const reset =
     v !== undefined
       ? html`<button type="button" class="btn small" data-reset="${c.k}" title="Remove from file and use the game default">Use default</button>`
       : '';
-  return html`<div class="row ${changed ? 'changed' : ''} ${edited ? 'edited' : ''}">\n    <div><div class="lab">${c.l}${tags}</div><div class="key">${c.k} · ${settingFilesLabel(c)}${c.d !== '' ? ` · default ${c.d}` : ''}</div>${help}${envHelp}</div>\n    <div class="ctl">${controlHtml('c:' + c.k, c.t, v, c, false, c.l)}</div>\n    <div class="acts">${reset}</div>\n  </div>`;
+  return html`<div class="row ${changed ? 'changed' : ''} ${edited ? 'edited' : ''}">\n    <div><div class="lab">${c.l}${settingTagsHtml(v, edited, envOn)}</div><div class="key">${c.k} · ${settingFilesLabel(c)}${c.d !== '' ? ` · default ${c.d}` : ''}</div>${settingHelpHtml(c, envOn)}</div>\n    <div class="ctl">${controlHtml('c:' + c.k, v, { t: c.t, c, label: c.l })}</div>\n    <div class="acts">${reset}</div>\n  </div>`;
+}
+/** unsaved, default, server.env wins. */
+function settingTagsHtml(v, edited, envOn) {
+  return html`${edited ? html`<span class="tag uns">unsaved</span>` : ''}${v === undefined ? html`<span class="tag def">default</span>` : ''}${envOn ? html`<span class="tag env">server.env wins</span>` : ''}`;
+}
+/** The setting's help, or where its value really comes from when server.env sets it. */
+function settingHelpHtml(c, envOn) {
+  const help = c.h && !envOn ? html`<div class="help">${c.h}</div>` : '';
+  const envHelp = envOn
+    ? html`<div class="help">Set at the top of this page (server.env) — that value is what the server uses.</div>`
+    : '';
+  return html`${help}${envHelp}`;
 }
 
 /**
@@ -150,7 +169,7 @@ function serverEnvHtml() {
         html`<div class="m"><input type="text" value="${id}" data-mod="${i}" aria-label="Mod ID ${i + 1}"><button type="button" class="btn small" data-modup="${i}" title="Move up" aria-label="Move up">↑</button><button type="button" class="btn small" data-moddel="${i}" title="Remove" aria-label="Remove">✕</button></div>`;
       h = html`${h}<div class="row"><div><div class="lab">${l}</div><div class="key">${k}</div><div class="help">First in the list loads first. Find IDs in the Steam Workshop URL.</div></div><div class="ctl"><div class="modlist">${ids.map(modRow)}<div><button type="button" class="btn small" data-modadd>+ Add mod</button></div></div></div><div></div></div>`;
     } else
-      h = html`${h}<div class="row"><div><div class="lab">${l}</div><div class="key">${k}</div></div><div class="ctl">${controlHtml('e:' + k, t, v, null, false, l)}</div><div></div></div>`;
+      h = html`${h}<div class="row"><div><div class="lab">${l}</div><div class="key">${k}</div></div><div class="ctl">${controlHtml('e:' + k, v, { t, label: l })}</div><div></div></div>`;
   }
   h = html`${h}${launchOptionsHtml()}`;
   return html`${h}<h2>Game settings</h2>`;
@@ -168,20 +187,28 @@ export function settingsPageHtml() {
       (!state.onlyChanged || !isDefaultValue(c, readSetting(c))),
   );
   let h = settingsToolbarHtml();
-  if (!state.q && state.cat === 'Administration' && state.warnings?.length)
-    h = html`${h}${state.warnings.map((w) => html`<div class="note warn">${w}</div>`)}`;
-  if (!state.q && state.cat === 'Administration' && state.mode === 'api')
-    h = html`${h}${launchLineAdminNotes()}${schedulesAdminRowHtml()}`;
-  if (!state.q && state.cat === 'Administration') h = html`${h}${serverEnvHtml()}`;
-  if (!state.q && state.cat === 'Engrams & Crafting')
-    h = html`${h}<div class="note">Item recipes are changed on the <a href="#" data-crgo>Crafting costs</a> page, single items’ stack sizes on the <a href="#" data-stgo>Stack sizes</a> page, and single engrams’ levels and costs on the <a href="#" data-engo>Engrams</a> page.</div>`;
-  if (state.q) {
-    for (const cat of CATEGORY_ORDER) {
-      const l = list.filter((c) => c.c === cat);
-      if (l.length) h = html`${h}<h2>${cat}</h2>${l.map(settingRowHtml)}`;
-    }
-  } else h = html`${h}${list.map(settingRowHtml)}`;
+  if (!state.q) h = html`${h}${pageIntroHtml()}`;
+  h = html`${h}${state.q ? searchResultsHtml(list) : list.map(settingRowHtml)}`;
   if (!list.length) h = html`${h}<div class="empty">No settings match.</div>`;
+  return h;
+}
+/** What a settings page shows above its settings: Administration's server.env, links on Engrams & Crafting. */
+function pageIntroHtml() {
+  if (state.cat === 'Engrams & Crafting')
+    return html`<div class="note">Item recipes are changed on the <a href="#" data-crgo>Crafting costs</a> page, single items’ stack sizes on the <a href="#" data-stgo>Stack sizes</a> page, and single engrams’ levels and costs on the <a href="#" data-engo>Engrams</a> page.</div>`;
+  if (state.cat !== 'Administration') return html``;
+  let h = html``;
+  if (state.warnings?.length) h = html`${h}${state.warnings.map((w) => html`<div class="note warn">${w}</div>`)}`;
+  if (state.mode === 'api') h = html`${h}${launchLineAdminNotes()}${schedulesAdminRowHtml()}`;
+  return html`${h}${serverEnvHtml()}`;
+}
+/** Search results: the matching settings under their page's name. */
+function searchResultsHtml(list) {
+  let h = html``;
+  for (const cat of CATEGORY_ORDER) {
+    const l = list.filter((c) => c.c === cat);
+    if (l.length) h = html`${h}<h2>${cat}</h2>${l.map(settingRowHtml)}`;
+  }
   return h;
 }
 function settingsToolbarHtml() {
@@ -216,31 +243,38 @@ function listsPageHtml() {
 
 function otherFileEntries() {
   const out = [];
-  const fam = new Set(Object.keys(LIST_FAMILIES).map((k) => k.toLowerCase()));
-  const stat = new Set(STAT_ROWS.map((r) => r[0].toLowerCase()));
   for (const f of ['G', 'M']) {
     if (!state[f]) continue;
-    for (const sec of state[f].sections()) {
-      const sl = sec.toLowerCase();
-      if (CLIENT_SECTIONS.includes(sl)) continue;
-      const seen = new Set();
-      for (const [k, v] of state[f].entries(sec)) {
-        const base = k.replace(/\[\d+\]$/, '').toLowerCase();
-        if (fam.has(base) || stat.has(base)) continue;
-        const known =
-          KNOWN_KEYS.has(k.toLowerCase()) &&
-          (sl === GUS_SECTION.toLowerCase() ||
-            sl === GAME_SECTION ||
-            sl === 'sessionsettings' ||
-            sl === 'messageoftheday' ||
-            sl === '/script/engine.gamesession');
-        if (known || seen.has(k.toLowerCase())) continue;
-        seen.add(k.toLowerCase());
-        out.push({ f, sec, k, v });
-      }
-    }
+    for (const sec of state[f].sections())
+      if (!CLIENT_SECTIONS.includes(sec.toLowerCase())) out.push(...otherSectionEntries(f, sec));
   }
   return out;
+}
+/** The lines of section SEC of file F that no settings page shows (each key once). */
+function otherSectionEntries(f, sec) {
+  const out = [],
+    seen = new Set();
+  for (const [k, v] of state[f].entries(sec)) {
+    if (isShownElsewhere(k, sec) || seen.has(k.toLowerCase())) continue;
+    seen.add(k.toLowerCase());
+    out.push({ f, sec, k, v });
+  }
+  return out;
+}
+const OTHER_PAGE_LISTS = new Set(Object.keys(LIST_FAMILIES).map((k) => k.toLowerCase()));
+const OTHER_PAGE_STATS = new Set(STAT_ROWS.map((r) => r[0].toLowerCase()));
+const CATALOG_SECTIONS = [
+  GUS_SECTION.toLowerCase(),
+  GAME_SECTION,
+  'sessionsettings',
+  'messageoftheday',
+  '/script/engine.gamesession',
+];
+/** Whether key K in section SEC is on the Lists or Stats page, or a catalog setting in its usual section. */
+function isShownElsewhere(k, sec) {
+  const base = k.replace(/\[\d+\]$/, '').toLowerCase();
+  if (OTHER_PAGE_LISTS.has(base) || OTHER_PAGE_STATS.has(base)) return true;
+  return KNOWN_KEYS.has(k.toLowerCase()) && CATALOG_SECTIONS.includes(sec.toLowerCase());
 }
 function otherSettingsPageHtml() {
   const list = otherFileEntries();
@@ -253,7 +287,7 @@ function otherSettingsPageHtml() {
       lastSec = head;
     }
     const t = guessSettingType(e.v);
-    h = html`${h}<div class="row"><div><div class="lab">${labelFromKey(e.k)}</div><div class="key">${e.k}</div></div><div class="ctl">${controlHtml('o:' + i, t, e.v, null, false, labelFromKey(e.k))}</div><div class="acts"><button type="button" class="btn small" data-odel="${i}" title="Remove this line">Remove</button></div></div>`;
+    h = html`${h}<div class="row"><div><div class="lab">${labelFromKey(e.k)}</div><div class="key">${e.k}</div></div><div class="ctl">${controlHtml('o:' + i, e.v, { t, label: labelFromKey(e.k) })}</div><div class="acts"><button type="button" class="btn small" data-odel="${i}" title="Remove this line">Remove</button></div></div>`;
   });
   if (!list.length) h = html`${h}<div class="empty">Nothing extra found.</div>`;
   h = html`${h}<h2>Add a custom setting</h2><div class="fam"><div class="help mb-8">For anything not listed in the editor, such as a mod’s settings or a rare ARK option. Check the exact spelling in the mod’s or ARK’s documentation.</div>\n    <div class="ctl wrap">\n      <select class="btn" id="cfWhere" aria-label="File and section">\n        <option value="G|ServerSettings">GameUserSettings.ini — [ServerSettings]</option>\n        <option value="M|${GAME_SECTION}">Game.ini — [${GAME_SECTION}]</option>\n        <option value="G|">GameUserSettings.ini — other section…</option>\n        <option value="M|">Game.ini — other section…</option>\n      </select>\n      <input class="w-220" type="text" id="cfSec" aria-label="Section name" placeholder="Section name, e.g. StructuresPlus" hidden>\n      <input class="w-240" type="text" id="cfKey" aria-label="Setting name" placeholder="Setting name" spellcheck="false">\n      <input class="w-160" type="text" id="cfVal" aria-label="Value" placeholder="Value" spellcheck="false">\n      <button type="button" class="btn" id="cfAdd">Add</button>\n    </div></div>`;
@@ -280,12 +314,8 @@ export function welcomeHtml() {
 
 let navRefreshTimer;
 function applyControlValue(id, t, raw) {
-  let v = raw;
-  if (t === 'b') v = raw ? 'True' : 'False';
-  else if (t === 'n' || t === 'i') {
-    if (raw === '' || raw == null) return;
-    v = t === 'i' ? String(Math.round(Number(raw))) : formatArkFloat(raw);
-  }
+  const v = controlValueText(t, raw);
+  if (v === null) return;
   const [kind, key] = [id.slice(0, 1), id.slice(2)];
   if (kind === 'c')
     writeSetting(
@@ -298,66 +328,84 @@ function applyControlValue(id, t, raw) {
     setKeepingOriginalText(e.f, e.sec, e.k, v);
   }
 }
+/** The text to write for a control's value RAW (null: an empty number box, nothing to write). */
+function controlValueText(t, raw) {
+  if (t === 'b') return raw ? 'True' : 'False';
+  if (t !== 'n' && t !== 'i') return raw;
+  if (raw === '' || raw == null) return null;
+  return t === 'i' ? String(Math.round(Number(raw))) : formatArkFloat(raw);
+}
 
 /** Wire every control of the settings pages (and their links to other pages). */
 export function wireSettingsPage() {
   for (const p of PAGES) if (p.link) wirePageLinks(`[data-${p.link}]`, p.name);
   const main = $('#main');
-  const q = $('#q');
-  if (q) {
-    q.oninput = () => {
-      state.q = q.value;
-      const pos = q.selectionStart;
-      render();
-      const n = $('#q');
-      n.focus();
-      n.setSelectionRange(pos, pos);
-    };
-  }
-  const oc = $('#onlyChanged');
-  if (oc)
-    oc.onchange = () => {
-      state.onlyChanged = oc.checked;
-      render();
-    };
-  $$('[data-id]', main).forEach((el) => {
-    const id = el.dataset.id,
-      t = el.dataset.t;
-    const ev =
-      el.type === 'range' || el.type === 'number' || el.type === 'text' || el.type === 'password' ? 'input' : 'change';
-    el.addEventListener(ev, () => {
-      const val = el.type === 'checkbox' ? el.checked : el.value;
-      if (el.type === 'range') {
-        const n = $('input[type=number]', el.parentElement);
-        if (n) {
-          n.value = formatNumber(val);
-          n.classList.remove('unset');
-        }
-      }
-      if (el.type === 'number') {
-        const r = $('input[type=range]', el.parentElement);
-        if (r && el.value !== '') r.value = el.value;
-        el.classList.remove('unset');
-      }
-      if (el.type === 'checkbox') {
-        const lbl = $('.help', el.closest('.ctl'));
-        if (lbl) {
-          lbl.textContent = el.checked ? 'On' : 'Off';
-          lbl.classList.remove('unset');
-        }
-      }
-      applyControlValue(id, t, val);
-      const row = el.closest('.row');
-      if (row && id.startsWith('c:')) {
-        const c = CATALOG.find((x) => x.k === id.slice(2));
-        row.classList.toggle('changed', !isDefaultValue(c, readSetting(c)));
-        row.classList.toggle('edited', readSetting(c) !== originalSetting(c));
-      }
-      updateSaveButton();
-      clearTimeout(navRefreshTimer);
-      navRefreshTimer = setTimeout(renderNav, 250);
-    });
+  wireSearchBoxAndFilter();
+  $$('[data-id]', main).forEach(wireSettingControl);
+  wireRowButtons(main);
+  wireStatsAndLists(main);
+  wireLaunchOptions(main);
+  wireCustomSetting();
+  wireEnvModList(main);
+}
+function wireSearchBoxAndFilter() {
+  listen('#q', 'input', (q) => {
+    state.q = q.value;
+    const pos = q.selectionStart;
+    render();
+    const n = $('#q');
+    n.focus();
+    n.setSelectionRange(pos, pos);
   });
+  listen('#onlyChanged', 'change', (oc) => {
+    state.onlyChanged = oc.checked;
+    render();
+  });
+}
+/** A setting's control: write each change to its file and update the row, its twin control and the nav. */
+function wireSettingControl(el) {
+  const id = el.dataset.id,
+    t = el.dataset.t;
+  const ev = ['range', 'number', 'text', 'password'].includes(el.type) ? 'input' : 'change';
+  el.addEventListener(ev, () => {
+    const val = el.type === 'checkbox' ? el.checked : el.value;
+    showControlValue(el, val);
+    applyControlValue(id, t, val);
+    const row = el.closest('.row');
+    if (row && id.startsWith('c:')) {
+      const c = CATALOG.find((x) => x.k === id.slice(2));
+      row.classList.toggle('changed', !isDefaultValue(c, readSetting(c)));
+      row.classList.toggle('edited', readSetting(c) !== originalSetting(c));
+    }
+    updateSaveButton();
+    clearTimeout(navRefreshTimer);
+    navRefreshTimer = setTimeout(renderNav, 250);
+  });
+}
+/** Keep a slider and its number box together, and a switch's On/Off text, after a change. */
+function showControlValue(el, val) {
+  if (el.type === 'range') {
+    const n = $('input[type=number]', el.parentElement);
+    if (n) {
+      n.value = formatNumber(val);
+      n.classList.remove('unset');
+    }
+  }
+  if (el.type === 'number') {
+    const r = $('input[type=range]', el.parentElement);
+    if (r && el.value !== '') r.value = el.value;
+    el.classList.remove('unset');
+  }
+  if (el.type === 'checkbox') {
+    const lbl = $('.help', el.closest('.ctl'));
+    if (lbl) {
+      lbl.textContent = el.checked ? 'On' : 'Off';
+      lbl.classList.remove('unset');
+    }
+  }
+}
+/** Show/Hide a password, Use default, and Remove on the Other page. */
+function wireRowButtons(main) {
   $$('[data-peek]', main).forEach(
     (b) =>
       (b.onclick = () => {
@@ -381,6 +429,9 @@ export function wireSettingsPage() {
         render();
       }),
   );
+}
+/** The Stats table, the Lists page's boxes, and the Raw files page. */
+function wireStatsAndLists(main) {
   $$('[data-stat]', main).forEach(
     (el) =>
       (el.oninput = () => {
@@ -405,57 +456,48 @@ export function wireSettingsPage() {
         updateSaveButton();
       }),
   );
-  $$('[data-famdel]', main).forEach(
-    (b) =>
-      (b.onclick = async () => {
-        const k = b.dataset.famdel,
-          n = state.M.getAll(GAME_SECTION, k).length;
-        if (
-          n &&
-          !(await askToConfirm(`Delete all ${n} entries in “${LIST_FAMILIES[k]}”? (You can still undo by not saving.)`))
-        )
-          return;
-        state.M.setAll(GAME_SECTION, k, []);
-        state.extraFams.delete(k);
-        render();
-      }),
-  );
-  const fa = $('#famAddBtn');
-  if (fa)
-    fa.onclick = () => {
-      const k = $('#famAdd').value;
-      if (k) {
-        state.extraFams.add(k);
-        render();
-      }
-    };
-  $$('[data-rawapply]', main).forEach(
-    (b) =>
-      (b.onclick = () => {
-        const f = b.dataset.rawapply,
-          ta = $(`[data-raw="${f}"]`, main);
-        const orig = state[f].orig;
-        state[f] = f === 'env' ? new EnvFile(ta.value) : new IniFile(ta.value);
-        state[f].orig = orig;
-        toast('Text applied.');
-        render();
-      }),
-  );
-  // launch options
-  const be = $('[data-be]', main);
-  if (be)
-    be.onchange = () => {
-      state.env.set('DISABLE_BATTLEYE', be.checked ? 'true' : 'false');
+  $$('[data-famdel]', main).forEach((b) => (b.onclick = () => deleteList(b.dataset.famdel)));
+  listen('#famAddBtn', 'click', () => {
+    const k = $('#famAdd').value;
+    if (k) {
+      state.extraFams.add(k);
       render();
-    };
-  const evSel = $('[data-event]', main);
-  if (evSel)
-    evSel.onchange = () => {
-      const p = parseLaunchOptions();
-      p.event = evSel.value;
-      writeLaunchOptions(p);
-      updateSaveButton();
-    };
+    }
+  });
+  $$('[data-rawapply]', main).forEach((b) => (b.onclick = () => applyRawText(main, b.dataset.rawapply)));
+}
+async function deleteList(k) {
+  const n = state.M.getAll(GAME_SECTION, k).length;
+  if (
+    n &&
+    !(await askToConfirm(`Delete all ${n} entries in “${LIST_FAMILIES[k]}”? (You can still undo by not saving.)`))
+  )
+    return;
+  state.M.setAll(GAME_SECTION, k, []);
+  state.extraFams.delete(k);
+  render();
+}
+/** Read file F back from its text box on the Raw files page. */
+function applyRawText(main, f) {
+  const ta = $(`[data-raw="${f}"]`, main);
+  const orig = state[f].orig;
+  state[f] = f === 'env' ? new EnvFile(ta.value) : new IniFile(ta.value);
+  state[f].orig = orig;
+  toast('Text applied.');
+  render();
+}
+/** BattlEye, the active event, the launch switches and the other launch options (server.env). */
+function wireLaunchOptions(main) {
+  listen('[data-be]', 'change', (be) => {
+    state.env.set('DISABLE_BATTLEYE', be.checked ? 'true' : 'false');
+    render();
+  });
+  listen('[data-event]', 'change', (evSel) => {
+    const p = parseLaunchOptions();
+    p.event = evSel.value;
+    writeLaunchOptions(p);
+    updateSaveButton();
+  });
   $$('[data-flag]', main).forEach(
     (el) =>
       (el.onchange = () => {
@@ -466,111 +508,93 @@ export function wireSettingsPage() {
         render();
       }),
   );
-  const ol = $('[data-otherlaunch]', main);
-  if (ol)
-    ol.oninput = () => {
-      const p = parseLaunchOptions();
-      p.other = ol.value
-        .trim()
-        .split(/\s+/)
-        .filter(Boolean)
-        .filter(
-          (tk) => !/^-ActiveEvent=/i.test(tk) && !LAUNCH_FLAGS.some(([f]) => f.toLowerCase() === tk.toLowerCase()),
-        );
-      writeLaunchOptions(p);
-      updateSaveButton();
-      const n = $('#llLive');
-      if (n) setHtml(n, launchLineLiveNote());
-    };
-  // custom setting
-  const cw = $('#cfWhere');
-  if (cw) {
-    cw.onchange = () => {
-      $('#cfSec').hidden = !cw.value.endsWith('|');
-    };
-    $('#cfAdd').onclick = async () => {
-      const [f, secFixed] = cw.value.split('|');
-      const sec = secFixed || $('#cfSec').value.trim();
-      const key = $('#cfKey').value.trim();
-      const val = $('#cfVal').value.trim();
-      if (!sec) {
-        toast('Enter a section name.', true);
-        return;
-      }
-      if (!/^[A-Za-z0-9_]+(\[\d+\])?$/.test(key)) {
-        toast('Setting names use letters, numbers and _ only (e.g. MySettingName).', true);
-        return;
-      }
-      const known = CATALOG.find((c) => c.k.toLowerCase() === key.toLowerCase());
-      if (
-        state[f].get(sec, key) !== undefined &&
-        !(await askToConfirm(`${key} already exists there. Replace its value?`))
-      )
-        return;
-      state[f].set(sec, key, val);
-      updateSaveButton();
-      toast(
-        known
-          ? `Added. “${known.l}” is a built-in setting, so it shows under ${known.c}.`
-          : `Added ${key}=${val}. Remember to Save.`,
-      );
-      render();
-    };
+  listen('[data-otherlaunch]', 'input', (ol) => {
+    const p = parseLaunchOptions();
+    p.other = ol.value
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .filter((tk) => !/^-ActiveEvent=/i.test(tk) && !LAUNCH_FLAGS.some(([f]) => f.toLowerCase() === tk.toLowerCase()));
+    writeLaunchOptions(p);
+    updateSaveButton();
+    const n = $('#llLive');
+    if (n) setHtml(n, launchLineLiveNote());
+  });
+}
+/** Add a custom setting (Other page). */
+function wireCustomSetting() {
+  const cw = listen('#cfWhere', 'change', () => {
+    $('#cfSec').hidden = !cw.value.endsWith('|');
+  });
+  if (cw) $('#cfAdd').onclick = () => addCustomSetting(cw.value);
+}
+async function addCustomSetting(where) {
+  const [f, secFixed] = where.split('|');
+  const sec = secFixed || $('#cfSec').value.trim();
+  const key = $('#cfKey').value.trim();
+  const val = $('#cfVal').value.trim();
+  if (!sec) {
+    toast('Enter a section name.', true);
+    return;
   }
-  // mods
-  const mg = $('[data-mdgo]', main);
-  if (mg) mg.onclick = () => goToPage(MODS_PAGE);
-  const sg = $('[data-scgo]', main);
-  if (sg) sg.onclick = openSchedulesPage;
-  const modsGet = () =>
-    (state.env.get('GAME_MOD_IDS') || '')
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-  const modsSet = (a) => {
-    state.env.set('GAME_MOD_IDS', a.filter(Boolean).join(','));
-  };
+  if (!/^[A-Za-z0-9_]+(\[\d+\])?$/.test(key)) {
+    toast('Setting names use letters, numbers and _ only (e.g. MySettingName).', true);
+    return;
+  }
+  const known = CATALOG.find((c) => c.k.toLowerCase() === key.toLowerCase());
+  if (state[f].get(sec, key) !== undefined && !(await askToConfirm(`${key} already exists there. Replace its value?`)))
+    return;
+  state[f].set(sec, key, val);
+  updateSaveButton();
+  toast(
+    known
+      ? `Added. “${known.l}” is a built-in setting, so it shows under ${known.c}.`
+      : `Added ${key}=${val}. Remember to Save.`,
+  );
+  render();
+}
+/** The mod list in server.env (file mode), and the links to the Mods and Schedules pages. */
+function wireEnvModList(main) {
+  listen('[data-mdgo]', 'click', () => goToPage(MODS_PAGE));
+  listen('[data-scgo]', 'click', () => openSchedulesPage());
   $$('[data-mod]', main).forEach(
     (el) =>
       (el.oninput = () => {
-        const a = modsGet();
+        const a = getModIds();
         a[Number(el.dataset.mod)] = el.value.trim();
-        modsSet(a);
-        updateSaveButton();
+        setModIds(a);
       }),
   );
   $$('[data-moddel]', main).forEach(
     (b) =>
       (b.onclick = () => {
-        const a = modsGet();
+        const a = getModIds();
         a.splice(Number(b.dataset.moddel), 1);
-        modsSet(a);
+        setModIds(a);
         render();
       }),
   );
   $$('[data-modup]', main).forEach(
     (b) =>
       (b.onclick = () => {
-        const a = modsGet(),
+        const a = getModIds(),
           i = Number(b.dataset.modup);
         if (i > 0) {
           [a[i - 1], a[i]] = [a[i], a[i - 1]];
-          modsSet(a);
+          setModIds(a);
           render();
         }
       }),
   );
-  const ma = $('[data-modadd]', main);
-  if (ma)
-    ma.onclick = async () => {
-      const id = await askForText('Steam Workshop mod ID');
-      if (id && /^\d+$/.test(id.trim())) {
-        const a = modsGet();
-        a.push(id.trim());
-        modsSet(a);
-        render();
-      }
-    };
+  listen('[data-modadd]', 'click', async () => {
+    const id = await askForText('Steam Workshop mod ID');
+    if (id && /^\d+$/.test(id.trim())) {
+      const a = getModIds();
+      a.push(id.trim());
+      setModIds(a);
+      render();
+    }
+  });
 }
 
 /**

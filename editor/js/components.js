@@ -26,9 +26,20 @@ export function rerenderPage(pageHtml, wirePage) {
 }
 
 /**
+ * One row of a form page (New server, Discord bot): label, help text and the control.
+ * @param {string | Html} lab
+ * @param {string | Html} help
+ * @param {Html} ctl
+ * @returns {Html}
+ */
+export function formRowHtml(lab, help, ctl) {
+  return html`<div class="row"><div><div class="lab">${lab}</div>${help ? html`<div class="help">${help}</div>` : ''}</div><div class="ctl nwctl">${ctl}</div><div></div></div>`;
+}
+
+/**
  * Give the element matching SELECTOR a handler for EVENT, when the page has that element.
  * @param {string} selector
- * @param {'click' | 'input' | 'change' | 'keydown'} event
+ * @param {'click' | 'input' | 'change' | 'keydown' | 'toggle'} event
  * @param {(el: any, e: any) => unknown} handler  gets the element and the event
  * @returns {any} the element, or null
  */
@@ -40,6 +51,28 @@ export function listen(selector, event, handler) {
       handler(el, e);
     };
   return el;
+}
+
+/**
+ * Give every element matching SELECTOR a click handler.
+ * @param {string} selector
+ * @param {(el: any, e: any) => unknown} fn  gets the element and the event
+ */
+export function onEachClick(selector, fn) {
+  $$(selector).forEach((el) => (el.onclick = (e) => fn(el, e)));
+}
+
+/**
+ * Scroll to the field matching SELECTOR and select its text, ready to type over (after adding an entry).
+ * @param {string} selector
+ */
+export function focusField(selector) {
+  const inp = $(selector);
+  if (inp) {
+    inp.scrollIntoView({ block: 'center' });
+    inp.focus();
+    inp.select();
+  }
 }
 
 /**
@@ -324,6 +357,27 @@ export function dropExactCopies(entries) {
     keep.push(e.raw);
   }
   return { keep, gone };
+}
+
+/**
+ * How many entries each item class has in an override list ({lower-case class: count}), and how many classes
+ * are listed more than once.
+ * @param {{ it?: { cls: string } | null }[]} entries
+ * @returns {{ count: Record<string, number>, dups: number }}
+ */
+export function countListedItems(entries) {
+  const count = {};
+  for (const e of entries) if (e.it) count[e.it.cls.toLowerCase()] = (count[e.it.cls.toLowerCase()] || 0) + 1;
+  return { count, dups: Object.values(count).filter((n) => n > 1).length };
+}
+
+/**
+ * The red "Listed twice" / "Listed 3 times" chip, or '' for an item listed once.
+ * @param {number} times
+ * @returns {Html | string}
+ */
+export function listedTimesChipHtml(times) {
+  return times > 1 ? html`<span class="chip bad">Listed ${times === 2 ? 'twice' : times + ' times'}</span>` : '';
 }
 
 /**

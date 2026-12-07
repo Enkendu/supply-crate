@@ -1,7 +1,7 @@
 /* ---------- players & admin console ---------- */
 
 import { html, setHtml } from './html.js';
-import { $, $$, PLAYERS_PAGE, state } from './state.js';
+import { $, $$, PLAYERS_PAGE, openServerName, state } from './state.js';
 import { pageToReturnTo, registerPage, rememberPageToReturnTo, render } from './pages.js';
 import { apiGet, apiPath, apiPost } from './api.js';
 import { askToConfirm, showTextToCopy } from './dialog.js';
@@ -118,15 +118,7 @@ function appendConsoleOutput(cls, text) {
 }
 async function runConsoleCommand(cmd) {
   cmd = (cmd || '').trim();
-  if (!cmd) return;
-  if (
-    RISKY_COMMAND.test(cmd) &&
-    !(await askToConfirm(
-      `Run this command on ${state.servers.find((s) => s.id === state.server)?.name || state.server}` +
-        `?\n\n${cmd}\n\nThis can change or remove things in the game.`,
-    ))
-  )
-    return;
+  if (!cmd || !(await mayRunCommand(cmd))) return;
   if (playersState.hist.at(-1) !== cmd) playersState.hist.push(cmd);
   playersState.hi = -1;
   appendConsoleOutput('c', '> ' + cmd);
@@ -142,8 +134,15 @@ async function runConsoleCommand(cmd) {
     if (btn) btn.disabled = false;
   }
 }
+/** Whether to run CMD: commands that change or remove things ask first. */
+async function mayRunCommand(cmd) {
+  return (
+    !RISKY_COMMAND.test(cmd) ||
+    askToConfirm(`Run this command on ${openServerName()}?\n\n${cmd}\n\nThis can change or remove things in the game.`)
+  );
+}
 function playersPageHtml() {
-  const name = state.servers.find((s) => s.id === state.server)?.name || state.server;
+  const name = openServerName();
   const quick = ['ListPlayers', 'GetChat', 'GetGameLog'].map(
     (c) => html`<button type="button" class="btn small" data-quick="${c}">${c}</button>`,
   );
@@ -163,26 +162,9 @@ function wirePlayersPage() {
   $('#plRefresh').onclick = () => {
     refreshPlayers();
   };
-  const send = async () => {
-    const i = $('#bcMsg'),
-      m = i.value.trim();
-    if (!m) return;
-    if (!(await askToConfirm(`Send this to everyone on the server?\n\n${m}`))) return;
-    $('#bcSend').disabled = true;
-    try {
-      await apiPost(apiPath('servers', state.server, 'broadcast'), { message: m });
-      toast('Message sent.');
-      appendConsoleOutput('c', '> ServerChat ' + m);
-      i.value = '';
-    } catch (err) {
-      toast(err.message, true);
-    } finally {
-      $('#bcSend').disabled = false;
-    }
-  };
-  $('#bcSend').onclick = send;
+  $('#bcSend').onclick = sendBroadcast;
   $('#bcMsg').onkeydown = (e) => {
-    if (e.key === 'Enter') send();
+    if (e.key === 'Enter') sendBroadcast();
   };
   const ci = $('#conCmd');
   $('#conRun').onclick = () => {
@@ -191,28 +173,48 @@ function wirePlayersPage() {
     runConsoleCommand(v);
     ci.focus();
   };
-  ci.onkeydown = (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      $('#conRun').click();
-    } else if (e.key === 'ArrowUp' && playersState.hist.length) {
-      e.preventDefault();
-      playersState.hi = playersState.hi < 0 ? playersState.hist.length - 1 : Math.max(0, playersState.hi - 1);
-      ci.value = playersState.hist[playersState.hi];
-    } else if (e.key === 'ArrowDown' && playersState.hi >= 0) {
-      e.preventDefault();
-      playersState.hi++;
-      if (playersState.hi >= playersState.hist.length) {
-        playersState.hi = -1;
-        ci.value = '';
-      } else ci.value = playersState.hist[playersState.hi];
-    }
-  };
+  ci.onkeydown = (e) => consoleKey(e, ci);
   $$('[data-quick]').forEach((b) => (b.onclick = () => runConsoleCommand(b.dataset.quick)));
   $('#conClear').onclick = () => {
     playersState.out = [];
     setHtml($('#conOut'), html``);
   };
+}
+/** Send the "Message everyone" text to the game chat, after asking. */
+async function sendBroadcast() {
+  const i = $('#bcMsg'),
+    m = i.value.trim();
+  if (!m) return;
+  if (!(await askToConfirm(`Send this to everyone on the server?\n\n${m}`))) return;
+  $('#bcSend').disabled = true;
+  try {
+    await apiPost(apiPath('servers', state.server, 'broadcast'), { message: m });
+    toast('Message sent.');
+    appendConsoleOutput('c', '> ServerChat ' + m);
+    i.value = '';
+  } catch (err) {
+    toast(err.message, true);
+  } finally {
+    $('#bcSend').disabled = false;
+  }
+}
+/** Keys in the console box CI: Enter runs the command, ↑/↓ go through the earlier ones. */
+function consoleKey(e, ci) {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    $('#conRun').click();
+  } else if (e.key === 'ArrowUp' && playersState.hist.length) {
+    e.preventDefault();
+    playersState.hi = playersState.hi < 0 ? playersState.hist.length - 1 : Math.max(0, playersState.hi - 1);
+    ci.value = playersState.hist[playersState.hi];
+  } else if (e.key === 'ArrowDown' && playersState.hi >= 0) {
+    e.preventDefault();
+    playersState.hi++;
+    if (playersState.hi >= playersState.hist.length) {
+      playersState.hi = -1;
+      ci.value = '';
+    } else ci.value = playersState.hist[playersState.hi];
+  }
 }
 /**
  * Open a server page from its header button, or go back to the page before when it is open already.

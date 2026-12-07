@@ -248,6 +248,13 @@ export function formatNumber(v) {
   return String(+n.toFixed(6));
 }
 /**
+ * The open server's name (its id while the list hasn't got it).
+ * @returns {string}
+ */
+export function openServerName() {
+  return state.servers.find((s) => s.id === state.server)?.name || state.server;
+}
+/**
  * A time (Unix seconds) as a local date and time, e.g. 6 Dec 2026, 14:05.
  * @param {number} t
  * @returns {string}

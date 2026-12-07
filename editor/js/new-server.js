@@ -1,8 +1,8 @@
 /* ---------- new server wizard ---------- */
 
 import { html, joinHtml, setHtml } from './html.js';
-import { $, $$, NEW_PAGE, state } from './state.js';
-import { listen } from './components.js';
+import { $, $$, NEW_PAGE, openServerName, state } from './state.js';
+import { formRowHtml, listen } from './components.js';
 import { isPageIn, pageToReturnTo, registerPage, rememberPageToReturnTo, render } from './pages.js';
 import { apiGet, apiPath, apiPost } from './api.js';
 import { askToConfirm } from './dialog.js';
@@ -110,18 +110,14 @@ function newServerPageHtml() {
     d = newServerState.def;
   return html`${nwNameAndMapHtml(f, d)}${nwSettingsHtml(f, d)}${nwPasswordsAndPortsHtml(f)}${nwStartHtml(f)}`;
 }
-/** One row of the New server form: label, help text and the control. */
-function nwRowHtml(lab, help, ctl) {
-  return html`<div class="row"><div><div class="lab">${lab}</div>${help ? html`<div class="help">${help}</div>` : ''}</div><div class="ctl nwctl">${ctl}</div><div></div></div>`;
-}
 function nwNameAndMapHtml(f, d) {
   let h = html`<h2 class="mt-4">New server</h2>\n  <div class="note nwnote">Creates a normal server folder in <code>${d.root}</code>: <code>compose.yaml</code>, <code>server.env</code>, <code>config/</code>, <code>start.sh</code>, <code>stop.sh</code> and a README. It works on its own with <code>./start.sh</code> and <code>./stop.sh</code>, with or without the manager.</div>\n  <h2>Name and map</h2>`;
-  h = html`${h}${nwRowHtml(
+  h = html`${h}${formRowHtml(
     'Server name',
     'Shown in the in-game server list.',
     html`<input type="text" id="nwName" maxlength="80" value="${f.name}" placeholder="e.g. Ragnarok Server" autocomplete="off">`,
   )}`;
-  h = html`${h}${nwRowHtml(
+  h = html`${h}${formRowHtml(
     'Folder name',
     html`Folder in the servers folder. The container is called <code id="nwCtr">${newServerState.plan?.container || 'ark-…'}</code>.`,
     html`<input type="text" id="nwFolder" maxlength="64" value="${f.folder}" placeholder="${newServerState.plan?.folder || 'made from the server name'}" spellcheck="false" autocomplete="off">`,
@@ -136,7 +132,7 @@ function nwWorldRowHtml(f) {
   const imp = f.worldMode === 'import';
   let wctl = html`<button type="button" class="btn ${imp ? '' : 'primary'}" data-wm="">New world</button><button type="button" class="btn ${imp ? 'primary' : ''}" data-wm="import">Import a world</button>`;
   if (imp) wctl = html`${wctl}<div class="flex-break"></div>${nwWorldListHtml(f)}`;
-  return nwRowHtml(
+  return formRowHtml(
     'World',
     imp
       ? 'Copies a world in before the first start: from one of your servers, a backup, or an old install in Archive/. The original is left untouched. Sets the map and suggests the mods it was played with; the save format’s launch option is set for you.'
@@ -153,7 +149,7 @@ function nwWorldListHtml(f) {
 function nwMapRowsHtml(f, d, lock) {
   const mapOption = (m) =>
     html`<option value="${m.id}" ${!f.modMap && f.map === m.id ? 'selected' : ''}>${m.name}</option>`;
-  const h = html`${nwRowHtml(
+  const h = html`${formRowHtml(
     'Map',
     lock
       ? `Set by the world you’re importing.`
@@ -161,7 +157,7 @@ function nwMapRowsHtml(f, d, lock) {
     html`<select class="btn" id="nwMap" aria-label="Map" ${lock ? 'disabled' : ''}>${d.maps.map(mapOption)}<option value="__mod" ${f.modMap ? 'selected' : ''}>Mod map…</option></select>`,
   )}`;
   if (!f.modMap) return h;
-  return html`${h}${nwRowHtml(
+  return html`${h}${formRowHtml(
     'Mod map',
     html`The map name the mod’s page gives for the server (e.g. <code>Caballus_P</code>), and the mod’s Workshop ID or link. The map mod is put first in the mod list.`,
     html`<input class="max-w-200" type="text" id="nwMapName" value="${f.mapName}" placeholder="Map name" spellcheck="false" ${lock ? 'disabled' : ''}><input type="text" id="nwMapMod" value="${f.mapModId}" placeholder="Workshop ID or link" spellcheck="false">`,
@@ -172,7 +168,7 @@ function nwSettingsHtml(f, d) {
   const src = d.servers.find((s) => s.id === f.copyFrom);
   const copyOption = (s) =>
     html`<option value="${s.id}" ${f.copyFrom === s.id ? 'selected' : ''}>Copy from ${s.name}${s.map ? ` (${s.map})` : ''}</option>`;
-  const h = html`<h2>Starting settings</h2>${nwRowHtml(
+  const h = html`<h2>Starting settings</h2>${formRowHtml(
     'Settings',
     src
       ? `Copies ${src.name}’s GameUserSettings.ini, Game.ini, max players, launch options ` +
@@ -180,7 +176,7 @@ function nwSettingsHtml(f, d) {
       : 'Fresh settings: the game’s defaults. Change anything afterwards in the editor.',
     html`<select class="btn" id="nwCopy" aria-label="Copy the settings from"><option value="">Game defaults</option>${d.servers.map(copyOption)}</select>`,
   )}`;
-  return html`${h}${nwRowHtml(
+  return html`${h}${formRowHtml(
     'Mods',
     'Steam Workshop IDs or links, in load order (one per line or separated by commas). Leave empty for none.',
     html`<textarea id="nwMods" rows="3" spellcheck="false" placeholder="e.g. 731604991">${f.mods}</textarea><div id="nwModNames" class="help full-width">${newServerState.modNames || ''}</div>`,
@@ -188,18 +184,18 @@ function nwSettingsHtml(f, d) {
 }
 function nwPasswordsAndPortsHtml(f) {
   let h = html`<h2>Passwords</h2>`;
-  h = html`${h}${nwRowHtml(
+  h = html`${h}${formRowHtml(
     'Admin password',
     html`For admin commands in game and RCON (the manager uses it). Generated for you; it’s saved in <code>server.env</code>.`,
     html`<input type="text" id="nwAdmin" aria-label="Admin password" value="${f.adminPassword}" spellcheck="false" autocomplete="off"><button type="button" class="btn small" id="nwAdminGen">New</button>`,
   )}`;
-  h = html`${h}${nwRowHtml(
+  h = html`${h}${formRowHtml(
     'Join password',
     'Players need this to join. Empty = anyone can join.',
     html`<input type="text" id="nwJoin" value="${f.joinPassword}" placeholder="(none)" spellcheck="false" autocomplete="off"><button type="button" class="btn small" id="nwJoinGen">Generate</button>`,
   )}`;
   h = html`${h}<h2>Ports</h2>`;
-  return html`${h}${nwRowHtml(
+  return html`${h}${formRowHtml(
     'Ports',
     'Picked so they don’t clash with your other servers or anything running on this PC. To play from the internet, forward the game, raw and query ports (UDP) on your router. Never forward RCON.',
     html`<label class="nwp">Game<input type="number" id="nwGame" value="${f.game}" min="1024" max="65534"></label><label class="nwp">Raw (game+1)<input type="number" id="nwRaw" value="${(Number(f.game) || 0) + 1 || ''}" disabled></label><label class="nwp">Query<input type="number" id="nwQuery" value="${f.query}" min="1024" max="65534"></label><label class="nwp">RCON<input type="number" id="nwRcon" value="${f.rcon}" min="1024" max="65534"></label><button type="button" class="btn small" id="nwPorts">Pick free ports</button>`,
@@ -207,7 +203,7 @@ function nwPasswordsAndPortsHtml(f) {
 }
 function nwStartHtml(f) {
   let h = html`<h2>Start</h2>`;
-  h = html`${h}${nwRowHtml(
+  h = html`${h}${formRowHtml(
     'Start it now',
     html`The first start downloads the game files and mods (about 20 GB or more) and can take a long time. You can also start it later with Start or <code>./start.sh</code>.`,
     html`<label class="sw"><input type="checkbox" id="nwStart" aria-label="Start it now" ${f.start ? 'checked' : ''}><span></span></label><div class="nwpre">${preflightChecksHtml()}</div>`,
@@ -465,7 +461,7 @@ async function createServer(startAnyway) {
 async function mayDropChanges() {
   if (!changedFiles().length) return true;
   return askToConfirm(
-    `You have unsaved settings changes for ${state.servers.find((s) => s.id === state.server)?.name || state.server}` +
+    `You have unsaved settings changes for ${openServerName()}` +
       `. Creating the new server switches to it and drops those changes.\n\nContinue?`,
   );
 }

@@ -11,6 +11,7 @@ import {
   wireClassNameInput,
   wireSearchBox,
   wordsFromClassName,
+  onEachClick,
 } from './components.js';
 import { registerPage } from './pages.js';
 import {
@@ -240,57 +241,58 @@ function lootRange(a, b) {
 }
 
 /* ---------- a new override, from the crate's normal loot or empty ---------- */
+// What a new entry, set or crate starts with when there is no normal loot to copy.
+const NEW_LOOT_ENTRY = { weight: 1, minQty: 1, maxQty: 1, minQ: 0, maxQ: 0, bp: false, bpChance: 0 };
+const NEW_LOOT_SET = { name: 'New set', min: 1, max: 1, power: 1, weight: 1, noRepeat: true, entries: [null] };
+const NEW_LOOT_CRATE = { minSets: 1, maxSets: 1, setsPower: 1, noRepeat: true, sets: [null] };
 function lootEntryNode(e) {
-  const items = e?.items || [],
-    w = e?.weights || [];
+  const d = e || NEW_LOOT_ENTRY,
+    items = d.items || [],
+    w = d.weights || [];
   const n = {
     t: 'list',
     items: [
-      { k: 'EntryWeight', v: ueNumNode(e ? e.weight : 1) },
+      { k: 'EntryWeight', v: ueNumNode(d.weight) },
       { k: 'ItemClassStrings', v: { t: 'list', items: items.map((c) => ({ k: null, v: ueStr(c) })) } },
       { k: 'ItemsWeights', v: { t: 'list', items: items.map((_, j) => ({ k: null, v: ueNumNode(w[j] ?? 1) })) } },
-      { k: 'MinQuantity', v: ueNumNode(e ? e.minQty : 1) },
-      { k: 'MaxQuantity', v: ueNumNode(e ? e.maxQty : 1) },
-      { k: 'MinQuality', v: ueNumNode(e ? e.minQ : 0) },
-      { k: 'MaxQuality', v: ueNumNode(e ? e.maxQ : 0) },
-      { k: 'bForceBlueprint', v: ueBoolNode(e ? e.bp : false) },
-      { k: 'ChanceToBeBlueprintOverride', v: ueNumNode(e ? e.bpChance : 0) },
+      { k: 'MinQuantity', v: ueNumNode(d.minQty) },
+      { k: 'MaxQuantity', v: ueNumNode(d.maxQty) },
+      { k: 'MinQuality', v: ueNumNode(d.minQ) },
+      { k: 'MaxQuality', v: ueNumNode(d.maxQ) },
+      { k: 'bForceBlueprint', v: ueBoolNode(d.bp) },
+      { k: 'ChanceToBeBlueprintOverride', v: ueNumNode(d.bpChance) },
     ],
   };
-  if (e?.name) n.items.unshift({ k: 'ItemEntryName', v: ueStr(e.name) });
+  if (d.name) n.items.unshift({ k: 'ItemEntryName', v: ueStr(d.name) });
   return n;
 }
 function lootSetNode(st) {
+  const d = st || NEW_LOOT_SET;
   return {
     t: 'list',
     items: [
-      { k: 'SetName', v: ueStr(st ? st.name : 'New set') },
-      { k: 'MinNumItems', v: ueNumNode(st ? st.min : 1) },
-      { k: 'MaxNumItems', v: ueNumNode(st ? st.max : 1) },
-      { k: 'NumItemsPower', v: ueNumNode(st ? st.power : 1) },
-      { k: 'SetWeight', v: ueNumNode(st ? st.weight : 1) },
-      { k: 'bItemsRandomWithoutReplacement', v: ueBoolNode(st ? st.noRepeat : true) },
-      {
-        k: 'ItemEntries',
-        v: { t: 'list', items: (st ? st.entries : [null]).map((e) => ({ k: null, v: lootEntryNode(e) })) },
-      },
+      { k: 'SetName', v: ueStr(d.name) },
+      { k: 'MinNumItems', v: ueNumNode(d.min) },
+      { k: 'MaxNumItems', v: ueNumNode(d.max) },
+      { k: 'NumItemsPower', v: ueNumNode(d.power) },
+      { k: 'SetWeight', v: ueNumNode(d.weight) },
+      { k: 'bItemsRandomWithoutReplacement', v: ueBoolNode(d.noRepeat) },
+      { k: 'ItemEntries', v: { t: 'list', items: d.entries.map((e) => ({ k: null, v: lootEntryNode(e) })) } },
     ],
   };
 }
 function lootCrateNode(cls, c, append) {
+  const d = c && !append ? c : NEW_LOOT_CRATE;
   return {
     t: 'list',
     items: [
       { k: 'SupplyCrateClassString', v: ueStr(cls) },
-      { k: 'MinItemSets', v: ueNumNode(c && !append ? c.minSets : 1) },
-      { k: 'MaxItemSets', v: ueNumNode(c && !append ? c.maxSets : 1) },
-      { k: 'NumItemSetsPower', v: ueNumNode(c && !append ? c.setsPower : 1) },
-      { k: 'bSetsRandomWithoutReplacement', v: ueBoolNode(c && !append ? c.noRepeat : true) },
+      { k: 'MinItemSets', v: ueNumNode(d.minSets) },
+      { k: 'MaxItemSets', v: ueNumNode(d.maxSets) },
+      { k: 'NumItemSetsPower', v: ueNumNode(d.setsPower) },
+      { k: 'bSetsRandomWithoutReplacement', v: ueBoolNode(d.noRepeat) },
       { k: 'bAppendItemSets', v: ueBoolNode(append) },
-      {
-        k: 'ItemSets',
-        v: { t: 'list', items: (c && !append ? c.sets : [null]).map((st) => ({ k: null, v: lootSetNode(st) })) },
-      },
+      { k: 'ItemSets', v: { t: 'list', items: d.sets.map((st) => ({ k: null, v: lootSetNode(st) })) } },
     ],
   };
 }
@@ -345,27 +347,32 @@ function normalLootHtml(c) {
   let h = html`<div class="help mt-4 mb-8">Gives ${lootRange(c.minSets, c.maxSets)} of these ${c.sets.length} set${c.sets.length === 1 ? '' : 's'}${c.noRepeat ? ', never the same set twice' : ''}. Item quality ×${lootRange(c.minQ, c.maxQ)}.</div>`;
   if (c.missing)
     h = html`${h}<div class="note warn">This crate’s loot file (<code>${c.missing}</code>) wasn’t found, so its normal loot can’t be shown.</div>`;
-  for (const st of c.sets) {
-    h = html`${h}<div class="ltset"><div class="crname"><b>${st.name || 'Set'}</b><span class="help">${lootRange(st.min, st.max)} item${st.max === 1 ? '' : 's'} · weight ${formatNumber(st.weight)}</span></div>`;
-    if (st.missing)
-      h = html`${h}<div class="help mdwhy">Its loot file (<code>${st.missing}</code>) wasn’t found.</div>`;
-    for (const e of st.entries)
-      h = html`${h}<div class="ltent"><div>${
-        itemsDropText(
-          e.items,
-          e.items.map((_, j) => e.weights[j] ?? 1),
-        ) || html`<span class="help">No items</span>`
-      }</div><div class="help">Quantity ${lootRange(e.minQty, e.maxQty)} · quality ${lootRange(e.minQ, e.maxQ)}${e.bp ? ' · always a blueprint' : e.bpChance ? ` · ${Math.round(e.bpChance * 100)}% blueprint` : ''} · weight ${formatNumber(e.weight)}</div></div>`;
-    h = html`${h}</div>`;
-  }
-  return h;
+  return html`${h}${c.sets.map(normalSetHtml)}`;
+}
+function normalSetHtml(st) {
+  let h = html`<div class="ltset"><div class="crname"><b>${st.name || 'Set'}</b><span class="help">${lootRange(st.min, st.max)} item${st.max === 1 ? '' : 's'} · weight ${formatNumber(st.weight)}</span></div>`;
+  if (st.missing) h = html`${h}<div class="help mdwhy">Its loot file (<code>${st.missing}</code>) wasn’t found.</div>`;
+  return html`${h}${st.entries.map(normalEntryHtml)}</div>`;
+}
+function normalEntryHtml(e) {
+  const blueprint = e.bp ? ' · always a blueprint' : e.bpChance ? ` · ${Math.round(e.bpChance * 100)}% blueprint` : '';
+  return html`<div class="ltent"><div>${
+    itemsDropText(
+      e.items,
+      e.items.map((_, j) => e.weights[j] ?? 1),
+    ) || html`<span class="help">No items</span>`
+  }</div><div class="help">Quantity ${lootRange(e.minQty, e.maxQty)} · quality ${lootRange(e.minQ, e.maxQ)}${blueprint} · weight ${formatNumber(e.weight)}</div></div>`;
 }
 
 /* ---------- the override editor ---------- */
-function lootNum(path, k, v, title, pct) {
-  return html`<input type="number" min="0" step="any" data-lf="${path}" data-lk="${k}" data-lt="${pct ? 'pct' : 'n'}" value="${formatNumber(pct ? Math.round(v * 1000) / 10 : v)}" title="${title}">`;
+function lootNum(path, k, v, title) {
+  return html`<input type="number" min="0" step="any" data-lf="${path}" data-lk="${k}" data-lt="n" value="${formatNumber(v)}" title="${title}">`;
 }
-function lootCheck(path, k, on, label, title) {
+/** A number box for a chance stored as 0–1 and shown in %. */
+function lootPercent(path, k, v, title) {
+  return html`<input type="number" min="0" step="any" data-lf="${path}" data-lk="${k}" data-lt="pct" value="${formatNumber(Math.round(v * 1000) / 10)}" title="${title}">`;
+}
+function lootCheck(path, k, on, { label, title }) {
   return html`<label class="help" title="${title}"><input type="checkbox" data-lf="${path}" data-lk="${k}" data-lt="b" ${on ? 'checked' : ''}> ${label}</label>`;
 }
 function lootPickerHtml(path) {
@@ -407,12 +414,12 @@ function lootEntryHtml(e, path) {
     items.length > 1
       ? html`<button type="button" class="btn small" data-ltchances="${path}" title="How often each item is picked, when the entry gives one">${edit ? 'Done' : 'Chances'}</button>`
       : ''
-  }</div>${lootState.pick === path ? lootPickerHtml(path) : ''}<div class="crres mt-6">Quantity ${lootNum(path, 'MinQuantity', ueNum(e, 'MinQuantity', 1), 'Smallest amount')}–${lootNum(path, 'MaxQuantity', ueNum(e, 'MaxQuantity', 1), 'Largest amount')} Quality ${lootNum(path, 'MinQuality', ueNum(e, 'MinQuality', 0), 'Lowest quality (0 = primitive)')}–${lootNum(path, 'MaxQuality', ueNum(e, 'MaxQuality', 0), 'Highest quality')} Blueprint ${lootNum(path, 'ChanceToBeBlueprintOverride', ueNum(e, 'ChanceToBeBlueprintOverride', 0), 'Chance it is a blueprint instead of the item, in %', true)}% ${lootCheck(path, 'bForceBlueprint', ueBool(e, 'bForceBlueprint', false), 'Always a blueprint', 'Always give a blueprint, never the item itself')} Weight ${lootNum(path, 'EntryWeight', ueNum(e, 'EntryWeight', 1), 'How often this entry is picked compared with the others in the set')}<button type="button" class="btn small" data-ltdelent="${path}">Remove</button></div></div>`;
+  }</div>${lootState.pick === path ? lootPickerHtml(path) : ''}<div class="crres mt-6">Quantity ${lootNum(path, 'MinQuantity', ueNum(e, 'MinQuantity', 1), 'Smallest amount')}–${lootNum(path, 'MaxQuantity', ueNum(e, 'MaxQuantity', 1), 'Largest amount')} Quality ${lootNum(path, 'MinQuality', ueNum(e, 'MinQuality', 0), 'Lowest quality (0 = primitive)')}–${lootNum(path, 'MaxQuality', ueNum(e, 'MaxQuality', 0), 'Highest quality')} Blueprint ${lootPercent(path, 'ChanceToBeBlueprintOverride', ueNum(e, 'ChanceToBeBlueprintOverride', 0), 'Chance it is a blueprint instead of the item, in %')}% ${lootCheck(path, 'bForceBlueprint', ueBool(e, 'bForceBlueprint', false), { label: 'Always a blueprint', title: 'Always give a blueprint, never the item itself' })} Weight ${lootNum(path, 'EntryWeight', ueNum(e, 'EntryWeight', 1), 'How often this entry is picked compared with the others in the set')}<button type="button" class="btn small" data-ltdelent="${path}">Remove</button></div></div>`;
 }
 function lootSetHtml(st, si) {
   const p = `s${si}`,
     entries = ueValues(ueList(st, 'ItemEntries'));
-  return html`<div class="ltset"><div class="crres"><input class="grow min-w-160" type="text" data-lf="${p}" data-lk="SetName" data-lt="s" value="${ueText(st, 'SetName') || ''}" placeholder="Set name"> Gives ${lootNum(p, 'MinNumItems', ueNum(st, 'MinNumItems', 1), 'Fewest entries it gives')}–${lootNum(p, 'MaxNumItems', ueNum(st, 'MaxNumItems', 1), 'Most entries it gives')} items Weight ${lootNum(p, 'SetWeight', ueNum(st, 'SetWeight', 1), 'How often this set is picked compared with the other sets')} ${lootCheck(p, 'bItemsRandomWithoutReplacement', ueBool(st, 'bItemsRandomWithoutReplacement', true), 'Never the same entry twice', 'Each entry can be picked only once per crate')}<button type="button" class="btn small" data-ltdelset="${si}">Remove set</button></div>${entries.length ? '' : html`<div class="help mdwhy">This set has no entries.</div>`}${entries.map((e, ei) => lootEntryHtml(e, `${p}.e${ei}`))}<div class="mt-8"><button type="button" class="btn small" data-ltaddent="${si}">＋ Add an entry</button></div></div>`;
+  return html`<div class="ltset"><div class="crres"><input class="grow min-w-160" type="text" data-lf="${p}" data-lk="SetName" data-lt="s" value="${ueText(st, 'SetName') || ''}" placeholder="Set name"> Gives ${lootNum(p, 'MinNumItems', ueNum(st, 'MinNumItems', 1), 'Fewest entries it gives')}–${lootNum(p, 'MaxNumItems', ueNum(st, 'MaxNumItems', 1), 'Most entries it gives')} items Weight ${lootNum(p, 'SetWeight', ueNum(st, 'SetWeight', 1), 'How often this set is picked compared with the other sets')} ${lootCheck(p, 'bItemsRandomWithoutReplacement', ueBool(st, 'bItemsRandomWithoutReplacement', true), { label: 'Never the same entry twice', title: 'Each entry can be picked only once per crate' })}<button type="button" class="btn small" data-ltdelset="${si}">Remove set</button></div>${entries.length ? '' : html`<div class="help mdwhy">This set has no entries.</div>`}${entries.map((e, ei) => lootEntryHtml(e, `${p}.e${ei}`))}<div class="mt-8"><button type="button" class="btn small" data-ltaddent="${si}">＋ Add an entry</button></div></div>`;
 }
 function lootEditorHtml(o) {
   const n = o.node,
@@ -422,7 +429,7 @@ function lootEditorHtml(o) {
     append
       ? 'The sets below are added to the crate’s normal sets.'
       : 'The crate gives only the sets below, instead of its normal loot.'
-  }</div><div class="crres mb-10">Gives ${lootNum('c', 'MinItemSets', ueNum(n, 'MinItemSets', 1), 'Fewest sets per crate')}–${lootNum('c', 'MaxItemSets', ueNum(n, 'MaxItemSets', 1), 'Most sets per crate')} sets per crate ${lootCheck('c', 'bSetsRandomWithoutReplacement', ueBool(n, 'bSetsRandomWithoutReplacement', true), 'Never the same set twice', 'Each set can be picked only once per crate')}</div>${sets.length ? '' : html`<div class="note warn">No sets: this crate will be empty.</div>`}${sets.map(lootSetHtml)}<div class="my-10"><button type="button" class="btn" data-ltaddset>＋ Add a set</button></div>`;
+  }</div><div class="crres mb-10">Gives ${lootNum('c', 'MinItemSets', ueNum(n, 'MinItemSets', 1), 'Fewest sets per crate')}–${lootNum('c', 'MaxItemSets', ueNum(n, 'MaxItemSets', 1), 'Most sets per crate')} sets per crate ${lootCheck('c', 'bSetsRandomWithoutReplacement', ueBool(n, 'bSetsRandomWithoutReplacement', true), { label: 'Never the same set twice', title: 'Each set can be picked only once per crate' })}</div>${sets.length ? '' : html`<div class="note warn">No sets: this crate will be empty.</div>`}${sets.map(lootSetHtml)}<div class="my-10"><button type="button" class="btn" data-ltaddset>＋ Add a set</button></div>`;
 }
 
 /* ---------- the pages ---------- */
@@ -441,13 +448,17 @@ function crateListRows() {
 function crateChipsHtml(r) {
   const c = r.normal,
     o = r.ov[0];
-  let h = html``;
-  if (c?.level) h = html`${h}<span class="chip">Needs level ${c.level}</span>`;
-  if (c?.dlc) h = html`${h}<span class="chip">${c.dlc}</span>`;
+  let h = c ? normalCrateChipsHtml(c) : html``;
   if (o)
     h = html`${h}<span class="chip new">${ueBool(o.node, 'bAppendItemSets', false) ? 'Extra loot added' : 'Loot changed'}</span>`;
   if (r.ov.length > 1) h = html`${h}<span class="chip bad">Listed ${r.ov.length} times</span>`;
   if (!c && state.mode === 'api' && gameDataArrived()) h = html`${h}<span class="chip">Not in the game files</span>`;
+  return h;
+}
+function normalCrateChipsHtml(c) {
+  let h = html``;
+  if (c.level) h = html`${h}<span class="chip">Needs level ${c.level}</span>`;
+  if (c.dlc) h = html`${h}<span class="chip">${c.dlc}</span>`;
   return h;
 }
 function crateListHtml() {
@@ -456,19 +467,30 @@ function crateListHtml() {
     shown = rows.filter(
       (r) => !q || (crateLabel(r.cls) + ' ' + r.cls + ' ' + (r.normal?.dlc || '')).toLowerCase().includes(q),
     );
-  const changed = rows.filter((r) => r.ov.length).length;
+  let h = html`${crateListHeadHtml()}${crateCountHtml(rows, shown, q)}`;
+  for (const o of bad)
+    h = html`${h}<div class="crrow bad"><div class="crmain"><div><b>Couldn’t read this entry</b> <span class="help">It is kept exactly as it is. Edit it on the Lists &amp; overrides page.</span></div><div class="key">${o.raw.slice(0, 300)}${o.raw.length > 300 ? '…' : ''}</div></div></div>`;
+  if (!rows.length && !bad.length)
+    h = html`${h}<div class="empty">${state.mode === 'api' ? 'No crates yet.' : 'No crate changes in this Game.ini. Add a crate by its class name.'}</div>`;
+  return html`${h}${crateGroupsHtml(shown)}`;
+}
+/** The title, the search box and the "add by class name" box. */
+function crateListHeadHtml() {
   let h = html`<h2 class="mt-4">Loot crates</h2>\n  <div class="note">Change what supply drops (beacons), cave crates and ocean crates give. Open a crate to see its normal loot, read from this server’s game files, then change it or add to it. Changes take effect after <b>Save</b> and ${state.mode === 'api' ? html`a <b>Restart</b>` : 'a restart'}. Stored in Game.ini as <code>${LOOT_KEY}</code>.</div>`;
   h = html`${h}${gameDataStatusHtml()}`;
   h = html`${h}<div class="toolbar"><input type="search" id="ltQ" placeholder="Search crates, e.g. level 45, cave, ocean…" value="${lootState.q}"><button type="button" class="btn" id="ltAdd">＋ Crate by class name</button></div>`;
   if (lootState.adding)
     h = html`${h}<div class="mssec"><b>Add a crate by its class name</b><div class="help mt-6 mb-8">For mod crates, or crates of maps whose files aren’t installed. It looks like <code>SupplyCrate_Level03_C</code>.</div><div class="toolbar m-0"><input type="text" id="ltNew" placeholder="SupplyCrate_…_C" spellcheck="false"><button type="button" class="btn primary" id="ltNewOk">Add</button><button type="button" class="btn" id="ltNewCancel">Cancel</button></div></div>`;
-  h = html`${h}<div class="help mb-8">${rows.length} crate${rows.length === 1 ? '' : 's'}${changed ? ` · ${changed} changed` : ''}${q ? ` · ${shown.length} shown` : ''}</div>`;
-  for (const o of bad)
-    h = html`${h}<div class="crrow bad"><div class="crmain"><div><b>Couldn’t read this entry</b> <span class="help">It is kept exactly as it is. Edit it on the Lists &amp; overrides page.</span></div><div class="key">${o.raw.slice(0, 300)}${o.raw.length > 300 ? '…' : ''}</div></div></div>`;
-  if (!rows.length && !bad.length)
-    h = html`${h}<div class="empty">${state.mode === 'api' ? 'No crates yet.' : 'No crate changes in this Game.ini. Add a crate by its class name.'}</div>`;
+  return h;
+}
+function crateCountHtml(rows, shown, q) {
+  const changed = rows.filter((r) => r.ov.length).length;
+  return html`<div class="help mb-8">${rows.length} crate${rows.length === 1 ? '' : 's'}${changed ? ` · ${changed} changed` : ''}${q ? ` · ${shown.length} shown` : ''}</div>`;
+}
+/** The crates by DLC (Base game first by name), then crates that are only in Game.ini. */
+function crateGroupsHtml(shown) {
   let group = null;
-  h = html`${h}<div class="crl">`;
+  let h = html`<div class="crl">`;
   for (const r of shown.sort(
     (a, b) =>
       (a.normal?.dlc || '').localeCompare(b.normal?.dlc || '') ||
@@ -479,11 +501,14 @@ function crateListHtml() {
       group = g;
       h = html`${h}</div><h2>${g}</h2><div class="crl">`;
     }
-    const c = r.normal,
-      sum = c ? `${c.sets.length} set${c.sets.length === 1 ? '' : 's'} · gives ${lootRange(c.minSets, c.maxSets)}` : '';
-    h = html`${h}<div class="crrow"><div class="crmain"><div class="crname"><b>${crateLabel(r.cls)}</b>${crateChipsHtml(r)}</div><div class="help">${sum}</div><div class="key">${r.cls}</div></div><div class="crbtns"><button type="button" class="btn small" data-ltopen="${r.cls}">Open</button></div></div>`;
+    h = html`${h}${crateRowHtml(r)}`;
   }
   return html`${h}</div>`;
+}
+function crateRowHtml(r) {
+  const c = r.normal,
+    sum = c ? `${c.sets.length} set${c.sets.length === 1 ? '' : 's'} · gives ${lootRange(c.minSets, c.maxSets)}` : '';
+  return html`<div class="crrow"><div class="crmain"><div class="crname"><b>${crateLabel(r.cls)}</b>${crateChipsHtml(r)}</div><div class="help">${sum}</div><div class="key">${r.cls}</div></div><div class="crbtns"><button type="button" class="btn small" data-ltopen="${r.cls}">Open</button></div></div>`;
 }
 function crateViewHtml(cls) {
   const c = normalCrate(cls),
@@ -540,18 +565,26 @@ function wireLootPage() {
   wireSearchBox('#ltQ', (v) => (lootState.q = v), rerenderLootPage);
   wireSearchBox('#ltPickQ', (v) => (lootState.pickQ = v), rerenderLootPage);
   wireRescanLink();
-  const on = (sel, fn) => $$(sel).forEach((el) => (el.onclick = (e) => fn(el, e)));
-  on('[data-ltopen]', (el) => openLootView(el.dataset.ltopen));
-  on('[data-ltback]', (el, e) => {
+  wireCrateList();
+  if (!cls) return;
+  wireCrateEditor(cls);
+  wireLootSets(cls);
+  wireLootItemPicker(cls);
+  wireLootFields(cls);
+}
+/** The list of crates: open one, add one by its class name. */
+function wireCrateList() {
+  onEachClick('[data-ltopen]', (el) => openLootView(el.dataset.ltopen));
+  onEachClick('[data-ltback]', (el, e) => {
     e.preventDefault();
     openLootView(null);
   });
-  on('#ltAdd', () => {
+  onEachClick('#ltAdd', () => {
     lootState.adding = true;
     rerenderLootPage();
     $('#ltNew')?.focus();
   });
-  on('#ltNewCancel', () => {
+  onEachClick('#ltNewCancel', () => {
     lootState.adding = false;
     rerenderLootPage();
   });
@@ -560,10 +593,12 @@ function wireLootPage() {
     if (!lootOverrides().some((o) => sameCls(o.cls, v)) && !normalCrate(v)) addLootOverride(v, false);
     else openLootView(v);
   });
-  if (!cls) return;
-  on('[data-ltcopy]', () => addLootOverride(cls, false));
-  on('[data-ltappend]', () => addLootOverride(cls, true));
-  on('[data-ltreset]', async () => {
+}
+/** One crate: change or add to its loot, undo all, replace or append. */
+function wireCrateEditor(cls) {
+  onEachClick('[data-ltcopy]', () => addLootOverride(cls, false));
+  onEachClick('[data-ltappend]', () => addLootOverride(cls, true));
+  onEachClick('[data-ltreset]', async () => {
     if (
       !(await askToConfirm(
         `Undo all changes to ${crateLabel(cls)}?\n\nIt goes back to its normal loot (after Save and a restart).`,
@@ -577,50 +612,56 @@ function wireLootPage() {
     );
     rerenderLootPage();
   });
-  on('[data-ltmode]', (el) =>
+  onEachClick('[data-ltmode]', (el) =>
     editLootOverride(cls, (n) => ueSet(n, 'bAppendItemSets', ueBoolNode(el.dataset.ltmode === 'append'))),
   );
-  on('[data-ltaddset]', () =>
+}
+/** Add and remove sets, entries and items; show or hide an entry's chances. */
+function wireLootSets(cls) {
+  onEachClick('[data-ltaddset]', () =>
     editLootOverride(cls, (n) => ueList(n, 'ItemSets').items.push({ k: null, v: lootSetNode(null) })),
   );
-  on('[data-ltdelset]', async (el) => {
+  onEachClick('[data-ltdelset]', async (el) => {
     if (!(await askToConfirm('Remove this set and all its entries?'))) return;
     editLootOverride(cls, (n) => ueList(n, 'ItemSets').items.splice(Number(el.dataset.ltdelset), 1));
   });
-  on('[data-ltaddent]', (el) =>
+  onEachClick('[data-ltaddent]', (el) =>
     editLootOverride(cls, (n) =>
       ueList(lootNodeAt(n, `s${el.dataset.ltaddent}`), 'ItemEntries').items.push({ k: null, v: lootEntryNode(null) }),
     ),
   );
-  on('[data-ltdelent]', (el) => {
+  onEachClick('[data-ltdelent]', (el) => {
     const [s, e] = el.dataset.ltdelent.split('.');
     editLootOverride(cls, (n) => ueList(lootNodeAt(n, s), 'ItemEntries').items.splice(Number(e.slice(1)), 1));
   });
-  on('[data-ltdelitem]', (el) =>
-    editLootOverride(cls, (n) => {
-      const e = lootNodeAt(n, el.dataset.ltdelitem),
-        items = lootEntryItems(e),
-        j = Number(el.dataset.j),
-        w = lootWeights(e, items.length);
-      const from = ueList(e, items[j].src);
-      from.items.splice(items[j].idx, 1);
-      if (items[j].src === 'Items' && !from.items.length) e.items = e.items.filter((x) => x.v !== from);
-      w.splice(j, 1);
-      ueSet(e, 'ItemsWeights', { t: 'list', items: w.map((x) => ({ k: null, v: ueNumNode(x) })) });
-    }),
+  onEachClick('[data-ltdelitem]', (el) =>
+    editLootOverride(cls, (n) => removeLootItem(lootNodeAt(n, el.dataset.ltdelitem), Number(el.dataset.j))),
   );
-  on('[data-ltchances]', (el) => {
+  onEachClick('[data-ltchances]', (el) => {
     const p = el.dataset.ltchances;
     if (!lootState.chances.delete(p)) lootState.chances.add(p);
     rerenderLootPage();
   });
-  on('[data-ltpick]', (el) => {
+}
+/** Take item J out of entry E, with its weight (and an Items list it empties). */
+function removeLootItem(e, j) {
+  const items = lootEntryItems(e),
+    w = lootWeights(e, items.length);
+  const from = ueList(e, items[j].src);
+  from.items.splice(items[j].idx, 1);
+  if (items[j].src === 'Items' && !from.items.length) e.items = e.items.filter((x) => x.v !== from);
+  w.splice(j, 1);
+  ueSet(e, 'ItemsWeights', { t: 'list', items: w.map((x) => ({ k: null, v: ueNumNode(x) })) });
+}
+/** The item picker of an entry: open, close, add a listed item or a typed class name. */
+function wireLootItemPicker(cls) {
+  onEachClick('[data-ltpick]', (el) => {
     lootState.pick = lootState.pick === el.dataset.ltpick ? null : el.dataset.ltpick;
     lootState.pickQ = '';
     rerenderLootPage();
     $('#ltPickQ')?.focus();
   });
-  on('#ltPickClose', () => {
+  onEachClick('#ltPickClose', () => {
     lootState.pick = null;
     rerenderLootPage();
   });
@@ -633,8 +674,8 @@ function wireLootPage() {
       ueSet(e, 'ItemsWeights', { t: 'list', items: w.map((x) => ({ k: null, v: ueNumNode(x) })) });
       lootState.pickQ = '';
     });
-  on('[data-ltpickadd]', (el) => addItem(el.dataset.ltpickadd, el.dataset.cls));
-  on('[data-ltpicknew]', (el) => {
+  onEachClick('[data-ltpickadd]', (el) => addItem(el.dataset.ltpickadd, el.dataset.cls));
+  onEachClick('[data-ltpicknew]', (el) => {
     let v = lootState.pickQ.trim().replace(/^.*[/.]/, '');
     if (v && !/_C$/.test(v)) v += '_C';
     if (!/^[A-Za-z0-9_]+_C$/.test(v)) {
@@ -643,6 +684,9 @@ function wireLootPage() {
     }
     addItem(el.dataset.ltpicknew, v);
   });
+}
+/** Every number box and switch of the crate's override. */
+function wireLootFields(cls) {
   $$('[data-lf]').forEach(
     (el) =>
       (el.onchange = () => {

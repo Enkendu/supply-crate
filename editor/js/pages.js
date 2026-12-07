@@ -141,14 +141,7 @@ function showPage(page) {
 /** Draw the menu and the open page (state.cat). */
 export function render() {
   renderNav();
-  for (const p of PAGES) p.autoRefresh?.(state.cat === p.name);
-  for (const p of PAGES)
-    if (p.headerButton) $(p.headerButton[0]).textContent = state.cat === p.name ? 'Settings' : p.headerButton[1];
-  if (state.mode === 'api') {
-    const sel = $('#serverSel');
-    const v = state.cat === NEW_PAGE ? '__new' : state.server || '__new';
-    if (sel.value !== v) sel.value = v;
-  }
+  updatePageControls();
   const page = findPage(state.cat);
   if (page?.available?.()) return showPage(page);
   if (!(state.G || state.M)) {
@@ -160,6 +153,19 @@ export function render() {
   showPage(page?.needsFiles ? page : { html: settingsPageHtml, settingsLinks: true });
 }
 
+/** Tell each page whether it is open (auto-refresh), name the header buttons, pick the open server in the list. */
+function updatePageControls() {
+  for (const p of PAGES) p.autoRefresh?.(state.cat === p.name);
+  for (const p of PAGES)
+    if (p.headerButton) $(p.headerButton[0]).textContent = state.cat === p.name ? 'Settings' : p.headerButton[1];
+  if (state.mode === 'api') showOpenServerInList();
+}
+/** Pick the open server (or "New server") in the server dropdown. */
+function showOpenServerInList() {
+  const sel = $('#serverSel');
+  const v = state.cat === NEW_PAGE ? '__new' : state.server || '__new';
+  if (sel.value !== v) sel.value = v;
+}
 /** Redraw the open page if it uses the game data (called when the game data arrives). */
 export function rerenderGameDataPage() {
   const page = findPage(state.cat);

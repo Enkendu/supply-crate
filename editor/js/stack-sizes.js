@@ -11,6 +11,11 @@ import {
   wireAddPicker,
   wirePageLinks,
   wireSearchBox,
+  countListedItems,
+  listedTimesChipHtml,
+  listen,
+  onEachClick,
+  focusField,
 } from './components.js';
 import { registerPage } from './pages.js';
 import { gameDataList, gameDataStatusHtml, normalStackSize, wireRescanLink } from './game-data.js';
@@ -95,12 +100,18 @@ function stackSizesPageHtml() {
   const list = stackOverrides(),
     q = stackSizesState.q.toLowerCase(),
     m = stackSizeMultiplier();
-  const count = {};
-  list.forEach((e) => {
-    if (e.it) count[e.it.cls.toLowerCase()] = (count[e.it.cls.toLowerCase()] || 0) + 1;
-  });
-  const shown = list.filter((e) => matchesStackSearch(e, q)),
-    dups = Object.values(count).filter((n) => n > 1).length;
+  const { count, dups } = countListedItems(list);
+  const shown = list.filter((e) => matchesStackSearch(e, q));
+  let h = html`${stackHeadHtml(list, dups, m)}<div class="help mb-8">${list.length} item${list.length === 1 ? '' : 's'}${q ? ` · ${shown.length} shown` : ''}</div>`;
+  if (!list.length) h = html`${h}<div class="empty">No stack size overrides yet. Click <b>Add an item</b>.</div>`;
+  h = html`${h}<div class="crl">${shown.map((e) => (e.it ? stackRowHtml(e, count, m) : unreadStackRowHtml(e)))}</div>`;
+  const nShown = shown.filter((e) => e.it).length;
+  if (nShown)
+    h = html`${h}<h2>Change many at once</h2><div class="mssec"><div class="toolbar m-0 wrap">For the ${nShown} item${nShown === 1 ? '' : 's'} shown${q ? ' (matching your search)' : ''}:\n    <input class="num-box w-100" type="number" id="stBulk" aria-label="Stack size or multiplier" value="2" min="0" step="any">\n    <button type="button" class="btn" id="stBulkSet">Set the stack size to this</button><button type="button" class="btn" id="stBulkMul">Multiply the stack size by this</button></div>\n    <div class="help mt-6">Results are rounded to whole numbers and never drop below 1. Nothing is saved until you click <b>Save</b>.</div></div>`;
+  return h;
+}
+/** The title with the server's multiplier, the note on items listed twice, the search box and the picker. */
+function stackHeadHtml(list, dups, m) {
   let h = html`<h2 class="mt-4">Stack sizes</h2>\n  <div class="note">Change how many of an item fit in one inventory slot. Works for mod items too. Changes take effect after <b>Save</b> and ${state.mode === 'api' ? html`a <b>Restart</b>` : 'a restart'}. Stored in Game.ini as <code>${STACK_SIZE_KEY}</code>.\n  <div class="mt-6">This server’s <b>Item stack size</b> multiplier is <b>×${formatNumber(m)}</b> (<a href="#" data-stgomult>Engrams &amp; Crafting</a>). It multiplies every normal stack size, and your numbers here too unless <b>Ignore the multiplier</b> is on.</div></div>`;
   h = html`${h}${gameDataStatusHtml()}`;
   const copies = dropExactCopies(list).gone;
@@ -111,82 +122,78 @@ function stackSizesPageHtml() {
         : ''
     }</div>`;
   h = html`${h}<div class="toolbar"><input type="search" id="stQ" placeholder="Search items…" value="${stackSizesState.q}"><button type="button" class="btn primary" id="stAdd">＋ Add an item</button></div>`;
-  if (stackSizesState.adding) h = html`${h}${stackItemPickerHtml(list)}`;
-  h = html`${h}<div class="help mb-8">${list.length} item${list.length === 1 ? '' : 's'}${q ? ` · ${shown.length} shown` : ''}</div>`;
-  if (!list.length) h = html`${h}<div class="empty">No stack size overrides yet. Click <b>Add an item</b>.</div>`;
-  h = html`${h}<div class="crl">`;
-  for (const e of shown) {
-    if (!e.it) {
-      h = html`${h}<div class="crrow bad"><div class="crmain"><div><b>Couldn’t read this entry</b> <span class="help">It is kept exactly as it is. Edit it on the Lists &amp; overrides page.</span></div><div class="key">${e.raw}</div></div><div class="crbtns"><button type="button" class="btn small" data-stdel="${e.i}">Remove</button></div></div>`;
-      continue;
-    }
-    const it = e.it,
-      n = normalStackSize(it.cls),
-      times = count[it.cls.toLowerCase()],
-      dupChip = times > 1 ? html`<span class="chip bad">Listed ${times === 2 ? 'twice' : times + ' times'}</span>` : '',
-      withMul = n && m !== 1 ? ` (${formatInteger(Math.round(n.stack * m))} with ×${formatNumber(m)})` : '',
-      normal = n ? ` · normal ${formatInteger(n.stack)}${withMul}` : '',
-      noStack =
-        n && n.stack === 1
-          ? html`<div class="help mdwhy">This item normally doesn’t stack. Some of these stay at 1 whatever the setting.</div>`
-          : '',
-      normalBtn =
-        n && n.stack !== it.max
-          ? html`<button type="button" class="btn small" data-stnormal="${e.i}" title="Set it back to ${formatInteger(n.stack)}">Normal</button>`
-          : '';
-    h = html`${h}<div class="crrow"><div class="crmain"><div class="crname"><b>${itemName(it.cls)}</b><span class="chip">${itemKind(it.cls)}</span>${dupChip}</div>\n      <div class="crres mt-6 mb-2">Stack <input type="number" min="1" step="1" value="${Math.round(it.max)}" data-stmax="${e.i}" title="How many fit in one slot">\n        <label class="help" title="On: the stack is exactly this number. Off: ARK multiplies it by the server’s Item stack size multiplier."><input type="checkbox" data-stign="${e.i}" ${it.ignore ? 'checked' : ''}> Ignore the multiplier</label>\n        <span class="help">In game: ${inGameStackHtml(it)}${normal}</span></div>\n      ${noStack}\n      <div class="key">${it.cls}</div></div>\n      <div class="crbtns">${normalBtn}<button type="button" class="btn small" data-stdel="${e.i}">Remove</button></div></div>`;
-  }
-  h = html`${h}</div>`;
-  const nShown = shown.filter((e) => e.it).length;
-  if (nShown)
-    h = html`${h}<h2>Change many at once</h2><div class="mssec"><div class="toolbar m-0 wrap">For the ${nShown} item${nShown === 1 ? '' : 's'} shown${q ? ' (matching your search)' : ''}:\n    <input class="num-box w-100" type="number" id="stBulk" aria-label="Stack size or multiplier" value="2" min="0" step="any">\n    <button type="button" class="btn" id="stBulkSet">Set the stack size to this</button><button type="button" class="btn" id="stBulkMul">Multiply the stack size by this</button></div>\n    <div class="help mt-6">Results are rounded to whole numbers and never drop below 1. Nothing is saved until you click <b>Save</b>.</div></div>`;
-  return h;
+  return stackSizesState.adding ? html`${h}${stackItemPickerHtml(list)}` : h;
+}
+function unreadStackRowHtml(e) {
+  return html`<div class="crrow bad"><div class="crmain"><div><b>Couldn’t read this entry</b> <span class="help">It is kept exactly as it is. Edit it on the Lists &amp; overrides page.</span></div><div class="key">${e.raw}</div></div><div class="crbtns"><button type="button" class="btn small" data-stdel="${e.i}">Remove</button></div></div>`;
+}
+function stackRowHtml(e, count, m) {
+  const it = e.it,
+    n = normalStackSize(it.cls);
+  const noStack =
+      n && n.stack === 1
+        ? html`<div class="help mdwhy">This item normally doesn’t stack. Some of these stay at 1 whatever the setting.</div>`
+        : '',
+    normalBtn =
+      n && n.stack !== it.max
+        ? html`<button type="button" class="btn small" data-stnormal="${e.i}" title="Set it back to ${formatInteger(n.stack)}">Normal</button>`
+        : '';
+  return html`<div class="crrow"><div class="crmain"><div class="crname"><b>${itemName(it.cls)}</b><span class="chip">${itemKind(it.cls)}</span>${listedTimesChipHtml(count[it.cls.toLowerCase()])}</div>\n      <div class="crres mt-6 mb-2">Stack <input type="number" min="1" step="1" value="${Math.round(it.max)}" data-stmax="${e.i}" title="How many fit in one slot">\n        <label class="help" title="On: the stack is exactly this number. Off: ARK multiplies it by the server’s Item stack size multiplier."><input type="checkbox" data-stign="${e.i}" ${it.ignore ? 'checked' : ''}> Ignore the multiplier</label>\n        <span class="help">In game: ${inGameStackHtml(it)}${normalStackText(n, m)}</span></div>\n      ${noStack}\n      <div class="key">${it.cls}</div></div>\n      <div class="crbtns">${normalBtn}<button type="button" class="btn small" data-stdel="${e.i}">Remove</button></div></div>`;
+}
+/** " · normal 100 (300 with ×3)", or '' when the normal stack size isn't known. */
+function normalStackText(n, m) {
+  if (!n) return '';
+  const withMul = m !== 1 ? ` (${formatInteger(Math.round(n.stack * m))} with ×${formatNumber(m)})` : '';
+  return ` · normal ${formatInteger(n.stack)}${withMul}`;
 }
 function wireStackSizesPage() {
   wireSearchBox('#stQ', (v) => (stackSizesState.q = v), rerenderStackSizesPage);
   wirePageLinks('[data-stgomult]', 'Engrams & Crafting');
   wireRescanLink();
-  const addCls = (cls, max) => {
-    const list = stackOverrides();
-    if (list.some((e) => e.it && e.it.cls.toLowerCase() === cls.toLowerCase())) {
-      toast(`${itemName(cls)} already has an entry: change that one.`, true);
-      stackSizesState.q = itemName(cls);
-      stackSizesState.adding = false;
-      rerenderStackSizesPage();
-      return;
-    }
-    const raws = list.map((x) => x.raw);
-    raws.push(formatStackOverride({ cls, max, ignore: true }));
-    writeStackOverrides(raws);
-    stackSizesState.adding = false;
-    stackSizesState.pick = '';
-    stackSizesState.q = '';
-    rerenderStackSizesPage();
-    const inp = $(`[data-stmax="${raws.length - 1}"]`);
-    if (inp) {
-      inp.scrollIntoView({ block: 'center' });
-      inp.focus();
-      inp.select();
-    }
-    toast(`Added ${itemName(cls)}. Set its stack size, then click Save.`);
+  const addWithNormalStack = (cls) => {
+    const n = normalStackSize(cls);
+    addStackItem(cls, n ? n.stack : 100);
   };
-  $$('[data-stpickadd]').forEach(
-    (b) =>
-      (b.onclick = () => {
-        const n = normalStackSize(b.dataset.stpickadd);
-        addCls(b.dataset.stpickadd, n ? n.stack : 100);
-      }),
-  );
+  onEachClick('[data-stpickadd]', (b) => addWithNormalStack(b.dataset.stpickadd));
   wireAddPicker({
     prefix: 'st',
     pageState: stackSizesState,
     rerender: rerenderStackSizesPage,
     kind: 'an item',
-    addClassName: (cls) => {
-      const n = normalStackSize(cls);
-      addCls(cls, n ? n.stack : 100);
-    },
+    addClassName: addWithNormalStack,
   });
+  wireStackRows();
+  listen('#stDedupe', 'click', () => {
+    const { keep, gone } = dropExactCopies(stackOverrides());
+    writeStackOverrides(keep);
+    rerenderStackSizesPage();
+    toast(`Removed ${exactCopiesText(gone)}. Click Save to keep it.`);
+  });
+  listen('#stBulkSet', 'click', () => changeStackSizes('set'));
+  listen('#stBulkMul', 'click', () => changeStackSizes('mul'));
+}
+/** Add an entry for item CLS with stack size MAX, then put the cursor in its box. */
+function addStackItem(cls, max) {
+  const list = stackOverrides();
+  if (list.some((e) => e.it && e.it.cls.toLowerCase() === cls.toLowerCase())) {
+    toast(`${itemName(cls)} already has an entry: change that one.`, true);
+    stackSizesState.q = itemName(cls);
+    stackSizesState.adding = false;
+    rerenderStackSizesPage();
+    return;
+  }
+  const raws = list.map((x) => x.raw);
+  raws.push(formatStackOverride({ cls, max, ignore: true }));
+  writeStackOverrides(raws);
+  stackSizesState.adding = false;
+  stackSizesState.pick = '';
+  stackSizesState.q = '';
+  rerenderStackSizesPage();
+  focusField(`[data-stmax="${raws.length - 1}"]`);
+  toast(`Added ${itemName(cls)}. Set its stack size, then click Save.`);
+}
+/** Each entry's stack size, Ignore the multiplier, Normal and Remove. */
+function wireStackRows() {
   $$('[data-stmax]').forEach(
     (n) =>
       (n.onchange = () => {
@@ -210,75 +217,56 @@ function wireStackSizesPage() {
         });
       }),
   );
-  $$('[data-stnormal]').forEach(
-    (b) =>
-      (b.onclick = () => {
-        const i = Number(b.dataset.stnormal),
-          e = stackOverrides()[i],
-          n = e?.it && normalStackSize(e.it.cls);
-        if (n)
-          editStackOverride(i, (it) => {
-            it.max = n.stack;
-          });
-      }),
-  );
-  $$('[data-stdel]').forEach(
-    (b) =>
-      (b.onclick = async () => {
-        const i = Number(b.dataset.stdel),
-          list = stackOverrides(),
-          e = list[i];
-        if (
-          !(await askToConfirm(
-            `Remove the stack size override for ${e.it ? itemName(e.it.cls) : 'this entry'}?\n\nThe item ` +
-              `goes back to its normal stack size (after Save and a restart).`,
-          ))
-        )
-          return;
-        writeStackOverrides(list.filter((x) => x.i !== i).map((x) => x.raw));
-        rerenderStackSizesPage();
-      }),
-  );
-  const dd = $('#stDedupe');
-  if (dd)
-    dd.onclick = () => {
-      const { keep, gone } = dropExactCopies(stackOverrides());
-      writeStackOverrides(keep);
-      rerenderStackSizesPage();
-      toast(`Removed ${exactCopiesText(gone)}. Click Save to keep it.`);
-    };
-  const bulk = async (how) => {
-    const f = Number($('#stBulk').value);
-    if (!isFinite(f) || f <= 0) {
-      toast('Give a number greater than 0.', true);
-      return;
-    }
-    const list = stackOverrides(),
-      q = stackSizesState.q.toLowerCase(),
-      hit = list.filter((e) => e.it && matchesStackSearch(e, q));
-    if (!hit.length) return;
-    if (
-      !(await askToConfirm(
-        how === 'set'
-          ? `Set the stack size of ${hit.length} item${hit.length === 1 ? '' : 's'} ` +
-              `to ${formatInteger(Math.max(1, Math.round(f)))}?`
-          : `Multiply the stack size of ${hit.length} item${hit.length === 1 ? '' : 's'} by ${f}?`,
-      ))
-    )
-      return;
-    const raws = list.map((x) => x.raw);
-    for (const e of hit) {
-      e.it.max = Math.max(1, Math.round(how === 'set' ? f : e.it.max * f));
-      raws[e.i] = formatStackOverride(e.it);
-    }
-    writeStackOverrides(raws);
-    rerenderStackSizesPage();
-    toast(`Changed ${hit.length} item${hit.length === 1 ? '' : 's'}. Click Save to keep it.`);
-  };
-  const bs = $('#stBulkSet');
-  if (bs) bs.onclick = () => bulk('set');
-  const bm = $('#stBulkMul');
-  if (bm) bm.onclick = () => bulk('mul');
+  onEachClick('[data-stnormal]', (b) => {
+    const i = Number(b.dataset.stnormal),
+      e = stackOverrides()[i],
+      n = e?.it && normalStackSize(e.it.cls);
+    if (n)
+      editStackOverride(i, (it) => {
+        it.max = n.stack;
+      });
+  });
+  onEachClick('[data-stdel]', (b) => removeStackEntry(Number(b.dataset.stdel)));
+}
+async function removeStackEntry(i) {
+  const list = stackOverrides(),
+    e = list[i];
+  if (
+    !(await askToConfirm(
+      `Remove the stack size override for ${e.it ? itemName(e.it.cls) : 'this entry'}?\n\nThe item ` +
+        `goes back to its normal stack size (after Save and a restart).`,
+    ))
+  )
+    return;
+  writeStackOverrides(list.filter((x) => x.i !== i).map((x) => x.raw));
+  rerenderStackSizesPage();
+}
+function stackChangeQuestion(how, n, f) {
+  const items = `${n} item${n === 1 ? '' : 's'}`;
+  return how === 'set'
+    ? `Set the stack size of ${items} to ${formatInteger(Math.max(1, Math.round(f)))}?`
+    : `Multiply the stack size of ${items} by ${f}?`;
+}
+/** Change many at once: set ('set') or multiply ('mul') the stack size of the items shown. */
+async function changeStackSizes(how) {
+  const f = Number($('#stBulk').value);
+  if (!isFinite(f) || f <= 0) {
+    toast('Give a number greater than 0.', true);
+    return;
+  }
+  const list = stackOverrides(),
+    q = stackSizesState.q.toLowerCase(),
+    hit = list.filter((e) => e.it && matchesStackSearch(e, q));
+  if (!hit.length) return;
+  if (!(await askToConfirm(stackChangeQuestion(how, hit.length, f)))) return;
+  const raws = list.map((x) => x.raw);
+  for (const e of hit) {
+    e.it.max = Math.max(1, Math.round(how === 'set' ? f : e.it.max * f));
+    raws[e.i] = formatStackOverride(e.it);
+  }
+  writeStackOverrides(raws);
+  rerenderStackSizesPage();
+  toast(`Changed ${hit.length} item${hit.length === 1 ? '' : 's'}. Click Save to keep it.`);
 }
 
 /** Register this module's page. Called once by startup.js. */

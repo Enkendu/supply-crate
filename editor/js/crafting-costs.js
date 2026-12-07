@@ -10,6 +10,10 @@ import {
   rerenderPage,
   wireAddPicker,
   wireSearchBox,
+  countListedItems,
+  listedTimesChipHtml,
+  listen,
+  onEachClick,
 } from './components.js';
 import { registerPage } from './pages.js';
 import {
@@ -192,25 +196,35 @@ function resourceOptionsHtml(cur, extra) {
     ([c, n]) => html`<option value="${c}" ${c === cur ? 'selected' : ''}>${gameDataItemName(c) || n}</option>`,
   )}${others.length ? html`<optgroup label="Also used in this file">${others.map(otherOption)}</optgroup>` : ''}<option value="__other">Other (type the class name)…</option>`;
 }
+/** Whether override entry E matches search Q (its item's name or class, or its resources). */
+function matchesCraftingSearch(e, q) {
+  if (!q) return true;
+  if (!e.it) return e.raw.toLowerCase().includes(q);
+  return (itemName(e.it.cls) + ' ' + e.it.cls + ' ' + e.it.res.map((r) => RESOURCE_NAMES[r.cls] || r.cls).join(' '))
+    .toLowerCase()
+    .includes(q);
+}
+/** An item's normal recipe as the resources of an override. */
+function normalResources(nr) {
+  return nr.recipe.map(([c, a, x]) => ({ cls: c, amt: a, exact: x }));
+}
 function craftingPageHtml() {
   if (!state.M) return html`<div class="empty">Open a server (or its Game.ini) first.</div>`;
   const list = craftingOverrides(),
     q = craftingState.q.toLowerCase();
-  const count = {};
-  list.forEach((e) => {
-    if (e.it) count[e.it.cls.toLowerCase()] = (count[e.it.cls.toLowerCase()] || 0) + 1;
-  });
+  const { count, dups } = countListedItems(list);
   const usedRes = list.flatMap((e) => (e.it ? e.it.res.map((r) => r.cls) : []));
-  const shown = list.filter(
-    (e) =>
-      !q ||
-      (e.it
-        ? (itemName(e.it.cls) + ' ' + e.it.cls + ' ' + e.it.res.map((r) => RESOURCE_NAMES[r.cls] || r.cls).join(' '))
-            .toLowerCase()
-            .includes(q)
-        : e.raw.toLowerCase().includes(q)),
-  );
-  const dups = Object.values(count).filter((n) => n > 1).length;
+  const shown = list.filter((e) => matchesCraftingSearch(e, q));
+  let h = html`${craftingHeadHtml(list, dups)}<div class="help mb-8">${list.length} item${list.length === 1 ? '' : 's'}${q ? ` · ${shown.length} shown` : ''}</div>`;
+  if (!list.length) h = html`${h}<div class="empty">No crafting cost overrides yet. Click <b>Add an item</b>.</div>`;
+  h = html`${h}<div class="crl">${shown.map((e) => (e.it ? craftingRowHtml(e, count, usedRes) : unreadCraftingRowHtml(e)))}</div>`;
+  const n = shown.filter((e) => e.it).length;
+  if (n)
+    h = html`${h}<h2>Change many at once</h2><div class="mssec"><div class="toolbar m-0 wrap">Multiply the costs of the ${n} item${n === 1 ? '' : 's'} shown${q ? ' (matching your search)' : ''} by\n    <input class="num-box w-90" type="number" id="crMul" aria-label="Multiply the costs by" value="0.5" min="0" step="0.1"><button type="button" class="btn" id="crMulGo">Apply</button></div>\n    <div class="help mt-6">Amounts are rounded to whole numbers and never drop below 1. Nothing is saved until you click <b>Save</b>.</div></div>`;
+  return h;
+}
+/** The title, the note on items listed twice, the search box and the item picker. */
+function craftingHeadHtml(list, dups) {
   let h = html`<h2 class="mt-4">Crafting costs</h2>\n  <div class="note">Change what an item costs to craft. Each entry replaces the item’s whole recipe, so list every resource it should need. Works for mod items too.\n  Changes take effect after <b>Save</b> and ${state.mode === 'api' ? html`a <b>Restart</b>` : 'a restart'}. Stored in Game.ini as <code>${CRAFTING_COSTS_KEY}</code>.</div>`;
   const copies = dropExactCopies(list).gone;
   if (dups)
@@ -221,44 +235,41 @@ function craftingPageHtml() {
     }</div>`;
   h = html`${h}<div class="toolbar"><input type="search" id="crQ" placeholder="Search items or resources…" value="${craftingState.q}"><button type="button" class="btn primary" id="crAdd">＋ Add an item</button></div>`;
   h = html`${h}${gameDataStatusHtml()}`;
-  if (craftingState.adding) h = html`${h}${craftingItemPickerHtml(list)}`;
-  h = html`${h}<div class="help mb-8">${list.length} item${list.length === 1 ? '' : 's'}${q ? ` · ${shown.length} shown` : ''}</div>`;
-  if (!list.length) h = html`${h}<div class="empty">No crafting cost overrides yet. Click <b>Add an item</b>.</div>`;
-  h = html`${h}<div class="crl">`;
-  for (const e of shown) {
-    if (!e.it) {
-      h = html`${h}<div class="crrow bad"><div class="crmain"><div><b>Couldn’t read this entry</b> <span class="help">It is kept exactly as it is. Edit it on the Lists &amp; overrides page.</span></div><div class="key break-all">${e.raw}</div></div><div class="crbtns"><button type="button" class="btn small" data-crdel="${e.i}">Remove</button></div></div>`;
-      continue;
-    }
-    const it = e.it,
-      open = craftingState.open.has(e.i),
-      dup = count[it.cls.toLowerCase()] > 1;
-    h = html`${h}<div class="crrow ${open ? 'open' : ''}"><div class="crmain"><div class="crname"><b>${itemName(it.cls)}</b><span class="chip">${itemKind(it.cls)}</span>${dup ? html`<span class="chip bad">Listed ${count[it.cls.toLowerCase()] === 2 ? 'twice' : count[it.cls.toLowerCase()] + ' times'}</span>` : ''}</div>\n      <div class="crcost">${craftingCostHtml(it)}</div><div class="key">${it.cls}</div></div>\n      <div class="crbtns"><button type="button" class="btn small ${open ? 'primary' : ''}" data-cropen="${e.i}">${open ? 'Done' : 'Edit'}</button><button type="button" class="btn small" data-crdel="${e.i}">Remove</button></div>`;
-    if (open) {
-      h = html`${h}<div class="cred">`;
-      it.res.forEach((r, ri) => {
-        h = html`${h}<div class="crres"><select class="btn" data-crres="${e.i}:${ri}">${resourceOptionsHtml(r.cls, usedRes)}</select>\n          <input type="number" min="0" step="1" value="${formatNumber(r.amt)}" data-cramt="${e.i}:${ri}" title="How many">\n          <label class="help" title="On: only this exact resource counts. Off: ARK also accepts resources it treats as the same kind."><input type="checkbox" data-crex="${e.i}:${ri}" ${r.exact ? 'checked' : ''}> Exact type only</label>\n          <button type="button" class="btn small" data-crrdel="${e.i}:${ri}" title="Remove this resource" aria-label="Remove this resource">✕</button></div>`;
-      });
-      const nr = normalRecipe(it.cls);
-      if (nr) {
-        const normal = craftingCostHtml({ res: nr.recipe.map(([c, a, x]) => ({ cls: c, amt: a, exact: x })) });
-        const same = isSameAsNormalRecipe(it, nr)
-          ? html` <span class="chip">Same as yours</span>`
-          : html` <button type="button" class="btn small" data-crnormal="${e.i}">Use the normal recipe</button>`;
-        h = html`${h}<div class="help">Normal recipe: ${normal}${same}</div>`;
-      } else if (isGameDataReady())
-        h = html`${h}<div class="help">Normal recipe: not found in the game or mod files (not craftable, or from a mod the server doesn’t load).</div>`;
-      const wiki = nr
-        ? ''
-        : html`<a class="btn small" href="https://ark.wiki.gg/index.php?search=${encodeURIComponent(itemName(it.cls))}" target="_blank" rel="noopener" title="Look up the item on the ARK wiki">Look it up on the wiki ↗</a>`;
-      h = html`${h}<div><button type="button" class="btn small" data-crradd="${e.i}">＋ Add a resource</button>\n        ${wiki}</div></div>`;
-    }
-    h = html`${h}</div>`;
-  }
-  h = html`${h}</div>`;
-  if (shown.some((e) => e.it))
-    h = html`${h}<h2>Change many at once</h2><div class="mssec"><div class="toolbar m-0 wrap">Multiply the costs of the ${shown.filter((e) => e.it).length} item${shown.filter((e) => e.it).length === 1 ? '' : 's'} shown${q ? ' (matching your search)' : ''} by\n    <input class="num-box w-90" type="number" id="crMul" aria-label="Multiply the costs by" value="0.5" min="0" step="0.1"><button type="button" class="btn" id="crMulGo">Apply</button></div>\n    <div class="help mt-6">Amounts are rounded to whole numbers and never drop below 1. Nothing is saved until you click <b>Save</b>.</div></div>`;
-  return h;
+  return craftingState.adding ? html`${h}${craftingItemPickerHtml(list)}` : h;
+}
+function unreadCraftingRowHtml(e) {
+  return html`<div class="crrow bad"><div class="crmain"><div><b>Couldn’t read this entry</b> <span class="help">It is kept exactly as it is. Edit it on the Lists &amp; overrides page.</span></div><div class="key break-all">${e.raw}</div></div><div class="crbtns"><button type="button" class="btn small" data-crdel="${e.i}">Remove</button></div></div>`;
+}
+function craftingRowHtml(e, count, usedRes) {
+  const it = e.it,
+    open = craftingState.open.has(e.i);
+  const h = html`<div class="crrow ${open ? 'open' : ''}"><div class="crmain"><div class="crname"><b>${itemName(it.cls)}</b><span class="chip">${itemKind(it.cls)}</span>${listedTimesChipHtml(count[it.cls.toLowerCase()])}</div>\n      <div class="crcost">${craftingCostHtml(it)}</div><div class="key">${it.cls}</div></div>\n      <div class="crbtns"><button type="button" class="btn small ${open ? 'primary' : ''}" data-cropen="${e.i}">${open ? 'Done' : 'Edit'}</button><button type="button" class="btn small" data-crdel="${e.i}">Remove</button></div>`;
+  return html`${h}${open ? craftingEditorHtml(e, usedRes) : ''}</div>`;
+}
+/** An open entry: each resource with its amount, the normal recipe, and Add a resource. */
+function craftingEditorHtml(e, usedRes) {
+  const it = e.it;
+  let h = html`<div class="cred">`;
+  it.res.forEach((r, ri) => {
+    h = html`${h}<div class="crres"><select class="btn" data-crres="${e.i}:${ri}">${resourceOptionsHtml(r.cls, usedRes)}</select>\n          <input type="number" min="0" step="1" value="${formatNumber(r.amt)}" data-cramt="${e.i}:${ri}" title="How many">\n          <label class="help" title="On: only this exact resource counts. Off: ARK also accepts resources it treats as the same kind."><input type="checkbox" data-crex="${e.i}:${ri}" ${r.exact ? 'checked' : ''}> Exact type only</label>\n          <button type="button" class="btn small" data-crrdel="${e.i}:${ri}" title="Remove this resource" aria-label="Remove this resource">✕</button></div>`;
+  });
+  const nr = normalRecipe(it.cls);
+  h = html`${h}${normalRecipeHtml(e, nr)}`;
+  const wiki = nr
+    ? ''
+    : html`<a class="btn small" href="https://ark.wiki.gg/index.php?search=${encodeURIComponent(itemName(it.cls))}" target="_blank" rel="noopener" title="Look up the item on the ARK wiki">Look it up on the wiki ↗</a>`;
+  return html`${h}<div><button type="button" class="btn small" data-crradd="${e.i}">＋ Add a resource</button>\n        ${wiki}</div></div>`;
+}
+function normalRecipeHtml(e, nr) {
+  if (!nr)
+    return isGameDataReady()
+      ? html`<div class="help">Normal recipe: not found in the game or mod files (not craftable, or from a mod the server doesn’t load).</div>`
+      : html``;
+  const normal = craftingCostHtml({ res: normalResources(nr) });
+  const same = isSameAsNormalRecipe(e.it, nr)
+    ? html` <span class="chip">Same as yours</span>`
+    : html` <button type="button" class="btn small" data-crnormal="${e.i}">Use the normal recipe</button>`;
+  return html`<div class="help">Normal recipe: ${normal}${same}</div>`;
 }
 /** Adds an entry for the class name typed on the page (one resource, Stone, to change). */
 function addCraftingItem(cls) {
@@ -281,15 +292,13 @@ function addCraftingItem(cls) {
 }
 function wireCraftingPage() {
   wireSearchBox('#crQ', (v) => (craftingState.q = v), rerenderCraftingPage);
-  const dd = $('#crDedupe');
-  if (dd)
-    dd.onclick = () => {
-      const { keep, gone } = dropExactCopies(craftingOverrides());
-      writeCraftingOverrides(keep);
-      craftingState.open = new Set();
-      rerenderCraftingPage();
-      toast(`Removed ${exactCopiesText(gone)}. Click Save to keep it.`);
-    };
+  listen('#crDedupe', 'click', () => {
+    const { keep, gone } = dropExactCopies(craftingOverrides());
+    writeCraftingOverrides(keep);
+    craftingState.open = new Set();
+    rerenderCraftingPage();
+    toast(`Removed ${exactCopiesText(gone)}. Click Save to keep it.`);
+  });
   wireRescanLink();
   wireAddPicker({
     prefix: 'cr',
@@ -302,86 +311,58 @@ function wireCraftingPage() {
       rerenderCraftingPage();
     },
   });
-  $$('[data-crpickadd]').forEach(
-    (b) =>
-      (b.onclick = () => {
-        const n = normalRecipe(b.dataset.crpickadd);
-        if (!n) return;
-        const list = craftingOverrides(),
-          raws = list.map((x) => x.raw);
-        raws.push(
-          formatCraftingOverride({ cls: n.cls, res: n.recipe.map(([c, a, x]) => ({ cls: c, amt: a, exact: x })) }),
-        );
-        writeCraftingOverrides(raws);
-        craftingState.adding = false;
-        craftingState.pick = '';
-        craftingState.q = '';
-        craftingState.open = new Set([raws.length - 1]);
-        rerenderCraftingPage();
-        toast(`Added ${n.name} with its normal recipe. Change it, then click Save.`);
-      }),
-  );
-  $$('[data-crnormal]').forEach(
-    (b) =>
-      (b.onclick = () => {
-        const i = Number(b.dataset.crnormal),
-          e = craftingOverrides()[i],
-          n = e?.it && normalRecipe(e.it.cls);
-        if (!n) return;
-        editCraftingOverride(i, (it) => {
-          it.res = n.recipe.map(([c, a, x]) => ({ cls: c, amt: a, exact: x }));
-        });
-        toast('Normal recipe filled in. Click Save to keep it.');
-      }),
-  );
+  onEachClick('[data-crpickadd]', (b) => addWithNormalRecipe(b.dataset.crpickadd));
+  onEachClick('[data-crnormal]', (b) => useNormalRecipe(Number(b.dataset.crnormal)));
+  onEachClick('[data-cropen]', (b) => {
+    const i = Number(b.dataset.cropen);
+    craftingState.open.has(i) ? craftingState.open.delete(i) : craftingState.open.add(i);
+    rerenderCraftingPage();
+  });
+  onEachClick('[data-crdel]', (b) => removeCraftingEntry(Number(b.dataset.crdel)));
+  wireCraftingResources();
+  listen('#crMulGo', 'click', multiplyCraftingCosts);
+}
+/** Add an item from the picker, starting from its normal recipe. */
+function addWithNormalRecipe(cls) {
+  const n = normalRecipe(cls);
+  if (!n) return;
+  const raws = craftingOverrides().map((x) => x.raw);
+  raws.push(formatCraftingOverride({ cls: n.cls, res: normalResources(n) }));
+  writeCraftingOverrides(raws);
+  craftingState.adding = false;
+  craftingState.pick = '';
+  craftingState.q = '';
+  craftingState.open = new Set([raws.length - 1]);
+  rerenderCraftingPage();
+  toast(`Added ${n.name} with its normal recipe. Change it, then click Save.`);
+}
+function useNormalRecipe(i) {
+  const e = craftingOverrides()[i],
+    n = e?.it && normalRecipe(e.it.cls);
+  if (!n) return;
+  editCraftingOverride(i, (it) => {
+    it.res = normalResources(n);
+  });
+  toast('Normal recipe filled in. Click Save to keep it.');
+}
+async function removeCraftingEntry(i) {
+  const list = craftingOverrides(),
+    e = list[i];
+  if (
+    !(await askToConfirm(
+      `Remove the crafting cost override for ${e.it ? itemName(e.it.cls) : 'this entry'}?\n\nThe item ` +
+        `goes back to its normal recipe (after Save and a restart).`,
+    ))
+  )
+    return;
+  writeCraftingOverrides(list.filter((x) => x.i !== i).map((x) => x.raw));
+  craftingState.open = new Set();
+  rerenderCraftingPage();
+}
+/** The resource rows of an open entry: which resource, how many, exact type, remove, add. */
+function wireCraftingResources() {
   const ix = (s) => s.split(':').map(Number);
-  $$('[data-cropen]').forEach(
-    (b) =>
-      (b.onclick = () => {
-        const i = Number(b.dataset.cropen);
-        craftingState.open.has(i) ? craftingState.open.delete(i) : craftingState.open.add(i);
-        rerenderCraftingPage();
-      }),
-  );
-  $$('[data-crdel]').forEach(
-    (b) =>
-      (b.onclick = async () => {
-        const i = Number(b.dataset.crdel),
-          list = craftingOverrides(),
-          e = list[i];
-        if (
-          !(await askToConfirm(
-            `Remove the crafting cost override for ${e.it ? itemName(e.it.cls) : 'this entry'}?\n\nThe item ` +
-              `goes back to its normal recipe (after Save and a restart).`,
-          ))
-        )
-          return;
-        writeCraftingOverrides(list.filter((x) => x.i !== i).map((x) => x.raw));
-        craftingState.open = new Set();
-        rerenderCraftingPage();
-      }),
-  );
-  $$('[data-crres]').forEach(
-    (s) =>
-      (s.onchange = async () => {
-        const [i, ri] = ix(s.dataset.crres);
-        let v = s.value;
-        if (v === '__other') {
-          v = ((await askForText('Class name of the resource (e.g. a mod resource):', 'PrimalItemResource_')) || '')
-            .trim()
-            .replace(/^.*[/.]/, '');
-          if (v && !/_C$/.test(v)) v += '_C';
-          if (!/^[A-Za-z0-9_]+_C$/.test(v)) {
-            if (v) toast('That doesn’t look like a class name.', true);
-            rerenderCraftingPage();
-            return;
-          }
-        }
-        editCraftingOverride(i, (it) => {
-          it.res[ri].cls = v;
-        });
-      }),
-  );
+  $$('[data-crres]').forEach((s) => (s.onchange = () => changeResource(ix(s.dataset.crres), s.value)));
   $$('[data-cramt]').forEach(
     (n) =>
       (n.onchange = () => {
@@ -406,57 +387,59 @@ function wireCraftingPage() {
         });
       }),
   );
-  $$('[data-crrdel]').forEach(
-    (b) =>
-      (b.onclick = () => {
-        const [i, ri] = ix(b.dataset.crrdel);
-        editCraftingOverride(i, (it) => {
-          it.res.splice(ri, 1);
-        });
-      }),
+  onEachClick('[data-crrdel]', (b) => {
+    const [i, ri] = ix(b.dataset.crrdel);
+    editCraftingOverride(i, (it) => {
+      it.res.splice(ri, 1);
+    });
+  });
+  onEachClick('[data-crradd]', (b) =>
+    editCraftingOverride(Number(b.dataset.crradd), (it) => {
+      const have = new Set(it.res.map((r) => r.cls));
+      it.res.push({ cls: (RESOURCES.find((r) => !have.has(r[0])) || RESOURCES[0])[0], amt: 1, exact: false });
+    }),
   );
-  $$('[data-crradd]').forEach(
-    (b) =>
-      (b.onclick = () => {
-        const i = Number(b.dataset.crradd);
-        editCraftingOverride(i, (it) => {
-          const have = new Set(it.res.map((r) => r.cls));
-          it.res.push({ cls: (RESOURCES.find((r) => !have.has(r[0])) || RESOURCES[0])[0], amt: 1, exact: false });
-        });
-      }),
-  );
-  const mg = $('#crMulGo');
-  if (mg)
-    mg.onclick = async () => {
-      const f = Number($('#crMul').value);
-      if (!isFinite(f) || f < 0) {
-        toast('Give a number like 0.5 or 2.', true);
-        return;
-      }
-      const list = craftingOverrides(),
-        q = craftingState.q.toLowerCase();
-      const hit = list.filter(
-        (e) =>
-          e.it &&
-          (!q ||
-            (itemName(e.it.cls) + ' ' + e.it.cls + ' ' + e.it.res.map((r) => RESOURCE_NAMES[r.cls] || r.cls).join(' '))
-              .toLowerCase()
-              .includes(q)),
-      );
-      if (!hit.length) return;
-      if (!(await askToConfirm(`Multiply the costs of ${hit.length} item${hit.length === 1 ? '' : 's'} by ${f}?`)))
-        return;
-      const raws = list.map((x) => x.raw);
-      for (const e of hit) {
-        e.it.res.forEach((r) => {
-          if (r.amt > 0) r.amt = Math.max(1, Math.round(r.amt * f));
-        });
-        raws[e.i] = formatCraftingOverride(e.it);
-      }
-      writeCraftingOverrides(raws);
+}
+/** Resource RI of entry I becomes V ('__other': ask for a class name). */
+async function changeResource([i, ri], value) {
+  let v = value;
+  if (v === '__other') {
+    v = ((await askForText('Class name of the resource (e.g. a mod resource):', 'PrimalItemResource_')) || '')
+      .trim()
+      .replace(/^.*[/.]/, '');
+    if (v && !/_C$/.test(v)) v += '_C';
+    if (!/^[A-Za-z0-9_]+_C$/.test(v)) {
+      if (v) toast('That doesn’t look like a class name.', true);
       rerenderCraftingPage();
-      toast(`Changed ${hit.length} item${hit.length === 1 ? '' : 's'}. Click Save to keep it.`);
-    };
+      return;
+    }
+  }
+  editCraftingOverride(i, (it) => {
+    it.res[ri].cls = v;
+  });
+}
+/** Change many at once: multiply the costs of the items shown. */
+async function multiplyCraftingCosts() {
+  const f = Number($('#crMul').value);
+  if (!isFinite(f) || f < 0) {
+    toast('Give a number like 0.5 or 2.', true);
+    return;
+  }
+  const list = craftingOverrides(),
+    q = craftingState.q.toLowerCase();
+  const hit = list.filter((e) => e.it && matchesCraftingSearch(e, q));
+  if (!hit.length) return;
+  if (!(await askToConfirm(`Multiply the costs of ${hit.length} item${hit.length === 1 ? '' : 's'} by ${f}?`))) return;
+  const raws = list.map((x) => x.raw);
+  for (const e of hit) {
+    e.it.res.forEach((r) => {
+      if (r.amt > 0) r.amt = Math.max(1, Math.round(r.amt * f));
+    });
+    raws[e.i] = formatCraftingOverride(e.it);
+  }
+  writeCraftingOverrides(raws);
+  rerenderCraftingPage();
+  toast(`Changed ${hit.length} item${hit.length === 1 ? '' : 's'}. Click Save to keep it.`);
 }
 
 /** Register this module's page. Called once by startup.js. */

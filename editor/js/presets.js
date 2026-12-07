@@ -2,7 +2,7 @@
 
 import { html } from './html.js';
 import { CATALOG, GAME_SECTION, GUS_SECTION, LIST_FAMILIES } from './constants.js';
-import { $, $$, PRESETS_PAGE, labelFromKey, state } from './state.js';
+import { $, $$, PRESETS_PAGE, labelFromKey, openServerName, state } from './state.js';
 import { IniFile } from './ini-files.js';
 import { registerPage, render } from './pages.js';
 import { apiGet, apiPath, apiPost, apiPut } from './api.js';
@@ -266,7 +266,7 @@ async function savePreset() {
     !(await askToConfirm(`There's already a preset called ${name}. Replace it?`, { ok: 'Replace' }))
   )
     return;
-  const source = state.servers.find((s) => s.id === state.server)?.name || state.server;
+  const source = openServerName();
   try {
     const j = await apiPut(apiPath('presets'), {
       name,

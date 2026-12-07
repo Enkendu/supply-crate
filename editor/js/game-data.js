@@ -214,6 +214,10 @@ export function gameDataStatusHtml() {
     return html`<div class="note">Reading the item list from this server’s game files… ${d.total ? `${d.done} of ${d.total} files` : ''} The first time takes a minute; after that it’s quick.</div>`;
   if (d.error && !d.items?.length)
     return html`<div class="note warn">Couldn’t read the item list from the game files: ${d.error} You can still add items by class name.</div>`;
+  return gameDataReadHtml(d);
+}
+/** What was read: from the game files and which mods, how many items, and the mods not downloaded yet. */
+function gameDataReadHtml(d) {
   const mods = d.mods || [];
   const read = mods.filter((m) => m.found).map((m) => m.name);
   const missing = mods.filter((m) => !m.found).map((m) => m.name);

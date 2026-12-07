@@ -53,37 +53,59 @@ function editSteps(a, b) {
   }
   const n = endA - start,
     m = endB - start;
+  const middle =
+    n * m > MAX_CELLS
+      ? [...Array(n).fill('-'), ...Array(m).fill('+')]
+      : middleSteps(a.slice(start, endA), b.slice(start, endB));
+  return [...Array(start).fill(' '), ...middle, ...Array(a.length - endA).fill(' ')];
+}
+/**
+ * The longest common subsequence table: table[i * (b.length + 1) + j] is the length of the longest common
+ * subsequence of a[i..] and b[j..].
+ * @param {string[]} a
+ * @param {string[]} b
+ * @returns {Uint32Array}
+ */
+function lcsTable(a, b) {
+  const n = a.length,
+    m = b.length,
+    w = m + 1;
+  const table = new Uint32Array((n + 1) * w);
+  for (let i = n - 1; i >= 0; i--)
+    for (let j = m - 1; j >= 0; j--)
+      table[i * w + j] =
+        a[i] === b[j] ? table[(i + 1) * w + j + 1] + 1 : Math.max(table[(i + 1) * w + j], table[i * w + j + 1]);
+  return table;
+}
+/**
+ * The edit from lines A to lines B along their longest common subsequence.
+ * @param {string[]} a
+ * @param {string[]} b
+ * @returns {(' ' | '-' | '+')[]}
+ */
+function middleSteps(a, b) {
+  const n = a.length,
+    m = b.length,
+    w = m + 1,
+    table = lcsTable(a, b);
   /** @type {(' ' | '-' | '+')[]} */
-  const middle = [];
-  if (n * m > MAX_CELLS) {
-    middle.push(...Array(n).fill('-'), ...Array(m).fill('+'));
-  } else {
-    // table[i][j]: the longest common subsequence of a[start+i..endA) and b[start+j..endB)
-    const w = m + 1;
-    const table = new Uint32Array((n + 1) * w);
-    for (let i = n - 1; i >= 0; i--)
-      for (let j = m - 1; j >= 0; j--)
-        table[i * w + j] =
-          a[start + i] === b[start + j]
-            ? table[(i + 1) * w + j + 1] + 1
-            : Math.max(table[(i + 1) * w + j], table[i * w + j + 1]);
-    let i = 0,
-      j = 0;
-    while (i < n || j < m) {
-      if (i < n && j < m && a[start + i] === b[start + j]) {
-        middle.push(' ');
-        i++;
-        j++;
-      } else if (i < n && (j === m || table[(i + 1) * w + j] >= table[i * w + j + 1])) {
-        middle.push('-'); // a removed line before the added one that replaces it
-        i++;
-      } else {
-        middle.push('+');
-        j++;
-      }
+  const steps = [];
+  let i = 0,
+    j = 0;
+  while (i < n || j < m) {
+    if (i < n && j < m && a[i] === b[j]) {
+      steps.push(' ');
+      i++;
+      j++;
+    } else if (i < n && (j === m || table[(i + 1) * w + j] >= table[i * w + j + 1])) {
+      steps.push('-'); // a removed line before the added one that replaces it
+      i++;
+    } else {
+      steps.push('+');
+      j++;
     }
   }
-  return [...Array(start).fill(' '), ...middle, ...Array(a.length - endA).fill(' ')];
+  return steps;
 }
 /**
  * Compare two texts line by line.
