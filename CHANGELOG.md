@@ -7,6 +7,11 @@ things work; the notes say so when it does.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-07
+
+New pages (Presets, Clusters), Discord `/save` and `/restart`, Workshop mods in the game-data editors, the
+manager in Docker, and a much more thoroughly checked code base.
+
 ### Added
 
 - The manager can run in a Docker container: `docker/manager.sh up` starts it in the background and again after
@@ -116,5 +121,6 @@ The first numbered release: everything Supply Crate does today.
 - Project files: GPL-3.0-or-later license, README, contributing guide, this changelog, a security policy,
   `.editorconfig`, and issue and pull-request templates.
 
-[Unreleased]: https://github.com/Enkendu/supply-crate/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/Enkendu/supply-crate/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Enkendu/supply-crate/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Enkendu/supply-crate/releases/tag/v0.1.0

@@ -4,7 +4,7 @@
 
 [project]
 name = "supply-crate"
-version = "0.1.0"
+version = "0.2.0"
 description = "ARK: Survival Evolved server manager for Linux: web UI, RCON, backups, schedules, Discord bot"
 readme = "README.md"
 requires-python = ">=3.10"
