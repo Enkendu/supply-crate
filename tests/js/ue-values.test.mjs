@@ -2,14 +2,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import vm from 'node:vm';
-import { editorSource } from './editor-source.mjs';
+import { runEditorCode } from './editor-source.mjs';
 
 const page = vm.createContext({});
-vm.runInContext(
-  ['constants.js', 'html.js', 'ini-files.js', 'state.js', 'loot-crates.js'].map(editorSource).join('\n') +
-    '\nthis.api = { parseUeValue, formatUe, ueRaw, ueStr, ueBoolNode, ueNumNode, ueText, ueNum, ueBool, ueSet, ueList, ueValues, sameCls };',
-  page,
-);
+runEditorCode(page, [
+  'constants.js',
+  'html.js',
+  'ini-files.js',
+  'state.js',
+  'loot-crates.js',
+  'this.api = { parseUeValue, formatUe, ueRaw, ueStr, ueBoolNode, ueNumNode, ueText, ueNum, ueBool, ueSet, ueList, ueValues, sameCls };',
+]);
 const ue = page.api;
 /** A plain copy (objects made in the vm context have other prototypes than this file's). */
 const plain = (v) => JSON.parse(JSON.stringify(v));

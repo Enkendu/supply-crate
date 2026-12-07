@@ -2,9 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import vm from 'node:vm';
-import { editorSource } from './editor-source.mjs';
-
-const source = editorSource('api.js');
+import { runEditorCode } from './editor-source.mjs';
 
 /** The API module with a fake fetch that answers with reply(url, options). */
 function loadApi(reply) {
@@ -14,7 +12,7 @@ function loadApi(reply) {
     return reply(url, opts);
   };
   const page = vm.createContext({ fetch, AbortController, setTimeout, clearTimeout });
-  vm.runInContext(`${source}\nthis.api = { apiPath, apiGet, apiPost, apiPut, apiRequest, ApiError };`, page);
+  runEditorCode(page, ['api.js', 'this.api = { apiPath, apiGet, apiPost, apiPut, apiRequest, ApiError };']);
   return { ...page.api, calls };
 }
 const answer = (status, json) => ({

@@ -2,18 +2,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import vm from 'node:vm';
-import { editorSource } from './editor-source.mjs';
+import { runEditorCode } from './editor-source.mjs';
 
 const page = vm.createContext({});
-vm.runInContext(
-  [
-    editorSource('html.js'),
-    'const $ = () => null, state = {};',
-    editorSource('review.js'),
-    'this.api = { lineDiff, diffHunks, shownLine };',
-  ].join('\n'),
-  page,
-);
+runEditorCode(page, [
+  'html.js',
+  'const $ = () => null, state = {};',
+  'review.js',
+  'this.api = { lineDiff, diffHunks, shownLine };',
+]);
 const { lineDiff, diffHunks, shownLine } = page.api;
 const plain = (x) => JSON.parse(JSON.stringify(x));
 /** A comparison as short strings: " a", "-b", "+c". */

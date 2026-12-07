@@ -121,7 +121,10 @@ Test coverage ([coverage.py](https://coverage.readthedocs.io/), `pipx install co
 coverage run -m unittest && coverage combine && coverage report    # coverage html: a page per file in htmlcov/
 ```
 
-GitHub fails the run when the total drops below the minimum in `pyproject.toml` (`fail_under`).
+GitHub fails the run when the total drops below the minimum in `pyproject.toml` (`fail_under`). `npm test` measures
+the JavaScript tests' coverage of `editor/js/` too and fails below the minimums in `package.json` ("test"); each
+module runs as its own file there (`runEditorCode` in `tests/js/editor-source.mjs`), so the report names its lines.
+Raise a minimum when tests are added; never lower one to let a change in.
 
 The page's JavaScript has two kinds of tests, both with Node's built-in test runner:
 

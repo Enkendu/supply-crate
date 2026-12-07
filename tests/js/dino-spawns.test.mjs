@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import vm from 'node:vm';
-import { editorSource } from './editor-source.mjs';
+import { runEditorCode } from './editor-source.mjs';
 
 const AREA = 'DinoSpawnEntries_Test_C';
 const SECTION = '/script/shootergame.shootergamemode';
@@ -29,19 +29,21 @@ const GAME_DATA = {
 /** dino-spawns.js with Game.ini text game open and the game data above. */
 function loadDinoSpawns(game = `[${SECTION}]\n`) {
   const page = vm.createContext({ gameData: GAME_DATA });
-  vm.runInContext(
-    ['constants.js', 'html.js', 'ini-files.js', 'state.js', 'loot-crates.js', 'dino-spawns.js']
-      .map(editorSource)
-      .join('\n') +
-      `
+  runEditorCode(page, [
+    'constants.js',
+    'html.js',
+    'ini-files.js',
+    'state.js',
+    'loot-crates.js',
+    'dino-spawns.js',
+    `
       function currentGameData() { return gameData; }
       function dinoInfo(cls) { return gameData.dinos.find((d) => sameCls(d.cls, cls)) || null; }
       function updateSaveButton() {}
       function rerenderPage() {}
       state.M = new IniFile(${JSON.stringify(game)});
       this.api = { state, areaState, weightForShare, addToArea, removeFromArea, undoRemove, dinoName };`,
-    page,
-  );
+  ]);
   return page.api;
 }
 const share = (a, cls) => a.per.find((p) => p.cls === cls);

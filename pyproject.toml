@@ -114,5 +114,6 @@ sigterm = true
 parallel = true
 
 [tool.coverage.report]
-# Today's figure (ROADMAP step A3); raised as later steps add tests.
-fail_under = 82
+# The floor: today's figure (86.3% on 2026-12-06). Raise it when tests are added; never lower it to let a
+# change in. The JavaScript tests have their own floor (package.json, "test").
+fail_under = 86

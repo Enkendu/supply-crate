@@ -2,18 +2,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import vm from 'node:vm';
-import { editorSource } from './editor-source.mjs';
-
-const read = editorSource;
+import { runEditorCode } from './editor-source.mjs';
 
 /** A fresh page script with a stub #nav, so renderNav can be checked. */
 function loadPages(mode, server) {
   const nav = { innerHTML: '' };
   const page = vm.createContext({ state: { mode, server, cat: 'Mods' }, $: () => nav, $$: () => [] });
-  vm.runInContext(
-    `${read('html.js')}\n${read('pages.js')}\nthis.api = { registerPage, findPage, pagesIn, isPageIn, renderNav };`,
-    page,
-  );
+  runEditorCode(page, ['html.js', 'pages.js', 'this.api = { registerPage, findPage, pagesIn, isPageIn, renderNav };']);
   return { ...page.api, nav };
 }
 

@@ -2,14 +2,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import vm from 'node:vm';
-import { editorSource } from './editor-source.mjs';
+import { runEditorCode } from './editor-source.mjs';
 
-const read = editorSource;
 const page = vm.createContext({ state: { mode: 'api' } });
-vm.runInContext(
-  `${read('html.js')}\n${read('components.js')}\nthis.api = { classNameFromText, pickerHits, pickerHtml, pickerRowHtml, addPickerHtml, html };`,
-  page,
-);
+runEditorCode(page, [
+  'html.js',
+  'components.js',
+  'this.api = { classNameFromText, pickerHits, pickerHtml, pickerRowHtml, addPickerHtml, html };',
+]);
 const { classNameFromText, pickerHits, pickerHtml, pickerRowHtml, addPickerHtml, html } = page.api;
 
 test('classNameFromText takes class names, quoted names and blueprint paths', () => {

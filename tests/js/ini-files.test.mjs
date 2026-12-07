@@ -2,10 +2,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import vm from 'node:vm';
-import { editorSource } from './editor-source.mjs';
+import { runEditorCode } from './editor-source.mjs';
 
 const page = vm.createContext({});
-vm.runInContext(`${editorSource('ini-files.js')}\nthis.api = { IniFile, EnvFile };`, page);
+runEditorCode(page, ['ini-files.js', 'this.api = { IniFile, EnvFile };']);
 const { IniFile, EnvFile } = page.api;
 
 const GUS = `; made by hand

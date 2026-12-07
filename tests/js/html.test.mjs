@@ -2,11 +2,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import vm from 'node:vm';
-import { editorSource } from './editor-source.mjs';
+import { runEditorCode } from './editor-source.mjs';
 
-const source = editorSource('html.js');
 const page = vm.createContext({});
-vm.runInContext(`${source}\nthis.api = { SafeHtml, html, raw, joinHtml, setHtml, htmlValue };`, page);
+runEditorCode(page, ['html.js', 'this.api = { SafeHtml, html, raw, joinHtml, setHtml, htmlValue };']);
 const { SafeHtml, html, raw, joinHtml, setHtml, htmlValue } = page.api;
 
 test('html`` escapes every value', () => {

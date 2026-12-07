@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import vm from 'node:vm';
-import { editorSource } from './editor-source.mjs';
+import { runEditorCode } from './editor-source.mjs';
 
 /** game-data.js with a fake manager that answers reply for the game data, and a counter of redraws. */
 function loadGameDataModule(reply, server = 's1') {
@@ -15,11 +15,11 @@ function loadGameDataModule(reply, server = 's1') {
     setTimeout,
     clearTimeout,
   });
-  vm.runInContext(
-    `function rerenderGameDataPage() { redraws++; }\n${editorSource('game-data.js')}\n` +
-      'this.api = { loadGameData, needsGameData, currentGameData, gameDataArrived, gameDataList, gameDataItemName, normalRecipe, normalStackSize, normalEngram, normalCrate, dinoInfo };',
-    page,
-  );
+  runEditorCode(page, [
+    'function rerenderGameDataPage() { redraws++; }',
+    'game-data.js',
+    'this.api = { loadGameData, needsGameData, currentGameData, gameDataArrived, gameDataList, gameDataItemName, normalRecipe, normalStackSize, normalEngram, normalCrate, dinoInfo };',
+  ]);
   return page;
 }
 
@@ -77,10 +77,10 @@ function loadWorldsModule(replies) {
       return r;
     },
   });
-  vm.runInContext(
-    `${editorSource('worlds.js')}\nthis.api = { loadWorlds, worldsListedFor, worldsError, worldsList, forgetWorlds, findWorld };`,
-    page,
-  );
+  runEditorCode(page, [
+    'worlds.js',
+    'this.api = { loadWorlds, worldsListedFor, worldsError, worldsList, forgetWorlds, findWorld };',
+  ]);
   return page;
 }
 

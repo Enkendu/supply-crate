@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import vm from 'node:vm';
-import { editorSource } from './editor-source.mjs';
+import { runEditorCode } from './editor-source.mjs';
 
 const CATALOG = [
   { k: 'DifficultyOffset', f: 'G', c: 'Rules', l: 'Difficulty' },
@@ -10,20 +10,17 @@ const CATALOG = [
   { k: 'SessionName', f: 'G:SessionSettings', c: 'Administration', l: 'Server name' },
 ];
 const page = vm.createContext({});
-vm.runInContext(
-  [
-    editorSource('constants.js').replace('/*CATALOG*/ []', JSON.stringify(CATALOG)),
-    editorSource('ini-files.js'),
-    editorSource('html.js'),
-    // stubs for what the page part needs
-    `const $ = () => null, $$ = () => [], PRESETS_PAGE = 'Presets', state = {}, labelFromKey = (k) => k;
+runEditorCode(page, [
+  ['constants.js', (code) => code.replace('/*CATALOG*/ []', JSON.stringify(CATALOG))],
+  'ini-files.js',
+  'html.js',
+  // stubs for what the page part needs
+  `const $ = () => null, $$ = () => [], PRESETS_PAGE = 'Presets', state = {}, labelFromKey = (k) => k;
      const registerPage = () => {}, render = () => {}, apiGet = null, apiPath = null, apiPost = null, apiPut = null;
      const askToConfirm = null, changedFiles = () => [], toast = () => {}, updateSaveButton = () => {};`,
-    editorSource('presets.js'),
-    'this.api = { IniFile, presetSections, isExcluded, settingsOf, presetChanges, applyChanges };',
-  ].join('\n'),
-  page,
-);
+  'presets.js',
+  'this.api = { IniFile, presetSections, isExcluded, settingsOf, presetChanges, applyChanges };',
+]);
 const { IniFile, presetSections, isExcluded, settingsOf, presetChanges, applyChanges } = page.api;
 const plain = (x) => JSON.parse(JSON.stringify(x));
 

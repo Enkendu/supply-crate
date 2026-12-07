@@ -3,17 +3,18 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import vm from 'node:vm';
-import { editorSource } from './editor-source.mjs';
+import { runEditorCode } from './editor-source.mjs';
 
 /** state.js with GameUserSettings.ini text gus and Game.ini text game open. */
 function loadState(gus = '[ServerSettings]\n', game = '[/script/shootergame.shootergamemode]\n') {
   const page = vm.createContext({});
-  vm.runInContext(
-    ['constants.js', 'ini-files.js', 'state.js'].map(editorSource).join('\n') +
-      `\nstate.G = new IniFile(${JSON.stringify(gus)});\nstate.M = new IniFile(${JSON.stringify(game)});\n` +
-      'this.api = { state, readSetting, writeSetting, originalSetting, clearSetting, settingFilesLabel, isTruthy, formatArkFloat, formatNumber, isDefaultValue, labelFromKey, guessSettingType };',
-    page,
-  );
+  runEditorCode(page, [
+    'constants.js',
+    'ini-files.js',
+    'state.js',
+    `state.G = new IniFile(${JSON.stringify(gus)});\nstate.M = new IniFile(${JSON.stringify(game)});`,
+    'this.api = { state, readSetting, writeSetting, originalSetting, clearSetting, settingFilesLabel, isTruthy, formatArkFloat, formatNumber, isDefaultValue, labelFromKey, guessSettingType };',
+  ]);
   return page.api;
 }
 const GUS_SETTING = { k: 'DifficultyOffset', f: 'G', t: 'n', d: '1' };
