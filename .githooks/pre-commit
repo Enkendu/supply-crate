@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Git runs this before each commit once scripts/install-hooks.sh has been run (optional; GitHub runs every check
+# anyway). It runs the quick checks on the files as they are in the folder. Skip it once: git commit --no-verify
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+if ! scripts/check.sh --quick; then
+  echo
+  echo "Commit stopped: fix the above (scripts/check.sh --fix formats the code), or skip once with --no-verify."
+  exit 1
+fi

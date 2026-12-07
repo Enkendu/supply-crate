@@ -30,6 +30,8 @@ things work; the notes say so when it does.
 
 ### Changed
 
+- Optional git hooks (`scripts/install-hooks.sh`): quick checks before each commit, every check before each push.
+  `scripts/check.sh --quick` runs the quick ones by hand.
 - An empty `ARK_MANAGER_PASSWORD` means no password (as if it weren't set).
 - The RCON console refuses `SaveWorld`: use the Save button, which waits until the save has been written and
   keeps a stop or restart from starting meanwhile.

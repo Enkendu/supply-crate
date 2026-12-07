@@ -1,14 +1,18 @@
 #!/usr/bin/env bash
-# Run every check GitHub runs, and the tests, from the repo folder.   Usage: scripts/check.sh [--fix]
-#   --fix   format the Python, JavaScript and CSS first (ruff format, ruff check --fix, prettier --write)
+# Run every check GitHub runs, and the tests, from the repo folder.   Usage: scripts/check.sh [--fix | --quick]
+#   --fix    format the Python, JavaScript and CSS first (ruff format, ruff check --fix, prettier --write)
+#   --quick  everything but the slow parts (the browser test and the Python tests): the git hook's check before
+#            each commit (scripts/install-hooks.sh)
 # Needs ruff, mypy, Node.js (npm ci once) and ShellCheck; coverage.py is used for the tests when it is installed,
 # and Firefox or Chrome for the browser test (see tests/browser/pages.test.mjs).
 set -euo pipefail
+fix=0 quick=0
 case "${1:-}" in
-  "") fix=0 ;;
+  "") ;;
   --fix) fix=1 ;;
+  --quick) quick=1 ;;
   *)
-    echo "Usage: scripts/check.sh [--fix]"
+    echo "Usage: scripts/check.sh [--fix | --quick]"
     exit 2
     ;;
 esac
@@ -45,10 +49,15 @@ step "JavaScript types (tsc)"
 npm run --silent typecheck
 step "JavaScript tests (node --test)"
 npm run --silent test
+step "Shell scripts (ShellCheck)"
+shellcheck -x scripts/*.sh templates/server/*.sh docker/*.sh .githooks/*
+if [ "$quick" = 1 ]; then
+  echo
+  echo "Quick checks passed (scripts/check.sh without --quick also runs the browser test and the Python tests)."
+  exit 0
+fi
 step "Every page in a browser (skipped without Firefox or Chrome)"
 npm run --silent test:browser
-step "Shell scripts (ShellCheck)"
-shellcheck -x scripts/*.sh templates/server/*.sh docker/*.sh
 step "Tests"
 if python3 -c "import coverage" 2>/dev/null; then
   python3 -m coverage erase

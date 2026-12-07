@@ -33,6 +33,7 @@ ark-server-manager/
     editor/                         the page's source: index.html, style.css, js/, catalog.txt, build.py
     scripts/start.sh, stop.sh       safe start/stop for any server folder
     scripts/check.sh                every check and the tests, as GitHub runs them
+    scripts/install-hooks.sh        optional: git runs the checks before each commit and push (.githooks/)
     scripts/api_docs.py             writes docs/api.md from the route table
     docs/                           architecture, the HTTP API, running in Docker, decision records, the screenshot
     docker/                         the optional container for the manager (Dockerfile, compose.yaml, manager.sh)
@@ -142,11 +143,17 @@ skipped when there is none; GitHub runs it in Chrome.
 ```bash
 scripts/check.sh          # every check and the tests, exactly as GitHub runs them
 scripts/check.sh --fix    # format the Python, JavaScript and CSS first
+scripts/check.sh --quick  # all but the browser test and the Python tests (a few seconds)
 ```
 
 It needs ruff, mypy and coverage.py (`pipx install ruff mypy coverage`), Node.js (run `npm ci` once; tool versions
 are pinned in `package.json`) and ShellCheck (from your package manager). GitHub runs the same script on every
 push, and the tests also on the oldest and newest supported Python versions.
+
+To have git run them for you, run `scripts/install-hooks.sh` once (optional): then every commit runs the quick
+checks and every push runs all of them, and either stops if something fails. `--no-verify` skips them once;
+`scripts/install-hooks.sh --off` turns them off. The hooks check the files as they are in the folder, including
+changes you haven't staged.
 
 ## Versions and releases
 
