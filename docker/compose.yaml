@@ -1,5 +1,6 @@
 # Supply Crate's manager in a container (optional; running it in a terminal works just the same).
-# Start it with docker/manager.sh, which fills in the values below for this PC (see docs/docker.md).
+# Start it with docker/manager.sh, or with `docker compose up -d` here once docker/manager.sh has written .env (the
+# values below for this PC; see docs/docker.md).
 name: supply-crate
 
 services:
@@ -18,18 +19,18 @@ services:
     # It finds the game servers' processes (launch line, crash guard) like it does outside a container.
     pid: host
     # Files it writes (settings, backups, new servers) belong to you, and it may use Docker.
-    user: "${PUID:?run docker/manager.sh}:${PGID:?run docker/manager.sh}"
+    user: "${PUID:?run docker/manager.sh setup first}:${PGID:?run docker/manager.sh setup first}"
     group_add:
-      - "${DOCKER_GID:?run docker/manager.sh}"
-    command: ["--root", "${ARK_SERVERS_ROOT:?run docker/manager.sh}", "--port", "${ARK_MANAGER_PORT:-8080}"]
+      - "${DOCKER_GID:?run docker/manager.sh setup first}"
+    command: ["--root", "${ARK_SERVERS_ROOT:?run docker/manager.sh setup first}", "--port", "${ARK_MANAGER_PORT:-8080}"]
     environment:
       ARK_MANAGER_PASSWORD: "${ARK_MANAGER_PASSWORD:-}"
     volumes:
       # The folder with the servers and Archive/, at the same path as on this PC: docker compose (run from inside
       # the container) hands each server's ./data and ./config paths to Docker, which looks them up on this PC.
-      - "${ARK_HOME_DIR:?run docker/manager.sh}:${ARK_HOME_DIR}"
+      - "${ARK_HOME_DIR:?run docker/manager.sh setup first}:${ARK_HOME_DIR}"
       # The manager's own settings, shared with a manager run in a terminal.
-      - "${ARK_MANAGER_CONFIG_DIR:?run docker/manager.sh}:/config"
+      - "${ARK_MANAGER_CONFIG_DIR:?run docker/manager.sh setup first}:/config"
       - /var/run/docker.sock:/var/run/docker.sock
       # Schedules use this PC's time zone (the file itself, so the image needs no time zone database).
       - /etc/localtime:/etc/localtime:ro

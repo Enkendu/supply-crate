@@ -25,6 +25,7 @@ A server is any folder containing compose.yaml and a config/ folder.
 """
 
 import argparse
+import errno
 import logging
 import sys
 from pathlib import Path
@@ -37,6 +38,20 @@ from .web.handlers import Handler
 from .web.host import Host
 
 logger = logging.getLogger(__name__)
+
+
+def listen(host: str, port: int, app: App) -> ManagerServer:
+    """Open the manager's port, or stop with a message if something already listens on it.
+
+    Two managers would both run the schedules and the Discord bot, so a second one (in a terminal or in Docker)
+    never starts.
+    """
+    try:
+        return ManagerServer((host, port), Handler, app)
+    except OSError as e:
+        if e.errno != errno.EADDRINUSE:
+            raise
+        sys.exit(f"Port {port} is already in use: is the manager already running (in a terminal or in Docker)?")
 
 
 def main() -> None:
@@ -62,8 +77,8 @@ def main() -> None:
     host = "0.0.0.0" if a.lan else MANAGER_HOST  # noqa: S104  # --lan asks for this and needs a password
     found = servers(app.root)
     logger.info("Supply Crate: %d server(s) in %s: %s", len(found), app.root, ", ".join(found) or "-")
+    httpd = listen(host, a.port, app)
     logger.info("Open http://%s:%d   (Ctrl+C to quit)", "<this-pc-ip>" if a.lan else "localhost", a.port)
-    httpd = ManagerServer((host, a.port), Handler, app)
     app.bot = discordbot.Runner(manager_url(a.port), a.password)
     app.bot.apply()  # starts the bot if it's set up and switched on
     app.scheduler = schedules.Scheduler(Host(app))

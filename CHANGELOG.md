@@ -10,7 +10,8 @@ things work; the notes say so when it does.
 ### Added
 
 - The manager can run in a Docker container: `docker/manager.sh up` starts it in the background and again after
-  a reboot (see docs/docker.md). Running it in a terminal works as before, with the same settings.
+  a reboot (see docs/docker.md). Running it in a terminal works as before, with the same settings. The script
+  writes this PC's values to `docker/.env`, so plain `docker compose up -d` in `docker/` works too.
 - Crash alerts include the last lines of the server log before the crash: under the event on the Schedules page
   and in the Discord alert.
 - Discord `/save` and `/restart`. `/save` says when the save has been written; `/restart` asks to confirm, then
@@ -45,6 +46,8 @@ things work; the notes say so when it does.
 - Optional git hooks (`scripts/install-hooks.sh`): quick checks before each commit, every check before each push.
   `scripts/check.sh --quick` runs the quick ones by hand.
 - An empty `ARK_MANAGER_PASSWORD` means no password (as if it weren't set).
+- A manager started while another one has its port stops at once with "Port … is already in use" instead of a
+  traceback, before its schedules or Discord bot start.
 - The RCON console refuses `SaveWorld`: use the Save button, which waits until the save has been written and
   keeps a stop or restart from starting meanwhile.
 - The settings page builds all its HTML with a small helper that escapes every value, so text from a server or

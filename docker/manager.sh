@@ -1,18 +1,19 @@
 #!/usr/bin/env bash
 # Run Supply Crate's manager in a Docker container (optional: `python3 ark-manager.py` in a terminal still works).
-# Fills in this PC's values (your user, the docker group, the servers folder, the settings folder) and passes the
-# rest to docker compose. See docs/docker.md.
+# Writes this PC's values (your user, the docker group, the servers folder, the settings folder) to docker/.env, so
+# plain `docker compose up -d` in docker/ works too, and passes the rest to docker compose. See docs/docker.md.
 set -euo pipefail
 
 usage() {
   cat <<'EOF'
-Usage: docker/manager.sh up | down | restart | logs | status | update
+Usage: docker/manager.sh up | down | restart | logs | status | update | setup
   up       build the image if needed and start the manager in the background (it starts again after a reboot)
   down     stop the manager and remove its container (servers keep running; settings are kept)
   restart  stop and start it again
   logs     follow its output (Ctrl+C stops following, not the manager)
   status   show whether it is running
   update   rebuild the image from this folder (after a git pull) and start the new one
+  setup    only write docker/.env (the others write it too); then `docker compose up -d` in docker/ works as well
 Optional settings, as environment variables: ARK_SERVERS_ROOT, ARK_MANAGER_CONFIG, ARK_MANAGER_PORT (8080),
 ARK_MANAGER_PASSWORD.
 EOF
@@ -44,8 +45,32 @@ setup_env() {
   PGID="$(id -g)"
   DOCKER_GID="$(stat -c %g /var/run/docker.sock)"
   ARK_MANAGER_PORT="${ARK_MANAGER_PORT:-8080}"
-  export ARK_SERVERS_ROOT ARK_HOME_DIR ARK_MANAGER_CONFIG_DIR PUID PGID DOCKER_GID ARK_MANAGER_PORT
+  write_env_file
   export ARK_MANAGER_PASSWORD="${ARK_MANAGER_PASSWORD:-}"
+}
+
+# docker/.env, which docker compose reads by itself. The password stays out of it: give it in the environment.
+write_env_file() {
+  {
+    echo "# Written by docker/manager.sh for this PC; run it again (docker/manager.sh setup) to update."
+    env_line ARK_SERVERS_ROOT "$ARK_SERVERS_ROOT"
+    env_line ARK_HOME_DIR "$ARK_HOME_DIR"
+    env_line ARK_MANAGER_CONFIG_DIR "$ARK_MANAGER_CONFIG_DIR"
+    env_line PUID "$PUID"
+    env_line PGID "$PGID"
+    env_line DOCKER_GID "$DOCKER_GID"
+    env_line ARK_MANAGER_PORT "$ARK_MANAGER_PORT"
+  } >"$REPO/docker/.env.new"
+  mv "$REPO/docker/.env.new" "$REPO/docker/.env"
+}
+
+# One NAME='value' line; single quotes keep the value exactly as it is (no $ expansion by docker compose).
+env_line() {
+  if [[ "$2" == *"'"* ]]; then
+    echo "$1 can't contain a ' (docker/.env quotes it with them): $2" >&2
+    return 1
+  fi
+  echo "$1='$2'"
 }
 
 running() {
@@ -71,6 +96,17 @@ start() {
   usage >&2
   exit 2
 }
+case "$1" in
+  up | down | restart | logs | status | update | setup) ;;
+  -h | --help)
+    usage
+    exit 0
+    ;;
+  *)
+    usage >&2
+    exit 2
+    ;;
+esac
 setup_env
 case "$1" in
   up)
@@ -90,9 +126,5 @@ case "$1" in
     "${COMPOSE[@]}" down
     start
     ;;
-  -h | --help) usage ;;
-  *)
-    usage >&2
-    exit 2
-    ;;
+  setup) echo "Wrote $REPO/docker/.env: \`docker compose up -d\` in docker/ now starts the manager too." ;;
 esac

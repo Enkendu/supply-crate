@@ -52,6 +52,18 @@ class DockerFilesTest(CheckCase):
         self.check("Archive found as worlds.ark_root does", '"$ARK_SERVERS_ROOT/Archive"' in text)
         self.check("terminal launcher unchanged", Path(REPO_DIR, "ark-manager.py").is_file())
 
+    def test_plain_compose_reads_the_written_values(self) -> None:
+        """manager.sh writes every value compose.yaml needs to docker/.env (never the password); git and the image
+        leave that file out."""
+        script = (DOCKER / "manager.sh").read_text()
+        needed = set(re.findall(r"\$\{(\w+):\?", (DOCKER / "compose.yaml").read_text()))
+        self.check("compose needs values", len(needed) >= 5, needed)
+        for name in sorted(needed):
+            self.check(f"{name} written", f'env_line {name} "${name}"' in script)
+        self.check("password not written", "env_line ARK_MANAGER_PASSWORD" not in script)
+        self.check("git ignores it", ".env" in (REPO_DIR / ".gitignore").read_text().split())
+        self.check("the image leaves it out", "docker/.env" in (REPO_DIR / ".dockerignore").read_text().split())
+
 
 class WorkflowTest(CheckCase):
     """The GitHub workflow: read-only, and every action pinned to a commit hash (a tag can be moved)."""

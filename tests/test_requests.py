@@ -63,10 +63,12 @@ tmp: str
 srv: str
 base: str
 mgr: subprocess.Popen[bytes]
+port: int
+cmd: list[str]
 
 
 def setUpModule():
-    global sandbox, tmp, srv, base, mgr
+    global sandbox, tmp, srv, base, mgr, port, cmd
     sandbox = Sandbox()
     tmp = tempfile.mkdtemp()
     bin_ = os.path.join(tmp, "bin")
@@ -145,3 +147,12 @@ class StopRequestTest(CheckCase):
         wait_job()
         marker = Path(os.path.join(srv, "stopped-with"))
         self.check("stop.sh got 7 minutes", marker.is_file() and marker.read_text().strip() == "7")
+
+
+class SecondManagerTest(CheckCase):
+    def test_refused_on_a_used_port(self):
+        """A second manager on the same port stops at once with a message, before its bot or schedules start."""
+        second = subprocess.run(cmd, capture_output=True, text=True, timeout=30, check=False)
+        self.check("exit code", second.returncode == 1, second.returncode)
+        self.check("says why", f"Port {port} is already in use" in second.stderr, second.stderr)
+        self.check("no traceback", "Traceback" not in second.stderr, second.stderr)

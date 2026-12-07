@@ -22,9 +22,29 @@ The first time, this builds the image (a minute or two). Then open http://localh
 | `docker/manager.sh logs` | Follow its output (Ctrl+C stops following, not the manager). |
 | `docker/manager.sh status` | Say whether it is running. |
 | `docker/manager.sh update` | After a `git pull`: rebuild the image from the repo folder and start the new one. |
+| `docker/manager.sh setup` | Only write `docker/.env` (see below). |
 
 `up` refuses to start while something else answers on the manager's port, for example the manager running in a
 terminal: two managers would both run the schedules and the Discord bot. Stop the other one first.
+
+## With docker compose itself
+
+Each command above also writes this PC's values (your user, the docker group, the folders, the port) to
+`docker/.env`, which docker compose reads by itself. After that, plain docker compose works in the `docker/`
+folder, for example:
+
+```bash
+cd docker
+docker compose up -d
+```
+
+Without `docker/.env`, docker compose stops with "run docker/manager.sh setup first". Run `docker/manager.sh
+setup` again after changing a setting below. The password is not written to the file: if you use one, set
+`ARK_MANAGER_PASSWORD` in front of `docker compose` too.
+
+A second manager never runs: the manager itself stops at once with "Port 8080 is already in use" while another
+one has its port. Started with plain `docker compose up -d`, the container keeps trying (Docker restarts it,
+waiting longer each time) and starts once the other manager has stopped; `docker compose down` stops it trying.
 
 ## Settings
 
@@ -37,7 +57,8 @@ The script works out everything for this PC. To change something, set it in fron
 | `ARK_MANAGER_PORT` | `8080` |
 | `ARK_MANAGER_PASSWORD` | none |
 
-For example: `ARK_MANAGER_PORT=8090 docker/manager.sh up`. Use the same values each time you run the script.
+For example: `ARK_MANAGER_PORT=8090 docker/manager.sh up`. Use the same values each time you run the script: it
+writes them to `docker/.env` each time.
 
 ## How it works
 
