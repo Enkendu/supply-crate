@@ -1,17 +1,97 @@
 /* ---------- Schedules page (daily restart, restart for updates, crash guard, alerts) ---------- */
 
 import { html, joinHtml, setHtml } from './html.js';
-import { $, $$, DISCORD_PAGE, SCHEDULES_PAGE, state } from './state.js';
+import { $, $$, $must, DISCORD_PAGE, SCHEDULES_PAGE, state } from './state.js';
 import { registerPage, rememberPageToReturnTo, render, renderNav } from './pages.js';
-import { apiGet, apiPath, apiPost, apiPut } from './api.js';
+import { apiGet, apiPath, apiPost, apiPut, errorMessage } from './api.js';
 import { askToConfirm } from './dialog.js';
 import { listen, onEachClick } from './components.js';
 import { openDiscordPage } from './discord.js';
 import { toast } from './settings-pages.js';
 
 /** @import { Html } from './html.js' */
+/** @import { Job } from './state.js' */
 
+/**
+ * A server's schedules: daily restart (time, days 0 = Monday), update restarts (check every N minutes), the
+ * countdown in minutes, what to do with players online (countdown or wait) and the crash guard.
+ * @typedef {object} ScheduleSettings
+ * @property {{ on: boolean, time: string, days: number[] }} restart
+ * @property {{ on: boolean, every: number }} updates
+ * @property {number} warn
+ * @property {string} players
+ * @property {boolean} crashGuard
+ */
+/**
+ * The last update check: when, whether the game has an update (null: not known), the mods with one, an error.
+ * @typedef {object} UpdateCheck
+ * @property {string} atText
+ * @property {boolean | null} game
+ * @property {string} gameText
+ * @property {{ id: string, title: string }[]} mods
+ * @property {string | null} error
+ */
+/**
+ * One server on the Schedules page: its settings and what its schedules are doing now. Times are Unix seconds,
+ * with the *Text forms for showing.
+ * @typedef {object} ServerSchedules
+ * @property {string} id
+ * @property {string} name
+ * @property {string | undefined} state
+ * @property {ScheduleSettings} settings
+ * @property {number | null} next  the next daily restart
+ * @property {string} nextText
+ * @property {UpdateCheck | null} check
+ * @property {boolean} checking
+ * @property {{ reason: string, sinceText: string, players: number } | null} pending  waiting for players to leave
+ * @property {{ reason: string, sinceText: string } | null} awaitUp  restarted, waiting for it to accept players
+ * @property {CrashStop | null} crashStop
+ * @property {Job | null} job  a job a schedule or the crash guard started
+ * @property {boolean} updateOnStart
+ */
+/**
+ * When and why the crash guard stopped a server (force: without saving).
+ * @typedef {{ at: number, atText: string, why: string, force: boolean }} CrashStop
+ */
+/**
+ * The Discord alerts: the channel, and a switch per kind of alert.
+ * @typedef {object} AlertSettings
+ * @property {string} channelId
+ * @property {boolean} crashes
+ * @property {boolean} restarts
+ * @property {boolean} updates
+ * @property {boolean} starts
+ * @property {boolean} stops
+ * @property {boolean} manualRestarts
+ */
+/**
+ * One line of Recent activity (sid '' for the manager itself), with the end of the server log for a crash.
+ * @typedef {{ t: number, when: string, sid: string, name: string, text: string, log?: string[] }} ScheduleEvent
+ */
+/**
+ * GET schedules: the time on this PC, the alerts, whether Discord is set up, every server, and recent activity.
+ * @typedef {object} Schedules
+ * @property {number} now
+ * @property {string} nowText
+ * @property {string} tz
+ * @property {AlertSettings} alerts
+ * @property {{ hasToken: boolean, commandChannel: string, alertChannel: string }} discord
+ * @property {ServerSchedules[]} servers
+ * @property {ScheduleEvent[]} events
+ */
+/**
+ * The schedules (or why they couldn't be loaded) and the refresh timer.
+ * @type {{ data: Schedules | null, err: string | null, timer: ReturnType<typeof setInterval> | null }}
+ */
 const schedulesState = { data: null, err: null, timer: null };
+/**
+ * The schedules, which the page's parts only use once they are loaded.
+ * @returns {Schedules}
+ */
+function loadedSchedules() {
+  if (!schedulesState.data) throw new Error('The schedules are not loaded.');
+  return schedulesState.data;
+}
 const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 /** Open the Schedules page (remembering the page to come back to) and load the schedules. */
 export function openSchedulesPage() {
@@ -20,23 +100,35 @@ export function openSchedulesPage() {
     state.cat = SCHEDULES_PAGE;
   }
   render();
-  $('#main').scrollTop = 0;
+  $must('#main').scrollTop = 0;
   loadSchedules(true);
 }
+/** @returns {ServerSchedules | undefined} the open server's schedules */
 function currentServerSchedule() {
   return schedulesState.data?.servers.find((v) => v.id === state.server);
 }
-/** Whether server X is restarting now on a schedule (or for an update). */
+/**
+ * Whether server X is restarting now on a schedule (or for an update).
+ * @param {ServerSchedules} x
+ * @returns {boolean}
+ */
 function restartingNow(x) {
   return Boolean(x.job?.running && x.job.scheduled);
 }
-/** Whether the crash guard stopped server X within the last day and it hasn't been started since. */
+/**
+ * Whether the crash guard stopped server X within the last day and it hasn't been started since.
+ * @param {ServerSchedules} x
+ * @returns {boolean}
+ */
 function crashStoppedRecently(x) {
   return Boolean(
-    x.crashStop && schedulesState.data.now - x.crashStop.at < 86400 && x.state !== 'running' && !x.job?.running,
+    x.crashStop && loadedSchedules().now - x.crashStop.at < 86400 && x.state !== 'running' && !x.job?.running,
   );
 }
-/** The Schedules menu badge, for the open server: stopped by the crash guard, restarting, waiting or its time. */
+/**
+ * The Schedules menu badge, for the open server: stopped by the crash guard, restarting, waiting or its time.
+ * @returns {Html}
+ */
 function schedulesNavBadge() {
   const x = currentServerSchedule();
   if (!x) return html``;
@@ -45,6 +137,10 @@ function schedulesNavBadge() {
   if (x.pending) return html`<span class="d">waiting</span>`;
   return x.settings.restart.on ? html`<span class="n">${x.settings.restart.time}</span>` : html``;
 }
+/**
+ * Load the schedules every 5 s while the page is open.
+ * @param {boolean} on
+ */
 function setSchedulesAutoRefresh(on) {
   if (on && !schedulesState.timer)
     schedulesState.timer = setInterval(() => {
@@ -59,12 +155,16 @@ function setSchedulesAutoRefresh(on) {
 export function loadSchedulesIfNeeded() {
   if (!schedulesState.data && !schedulesState.err) setTimeout(() => loadSchedules(true), 0);
 }
+/**
+ * Load the schedules, then show them (QUIET: only the status lines while someone is typing in the page).
+ * @param {boolean} [quiet]
+ */
 async function loadSchedules(quiet) {
   try {
     schedulesState.data = await apiGet(apiPath('schedules'));
     schedulesState.err = null;
   } catch (err) {
-    schedulesState.err = err.message;
+    schedulesState.err = errorMessage(err);
   }
   if (state.cat === SCHEDULES_PAGE) {
     if (quiet && schedulesState.data && typingInPage()) return refreshScheduleStatusOnly();
@@ -75,7 +175,7 @@ async function loadSchedules(quiet) {
 /** Whether the cursor is in a text, number or list box of the page (then the page isn't redrawn under it). */
 function typingInPage() {
   const a = /** @type {HTMLInputElement | null} */ (document.activeElement);
-  return Boolean(a && $('#main').contains(a) && /^(INPUT|SELECT)$/.test(a.tagName) && a.type !== 'checkbox');
+  return Boolean(a && $must('#main').contains(a) && /^(INPUT|SELECT)$/.test(a.tagName) && a.type !== 'checkbox');
 }
 /** Refresh the schedules summary (Administration) and the alert switches (Discord page, unless in use). */
 function refreshSchedulesElsewhere() {
@@ -87,21 +187,27 @@ function refreshSchedulesElsewhere() {
     wireScheduleAlerts();
   }
 }
+/** Draw the Schedules page again, keeping its scroll position. */
 function rerenderSchedulesPage() {
-  const m = $('#main'),
+  const m = $must('#main'),
     y = m.scrollTop;
   setHtml(m, schedulesPageHtml());
   wireSchedulesPage();
   m.scrollTop = y;
 }
+/** Refresh only the status lines and Recent activity. */
 function refreshScheduleStatusOnly() {
   // refresh status lines only (someone is typing)
   const x = currentServerSchedule(),
     el = x && $(`[data-scst="${CSS.escape(x.id)}"]`);
-  if (el) setHtml(el, scheduleStatusHtml(x));
+  if (x && el) setHtml(el, scheduleStatusHtml(x));
   const ev = $('#scEvents');
   if (ev) setHtml(ev, scheduleEventsHtml());
 }
+/**
+ * @param {number} sec  seconds from now
+ * @returns {string}  e.g. "in 3 h 5 min" or "now"
+ */
 function formatTimeUntil(sec) {
   const m = Math.round(Math.max(0, sec) / 60);
   if (m < 1) return 'now';
@@ -110,49 +216,75 @@ function formatTimeUntil(sec) {
     r = m % 60;
   return `in ${h} h` + (r && h < 10 ? ` ${r} min` : '');
 }
+/**
+ * @param {ServerSchedules} x
+ * @returns {Html}  the notes on what the schedules are doing, and the next restart
+ */
 function scheduleStatusHtml(x) {
   return html`${[...scheduleNotesHtml(x), html`<div class="help">${nextRestartText(x)}</div>`]}`;
 }
-/** The notes above a server's next restart: restarting, crash guard acting, waiting for players, stopped. */
+/**
+ * The notes above a server's next restart: restarting, crash guard acting, waiting for players, stopped.
+ * @param {ServerSchedules} x
+ * @returns {Html[]}
+ */
 function scheduleNotesHtml(x) {
+  /** @type {Html[]} */
   const L = [];
   if (restartingNow(x))
     L.push(
-      html`<div class="note warn"><b>Restarting now</b> (${x.job.scheduled}). Follow along in the Server log. <button type="button" class="btn small" data-cancel="${x.id}">Cancel restart</button> <span class="help">Works during the countdown.</span></div>`,
+      html`<div class="note warn"><b>Restarting now</b> (${x.job?.scheduled}). Follow along in the Server log. <button type="button" class="btn small" data-cancel="${x.id}">Cancel restart</button> <span class="help">Works during the countdown.</span></div>`,
     );
   if (x.job?.running && x.job.guard)
     L.push(
       html`<div class="note bad"><b>The crash guard is stopping this server.</b> Follow along in the Server log.</div>`,
     );
-  if (x.pending) L.push(waitingNoteHtml(x));
+  if (x.pending) L.push(waitingNoteHtml(x.id, x.pending));
   if (x.awaitUp)
     L.push(
       html`<div class="note">Restarted (${x.awaitUp.reason}) at ${x.awaitUp.sinceText}. Waiting for it to accept players again…</div>`,
     );
-  if (crashStoppedRecently(x)) L.push(crashStopNoteHtml(x.crashStop));
+  if (x.crashStop && crashStoppedRecently(x)) L.push(crashStopNoteHtml(x.crashStop));
   return L;
 }
-function waitingNoteHtml(x) {
-  const p = x.pending;
-  return html`<div class="note warn"><b>Waiting for ${p.players} player${p.players == 1 ? '' : 's'} to leave</b> before the ${p.reason} (since ${p.sinceText}; after 6 hours it restarts with the countdown). <button type="button" class="btn small" data-cancel="${x.id}">Cancel this restart</button></div>`;
+/**
+ * @param {string} sid
+ * @param {NonNullable<ServerSchedules['pending']>} p
+ * @returns {Html}  the note on a restart waiting for players to leave
+ */
+function waitingNoteHtml(sid, p) {
+  return html`<div class="note warn"><b>Waiting for ${p.players} player${p.players == 1 ? '' : 's'} to leave</b> before the ${p.reason} (since ${p.sinceText}; after 6 hours it restarts with the countdown). <button type="button" class="btn small" data-cancel="${sid}">Cancel this restart</button></div>`;
 }
+/**
+ * @param {CrashStop} c
+ * @returns {Html}
+ */
 function crashStopNoteHtml(c) {
   return html`<div class="note bad"><b>The crash guard stopped this server</b> at ${c.atText}: ${c.why}. ${c.force ? 'It was not saved.' : 'It was saved first.'} Check the Server log before starting it again.</div>`;
 }
-/** "Next daily restart: Mon 04:00 (in 3 h)", "No daily restart", ... */
+/**
+ * "Next daily restart: Mon 04:00 (in 3 h)", "No daily restart", ...
+ * @param {ServerSchedules} x
+ * @returns {Html | string}
+ */
 function nextRestartText(x) {
   const r = x.settings.restart;
   if (!r.on) return 'No daily restart';
   const nx = x.next
-    ? html`Next daily restart: <b>${x.nextText}</b> (${formatTimeUntil(x.next - schedulesState.data.now)})`
+    ? html`Next daily restart: <b>${x.nextText}</b> (${formatTimeUntil(x.next - loadedSchedules().now)})`
     : 'Daily restart: no day picked';
   return x.state !== 'running' ? html`${nx} · only while the server is running` : nx;
 }
+/**
+ * @param {ServerSchedules} x
+ * @returns {Html}  what the last update check found
+ */
 function scheduleCheckHtml(x) {
   if (x.checking) return html`<span class="help">Checking for updates…</span>`;
   const c = x.check;
   if (!c)
     return html`<span class="help">${x.settings.updates.on ? 'Not checked yet. The first check is 15 minutes after the server starts.' : 'Not checked yet.'}</span>`;
+  /** @type {(Html | string)[]} */
   const p = [gameCheckText(c)];
   if (c.mods?.length)
     p.push(
@@ -162,11 +294,16 @@ function scheduleCheckHtml(x) {
   if (c.error) p.push(html`<span class="mdwhy">${c.error}</span>`);
   return html`<span class="help">Last check ${c.atText}: ${joinHtml(p, ' · ')}</span>`;
 }
-/** What the last update check found for the game itself. */
+/**
+ * What the last update check found for the game itself.
+ * @param {UpdateCheck} c
+ * @returns {Html | string}
+ */
 function gameCheckText(c) {
   if (c.game === true) return html`<span class="d">⬆ ${c.gameText}</span>`;
   return c.game === false ? 'game up to date' : `game: ${c.gameText}`;
 }
+/** @returns {Html} the open server's schedules in a line, for Administration */
 function scheduleSummaryHtml() {
   if (!schedulesState.data) return html`<span class="help">Loading…</span>`;
   const x = currentServerSchedule();
@@ -179,10 +316,14 @@ function scheduleSummaryHtml() {
   let h = joinHtml(p, ' · ');
   if (x.pending)
     h = html`${h}<br><span class="mdwhy">Waiting for players to leave before the ${x.pending.reason}.</span>`;
-  if (restartingNow(x)) h = html`${h}<br><span class="mdwhy">Restarting now (${x.job.scheduled}).</span>`;
+  if (restartingNow(x)) h = html`${h}<br><span class="mdwhy">Restarting now (${x.job?.scheduled}).</span>`;
   return h;
 }
-/** "Daily restart 04:00 (Mon, Thu)" or "No daily restart". */
+/**
+ * "Daily restart 04:00 (Mon, Thu)" or "No daily restart".
+ * @param {ScheduleSettings['restart']} r
+ * @returns {string}
+ */
 function dailyRestartText(r) {
   if (!r.on) return 'No daily restart';
   return `Daily restart ${r.time}` + (r.days.length < 7 ? ` (${r.days.map((i) => DAY_NAMES[i]).join(', ')})` : '');
@@ -195,16 +336,25 @@ export function schedulesAdminRowHtml() {
   if (!schedulesState.data && !schedulesState.err) setTimeout(() => loadSchedules(true), 0);
   return html`<div class="row rounded mb-14"><div><div class="lab">Schedules &amp; crash guard</div><div class="help">Daily restart, restart for updates, and what happens if this server keeps crashing.</div></div><div class="ctl stack"><div id="scSummary">${scheduleSummaryHtml()}</div><button type="button" class="btn small" data-scgo>Edit schedules…</button></div><div></div></div>`;
 }
+/**
+ * A server's schedules: daily restart, update restarts, countdown, players online and the crash guard.
+ * @param {ServerSchedules} x
+ * @returns {Html}
+ */
 function scheduleCardHtml(x) {
   const s = x.settings,
     id = x.id;
-  const row = (lab, help, ctl, extra = '') =>
-    html`<div class="row"><div><div class="lab">${lab}</div>${help ? html`<div class="help">${help}</div>` : ''}</div><div class="ctl nwctl">${ctl}</div><div>${extra}</div></div>`;
+  /** @type {(lab: string, help: Html | string, ctl: Html) => Html} */
+  const row = (lab, help, ctl) =>
+    html`<div class="row"><div><div class="lab">${lab}</div>${help ? html`<div class="help">${help}</div>` : ''}</div><div class="ctl nwctl">${ctl}</div><div></div></div>`;
+  /** @type {(k: string, on: boolean, label: string) => Html} */
   const sw = (k, on, label) =>
     html`<label class="sw"><input type="checkbox" data-k="${k}" aria-label="${label}" ${on ? 'checked' : ''}><span></span></label>`;
+  /** @type {(vals: number[], cur: number, lab: (v: number) => string) => Html[]} */
   const opt = (vals, cur, lab) =>
     vals.map((v) => html`<option value="${v}" ${v == cur ? 'selected' : ''}>${lab(v)}</option>`);
   let h = html`<div class="scc" data-sid="${id}"><div class="scst" data-scst="${id}">${scheduleStatusHtml(x)}</div>`;
+  /** @type {(d: string, i: number) => Html} */
   const dayButton = (d, i) => {
     const on = s.restart.days.includes(i);
     return html`<button type="button" class="btn small ${on ? 'primary' : ''}" data-day="${i}" title="${on ? 'Restarts on' : 'No restart on'} ${d}">${d}</button>`;
@@ -257,8 +407,10 @@ export function scheduleAlertsHtml() {
   const intro = html`<div class="note">The bot can post an alert when a server crashes, when the crash guard stops one, when a scheduled restart starts and finishes, when an update is found, and whenever a server is started, stopped or restarted by hand (here or with the bot). Schedules and the crash guard are set per server on each server’s <b>Schedules</b> page.</div>`;
   if (!d.discord.hasToken)
     return html`${intro}<div class="note warn">Save the bot token above first: the bot posts the alerts.</div>`;
+  /** @type {(lab: string, help: string, ctl: Html) => Html} */
   const row = (lab, help, ctl) =>
     html`<div class="row"><div><div class="lab">${lab}</div>${help ? html`<div class="help">${help}</div>` : ''}</div><div class="ctl nwctl">${ctl}</div><div></div></div>`;
+  /** @type {(k: string, on: boolean, l: string) => Html} */
   const sw = (k, on, l) =>
     html`<label class="hstack"><label class="sw"><input type="checkbox" data-al="${k}" aria-label="${l}" ${on ? 'checked' : ''}><span></span></label>${l}</label>`;
   let h = html`${intro}${row(
@@ -286,12 +438,12 @@ export function scheduleAlertsHtml() {
 }
 /** Wire the alert switches of scheduleAlertsHtml: each change is saved right away. */
 export function wireScheduleAlerts() {
-  const save = async (body) => {
+  const save = async (/** @type {Record<string, string | boolean>} */ body) => {
     try {
       schedulesState.data = await apiPut(apiPath('schedules', 'alerts'), body);
       toast('Saved.');
     } catch (err) {
-      toast(err.message, true);
+      toast(errorMessage(err), true);
     }
     const a = $('#dcAlerts');
     if (a) {
@@ -299,9 +451,9 @@ export function wireScheduleAlerts() {
       wireScheduleAlerts();
     }
   };
-  $$('#dcAlerts [data-al]').forEach((el) => (el.onchange = () => save({ [el.dataset.al]: el.checked })));
+  $$('#dcAlerts [data-al]').forEach((el) => (el.onchange = () => save({ [el.dataset.al ?? '']: el.checked })));
   const cs = $('#scChSave');
-  if (cs) cs.onclick = () => save({ channelId: $('#scCh').value });
+  if (cs) cs.onclick = () => save({ channelId: $must('#scCh').value });
   const ch = $('#scCh');
   if (ch)
     ch.onkeydown = (e) => {
@@ -314,27 +466,29 @@ export function wireScheduleAlerts() {
         await apiPost(apiPath('schedules', 'alerts', 'test'));
         toast('Test message sent. Check the channel in Discord.');
       } catch (err) {
-        toast(err.message, true);
+        toast(errorMessage(err), true);
       }
     };
 }
+/** @returns {Html} the open server's recent activity */
 function scheduleEventsHtml() {
   const ev = (schedulesState.data?.events || []).filter((e) => e.sid === state.server);
   if (!ev.length)
     return html`<div class="help">Nothing yet. Starts, stops, restarts, updates found and crashes of this server show up here.</div>`;
-  const line = (e) => {
+  const line = (/** @type {ScheduleEvent} */ e) => {
     const t = e.text,
       n = e.name || '';
     const at = n ? t.indexOf(n) : -1;
     if (at >= 0) return html`${t.slice(0, at)}<b>${n}</b>${t.slice(at + n.length)}`;
     return html`${n ? html`<b>${n}</b>: ` : ''}${t}`;
   };
-  const log = (e) =>
+  const log = (/** @type {ScheduleEvent} */ e) =>
     e.log?.length
       ? html`<details class="mt-4"><summary class="help">Last lines of the server log</summary><pre class="rmlog mt-6">${e.log.join('\n')}</pre></details>`
       : '';
   return html`<table class="bk"><tbody>${ev.map((e) => html`<tr><td class="when shrink">${e.when}</td><td>${line(e)}${log(e)}</td></tr>`)}</tbody></table>`;
 }
+/** @returns {Html} */
 function schedulesPageHtml() {
   const name = state.servers.find((x) => x.id === state.server)?.name || state.server;
   let h = html`<h2 class="mt-4">Schedules for ${name}</h2>`;
@@ -349,28 +503,36 @@ function schedulesPageHtml() {
   h = html`${h}<h2>Recent activity</h2><div id="scEvents">${scheduleEventsHtml()}</div>`;
   return h;
 }
+/**
+ * Save a change to server SID's schedules, then show them again.
+ * @param {string} sid
+ * @param {Record<string, unknown>} body  the settings changed
+ */
 async function saveSchedules(sid, body) {
   try {
     schedulesState.data = await apiPut(apiPath('schedules', sid), body);
     toast('Saved.');
   } catch (err) {
-    toast(err.message, true);
+    toast(errorMessage(err), true);
   }
   if (state.cat === SCHEDULES_PAGE) rerenderSchedulesPage();
 }
 function wireSchedulesPage() {
   $$('.scc').forEach((card) => wireScheduleCard(card));
-  onEachClick('[data-check]', (b) => checkForUpdatesNow(b.dataset.check));
-  onEachClick('[data-cancel]', (b) => cancelRestart(b.dataset.cancel));
+  onEachClick('[data-check]', (b) => checkForUpdatesNow(b.dataset.check ?? ''));
+  onEachClick('[data-cancel]', (b) => cancelRestart(b.dataset.cancel ?? ''));
   listen('[data-todiscord]', 'click', (el, e) => {
     e.preventDefault();
     openDiscordPage();
   });
 }
-/** The fields, day buttons and player buttons of one server's card. */
+/**
+ * The fields, day buttons and player buttons of one server's card.
+ * @param {HTMLElement} card
+ */
 function wireScheduleCard(card) {
-  const sid = card.dataset.sid,
-    x = schedulesState.data.servers.find((v) => v.id === sid);
+  const sid = card.dataset.sid ?? '',
+    x = loadedSchedules().servers.find((v) => v.id === sid);
   if (!x) return;
   $$('[data-k]', card).forEach((el) => (el.onchange = () => saveScheduleField(sid, el)));
   $$('[data-day]', card).forEach((b) => (b.onclick = () => toggleRestartDay(x, Number(b.dataset.day))));
@@ -381,9 +543,13 @@ function wireScheduleCard(card) {
       }),
   );
 }
-/** Save the setting of field EL (data-k "warn", "restart.time", ...) of server SID. */
+/**
+ * Save the setting of field EL (data-k "warn", "restart.time", ...) of server SID.
+ * @param {string} sid
+ * @param {HTMLInputElement} el
+ */
 function saveScheduleField(sid, el) {
-  const k = el.dataset.k;
+  const k = el.dataset.k ?? '';
   /** @type {string | number | boolean} */
   let v = el.type === 'checkbox' ? el.checked : el.value;
   if (k === 'warn' || k === 'updates.every') v = Number(v);
@@ -391,7 +557,11 @@ function saveScheduleField(sid, el) {
   const [a, b] = k.split('.');
   saveSchedules(sid, b ? { [a]: { [b]: v } } : { [a]: v });
 }
-/** Switch day I (0 = Monday) of server X's daily restart on or off, keeping at least one day. */
+/**
+ * Switch day I (0 = Monday) of server X's daily restart on or off, keeping at least one day.
+ * @param {ServerSchedules} x
+ * @param {number} i
+ */
 function toggleRestartDay(x, i) {
   const days = new Set(x.settings.restart.days);
   days.has(i) ? days.delete(i) : days.add(i);
@@ -401,22 +571,30 @@ function toggleRestartDay(x, i) {
   }
   saveSchedules(x.id, { restart: { days: [...days] } });
 }
+/**
+ * Check server SID for updates now.
+ * @param {string} sid
+ */
 async function checkForUpdatesNow(sid) {
   try {
     await apiPost(apiPath('schedules', sid, 'check'));
     toast('Checking for updates… This can take a minute.');
     setTimeout(() => loadSchedules(true), 1500);
   } catch (err) {
-    toast(err.message, true);
+    toast(errorMessage(err), true);
   }
 }
+/**
+ * Cancel server SID's scheduled restart (after asking).
+ * @param {string} sid
+ */
 async function cancelRestart(sid) {
   if (!(await askToConfirm('Cancel this restart? The server keeps running.'))) return;
   try {
     const j = await apiPost(apiPath('schedules', sid, 'cancel'));
     toast(j.result === 'cancelled' ? 'Restart cancelled.' : 'Cancelling the countdown…');
   } catch (err) {
-    toast(err.message, true);
+    toast(errorMessage(err), true);
   }
   loadSchedules(true);
 }
@@ -427,7 +605,7 @@ export function initSchedules() {
     name: SCHEDULES_PAGE,
     group: 'server',
     order: 3,
-    available: () => state.mode === 'api' && state.server,
+    available: () => state.mode === 'api' && !!state.server,
     html: schedulesPageHtml,
     wire: wireSchedulesPage,
     load() {

@@ -87,7 +87,7 @@ export class IniFile extends LineFile {
    */
   get(sec, key) {
     const ix = this.idx(sec, key);
-    return ix.length ? IniFile.kv(this.lines[ix[0]])[1] : undefined;
+    return ix.length ? this.entry(ix[0])[1] : undefined;
   }
   /**
    * Every value of key in section sec, in file order.
@@ -96,7 +96,19 @@ export class IniFile extends LineFile {
    * @returns {string[]}
    */
   getAll(sec, key) {
-    return this.idx(sec, key).map((i) => IniFile.kv(this.lines[i])[1]);
+    return this.idx(sec, key).map((i) => this.entry(i)[1]);
+  }
+  /**
+   * The [key, value] of line i, which idx() found, so it is a key line.
+   * @param {number} i
+   * @returns {[string, string]}
+   */
+  entry(i) {
+    return /** @type {[string, string]} */ (IniFile.kv(this.lines[i]));
+  }
+  /** Add a blank line before a new section, unless the file is empty or already ends with one. */
+  endWithBlankLine() {
+    if (this.lines.length && this.lines[this.lines.length - 1].trim()) this.lines.push('');
   }
   /**
    * Where a new line goes in a section: after its last line that isn't blank.
@@ -118,14 +130,14 @@ export class IniFile extends LineFile {
   set(sec, key, val) {
     const ix = this.idx(sec, key);
     if (ix.length) {
-      const name = IniFile.kv(this.lines[ix[0]])[0];
+      const name = this.entry(ix[0])[0];
       this.lines[ix[0]] = `${name}=${val}`;
       for (const i of ix.slice(1).reverse()) this.lines.splice(i, 1);
       return;
     }
-    let r = this.range(sec);
+    const r = this.range(sec);
     if (!r) {
-      if (this.lines.length && this.lines.at(-1).trim()) this.lines.push('');
+      this.endWithBlankLine();
       this.lines.push(`[${sec}]`, `${key}=${val}`);
       return;
     }
@@ -151,8 +163,8 @@ export class IniFile extends LineFile {
     let at;
     if (ix.length && ix.length === vals.length) {
       ix.forEach((i, n) => {
-        const name = IniFile.kv(this.lines[i])[0];
-        if (IniFile.kv(this.lines[i])[1] !== vals[n]) this.lines[i] = `${name}=${vals[n]}`;
+        const [name, old] = this.entry(i);
+        if (old !== vals[n]) this.lines[i] = `${name}=${vals[n]}`;
       });
       return;
     }
@@ -160,14 +172,14 @@ export class IniFile extends LineFile {
       at = ix[0];
       for (const i of ix.slice().reverse()) this.lines.splice(i, 1);
     } else {
-      let r = this.range(sec);
-      if (!r) {
+      const r = this.range(sec);
+      if (r) at = this.insertPoint(r);
+      else {
         if (!vals.length) return;
-        if (this.lines.length && this.lines.at(-1).trim()) this.lines.push('');
+        this.endWithBlankLine();
         this.lines.push(`[${sec}]`);
-        r = this.range(sec);
+        at = this.lines.length; // right after the new section's header
       }
-      at = this.insertPoint(r);
     }
     this.lines.splice(at, 0, ...vals.map((v) => `${key}=${v}`));
   }

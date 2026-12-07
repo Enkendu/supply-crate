@@ -2,7 +2,7 @@
    matches the page, works with the keyboard (Enter = OK, Escape = Cancel) and is read out by screen readers.
    One question at a time: a second one waits until the first is answered. ---------- */
 
-import { $ } from './state.js';
+import { $, $must } from './state.js';
 
 /** The questions asked so far, in order: each new one starts when the one before is answered. */
 let queue = Promise.resolve();
@@ -25,10 +25,10 @@ function ask(q) {
   const show = () =>
     new Promise((resolve) => {
       const dialog = /** @type {HTMLDialogElement} */ (/** @type {unknown} */ ($('#ask')));
-      const input = $('#askInput'),
-        okButton = $('#askOk'),
-        cancelButton = $('#askCancel');
-      $('#askText').textContent = q.message;
+      const input = $must('#askInput'),
+        okButton = $must('#askOk'),
+        cancelButton = $must('#askCancel');
+      $must('#askText').textContent = q.message;
       input.hidden = q.value === null;
       input.readOnly = q.readOnly;
       input.value = q.value ?? '';

@@ -2,7 +2,7 @@
    when Save is clicked; nothing is written until the user says Save there ---------- */
 
 import { html, setHtml } from './html.js';
-import { $, state } from './state.js';
+import { $, $must, state, openFile } from './state.js';
 /** @import { Html } from './html.js' */
 /** @import { FileId } from './state.js' */
 
@@ -196,13 +196,13 @@ function fileChangesHtml(name, before, after) {
 export function reviewTexts(items) {
   return new Promise((resolve) => {
     const dialog = /** @type {HTMLDialogElement} */ (/** @type {unknown} */ ($('#review')));
-    setHtml($('#reviewBody'), html`${items.map((f) => fileChangesHtml(f.name, f.before, f.after))}`);
-    $('#reviewSave').onclick = () => dialog.close('save');
-    $('#reviewBack').onclick = () => dialog.close('back');
+    setHtml($must('#reviewBody'), html`${items.map((f) => fileChangesHtml(f.name, f.before, f.after))}`);
+    $must('#reviewSave').onclick = () => dialog.close('save');
+    $must('#reviewBack').onclick = () => dialog.close('back');
     dialog.onclose = () => resolve(dialog.returnValue === 'save');
     dialog.returnValue = '';
     dialog.showModal();
-    $('#reviewSave').focus();
+    $must('#reviewSave').focus();
   });
 }
 /**
@@ -211,5 +211,7 @@ export function reviewTexts(items) {
  * @returns {Promise<boolean>} true to save
  */
 export function reviewChanges(files) {
-  return reviewTexts(files.map((f) => ({ name: state.names[f] || f, before: state[f].orig, after: state[f].text() })));
+  return reviewTexts(
+    files.map((f) => ({ name: state.names[f] || f, before: openFile(f).orig, after: openFile(f).text() })),
+  );
 }

@@ -8,6 +8,7 @@ import { runEditorCode } from './editor-source.mjs';
 function loadGameDataModule(reply, server = 's1') {
   const page = vm.createContext({
     state: { mode: 'api', server },
+    openServerId: () => page.state.server,
     apiPath: (...parts) => parts.join('/'),
     apiGet: async () => reply,
     html: (s) => s.join(''),
@@ -69,6 +70,7 @@ function loadWorldsModule(replies) {
   const page = vm.createContext({
     asked: [],
     replies,
+    errorMessage: (err) => err.message,
     apiPath: (...parts) => JSON.stringify(parts),
     apiGet: async (path) => {
       page.asked.push(path);

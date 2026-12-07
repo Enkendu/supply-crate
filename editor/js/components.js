@@ -1,10 +1,11 @@
 /* ---------- shared page parts: re-render, page links, search boxes, pickers ---------- */
 
 import { html, raw, setHtml } from './html.js';
-import { $, $$, state } from './state.js';
+import { $, $$, $must, state } from './state.js';
 import { render } from './pages.js';
 import { toast, wireSettingsPage } from './settings-pages.js';
 /** @import { Html } from './html.js' */
+/** @import { PageElement } from './state.js' */
 
 /**
  * An entry of a picker list (items, engrams, creatures…).
@@ -17,7 +18,7 @@ import { toast, wireSettingsPage } from './settings-pages.js';
  * @param {() => void} wirePage
  */
 export function rerenderPage(pageHtml, wirePage) {
-  const m = $('#main'),
+  const m = $must('#main'),
     y = m.scrollTop;
   setHtml(m, pageHtml());
   wireSettingsPage();
@@ -38,16 +39,20 @@ export function formRowHtml(lab, help, ctl) {
 
 /**
  * Give the element matching SELECTOR a handler for EVENT, when the page has that element.
+ * @template {'click' | 'input' | 'change' | 'keydown' | 'toggle'} K
  * @param {string} selector
- * @param {'click' | 'input' | 'change' | 'keydown' | 'toggle'} event
- * @param {(el: any, e: any) => unknown} handler  gets the element and the event
- * @returns {any} the element, or null
+ * @param {K} event
+ * @param {(el: PageElement, e: HTMLElementEventMap[K]) => unknown} handler  gets the element and the event
+ * @returns {PageElement | null} the element, or null
  */
 export function listen(selector, event, handler) {
   const el = $(selector);
-  // The handler's result is dropped: an `on...` handler that returns false would cancel the event.
+  // The handler's result is dropped: an `on...` handler that returns false would cancel the event. The `on...`
+  // property (not addEventListener) so that wiring a page again replaces the handler instead of adding one.
   if (el)
-    el['on' + event] = (e) => {
+    /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (el))['on' + event] = (
+      /** @type {HTMLElementEventMap[K]} */ e,
+    ) => {
       handler(el, e);
     };
   return el;
@@ -56,7 +61,7 @@ export function listen(selector, event, handler) {
 /**
  * Give every element matching SELECTOR a click handler.
  * @param {string} selector
- * @param {(el: any, e: any) => unknown} fn  gets the element and the event
+ * @param {(el: PageElement, e: MouseEvent) => unknown} fn  gets the element and the event
  */
 export function onEachClick(selector, fn) {
   $$(selector).forEach((el) => (el.onclick = (e) => fn(el, e)));
@@ -79,7 +84,7 @@ export function focusField(selector) {
  * Run FN when Enter is pressed in the field matching SELECTOR.
  * @param {string} selector
  * @param {() => unknown} fn
- * @returns {any} the field, or null
+ * @returns {PageElement | null} the field, or null
  */
 export function onEnter(selector, fn) {
   return listen(selector, 'keydown', (_el, e) => {
@@ -94,7 +99,7 @@ export function onEnter(selector, fn) {
 export function goToPage(name) {
   state.cat = name;
   render();
-  $('#main').scrollTop = 0;
+  $must('#main').scrollTop = 0;
 }
 
 /**
@@ -125,7 +130,7 @@ export function wireSearchBox(selector, setValue, rerender) {
     setValue(el.value);
     const pos = el.selectionStart;
     rerender();
-    const n = $(selector);
+    const n = $must(selector);
     n.focus();
     n.setSelectionRange(pos, pos);
   };
@@ -219,7 +224,7 @@ function classNameFromText(text) {
  */
 export function wireClassNameInput(prefix, kind, add, onEscape) {
   const addTyped = () => {
-    const v = classNameFromText($(`#${prefix}New`).value);
+    const v = classNameFromText($must(`#${prefix}New`).value);
     if (!v) {
       toast(`That doesn’t look like ${kind} class name (letters, numbers and _ ending in _C).`, true);
       return;
@@ -257,8 +262,8 @@ export function wireClassNameInput(prefix, kind, add, onEscape) {
  */
 export function addPickerHtml(opts) {
   const { prefix, noun, matchNoun = noun, list, have, query, placeholder, addedWith, detail } = opts;
-  const listed = (cls) => have.has(cls.toLowerCase());
-  const action = (cls) =>
+  const listed = (/** @type {string} */ cls) => have.has(cls.toLowerCase());
+  const action = (/** @type {string} */ cls) =>
     listed(cls)
       ? html`<span class="help">Already listed</span>`
       : html`<button type="button" class="btn small primary" ${raw(`data-${prefix}pickadd`)}="${cls}">Add</button>`;
@@ -366,6 +371,7 @@ export function dropExactCopies(entries) {
  * @returns {{ count: Record<string, number>, dups: number }}
  */
 export function countListedItems(entries) {
+  /** @type {Record<string, number>} */
   const count = {};
   for (const e of entries) if (e.it) count[e.it.cls.toLowerCase()] = (count[e.it.cls.toLowerCase()] || 0) + 1;
   return { count, dups: Object.values(count).filter((n) => n > 1).length };

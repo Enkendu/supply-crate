@@ -5,7 +5,7 @@
 import './constants.js';
 import './html.js';
 import './ini-files.js';
-import { $, BACKUPS_PAGE, LAUNCH_PAGE, PLAYERS_PAGE } from './state.js';
+import { $must, BACKUPS_PAGE, LAUNCH_PAGE, PLAYERS_PAGE } from './state.js';
 import './components.js';
 import { render } from './pages.js';
 import './api.js';
@@ -50,17 +50,17 @@ initEngrams();
 initLootCrates();
 initDinoSpawns();
 initServerLog();
-$('#btnPlayers').onclick = () => togglePage(PLAYERS_PAGE);
-$('#btnBackups').onclick = () => togglePage(BACKUPS_PAGE);
-$('#btnLaunch').onclick = () => togglePage(LAUNCH_PAGE);
-$('#btnSaveWorld').onclick = (e) => {
+$must('#btnPlayers').onclick = () => togglePage(PLAYERS_PAGE);
+$must('#btnBackups').onclick = () => togglePage(BACKUPS_PAGE);
+$must('#btnLaunch').onclick = () => togglePage(LAUNCH_PAGE);
+$must('#btnSaveWorld').onclick = (e) => {
   /** @type {HTMLButtonElement} */ (e.currentTarget).disabled = true;
   runServerAction('save');
 };
-$('#btnStart').onclick = () => runServerAction('start');
-$('#btnStop').onclick = () => runServerAction('stop');
-$('#btnRestart').onclick = () => runServerAction('restart');
-$('#btnForce').onclick = () => confirmForceStop();
+$must('#btnStart').onclick = () => runServerAction('start');
+$must('#btnStop').onclick = () => runServerAction('stop');
+$must('#btnRestart').onclick = () => runServerAction('restart');
+$must('#btnForce').onclick = () => confirmForceStop();
 
 window.addEventListener('beforeunload', (e) => {
   if (changedFiles().length) {
@@ -71,7 +71,7 @@ window.addEventListener('beforeunload', (e) => {
 document.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key === 's') {
     e.preventDefault();
-    $('#save').click();
+    $must('#save').click();
   }
 });
 initServerMode().then((ok) => {

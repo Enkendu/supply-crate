@@ -2,9 +2,9 @@
 
 import { html, setHtml } from './html.js';
 import { EnvFile, IniFile } from './ini-files.js';
-import { $, BACKUPS_PAGE, DISCORD_PAGE, NEW_PAGE, state } from './state.js';
+import { $, $must, BACKUPS_PAGE, DISCORD_PAGE, NEW_PAGE, state, openFile, openServerId } from './state.js';
 import { findPage, isPageIn, render, tellPagesServerOpened } from './pages.js';
-import { apiGet, apiPath, apiPost, apiPut } from './api.js';
+import { apiGet, apiPath, apiPost, apiPut, errorMessage, ApiError } from './api.js';
 import { loadBackups } from './backups.js';
 import { askToConfirm, askWarnMinutes } from './dialog.js';
 import { leaveManagerPage, openDiscordPage } from './discord.js';
@@ -13,7 +13,7 @@ import { openNewServerPage } from './new-server.js';
 import { followServerLog, openServerLog } from './server-log.js';
 import { changedFiles, toast, updateSaveButton } from './settings-pages.js';
 
-/** @import { FileId, Job } from './state.js' */
+/** @import { CrashSigns, FileId, Job, ServerSummary } from './state.js' */
 
 /**
  * Opened through the manager: list the servers, show the server buttons and open the last server
@@ -29,7 +29,7 @@ export async function initServerMode() {
   }
   state.mode = 'api';
   state.servers = j.servers;
-  ['openDir', 'openFiles'].forEach((id) => ($('#' + id).hidden = true));
+  ['openDir', 'openFiles'].forEach((id) => ($must('#' + id).hidden = true));
   [
     'serverSel',
     'srvState',
@@ -42,10 +42,10 @@ export async function initServerMode() {
     'btnStop',
     'btnRestart',
     'btnDiscord',
-  ].forEach((id) => ($('#' + id).hidden = false));
-  $('#btnDiscord').onclick = () => (state.cat === DISCORD_PAGE ? leaveManagerPage() : openDiscordPage());
+  ].forEach((id) => ($must('#' + id).hidden = false));
+  $must('#btnDiscord').onclick = () => (state.cat === DISCORD_PAGE ? leaveManagerPage() : openDiscordPage());
   fillServerDropdown();
-  $('#serverSel').onchange = async (e) => {
+  $must('#serverSel').onchange = async (e) => {
     const sel = /** @type {HTMLSelectElement} */ (e.target);
     if (sel.value === '__new') return openNewServerPage();
     if (changedFiles().length && !(await askToConfirm('Discard unsaved changes?'))) {
@@ -59,6 +59,7 @@ export async function initServerMode() {
       'Docker isn’t reachable by the manager, so server status is unknown. Run it as a user in the docker group.',
       true,
     );
+  /** @type {string | null | undefined} */
   let pick = null;
   try {
     pick = localStorage.getItem('arkServer');
@@ -67,7 +68,7 @@ export async function initServerMode() {
   }
   if (!state.servers.some((s) => s.id === pick)) pick = state.servers[0]?.id;
   if (pick) {
-    $('#serverSel').value = pick;
+    $must('#serverSel').value = pick;
     await loadServer(pick);
   } else {
     state.cat = NEW_PAGE;
@@ -79,8 +80,12 @@ export async function initServerMode() {
 }
 /** The open server's files as the manager last sent or saved them: saving sends them along, so the manager can
     tell when a file was changed somewhere else in the meantime. */
+/** @type {{ base: Partial<Record<FileId, string>> }} */
 const serverFiles = { base: {} };
-/** The job this page started last (server id + start time): its end is announced by refreshServerStatus. */
+/**
+ * The job this page started last (server id + start time): its end is announced by refreshServerStatus.
+ * @type {{ key: string | null }}
+ */
 const watchedJob = { key: null };
 /**
  * Announce the end of job (just started on server sid) when the status shows it has finished.
@@ -106,7 +111,7 @@ export async function loadServer(id) {
     state.G = new IniFile(j.files.G ?? '[ServerSettings]\n');
     state.M = new IniFile(j.files.M ?? '[/script/shootergame.shootergamemode]\n');
     state.env = j.files.env != null ? new EnvFile(j.files.env) : null;
-    $('#where').textContent = id;
+    $must('#where').textContent = id;
     if (!isPageIn(['advanced', 'settings', 'server'], state.cat) || findPage(state.cat)?.closesOnServer?.(id))
       state.cat = 'Administration';
     tellPagesServerOpened(id);
@@ -115,10 +120,13 @@ export async function loadServer(id) {
     loadLaunchLine();
     followServerLog(id);
   } catch (err) {
-    toast('Could not load server: ' + err.message, true);
+    toast('Could not load server: ' + errorMessage(err), true);
   }
 }
-/** Open this server again next time the page loads. */
+/**
+ * Open this server again next time the page loads.
+ * @param {string} id
+ */
 function rememberServer(id) {
   try {
     localStorage.setItem('arkServer', id);
@@ -127,35 +135,50 @@ function rememberServer(id) {
   }
 }
 /**
+ * The files and their bases as PUT servers/<id>/files takes them.
+ * @typedef {{ files: Partial<Record<FileId, string>>, base: Partial<Record<FileId, string>>, allowSaveFormat?: boolean }} FilesBody
+ */
+/**
+ * Send the files to the open server. When the manager refuses because the world needs -newsaveformat, ask, then
+ * send them again allowing it.
+ * @param {FilesBody} body
+ * @returns {Promise<{ saved: string[], backup: string } | null>}  the manager's answer, or null when not saved
+ */
+async function putServerFiles(body) {
+  const path = apiPath('servers', openServerId(), 'files');
+  try {
+    return await apiPut(path, body);
+  } catch (err) {
+    if (!(err instanceof ApiError) || err.code !== 'newsaveformat') throw err;
+    const saveAnyway = await askToConfirm(
+      `Warning: ${errorMessage(err)}\n\nIf you start the server like this it will fail to load the world and ` +
+        `crash-loop (start.sh refuses to start it).\n\nSave anyway?`,
+    );
+    if (!saveAnyway) return null;
+    body.allowSaveFormat = true;
+    return apiPut(path, body);
+  }
+}
+/**
  * Save the changed files to the open server (the manager backs up the old ones first).
  * @param {FileId[]} files
  * @returns {Promise<void>}
  */
 export async function saveFilesToServer(files) {
+  /** @type {[FileId, string][]} the files and the text sent */
+  const sent = files.map((f) => [f, openFile(f).text()]);
+  /** @type {FilesBody} */
   const body = { files: {}, base: {} };
-  for (const f of files) {
-    body.files[f] = state[f].text();
+  for (const [f, text] of sent) {
+    body.files[f] = text;
     body.base[f] = serverFiles.base[f];
   }
   try {
-    let j;
-    try {
-      j = await apiPut(apiPath('servers', state.server, 'files'), body);
-    } catch (err) {
-      if (err.code !== 'newsaveformat') throw err;
-      if (
-        !(await askToConfirm(
-          `Warning: ${err.message}\n\nIf you start the server like this it will fail to load the world and ` +
-            `crash-loop (start.sh refuses to start it).\n\nSave anyway?`,
-        ))
-      )
-        return;
-      body.allowSaveFormat = true;
-      j = await apiPut(apiPath('servers', state.server, 'files'), body);
-    }
-    for (const f of files) {
-      serverFiles.base[f] = body.files[f];
-      state[f].orig = body.files[f];
+    const j = await putServerFiles(body);
+    if (!j) return;
+    for (const [f, text] of sent) {
+      serverFiles.base[f] = text;
+      openFile(f).orig = text;
     }
     updateSaveButton();
     render();
@@ -166,9 +189,10 @@ export async function saveFilesToServer(files) {
         (running ? ' Click Restart to apply them.' : ' They apply next time the server starts.'),
     );
   } catch (err) {
-    toast('Save failed: ' + err.message, true);
+    toast('Save failed: ' + errorMessage(err), true);
   }
 }
+/** @type {Record<string, string>} the status chip while each kind of job runs */
 const JOB_CHIP_TEXT = {
   start: 'Starting…',
   stop: 'Stopping (saving)…',
@@ -180,6 +204,7 @@ const JOB_CHIP_TEXT = {
   import: 'Importing world…',
   remove: 'Removing…',
 };
+/** @type {Record<string, string>} each kind of job, as messages name it */
 const JOB_LABEL = {
   start: 'Start',
   stop: 'Stop',
@@ -203,7 +228,7 @@ export async function refreshServerStatus() {
     return;
   }
   const s = state.servers.find((x) => x.id === state.server),
-    chip = $('#srvState');
+    chip = $must('#srvState');
   if (!s) {
     chip.textContent = '—';
     chip.className = 'chip';
@@ -212,21 +237,33 @@ export async function refreshServerStatus() {
   const look = s.job?.running ? busyChip(s.job) : idleChip(s);
   chip.textContent = look.text;
   chip.className = look.cls;
-  if ('title' in look) chip.title = look.title;
+  if (look.title !== undefined) chip.title = look.title;
   updateActionButtons(s);
   updateRescueButtons(s);
-  if (s.job && !s.job.running && watchedJob.key === state.server + s.job.started) {
+  if (s.job && !s.job.running && watchedJob.key === s.id + s.job.started) {
     watchedJob.key = null;
     reportFinishedJob(s.job);
   }
 }
-/** The status chip while a job runs (a plain job keeps the chip's tooltip). */
+/**
+ * The look of the status chip: its text, class and (unless it keeps the old one) tooltip.
+ * @typedef {{ text: string, cls: string, title?: string }} ChipLook
+ */
+/**
+ * The status chip while a job runs (a plain job keeps the chip's tooltip).
+ * @param {Job} job
+ * @returns {ChipLook}
+ */
 function busyChip(job) {
   if (job.scheduled) return { text: 'Scheduled restart…', cls: 'chip busy', title: job.note || '' };
   if (job.guard) return { text: 'Crash guard stopping…', cls: 'chip bad', title: job.note || '' };
   return { text: JOB_CHIP_TEXT[job.action] || 'Working…', cls: 'chip busy' };
 }
-/** The status chip when no job runs. */
+/**
+ * The status chip when no job runs.
+ * @param {ServerSummary} s
+ * @returns {ChipLook}
+ */
 function idleChip(s) {
   if (s.state === 'restarting')
     return {
@@ -239,31 +276,44 @@ function idleChip(s) {
   if (s.state === 'running') return { text: 'Running', cls: 'chip run', title: s.status };
   return { text: s.state === 'unknown' ? 'Status unknown' : 'Stopped', cls: 'chip off', title: s.status || s.state };
 }
-/** Start, Stop and Restart: off while a job runs, when the server is already up (or down), or can't be. */
+/**
+ * Start, Stop and Restart: off while a job runs, when the server is already up (or down), or can't be.
+ * @param {ServerSummary} s
+ */
 function updateActionButtons(s) {
   const busy = Boolean(s.job?.running),
     unk = s.state === 'unknown';
   const startBlocked = busy || (!unk && s.state === 'running') || !s.canStart;
   const stopBlocked = busy || (!unk && s.state !== 'running') || !s.canStop;
-  $('#btnStart').disabled = startBlocked;
-  $('#btnStop').disabled = stopBlocked;
-  $('#btnRestart').disabled = stopBlocked || !s.canStart;
+  $must('#btnStart').disabled = startBlocked;
+  $must('#btnStop').disabled = stopBlocked;
+  $must('#btnRestart').disabled = stopBlocked || !s.canStart;
 }
-/** Force stop (shown only for a crash loop) and Save world (with its cool-down). */
+/**
+ * Force stop (shown only for a crash loop) and Save world (with its cool-down).
+ * @param {ServerSummary} s
+ */
 function updateRescueButtons(s) {
   const busy = Boolean(s.job?.running);
-  const fb = $('#btnForce');
+  const fb = $must('#btnForce');
   fb.hidden = !s.canStop || !inCrashLoop(s);
   fb.disabled = busy;
-  const sw = $('#btnSaveWorld');
+  const sw = $must('#btnSaveWorld');
   sw.disabled = busy || (s.state !== 'unknown' && s.state !== 'running') || s.saveCooldown > 0;
   sw.textContent = s.saveCooldown > 0 && !busy ? `Save world (${s.saveCooldown}s)` : 'Save world';
 }
-/** Whether Docker keeps restarting the server or the game keeps crashing. */
+/**
+ * Whether Docker keeps restarting the server or the game keeps crashing.
+ * @param {ServerSummary} s
+ * @returns {boolean}
+ */
 function inCrashLoop(s) {
   return s.state === 'restarting' || (s.state === 'running' && Boolean(s.crash?.loop));
 }
-/** A job this page started has ended: reload what it changed and say how it went. */
+/**
+ * A job this page started has ended: reload what it changed and say how it went.
+ * @param {Job} job
+ */
 function reportFinishedJob(job) {
   const label = JOB_LABEL[job.action] || job.action;
   reloadAfterJob(job);
@@ -279,7 +329,10 @@ function reportFinishedJob(job) {
   if ((job.action === 'stop' || job.action === 'restart') && /RCON|--force/.test(job.log))
     confirmForceStop(`${label} couldn't talk to the server:\n${tail}`);
 }
-/** Reload the backups list and the server's files where the ended job changed them. */
+/**
+ * Reload the backups list and the server's files where the ended job changed them.
+ * @param {Job} job
+ */
 function reloadAfterJob(job) {
   if (['restore', 'backup', 'import'].includes(job.action) && state.cat === BACKUPS_PAGE) loadBackups();
   if (
@@ -288,24 +341,30 @@ function reloadAfterJob(job) {
     job.exitCode === 0 &&
     !changedFiles().length
   )
-    loadServer(state.server); // server.env changed
+    loadServer(openServerId()); // server.env changed
   if (job.action === 'import') reloadAfterImport(); // server.env may have changed
 }
 function reloadAfterImport() {
   const c = state.cat;
-  loadServer(state.server).then(() => {
+  loadServer(openServerId()).then(() => {
     if (c === NEW_PAGE && state.cat !== NEW_PAGE) {
       state.cat = NEW_PAGE;
       render();
     }
   });
 }
+/**
+ * Why the server looks stuck in a crash loop, in a sentence or two.
+ * @param {ServerSummary} s
+ * @returns {string}
+ */
 function describeCrashLoop(s) {
+  /** @type {Partial<CrashSigns>} */
   const c = s.crash || {},
     r = [];
   if (s.state === 'restarting') r.push('Docker keeps restarting the container.');
   if (c.crashes) r.push(`The game crashed ${c.crashes} time${c.crashes > 1 ? 's' : ''} in the last 20 minutes.`);
-  else if (c.runs >= 3 && !c.since) r.push(`The game has started ${c.runs} times in the last 20 minutes.`);
+  else if ((c.runs ?? 0) >= 3 && !c.since) r.push(`The game has started ${c.runs} times in the last 20 minutes.`);
   if (c.failedLoad) r.push('ARK couldn’t load the world in the last 20 minutes (it wrote a FailedAndRestored.bak).');
   return r.join(' ');
 }
@@ -316,12 +375,14 @@ function describeCrashLoop(s) {
 export async function confirmForceStop(reason) {
   const s = state.servers.find((x) => x.id === state.server);
   if (!s) return;
-  const ls = s.crash?.lastSave,
-    ago = ls ? Math.round((Date.now() / 1000 - ls) / 60) : null;
-  const last = ls
-    ? `Last save: ${new Date(ls * 1000).toLocaleString()} (${ago < 120 ? ago + ' min' : Math.round(ago / 60) + ' h'}` +
-      ` ago). Anything since then is lost.`
-    : 'No saved world found.';
+  const ls = s.crash?.lastSave;
+  let last = 'No saved world found.';
+  if (ls) {
+    const ago = Math.round((Date.now() / 1000 - ls) / 60);
+    last =
+      `Last save: ${new Date(ls * 1000).toLocaleString()} (${ago < 120 ? ago + ' min' : Math.round(ago / 60) + ' h'}` +
+      ` ago). Anything since then is lost.`;
+  }
   const why = reason || describeCrashLoop(s) || '';
   if (
     !(await askToConfirm(
@@ -333,6 +394,12 @@ export async function confirmForceStop(reason) {
     return;
   runServerAction('forcestop');
 }
+/** @type {Record<string, string>} what the page says when a job starts (other jobs: a stop's message) */
+const ACTION_STARTED = {
+  start: 'Starting. First boot after an update can take 5–15 minutes.',
+  save: 'Saving the world… players can keep playing.',
+  forcestop: 'Force stopping (no save)…',
+};
 /**
  * Run start, stop, restart, save or forcestop on the open server (asking first where needed).
  * @param {string} action
@@ -343,28 +410,30 @@ export async function runServerAction(action) {
   const body = await actionBody(action);
   if (!body) return;
   try {
-    const j = await apiPost(apiPath('servers', state.server, action), body);
-    watchJob(state.server, j.job);
-    if ($('#logPanel').hidden && action !== 'save') openServerLog();
-    toast(
-      {
-        start: 'Starting. First boot after an update can take 5–15 minutes.',
-        save: 'Saving the world… players can keep playing.',
-        forcestop: 'Force stopping (no save)…',
-      }[action] || 'Working… the server warns players, saves, then shuts down cleanly.',
-    );
+    const sid = openServerId();
+    const j = await apiPost(apiPath('servers', sid, action), body);
+    watchJob(sid, j.job);
+    if ($must('#logPanel').hidden && action !== 'save') openServerLog();
+    toast(ACTION_STARTED[action] || 'Working… the server warns players, saves, then shuts down cleanly.');
     refreshServerStatus();
   } catch (err) {
-    toast(err.message, true);
+    toast(errorMessage(err), true);
   }
 }
-/** Before a start or restart, offer to save unsaved changes so the server uses them. */
+/**
+ * Before a start or restart, offer to save unsaved changes so the server uses them.
+ * @param {string} action
+ */
 async function offerToSaveFirst(action) {
   if (!changedFiles().length || ['save', 'forcestop', 'stop'].includes(action)) return;
   if (await askToConfirm('You have unsaved changes. Save them first so the server uses them?'))
     await saveFilesToServer(changedFiles());
 }
-/** The request body for ACTION: a stop or restart asks how many minutes to warn players (null: cancelled). */
+/**
+ * The request body for ACTION: a stop or restart asks how many minutes to warn players (null: cancelled).
+ * @param {string} action
+ * @returns {Promise<{ warnMinutes?: number } | null>}
+ */
 async function actionBody(action) {
   if (action !== 'stop' && action !== 'restart') return {};
   const warnMinutes = await askWarnMinutes();

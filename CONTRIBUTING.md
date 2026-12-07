@@ -91,8 +91,11 @@ come from there, so a new page is one new file whose `init...()` registers it, c
 plain JavaScript, with types in JSDoc comments (`@param`, `@returns`, `@typedef`): every exported function has them,
 and shared types such as `Page`, `Setting`, `GameData` and `Html` sit next to their owner and are imported with
 `/** @import { Html } from './html.js' */`. `npm run typecheck` checks them with the TypeScript compiler (settings in
-`tsconfig.json`). Elements are found with `$(selector)` and `$$(selector)` from `state.js`, which the type check knows
-(ESLint refuses a direct `querySelector`). Functions stay short and simple, as in the Python code: ESLint fails on
+`tsconfig.json`, strict mode). Elements are found with `$(selector)` and `$$(selector)` from `state.js`, which the type check knows
+(ESLint refuses a direct `querySelector`); `$must(selector)` is for an element that is always there and throws if
+it isn't. Open files are read with `openFile('M')` and the open server with `openServerId()`; an error caught as
+`unknown` becomes text with `errorMessage(err)`. All modules are joined into one script, so top-level names must be
+unique across `editor/js/`. Functions stay short and simple, as in the Python code: ESLint fails on
 more than 60 lines, a complexity over 10, more than 4 parameters or more than 4 levels of nesting; split such a
 function into named steps. Tests are in `tests/js/` and `tests/browser/` (see Tests below). Looks live in `style.css`, never in `style=""`: colours, spacing (`--space-N`) and corner radii
 (`--radius-N`) come from the custom properties at its top, small layout helpers (`mt-8`, `grow`, `hstack`, …) sit at

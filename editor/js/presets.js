@@ -2,10 +2,10 @@
 
 import { html } from './html.js';
 import { CATALOG, GAME_SECTION, GUS_SECTION, LIST_FAMILIES } from './constants.js';
-import { $, $$, PRESETS_PAGE, labelFromKey, openServerName, state } from './state.js';
+import { $, $$, $must, PRESETS_PAGE, labelFromKey, openServerName, state } from './state.js';
 import { IniFile } from './ini-files.js';
 import { registerPage, render } from './pages.js';
-import { apiGet, apiPath, apiPost, apiPut } from './api.js';
+import { apiGet, apiPath, apiPost, apiPut, errorMessage } from './api.js';
 import { askToConfirm } from './dialog.js';
 import { changedFiles, toast, updateSaveButton } from './settings-pages.js';
 /** @import { Html } from './html.js' */
@@ -173,7 +173,7 @@ const openFiles = () => ({ G: state.G, M: state.M });
 
 /** @returns {Html} */
 function changesHtml() {
-  const ch = presetState.changes;
+  const ch = presetState.changes ?? [];
   let h = html`<h2>Changes from ${presetState.changesFrom}</h2>`;
   if (!ch.length)
     return html`${h}<div class="note">Nothing to change: this server already has the same settings.</div>\n  <div class="toolbar"><button type="button" class="btn" id="psClose">Close</button></div>`;
@@ -186,7 +186,8 @@ function changesHtml() {
 }
 /** @returns {Html} */
 function presetListHtml() {
-  if (presetState.error) return html`<div class="note warn">${presetState.error}</div>`;
+  if (presetState.error)
+    return html`<div class="note warn">${presetState.error}</div><div class="toolbar"><button type="button" class="btn" id="psRetry">Try again</button></div>`;
   if (!presetState.presets) return html`<div class="help">Loading…</div>`;
   if (!presetState.presets.length) return html`<div class="help">No presets yet.</div>`;
   const rows = presetState.presets.map(
@@ -212,9 +213,9 @@ function presetsPageHtml() {
 }
 
 /** Fetch the presets (and the rule for what is never copied) from the manager, once: saving and deleting
- * update the list from their answers. */
+ * update the list from their answers. After a failure it waits for Try again. */
 async function loadPresets() {
-  if (presetState.presets || presetState.loading) return;
+  if (presetState.presets || presetState.loading || presetState.error) return;
   presetState.loading = true;
   try {
     const j = await apiGet(apiPath('presets'));
@@ -222,7 +223,7 @@ async function loadPresets() {
     presetState.excluded = j.excluded;
     presetState.error = '';
   } catch (err) {
-    presetState.error = "Couldn't load the presets: " + err.message;
+    presetState.error = "Couldn't load the presets: " + errorMessage(err);
   }
   presetState.loading = false;
   if (state.cat === PRESETS_PAGE) render();
@@ -240,7 +241,7 @@ function showChanges(settings, from) {
 }
 /** Show what copying the chosen server's settings would change. */
 async function copyFromServer() {
-  const sid = $('#psSource').value;
+  const sid = $must('#psSource').value;
   presetState.source = sid;
   try {
     const j = await apiGet(apiPath('servers', sid, 'files'));
@@ -250,15 +251,15 @@ async function copyFromServer() {
     };
     showChanges(settingsOf(files, presetState.excluded), state.servers.find((s) => s.id === sid)?.name || sid);
   } catch (err) {
-    toast("Couldn't read that server's settings: " + err.message, true);
+    toast("Couldn't read that server's settings: " + errorMessage(err), true);
   }
 }
 /** Save the open server's settings as a preset under the typed name. */
 async function savePreset() {
-  const name = $('#psName').value.trim();
+  const name = $must('#psName').value.trim();
   if (!name) {
     toast('Type a name for the preset first.', true);
-    $('#psName').focus();
+    $must('#psName').focus();
     return;
   }
   if (
@@ -277,7 +278,7 @@ async function savePreset() {
     toast(`Saved the preset ${j.preset.name} (${j.preset.settings.length} settings).`);
     render();
   } catch (err) {
-    toast("Couldn't save the preset: " + err.message, true);
+    toast("Couldn't save the preset: " + errorMessage(err), true);
   }
 }
 /**
@@ -290,12 +291,12 @@ async function deletePreset(p) {
     presetState.presets = (await apiPost(apiPath('presets', 'delete'), { name: p.name })).presets;
     render();
   } catch (err) {
-    toast("Couldn't delete the preset: " + err.message, true);
+    toast("Couldn't delete the preset: " + errorMessage(err), true);
   }
 }
 /** Apply the ticked changes in the editor. */
 function applyTicked() {
-  const picked = presetState.changes.filter((_, i) => presetState.ticked.has(i));
+  const picked = (presetState.changes ?? []).filter((_, i) => presetState.ticked.has(i));
   applyChanges(openFiles(), picked);
   presetState.changes = null;
   updateSaveButton();
@@ -305,15 +306,23 @@ function applyTicked() {
   );
 }
 function wirePresetsPage() {
+  /**
+   * @param {string} sel
+   * @param {() => unknown} fn
+   */
   const on = (sel, fn) => {
     const el = $(sel);
     if (el) el.onclick = fn;
   };
+  on('#psRetry', () => {
+    presetState.error = '';
+    loadPresets();
+  });
   on('#psCopy', copyFromServer);
   on('#psSave', savePreset);
   on('#psApply', applyTicked);
   on('#psAll', () => {
-    presetState.ticked = new Set(presetState.changes.map((_, i) => i));
+    presetState.ticked = new Set((presetState.changes ?? []).map((_, i) => i));
     render();
   });
   on('#psNone', () => {
@@ -326,17 +335,18 @@ function wirePresetsPage() {
   });
   const name = $('#psName');
   if (name) name.onkeydown = (e) => e.key === 'Enter' && savePreset();
+  const presets = presetState.presets ?? [];
   for (const b of $$('[data-psshow]')) {
-    const p = presetState.presets[Number(b.dataset.psshow)];
+    const p = presets[Number(b.dataset.psshow)];
     b.onclick = () => showChanges(p.settings, `the preset ${p.name}`);
   }
-  for (const b of $$('[data-psdel]')) b.onclick = () => deletePreset(presetState.presets[Number(b.dataset.psdel)]);
+  for (const b of $$('[data-psdel]')) b.onclick = () => deletePreset(presets[Number(b.dataset.psdel)]);
   for (const c of $$('[data-pstick]'))
     c.onchange = () => {
       const i = Number(c.dataset.pstick);
       if (c.checked) presetState.ticked.add(i);
       else presetState.ticked.delete(i);
-      const b = $('#psApply');
+      const b = $must('#psApply');
       const n = presetState.ticked.size;
       b.disabled = !n;
       b.textContent = `Apply ${n} change${n === 1 ? '' : 's'}`;

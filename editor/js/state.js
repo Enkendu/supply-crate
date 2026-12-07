@@ -30,7 +30,7 @@ import { IniFile } from './ini-files.js';
  * @property {number | null} exitCode  its exit code once it has finished
  * @property {string} log  the end of its output
  * @property {string} note  a line about it, e.g. who asked for it
- * @property {object | null} scheduled  set when a schedule started it
+ * @property {string | null} scheduled  why a schedule started it (null when none did)
  * @property {boolean} guard  whether the crash guard started it
  */
 /**
@@ -59,12 +59,13 @@ import { IniFile } from './ini-files.js';
  *   q, onlyChanged, extraFams   the settings pages' search box, filter and extra list families
  */
 /**
- * @type {{
+ * @typedef {{
  *   mode: 'api' | null, servers: ServerSummary[], server: string | null,
  *   G: IniFile | null, M: IniFile | null, env: EnvFile | null, names: Partial<Record<FileId, string>>,
  *   warnings: string[], cat: string, q: string, onlyChanged: boolean, extraFams: Set<string>
- * }}
+ * }} State
  */
+/** @type {State} */
 export const state = {
   mode: null, // 'api' when opened through the manager; null with files from this PC (or none)
   servers: [], // the manager's servers: [{id, name, state, ...}]
@@ -102,6 +103,18 @@ export const $$ = (selector, root = document) => [
   // eslint-disable-next-line no-restricted-syntax -- this is the helper the rule points to
   .../** @type {NodeListOf<PageElement>} */ (root.querySelectorAll(selector)),
 ];
+/**
+ * The element matching a CSS selector that the page has at this point (one it always has, or has just drawn).
+ * Throws when it is missing: that is a mistake in the page, not something the user can cause.
+ * @param {string} selector
+ * @param {ParentNode} [root]
+ * @returns {PageElement}
+ */
+export function $must(selector, root = document) {
+  const el = $(selector, root);
+  if (!el) throw new Error(`The page has no ${selector}.`);
+  return el;
+}
 export const CATEGORY_ORDER = [...new Set(CATALOG.map((c) => c.c))];
 export const KNOWN_KEYS = new Set(CATALOG.map((c) => c.k.toLowerCase()));
 export const PLAYERS_PAGE = 'Players & console';
@@ -191,6 +204,7 @@ export function setKeepingOriginalText(f, sec, key, v) {
 export function writeSetting(c, v) {
   for (const [f, sec] of settingLocations(c)) setKeepingOriginalText(f, sec, c.k, v);
 }
+/** @type {Partial<Record<IniFileId, { t: string, ini: IniFile }>>} */
 const originalIniCache = {};
 /**
  * File f as it was when opened (or last saved), or null when it isn't open.
@@ -200,8 +214,9 @@ const originalIniCache = {};
 function originalIni(f) {
   const o = state[f]?.orig;
   if (o === undefined) return null;
-  if (originalIniCache[f]?.t !== o) originalIniCache[f] = { t: o, ini: new IniFile(o) };
-  return originalIniCache[f].ini;
+  let cached = originalIniCache[f];
+  if (cached?.t !== o) cached = originalIniCache[f] = { t: o, ini: new IniFile(o) };
+  return cached.ini;
 }
 /**
  * Setting c's value when the files were opened (or last saved), or undefined.
@@ -248,11 +263,31 @@ export function formatNumber(v) {
   return String(+n.toFixed(6));
 }
 /**
+ * The open file f: GameUserSettings.ini, Game.ini or server.env. Throws when it isn't open (pages that edit a file
+ * only show while it is).
+ * @template {FileId} F
+ * @param {F} f
+ * @returns {NonNullable<State[F]>}
+ */
+export function openFile(f) {
+  const file = state[f];
+  if (!file) throw new Error(`The file ${f} isn't open.`);
+  return /** @type {NonNullable<State[F]>} */ (file);
+}
+/**
+ * The open server's id. Throws when none is open: the pages that talk to a server only show while one is.
+ * @returns {string}
+ */
+export function openServerId() {
+  if (!state.server) throw new Error('No server is open.');
+  return state.server;
+}
+/**
  * The open server's name (its id while the list hasn't got it).
  * @returns {string}
  */
 export function openServerName() {
-  return state.servers.find((s) => s.id === state.server)?.name || state.server;
+  return state.servers.find((s) => s.id === state.server)?.name || state.server || '';
 }
 /**
  * A time (Unix seconds) as a local date and time, e.g. 6 Dec 2026, 14:05.

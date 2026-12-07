@@ -2,7 +2,7 @@
    the pages read it through the functions below ---------- */
 
 import { html, joinHtml } from './html.js';
-import { apiGet, apiPath } from './api.js';
+import { apiGet, apiPath, errorMessage } from './api.js';
 import { formatBackupSize } from './backups.js';
 import { formatDateTime } from './state.js';
 
@@ -33,7 +33,7 @@ import { formatDateTime } from './state.js';
 const worldsState = { list: null, err: null, loading: null, exclude: undefined, waiters: [] };
 /**
  * Ask the manager for the worlds that can be imported (leaving out the server exclude); then() runs when they come.
- * @param {string | null} exclude
+ * @param {string | null | undefined} exclude
  * @param {() => void} [then]
  * @returns {Promise<void>}
  */
@@ -48,7 +48,7 @@ export async function loadWorlds(exclude, then) {
   try {
     list = (await apiGet(apiPath('worlds', { exclude: exclude || null }))).sources;
   } catch (e) {
-    err = e.message;
+    err = errorMessage(e);
   }
   if (worldsState.loading !== key) return; // a newer request replaced this one
   worldsState.list = list;
@@ -61,7 +61,7 @@ export async function loadWorlds(exclude, then) {
 }
 /**
  * Whether the list has come, asked for with the same exclude.
- * @param {string | null} exclude
+ * @param {string | null | undefined} exclude
  * @returns {boolean}
  */
 export function worldsListedFor(exclude) {
@@ -110,11 +110,19 @@ export function worldInfoHtml(src) {
   bits.push(modCountText(src.mods));
   return joinHtml(bits, ' · ');
 }
-/** "3 players, 1 tribe". */
+/**
+ * "3 players, 1 tribe".
+ * @param {World} src
+ * @returns {string}
+ */
 function playersAndTribesText(src) {
   return `${src.players} player${src.players == 1 ? '' : 's'}, ${src.tribes} tribe${src.tribes == 1 ? '' : 's'}`;
 }
-/** "2 mods" or "no mods". */
+/**
+ * "2 mods" or "no mods".
+ * @param {string[] | undefined} mods
+ * @returns {string}
+ */
 function modCountText(mods) {
   return mods?.length ? `${mods.length} mod${mods.length == 1 ? '' : 's'}` : 'no mods';
 }
@@ -128,6 +136,7 @@ function modCountText(mods) {
  */
 export function worldSelectHtml(id, value, map) {
   if (!worldsState.list) return html``;
+  /** @type {Record<string, World[]>} */
   const groups = {};
   for (const s of worldsState.list) (groups[s.group] = groups[s.group] || []).push(s);
   let h = html`<select class="btn" id="${id}"><option value="">Choose a world…</option>`;
@@ -138,7 +147,13 @@ export function worldSelectHtml(id, value, map) {
   }
   return html`${h}</select>`;
 }
-/** One world of the select: picked if it is VALUE, turned off if MAP is given and it is another map. */
+/**
+ * One world of the select: picked if it is VALUE, turned off if MAP is given and it is another map.
+ * @param {World} s
+ * @param {string} value
+ * @param {string} [map]
+ * @returns {Html}
+ */
 function worldOptionHtml(s, value, map) {
   const off = map && s.map !== map;
   return html`<option value="${s.id}" ${s.id === value ? 'selected' : ''} ${off ? 'disabled' : ''}>${s.label}${map && !off ? '' : ` (${s.map})`}</option>`;

@@ -1,10 +1,10 @@
 /* ---------- backups ---------- */
 
 import { html, setHtml } from './html.js';
-import { $, $$, BACKUPS_PAGE, REMOVE_PAGE, formatDateTime, state } from './state.js';
+import { $$, $must, BACKUPS_PAGE, REMOVE_PAGE, formatDateTime, state, openServerId } from './state.js';
 import { goToPage, listen } from './components.js';
 import { registerPage, renderNav } from './pages.js';
-import { apiGet, apiPath, apiPost } from './api.js';
+import { apiGet, apiPath, apiPost, errorMessage } from './api.js';
 import { askToConfirm, askWarnMinutes } from './dialog.js';
 import { loadServer, refreshServerStatus, watchJob } from './server-api.js';
 import { openServerLog } from './server-log.js';
@@ -21,7 +21,51 @@ import {
   worldsListedFor,
 } from './worlds.js';
 
+/** @import { Html } from './html.js' */
+/** @import { World } from './worlds.js' */
+
+/**
+ * One restorable thing: a backup, an undo point (kind aside), ARK's dated or recovery copy, or a settings backup.
+ * scope says what restoring it puts back: full (world and players), world, or settings.
+ * @typedef {object} BackupItem
+ * @property {string} id
+ * @property {string} kind  backup, aside, save, bak or settings
+ * @property {string} scope
+ * @property {string} name
+ * @property {number} time  Unix seconds
+ * @property {number} size  bytes
+ * @property {boolean} restorable
+ * @property {string} note
+ */
+/**
+ * The saved world now: its file, whether it exists, when it was saved, its size, warnings and map.
+ * @typedef {{ file: string, exists: boolean, time: number, size: number, warnings: string[], map: string }} CurrentWorld
+ */
+/**
+ * GET servers/<id>/backups: the backups, the current world and the container's state.
+ * @typedef {{ items: BackupItem[], current: CurrentWorld, state: string }} BackupsList
+ */
+/**
+ * Whether a backup's world fits the launch options (match false: it doesn't), its format and a sentence on it.
+ * @typedef {{ match?: boolean, format?: string, text?: string }} FormatCheck
+ */
+/**
+ * The server shown, its backups (or why they couldn't be read), which tables show all their rows, and whether a
+ * request runs.
+ * @type {{
+ *   srv: string | null, data: BackupsList | null, err: string | null, showAll: Record<string, boolean>,
+ *   busy: boolean
+ * }}
+ */
 const backupsState = { srv: null, data: null, err: null, showAll: {}, busy: false };
+/**
+ * The backups, which the page's parts and handlers only use once they are loaded.
+ * @returns {BackupsList}
+ */
+function loadedBackups() {
+  if (!backupsState.data) throw new Error('The backups are not loaded.');
+  return backupsState.data;
+}
 const BK_SECTIONS = [
   [
     'backup',
@@ -81,7 +125,7 @@ function isServerBusy() {
  * @returns {Promise<void>}
  */
 export async function loadBackups() {
-  const srv = state.server;
+  const srv = openServerId();
   try {
     const j = await apiGet(apiPath('servers', srv, 'backups'));
     if (srv !== state.server) return;
@@ -89,28 +133,35 @@ export async function loadBackups() {
     backupsState.err = null;
   } catch (err) {
     if (srv !== state.server) return;
-    backupsState.err = err.message;
+    backupsState.err = errorMessage(err);
   }
   if (state.cat === BACKUPS_PAGE) {
-    setHtml($('#main'), backupsPageHtml());
+    setHtml($must('#main'), backupsPageHtml());
     wireBackupsPage();
   }
   renderNav();
 }
+/**
+ * The table of one kind of backup (the newest 8 unless Show all).
+ * @param {string} kind
+ * @returns {Html}
+ */
 function backupsTableHtml(kind) {
-  const all = backupsState.data.items.filter((i) => i.kind === kind),
+  const items = loadedBackups().items;
+  const all = items.filter((i) => i.kind === kind),
     LIM = 8;
   const rows = backupsState.showAll[kind] ? all : all.slice(0, LIM);
   let h = html`<table class="bk"><thead><tr><th>When</th><th class="w">What</th><th>Size</th><th></th></tr></thead><tbody>`;
   for (const it of rows) {
-    const i = backupsState.data.items.indexOf(it);
-    h = html`${h}<tr class="${it.restorable ? '' : 'no'}"><td><div class="when">${formatDateTime(it.time)}</div><div class="ago">${formatTimeAgo(it.time)}</div></td>\n      <td class="w">${it.note}<div class="nm">${it.name}</div></td><td class="sz">${formatBackupSize(it.size)}</td>\n      <td class="a"><a class="btn small" href="${apiPath('servers', state.server, 'backups', 'download', { id: it.id })}" download title="Download a copy to this device">Download</a>\n      ${it.restorable ? html`<button type="button" class="btn small" data-restore="${i}">Restore</button>` : ''}${kind === 'aside' ? html` <button type="button" class="btn small danger" data-bkdel="${i}" title="Permanently delete this undo point">Delete</button>` : ''}</td></tr>`;
+    const i = items.indexOf(it);
+    h = html`${h}<tr class="${it.restorable ? '' : 'no'}"><td><div class="when">${formatDateTime(it.time)}</div><div class="ago">${formatTimeAgo(it.time)}</div></td>\n      <td class="w">${it.note}<div class="nm">${it.name}</div></td><td class="sz">${formatBackupSize(it.size)}</td>\n      <td class="a"><a class="btn small" href="${apiPath('servers', openServerId(), 'backups', 'download', { id: it.id })}" download title="Download a copy to this device">Download</a>\n      ${it.restorable ? html`<button type="button" class="btn small" data-restore="${i}">Restore</button>` : ''}${kind === 'aside' ? html` <button type="button" class="btn small danger" data-bkdel="${i}" title="Permanently delete this undo point">Delete</button>` : ''}</td></tr>`;
   }
   h = html`${h}</tbody></table>`;
   if (all.length > LIM)
     h = html`${h}<div class="toolbar"><button type="button" class="btn small" data-more="${kind}">${backupsState.showAll[kind] ? 'Show fewer' : `Show all ${all.length}`}</button></div>`;
   return h;
 }
+/** @returns {Html} */
 function backupsPageHtml() {
   if (backupsState.err && !backupsState.data)
     return html`<div class="note warn">Couldn’t load backups: ${backupsState.err}</div><div class="toolbar"><button type="button" class="btn" id="bkReload">Try again</button></div>`;
@@ -122,7 +173,12 @@ function backupsPageHtml() {
   h = html`${h}<div class="toolbar mt-22"><button type="button" class="btn small danger" id="bkRemove">Remove this server…</button><span class="help">Takes it out of the manager and moves its folder to Archive/. Nothing is deleted.</span></div>`;
   return h;
 }
-/** The saved world now, its warnings, and Back up now. */
+/**
+ * The saved world now, its warnings, and Back up now.
+ * @param {BackupsList} d
+ * @param {boolean} busy  whether the server has a job running
+ * @returns {Html}
+ */
 function currentWorldHtml(d, busy) {
   const c = d.current,
     running = d.state === 'running';
@@ -133,15 +189,25 @@ function currentWorldHtml(d, busy) {
   h = html`${h}<div class="toolbar"><button type="button" class="btn primary" id="bkNow" ${busy || !c.exists ? 'disabled' : ''}>Back up now</button>\n    <span class="help">${running ? 'Saves the world first (players keep playing), then writes a backup.' : 'Writes a backup of the saved world.'}</span>\n    <span class="grow"></span><button type="button" class="btn small" id="bkImportJump" ${busy ? 'disabled' : ''}>Import a world…</button><button type="button" class="btn small" id="bkReload">Refresh</button></div>`;
   return busy ? html`${h}${busyNoteHtml()}` : h;
 }
+/**
+ * @param {CurrentWorld} c
+ * @returns {Html}
+ */
 function savedWorldHtml(c) {
   return c.exists
     ? html`<b>${c.file}</b><span>last saved ${formatDateTime(c.time)} <span class="help">(${formatTimeAgo(c.time)})</span></span><span class="help">${formatBackupSize(c.size)}</span>`
     : html`<b>No saved world yet</b><span class="help">${c.file} appears after the server’s first save.</span>`;
 }
+/** @returns {Html} */
 function busyNoteHtml() {
   return html`<div class="note">The server is busy (${state.servers.find((x) => x.id === state.server)?.job?.action || 'working'}). Restore is available again when it finishes. Follow along in the Server log.</div>`;
 }
-/** Backups, then undo points (with Delete older…), each as a table. */
+/**
+ * Backups, then undo points (with Delete older…), each as a table.
+ * @param {BackupItem[]} items
+ * @param {boolean} busy
+ * @returns {Html}
+ */
 function backupSectionsHtml(items, busy) {
   let h = html``;
   for (const [kind, title, help] of BK_SECTIONS) {
@@ -153,11 +219,20 @@ function backupSectionsHtml(items, busy) {
   }
   return h;
 }
+/**
+ * @param {BackupItem[]} items
+ * @param {boolean} busy
+ * @returns {Html}
+ */
 function deleteOlderHtml(items, busy) {
   const tot = olderUndoPoints(items).reduce((a, i) => a + i.size, 0);
   return html`<div class="toolbar"><button type="button" class="btn small danger" id="bkDelOld" ${busy ? 'disabled' : ''}>Delete older undo points…</button><span class="help">Keeps the newest one; frees ${formatBackupSize(tot)}.</span></div>`;
 }
-/** Every undo point but the newest. */
+/**
+ * Every undo point but the newest.
+ * @param {BackupItem[]} items
+ * @returns {BackupItem[]}
+ */
 function olderUndoPoints(items) {
   return items.filter((i) => i.kind === 'aside').slice(1);
 }
@@ -168,11 +243,11 @@ function wireBackupsPage() {
   }
   listen('#bkReload', 'click', () => {
     backupsState.data = null;
-    setHtml($('#main'), backupsPageHtml());
+    setHtml($must('#main'), backupsPageHtml());
     loadBackups();
   });
   if (!backupsState.data) return;
-  $('#bkNow').onclick = createBackup;
+  $must('#bkNow').onclick = createBackup;
   wireBackupRows();
   listen('#bkDelOld', 'click', deleteOlderUndoPoints);
   wireImportSection();
@@ -184,20 +259,25 @@ function wireBackupRows() {
   $$('[data-more]').forEach(
     (b) =>
       (b.onclick = () => {
-        backupsState.showAll[b.dataset.more] = !backupsState.showAll[b.dataset.more];
-        setHtml($('#main'), backupsPageHtml());
+        const kind = b.dataset.more ?? '';
+        backupsState.showAll[kind] = !backupsState.showAll[kind];
+        setHtml($must('#main'), backupsPageHtml());
         wireBackupsPage();
       }),
   );
   $$('[data-restore]').forEach((b) => {
     b.disabled = isServerBusy();
-    b.onclick = () => restoreBackup(backupsState.data.items[b.dataset.restore]);
+    b.onclick = () => restoreBackup(loadedBackups().items[Number(b.dataset.restore)]);
   });
   $$('[data-bkdel]').forEach((b) => {
     b.disabled = isServerBusy();
-    b.onclick = () => deleteUndoPoint(backupsState.data.items[b.dataset.bkdel]);
+    b.onclick = () => deleteUndoPoint(loadedBackups().items[Number(b.dataset.bkdel)]);
   });
 }
+/**
+ * Delete one undo point (after asking).
+ * @param {BackupItem} it
+ */
 function deleteUndoPoint(it) {
   deleteBackups(
     [it],
@@ -208,8 +288,9 @@ function deleteUndoPoint(it) {
   );
 }
 function deleteOlderUndoPoints() {
-  const all = backupsState.data.items.filter((i) => i.kind === 'aside'),
-    old = olderUndoPoints(backupsState.data.items),
+  const items = loadedBackups().items;
+  const all = items.filter((i) => i.kind === 'aside'),
+    old = olderUndoPoints(items),
     tot = old.reduce((a, i) => a + i.size, 0);
   deleteBackups(
     old,
@@ -231,34 +312,44 @@ function openImportSection() {
   rerenderBackupsPage();
   if (!worldsListedFor(state.server)) loadWorlds(state.server, rerenderBackupsPage);
 }
+/**
+ * Delete undo points after asking MSG, then read the list again.
+ * @param {BackupItem[]} items
+ * @param {string} msg
+ */
 async function deleteBackups(items, msg) {
   if (!(await askToConfirm(msg))) return;
   try {
-    const j = await apiPost(apiPath('servers', state.server, 'backups', 'delete'), { ids: items.map((i) => i.id) });
+    const j = await apiPost(apiPath('servers', openServerId(), 'backups', 'delete'), { ids: items.map((i) => i.id) });
     toast(
       `Deleted ${j.deleted.length} undo point${j.deleted.length === 1 ? '' : 's'}, freed ${formatBackupSize(j.freed)}.`,
     );
   } catch (err) {
-    toast(err.message, true);
+    toast(errorMessage(err), true);
   }
   backupsState.data = null;
-  setHtml($('#main'), backupsPageHtml());
+  setHtml($must('#main'), backupsPageHtml());
   loadBackups();
 }
 async function createBackup() {
   try {
-    const j = await apiPost(apiPath('servers', state.server, 'backups', 'create'));
-    watchJob(state.server, j.job);
-    toast(backupsState.data.state === 'running' ? 'Saving the world, then backing up…' : 'Backing up…');
+    const sid = openServerId();
+    const j = await apiPost(apiPath('servers', sid, 'backups', 'create'));
+    watchJob(sid, j.job);
+    toast(loadedBackups().state === 'running' ? 'Saving the world, then backing up…' : 'Backing up…');
     refreshServerStatus();
-    setHtml($('#main'), backupsPageHtml());
+    setHtml($must('#main'), backupsPageHtml());
     wireBackupsPage();
   } catch (err) {
-    toast(err.message, true);
+    toast(errorMessage(err), true);
   }
 }
+/**
+ * Restore a backup or undo point (after the save-format check and asking), or a settings backup.
+ * @param {BackupItem} it
+ */
 async function restoreBackup(it) {
-  const running = backupsState.data.state === 'running';
+  const running = loadedBackups().state === 'running';
   if (it.scope === 'settings') {
     await restoreSettings(it, running);
     return;
@@ -270,22 +361,27 @@ async function restoreBackup(it) {
   if (!options) return;
   try {
     const body = { id: it.id, ...options, matchFormat: format.matchFormat };
-    const j = await apiPost(apiPath('servers', state.server, 'backups', 'restore'), body);
-    watchJob(state.server, j.job);
-    if ($('#logPanel').hidden) openServerLog();
+    const sid = openServerId();
+    const j = await apiPost(apiPath('servers', sid, 'backups', 'restore'), body);
+    watchJob(sid, j.job);
+    if ($must('#logPanel').hidden) openServerLog();
     toast(
       running
         ? 'Restoring: the server warns players, saves and stops first. Follow along in the Server log.'
         : 'Restoring… follow along in the Server log.',
     );
     refreshServerStatus();
-    setHtml($('#main'), backupsPageHtml());
+    setHtml($must('#main'), backupsPageHtml());
     wireBackupsPage();
   } catch (err) {
-    toast(err.message, true);
+    toast(errorMessage(err), true);
   }
 }
-/** Put back the settings files of a settings backup (the server keeps running). */
+/**
+ * Put back the settings files of a settings backup (the server keeps running).
+ * @param {BackupItem} it
+ * @param {boolean} running
+ */
 async function restoreSettings(it, running) {
   if (
     changedFiles().length &&
@@ -303,23 +399,26 @@ async function restoreSettings(it, running) {
   )
     return;
   try {
-    const j = await apiPost(apiPath('servers', state.server, 'backups', 'restore'), { id: it.id });
+    const j = await apiPost(apiPath('servers', openServerId(), 'backups', 'restore'), { id: it.id });
     toast(`Restored ${j.settings.restored.join(', ')}. Previous versions: ${j.settings.previous}.`);
-    await loadServer(state.server);
+    await loadServer(openServerId());
     loadBackups();
   } catch (err) {
-    toast(err.message, true);
+    toast(errorMessage(err), true);
   }
 }
 /**
  * Does the backup's world fit the launch options? (-newsaveformat worlds only load with -newsaveformat.)
  * Returns {fc, matchFormat}, or null when the user doesn't restore after a mismatch.
+ * @param {BackupItem} it
+ * @returns {Promise<{ fc: FormatCheck | null, matchFormat: boolean } | null>}
  */
 async function checkSaveFormat(it) {
+  /** @type {FormatCheck | null} */
   let fc = null;
   try {
     toast('Checking the backup’s save format…');
-    fc = await apiGet(apiPath('servers', state.server, 'backups', 'format', { id: it.id }));
+    fc = await apiGet(apiPath('servers', openServerId(), 'backups', 'format', { id: it.id }));
   } catch {
     // no answer: restore without the save-format warning
   }
@@ -332,6 +431,13 @@ async function checkSaveFormat(it) {
   );
   return ok ? { fc, matchFormat: true } : null;
 }
+/**
+ * The question before a restore: what it puts back, the save format, and where the current world goes.
+ * @param {BackupItem} it
+ * @param {{ fc: FormatCheck | null, matchFormat: boolean }} format
+ * @param {boolean} running
+ * @returns {string}
+ */
 function restoreQuestion(it, { fc, matchFormat }, running) {
   const what =
     it.scope === 'full'
@@ -340,7 +446,7 @@ function restoreQuestion(it, { fc, matchFormat }, running) {
   let msg = `Restore the ${formatDateTime(it.time)} backup?\n\nThis puts back ${what}.\n`;
   if (matchFormat)
     msg +=
-      `The launch options will be changed to ${fc.format === 'new' ? 'include' : 'leave out'} ` +
+      `The launch options will be changed to ${fc?.format === 'new' ? 'include' : 'leave out'} ` +
       `-newsaveformat to fit this world.\n`;
   else if (fc && fc.text) msg += `\n${fc.text}\n`;
   msg += running ? '\nThe server will warn players, save, and stop first. ' : '\n';
@@ -350,7 +456,11 @@ function restoreQuestion(it, { fc, matchFormat }, running) {
     `points”, so you can go back.`
   );
 }
-/** {warnMinutes, startAfter} for a restore, or null when cancelled. */
+/**
+ * {warnMinutes, startAfter} for a restore, or null when cancelled.
+ * @param {boolean} running
+ * @returns {Promise<{ warnMinutes: number, startAfter: boolean } | null>}
+ */
 async function askRestoreOptions(running) {
   if (!running)
     return {
@@ -370,9 +480,10 @@ async function askRestoreOptions(running) {
 }
 /* ---------- import a world into this server (Backups page) ---------- */
 const importState = { open: false, src: '', mods: false };
+/** @returns {Html} */
 function importSectionHtml() {
   const busy = isServerBusy(),
-    mp = backupsState.data.current.map;
+    mp = loadedBackups().current.map;
   const h = html`<h2>Import a world <span class="help">Bring in a world from another server, any server’s backup, or an old install in Archive/.</span></h2>`;
   if (!importState.open)
     return html`${h}<div class="toolbar"><button type="button" class="btn" id="imOpen" ${busy ? 'disabled' : ''}>Import a world…</button><span class="help">Only worlds for ${mp} can go into this server.</span></div>`;
@@ -381,9 +492,14 @@ function importSectionHtml() {
   if (!worldsListedFor(state.server)) return html`${h}<div class="empty py-16">Looking for worlds…</div>`;
   return html`${h}${importFormHtml(mp, busy)}`;
 }
-/** Pick a world for map MP, see what it holds, choose its mods, and Import. */
+/**
+ * Pick a world for map MP, see what it holds, choose its mods, and Import.
+ * @param {string} mp
+ * @param {boolean} busy
+ * @returns {Html}
+ */
 function importFormHtml(mp, busy) {
-  const running = backupsState.data.state === 'running';
+  const running = loadedBackups().state === 'running';
   const n = worldsList().filter((s) => s.map === mp).length,
     src = findWorld(importState.src);
   const found = n ? `${n} world${n == 1 ? '' : 's'} for ${mp} found.` : `No other worlds for ${mp} found.`;
@@ -391,6 +507,10 @@ function importFormHtml(mp, busy) {
   if (src) h = html`${h}<div class="note">${worldInfoHtml(src)}</div>${importModsRowHtml(src)}`;
   return html`${h}<div class="toolbar"><button type="button" class="btn primary" id="imGo" ${!src || busy ? 'disabled' : ''}>Import</button><button type="button" class="btn" id="imClose">Cancel</button>\n    <span class="help">${running ? 'The server warns players, saves and stops first. ' : ''}Your current world is moved to <code>saves-set-aside/</code> first (an undo point), never deleted.</span></div>`;
 }
+/**
+ * @param {World} src
+ * @returns {Html}
+ */
 function importModsRowHtml(src) {
   if (!src.mods?.length) return html``;
   return html`<div class="row"><div><div class="lab">Mods</div><div class="help">The mods this world was played with: ${src.mods.join(', ')}. Items, dinos and structures from mods this server doesn’t load disappear when the world loads.</div></div><div class="ctl"><label class="sw"><input type="checkbox" id="imMods" ${importState.mods ? 'checked' : ''}><span></span></label><span class="help">Use this mod list</span></div><div></div></div>`;
@@ -417,16 +537,16 @@ function wireImportSection() {
 }
 function rerenderBackupsPage() {
   if (state.cat === BACKUPS_PAGE) {
-    const y = $('#main').scrollTop;
-    setHtml($('#main'), backupsPageHtml());
+    const y = $must('#main').scrollTop;
+    setHtml($must('#main'), backupsPageHtml());
     wireBackupsPage();
-    $('#main').scrollTop = y;
+    $must('#main').scrollTop = y;
   }
 }
 async function importWorld() {
   const src = findWorld(importState.src);
   if (!src) return;
-  const running = backupsState.data.state === 'running';
+  const running = loadedBackups().state === 'running';
   if (
     changedFiles().length &&
     !(await askToConfirm(
@@ -446,18 +566,24 @@ async function importWorld() {
     cancel: 'Leave it stopped',
   });
   try {
-    const j = await apiPost(apiPath('servers', state.server, 'import'), body);
-    watchJob(state.server, j.job);
+    const sid = openServerId();
+    const j = await apiPost(apiPath('servers', sid, 'import'), body);
+    watchJob(sid, j.job);
     importState.open = false;
     forgetWorlds();
-    if ($('#logPanel').hidden) openServerLog();
+    if ($must('#logPanel').hidden) openServerLog();
     toast('Importing… follow along in the Server log.');
     refreshServerStatus();
     rerenderBackupsPage();
   } catch (err) {
-    toast(err.message, true);
+    toast(errorMessage(err), true);
   }
 }
+/**
+ * @param {World} src
+ * @param {boolean} running
+ * @returns {string}
+ */
 function importQuestion(src, running) {
   const name = state.servers.find((x) => x.id === state.server)?.name || state.server;
   let msg =
@@ -472,7 +598,10 @@ function importQuestion(src, running) {
   return msg;
 }
 
-/** Another server was opened: drop what this page showed for the last one. */
+/**
+ * Another server was opened: drop what this page showed for the last one.
+ * @param {string} id
+ */
 function forgetBackupsOfOtherServer(id) {
   if (backupsState.srv !== id) {
     backupsState.srv = id;

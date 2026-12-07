@@ -2,7 +2,7 @@
    and links to pages come from here, so adding a page means adding one file ---------- */
 
 import { html, setHtml } from './html.js';
-import { $, $$, NEW_PAGE, state } from './state.js';
+import { $$, $must, NEW_PAGE, state } from './state.js';
 import { goToPage, rerenderPage } from './components.js';
 import { loadGameData, needsGameData } from './game-data.js';
 import { settingsPageHtml, updateSaveButton, welcomeHtml, wireSettingsPage } from './settings-pages.js';
@@ -17,7 +17,7 @@ import { settingsPageHtml, updateSaveButton, welcomeHtml, wireSettingsPage } fro
  * @property {string} [label]  menu text, if not the name
  * @property {string} [navClass]  an extra class for its menu entry
  * @property {() => Html} [badge]  HTML after the menu label
- * @property {() => Html} [html]  the page's HTML
+ * @property {() => Html} html  the page's HTML
  * @property {() => void} [wire]  its event handlers, after html()
  * @property {() => void} [load]  runs after it is shown (to fetch data)
  * @property {() => unknown} [available]  for pages that need the manager: whether they can show now (else the
@@ -70,7 +70,7 @@ export function findPage(name) {
  * @returns {Page[]}
  */
 function pagesIn(group) {
-  return PAGES.filter((p) => p.group === group).sort((a, b) => a.order - b.order);
+  return PAGES.filter((p) => p.group === group).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 }
 /**
  * Whether the page called name is in one of the menu groups.
@@ -79,10 +79,12 @@ function pagesIn(group) {
  * @returns {boolean}
  */
 export function isPageIn(groups, name) {
-  return groups.includes(findPage(name)?.group);
+  const group = findPage(name)?.group;
+  return group !== undefined && groups.includes(group);
 }
 
 /** The page to go back to when a manager or server page is closed (see rememberPageToReturnTo). */
+/** @type {{ page: string | null }} */
 const returnTo = { page: null };
 /**
  * Remember the open page to come back to later, unless it is in one of the menu groups skipGroups.
@@ -118,20 +120,24 @@ export function renderNav() {
       h = html`${h}<a href="#" class="${p.navClass ? `${p.navClass} ${on}` : on}" data-cat="${p.name}" ${on ? html`aria-current="page"` : ''}><span>${p.label ?? p.name}</span>${p.badge ? p.badge() : ''}</a>`;
     }
   }
-  setHtml($('#nav'), h);
+  setHtml($must('#nav'), h);
   $$('#nav a').forEach(
     (a) =>
       (a.onclick = (e) => {
         e.preventDefault();
-        (findPage(a.dataset.cat)?.open ?? (() => goToPage(a.dataset.cat)))();
+        const name = a.dataset.cat ?? '';
+        (findPage(name)?.open ?? (() => goToPage(name)))();
       }),
   );
 }
 
-/** Show a page in #main: its HTML, then its handlers, then its data. */
+/**
+ * Show a page in #main: its HTML, then its handlers, then its data.
+ * @param {Pick<Page, 'html' | 'needsGameData' | 'settingsLinks' | 'wire' | 'load'>} page
+ */
 function showPage(page) {
   if (page.needsGameData && state.mode === 'api' && needsGameData()) loadGameData();
-  setHtml($('#main'), page.html());
+  setHtml($must('#main'), page.html());
   if (page.settingsLinks) wireSettingsPage();
   page.wire?.();
   page.load?.();
@@ -145,7 +151,7 @@ export function render() {
   const page = findPage(state.cat);
   if (page?.available?.()) return showPage(page);
   if (!(state.G || state.M)) {
-    setHtml($('#main'), welcomeHtml());
+    setHtml($must('#main'), welcomeHtml());
     updateSaveButton();
     return;
   }
@@ -157,17 +163,17 @@ export function render() {
 function updatePageControls() {
   for (const p of PAGES) p.autoRefresh?.(state.cat === p.name);
   for (const p of PAGES)
-    if (p.headerButton) $(p.headerButton[0]).textContent = state.cat === p.name ? 'Settings' : p.headerButton[1];
+    if (p.headerButton) $must(p.headerButton[0]).textContent = state.cat === p.name ? 'Settings' : p.headerButton[1];
   if (state.mode === 'api') showOpenServerInList();
 }
 /** Pick the open server (or "New server") in the server dropdown. */
 function showOpenServerInList() {
-  const sel = $('#serverSel');
+  const sel = $must('#serverSel');
   const v = state.cat === NEW_PAGE ? '__new' : state.server || '__new';
   if (sel.value !== v) sel.value = v;
 }
 /** Redraw the open page if it uses the game data (called when the game data arrives). */
 export function rerenderGameDataPage() {
   const page = findPage(state.cat);
-  if (page?.needsGameData) rerenderPage(page.html, page.wire);
+  if (page?.needsGameData) rerenderPage(page.html, page.wire ?? (() => undefined));
 }

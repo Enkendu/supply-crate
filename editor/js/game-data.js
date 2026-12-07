@@ -3,9 +3,9 @@
 
 import { html } from './html.js';
 /** @import { Html } from './html.js' */
-import { $, state } from './state.js';
+import { $, state, openServerId } from './state.js';
 import { rerenderGameDataPage } from './pages.js';
-import { apiGet, apiPath } from './api.js';
+import { apiGet, apiPath, errorMessage } from './api.js';
 
 /**
  * An item that can be crafted, with its normal recipe.
@@ -26,8 +26,46 @@ import { apiGet, apiPath } from './api.js';
  * @typedef {{ cls: string, name: string, item: string, dlc: string, level: number, points: number, manual: boolean }} EngramEntry
  */
 /**
+ * One entry of a loot set: its items (with their weights), quantity, quality and blueprint chance (0 to 1).
+ * @typedef {object} LootEntry
+ * @property {string} [name]
+ * @property {number} weight
+ * @property {string[]} items
+ * @property {number[]} weights
+ * @property {number} minQty
+ * @property {number} maxQty
+ * @property {number} minQ
+ * @property {number} maxQ
+ * @property {boolean} bp
+ * @property {number} bpChance
+ */
+/**
+ * A loot set: how many entries it gives, its weight, and its entries (missing: its file wasn't found).
+ * @typedef {object} LootSet
+ * @property {string} name
+ * @property {number} min
+ * @property {number} max
+ * @property {number} power
+ * @property {number} weight
+ * @property {boolean} noRepeat
+ * @property {LootEntry[]} entries
+ * @property {string} [missing]
+ */
+/**
  * A supply crate's normal loot: level, number of sets and their items (see gamedata.py).
- * @typedef {{ cls: string, dlc: string, name?: string, level: number, sets: any[] } & Record<string, any>} CrateEntry
+ * @typedef {object} CrateEntry
+ * @property {string} cls
+ * @property {string} dlc
+ * @property {string} [name]
+ * @property {number} level
+ * @property {number} minSets
+ * @property {number} maxSets
+ * @property {number} setsPower
+ * @property {boolean} noRepeat
+ * @property {number} minQ
+ * @property {number} maxQ
+ * @property {LootSet[]} sets
+ * @property {string} [missing]  its loot-set file, when it wasn't found
  */
 /**
  * A creature: tag is its DinoNameTag ('' when it has none).
@@ -35,7 +73,11 @@ import { apiGet, apiPath } from './api.js';
  */
 /**
  * A spawn area: what spawns there and the limits.
- * @typedef {{ cls: string, dlc: string, entries: any[], limits: any[] }} SpawnArea
+ * @typedef {{ cls: string, dlc: string, entries: SpawnEntry[], limits: { dino: string, max: number }[] }} SpawnArea
+ */
+/**
+ * One entry of a spawn area: its creatures (a group when there are several) and its weight.
+ * @typedef {{ name: string, weight: number, dinos: string[], chances: number[] }} SpawnEntry
  */
 /**
  * One of the server's Workshop mods, as the manager read it.
@@ -87,11 +129,11 @@ export function loadGameData(rescan) {
   }
   if (gameData.loading) return;
   gameData.loading = true;
-  apiGet(apiPath('servers', state.server, 'gamedata', { rescan: rescan ? 1 : null }))
-    .then((j) => {
+  apiGet(apiPath('servers', openServerId(), 'gamedata', { rescan: rescan ? 1 : null }))
+    .then((/** @type {GameData} */ j) => {
       if (gameData.sid !== state.server) return;
       gameData.data = j;
-      clearTimeout(gameData.timer);
+      if (gameData.timer) clearTimeout(gameData.timer);
       if (j.scanning) gameData.timer = setTimeout(() => loadGameData(), 1500);
       else {
         gameData.byCls = Object.fromEntries((j.items || []).map((i) => [i.cls, i]));
@@ -102,7 +144,16 @@ export function loadGameData(rescan) {
       rerenderGameDataPage();
     })
     .catch((err) => {
-      gameData.data = /** @type {GameData} */ ({ error: err.message, items: [], names: {} });
+      gameData.data = {
+        error: errorMessage(err),
+        items: [],
+        names: {},
+        stacks: [],
+        engrams: [],
+        crates: [],
+        dinos: [],
+        spawns: [],
+      };
       rerenderGameDataPage();
     })
     .finally(() => {
@@ -216,7 +267,11 @@ export function gameDataStatusHtml() {
     return html`<div class="note warn">Couldn’t read the item list from the game files: ${d.error} You can still add items by class name.</div>`;
   return gameDataReadHtml(d);
 }
-/** What was read: from the game files and which mods, how many items, and the mods not downloaded yet. */
+/**
+ * What was read: from the game files and which mods, how many items, and the mods not downloaded yet.
+ * @param {GameData} d
+ * @returns {Html}
+ */
 function gameDataReadHtml(d) {
   const mods = d.mods || [];
   const read = mods.filter((m) => m.found).map((m) => m.name);

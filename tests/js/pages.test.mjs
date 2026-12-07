@@ -7,7 +7,7 @@ import { runEditorCode } from './editor-source.mjs';
 /** A fresh page script with a stub #nav, so renderNav can be checked. */
 function loadPages(mode, server) {
   const nav = { innerHTML: '' };
-  const page = vm.createContext({ state: { mode, server, cat: 'Mods' }, $: () => nav, $$: () => [] });
+  const page = vm.createContext({ state: { mode, server, cat: 'Mods' }, $: () => nav, $must: () => nav, $$: () => [] });
   runEditorCode(page, ['html.js', 'pages.js', 'this.api = { registerPage, findPage, pagesIn, isPageIn, renderNav };']);
   return { ...page.api, nav };
 }

@@ -31,7 +31,9 @@ things work; the notes say so when it does.
 ### Changed
 
 - The page's JavaScript tests now also drive the whole page in jsdom (every page, button and field); they cover
-  over 80% of its lines, and `npm test` fails if that drops.
+  over 93% of its lines, and `npm test` fails if that drops.
+- The editor's JavaScript is type-checked in TypeScript's strict mode (no unchecked `null`, no implicit `any`).
+  Nothing changes on the page.
 - A repeated-code check (`scripts/find_duplicates.py`) runs with the other checks; the editor's repeated code
   (date format, exact-copy removal, class-name labels, two file classes, the monospace font) is now shared.
 - The settings page's long functions are split into short named steps, and ESLint keeps them short (at most 60
@@ -64,6 +66,8 @@ things work; the notes say so when it does.
 
 ### Fixed
 
+- The Presets page no longer asks the manager again and again when loading the presets fails; it shows why and
+  offers Try again.
 - `start.sh` no longer stops without a word when a server folder has no `server.env`: it says the file is missing
   (a server can't run without it).
 - `start.sh` and `stop.sh` print their usage for `--help` or a missing server folder.

@@ -1,16 +1,78 @@
 /* ---------- new server wizard ---------- */
 
 import { html, joinHtml, setHtml } from './html.js';
-import { $, $$, NEW_PAGE, openServerName, state } from './state.js';
+import { $, $$, $must, NEW_PAGE, openServerName, state } from './state.js';
 import { formRowHtml, listen } from './components.js';
 import { isPageIn, pageToReturnTo, registerPage, rememberPageToReturnTo, render } from './pages.js';
-import { apiGet, apiPath, apiPost } from './api.js';
+import { apiGet, apiPath, apiPost, errorMessage, ApiError } from './api.js';
 import { askToConfirm } from './dialog.js';
 import { fillServerDropdown, loadServer, refreshServerStatus, watchJob } from './server-api.js';
 import { openServerLog } from './server-log.js';
 import { changedFiles, toast } from './settings-pages.js';
 import { findWorld, loadWorlds, worldInfoHtml, worldSelectHtml, worldsError, worldsListedFor } from './worlds.js';
 
+/** @import { Html } from './html.js' */
+/** @import { Job } from './state.js' */
+/** @import { ModDetails } from './mods.js' */
+
+/**
+ * A map the wizard offers, or a server whose settings can be copied (with its map and mod IDs).
+ * @typedef {{ id: string, name: string }} MapChoice
+ * @typedef {{ id: string, name: string, map: string, mods: string }} CopyChoice
+ */
+/** @typedef {{ game: number, query: number, rcon: number }} FreePorts */
+/**
+ * The check before a first start: whether there is room, and a line per check (level ok, warn or bad).
+ * @typedef {{ ok: boolean, checks: { level: string, text: string }[] }} Preflight
+ */
+/**
+ * GET new-server: the maps, the servers to copy from, free ports, a password, the first-start check and the
+ * servers folder.
+ * @typedef {object} NewServerDefaults
+ * @property {MapChoice[]} maps
+ * @property {CopyChoice[]} servers
+ * @property {FreePorts} ports
+ * @property {string} adminPassword
+ * @property {Preflight} preflight
+ * @property {string} root
+ */
+/**
+ * The wizard's form. The ports are numbers until they are typed in.
+ * @typedef {object} NewServerForm
+ * @property {string} name
+ * @property {string} folder
+ * @property {string} worldMode  '' for a new world, import to import one
+ * @property {string} world  the world to import
+ * @property {string} map
+ * @property {boolean} modMap
+ * @property {string} mapName
+ * @property {string} mapModId
+ * @property {string} copyFrom  the server to copy the settings from ('' for none)
+ * @property {string} mods
+ * @property {string} adminPassword
+ * @property {string} joinPassword
+ * @property {number | string} game
+ * @property {number | string} query
+ * @property {number | string} rcon
+ * @property {boolean} start
+ */
+/** @typedef {{ name: string, folder: string, container: string, world: string }} PlanSummary */
+/**
+ * POST new-server (not a dry run): the server made, its folder, its plan, notes, and its first job.
+ * @typedef {{ server: string, path: string, plan: PlanSummary, notes?: string[], job: Job | null }} CreatedServer
+ */
+
+/**
+ * The wizard's starting values (or why they couldn't be had), the form, what is wrong with it and what it would
+ * make, whether the mod list was typed, whether a create runs, the check timer and number, and the mod names
+ * shown (with the text they are for and their timer).
+ * @type {{
+ *   def: NewServerDefaults | null, err: string | null, f: NewServerForm | null, problems: string[],
+ *   plan: PlanSummary | null, touched: { mods?: boolean }, busy: boolean,
+ *   timer: ReturnType<typeof setTimeout> | undefined, seq: number, modNames: Html | null,
+ *   modNamesFor: string | null, mnTimer: ReturnType<typeof setTimeout> | undefined
+ * }}
+ */
 const newServerState = {
   def: null,
   err: null,
@@ -19,9 +81,32 @@ const newServerState = {
   plan: null,
   touched: {},
   busy: false,
-  timer: null,
+  timer: undefined,
   seq: 0,
+  modNames: null,
+  modNamesFor: null,
+  mnTimer: undefined,
 };
+/**
+ * The form, which the handlers only use once it is open.
+ * @returns {NewServerForm}
+ */
+function openNewServerForm() {
+  if (!newServerState.f) throw new Error('The new server form is not open.');
+  return newServerState.f;
+}
+/**
+ * The wizard's starting values, which the handlers only use once they are loaded.
+ * @returns {NewServerDefaults}
+ */
+function loadedNewServerDefaults() {
+  if (!newServerState.def) throw new Error('The new server defaults are not loaded.');
+  return newServerState.def;
+}
+/**
+ * @param {NewServerDefaults} d
+ * @returns {NewServerForm}  an empty form with the suggested password and ports
+ */
 function blankNewServerForm(d) {
   return {
     name: '',
@@ -42,16 +127,19 @@ function blankNewServerForm(d) {
     start: false,
   };
 }
+/** Ask the manager for the wizard's starting values, then show the page (with an empty form the first time). */
 async function loadNewServerDefaults() {
   newServerState.err = null;
   try {
-    newServerState.def = await apiGet(apiPath('new-server'));
-    if (!newServerState.f) newServerState.f = blankNewServerForm(newServerState.def);
+    /** @type {NewServerDefaults} */
+    const def = await apiGet(apiPath('new-server'));
+    newServerState.def = def;
+    if (!newServerState.f) newServerState.f = blankNewServerForm(def);
   } catch (err) {
-    newServerState.err = err.message;
+    newServerState.err = errorMessage(err);
   }
   if (state.cat === NEW_PAGE) {
-    setHtml($('#main'), newServerPageHtml());
+    setHtml($must('#main'), newServerPageHtml());
     wireNewServerPage();
     if (newServerState.f) checkNewServer();
   }
@@ -64,11 +152,15 @@ export function openNewServerPage() {
   }
   fillServerDropdown();
   render();
-  $('#main').scrollTop = 0;
+  $must('#main').scrollTop = 0;
   if (!newServerState.def) loadNewServerDefaults();
 }
+/**
+ * What to send to the manager for the form (DRY: only check it).
+ * @param {boolean} dry
+ */
 function newServerRequest(dry) {
-  const f = newServerState.f;
+  const f = openNewServerForm();
   return {
     dryRun: !!dry,
     name: f.name,
@@ -84,24 +176,31 @@ function newServerRequest(dry) {
     start: f.start,
   };
 }
+/** @type {Record<string, string>} the class of each check level */
+const CHECK_CLASSES = { ok: 'ok', warn: 'warn', bad: 'bad' };
+/** @returns {Html | Html[]} the first-start check, a line per check */
 function preflightChecksHtml() {
   const p = newServerState.def?.preflight;
   if (!p) return html``;
-  const cls = { ok: 'ok', warn: 'warn', bad: 'bad' };
+  const cls = CHECK_CLASSES;
   return p.checks.map(
     (c) =>
       html`<div class="nwchk ${cls[c.level] || ''}">${c.level === 'ok' ? '✓' : c.level === 'bad' ? '✕' : '!'} ${c.text}</div>`,
   );
 }
+/** @returns {Html} what is wrong with the form, or what it would create */
 function newServerProblemsHtml() {
-  if (!newServerState.f) return html``;
-  const pr = newServerState.problems.filter((p) => newServerState.f.name || !/^Give the server a name/.test(p));
+  const f = newServerState.f;
+  if (!f) return html``;
+  const pr = newServerState.problems.filter((p) => f.name || !/^Give the server a name/.test(p));
+  const plan = newServerState.plan;
   if (!pr.length)
-    return newServerState.plan
-      ? html`<div class="note ok nwnote">Ready. Creates <code>${newServerState.def.root}/${newServerState.plan.folder}</code> with container <code>${newServerState.plan.container}</code>.</div>`
+    return plan
+      ? html`<div class="note ok nwnote">Ready. Creates <code>${loadedNewServerDefaults().root}/${plan.folder}</code> with container <code>${plan.container}</code>.</div>`
       : html``;
   return html`<div class="note bad">${joinHtml(pr, html`<br>`)}</div>`;
 }
+/** @returns {Html} */
 function newServerPageHtml() {
   if (newServerState.err && !newServerState.def)
     return html`<div class="note warn">Couldn’t prepare a new server: ${newServerState.err}</div><div class="toolbar"><button type="button" class="btn" id="nwReload">Try again</button></div>`;
@@ -110,6 +209,12 @@ function newServerPageHtml() {
     d = newServerState.def;
   return html`${nwNameAndMapHtml(f, d)}${nwSettingsHtml(f, d)}${nwPasswordsAndPortsHtml(f)}${nwStartHtml(f)}`;
 }
+/**
+ * The name, folder, world and map rows.
+ * @param {NewServerForm} f
+ * @param {NewServerDefaults} d
+ * @returns {Html}
+ */
 function nwNameAndMapHtml(f, d) {
   let h = html`<h2 class="mt-4">New server</h2>\n  <div class="note nwnote">Creates a normal server folder in <code>${d.root}</code>: <code>compose.yaml</code>, <code>server.env</code>, <code>config/</code>, <code>start.sh</code>, <code>stop.sh</code> and a README. It works on its own with <code>./start.sh</code> and <code>./stop.sh</code>, with or without the manager.</div>\n  <h2>Name and map</h2>`;
   h = html`${h}${formRowHtml(
@@ -127,7 +232,11 @@ function nwNameAndMapHtml(f, d) {
   if (wsrc) h = html`${h}<div class="note">${worldInfoHtml(wsrc)}</div>`;
   return html`${h}${nwMapRowsHtml(f, d, !!wsrc)}`;
 }
-/** New world or import one: the two buttons and, for an import, the list of worlds. */
+/**
+ * New world or import one: the two buttons and, for an import, the list of worlds.
+ * @param {NewServerForm} f
+ * @returns {Html}
+ */
 function nwWorldRowHtml(f) {
   const imp = f.worldMode === 'import';
   let wctl = html`<button type="button" class="btn ${imp ? '' : 'primary'}" data-wm="">New world</button><button type="button" class="btn ${imp ? 'primary' : ''}" data-wm="import">Import a world</button>`;
@@ -140,14 +249,24 @@ function nwWorldRowHtml(f) {
     wctl,
   );
 }
+/**
+ * @param {NewServerForm} f
+ * @returns {Html}  the worlds to import, or why they aren't listed yet
+ */
 function nwWorldListHtml(f) {
   if (worldsError()) return html`<span class="help">Couldn’t look for worlds: ${worldsError()}</span>`;
   if (worldsListedFor(undefined)) return worldSelectHtml('nwWorld', f.world);
   return html`<span class="help">Looking for worlds…</span>`;
 }
-/** The map (fixed by an imported world), and the mod map's name and Workshop ID. */
+/**
+ * The map (fixed by an imported world), and the mod map's name and Workshop ID.
+ * @param {NewServerForm} f
+ * @param {NewServerDefaults} d
+ * @param {boolean} lock  set by the world imported
+ * @returns {Html}
+ */
 function nwMapRowsHtml(f, d, lock) {
-  const mapOption = (m) =>
+  const mapOption = (/** @type {MapChoice} */ m) =>
     html`<option value="${m.id}" ${!f.modMap && f.map === m.id ? 'selected' : ''}>${m.name}</option>`;
   const h = html`${formRowHtml(
     'Map',
@@ -163,10 +282,15 @@ function nwMapRowsHtml(f, d, lock) {
     html`<input class="max-w-200" type="text" id="nwMapName" value="${f.mapName}" placeholder="Map name" spellcheck="false" ${lock ? 'disabled' : ''}><input type="text" id="nwMapMod" value="${f.mapModId}" placeholder="Workshop ID or link" spellcheck="false">`,
   )}`;
 }
-/** Starting settings: copy them from a server or use the game's defaults, and the mods. */
+/**
+ * Starting settings: copy them from a server or use the game's defaults, and the mods.
+ * @param {NewServerForm} f
+ * @param {NewServerDefaults} d
+ * @returns {Html}
+ */
 function nwSettingsHtml(f, d) {
   const src = d.servers.find((s) => s.id === f.copyFrom);
-  const copyOption = (s) =>
+  const copyOption = (/** @type {CopyChoice} */ s) =>
     html`<option value="${s.id}" ${f.copyFrom === s.id ? 'selected' : ''}>Copy from ${s.name}${s.map ? ` (${s.map})` : ''}</option>`;
   const h = html`<h2>Starting settings</h2>${formRowHtml(
     'Settings',
@@ -182,6 +306,10 @@ function nwSettingsHtml(f, d) {
     html`<textarea id="nwMods" rows="3" spellcheck="false" placeholder="e.g. 731604991">${f.mods}</textarea><div id="nwModNames" class="help full-width">${newServerState.modNames || ''}</div>`,
   )}`;
 }
+/**
+ * @param {NewServerForm} f
+ * @returns {Html}  the passwords and ports
+ */
 function nwPasswordsAndPortsHtml(f) {
   let h = html`<h2>Passwords</h2>`;
   h = html`${h}${formRowHtml(
@@ -201,6 +329,10 @@ function nwPasswordsAndPortsHtml(f) {
     html`<label class="nwp">Game<input type="number" id="nwGame" value="${f.game}" min="1024" max="65534"></label><label class="nwp">Raw (game+1)<input type="number" id="nwRaw" value="${(Number(f.game) || 0) + 1 || ''}" disabled></label><label class="nwp">Query<input type="number" id="nwQuery" value="${f.query}" min="1024" max="65534"></label><label class="nwp">RCON<input type="number" id="nwRcon" value="${f.rcon}" min="1024" max="65534"></label><button type="button" class="btn small" id="nwPorts">Pick free ports</button>`,
   )}`;
 }
+/**
+ * @param {NewServerForm} f
+ * @returns {Html}  Start it now, the first-start check, the problems and the buttons
+ */
 function nwStartHtml(f) {
   let h = html`<h2>Start</h2>`;
   h = html`${h}${formRowHtml(
@@ -210,16 +342,24 @@ function nwStartHtml(f) {
   )}`;
   return html`${h}<div class="mt-16" id="nwProblems">${newServerProblemsHtml()}</div>\n  <div class="toolbar"><button type="button" class="btn primary" id="nwCreate" ${newServerState.busy ? 'disabled' : ''}>${newServerState.busy ? 'Creating…' : createButtonText()}</button><button type="button" class="btn" id="nwReset">Start over</button><span class="grow"></span><button type="button" class="btn small" id="nwCancel">Cancel</button></div>`;
 }
+/**
+ * Set field K of the form to V (RERENDER: draw the page again), then check the form with the manager.
+ * @template {keyof NewServerForm} K
+ * @param {K} k
+ * @param {NewServerForm[K]} v
+ * @param {boolean} [rerender]
+ */
 function setNewServerField(k, v, rerender) {
-  newServerState.f[k] = v;
+  openNewServerForm()[k] = v;
   if (rerender) {
-    const y = $('#main').scrollTop;
-    setHtml($('#main'), newServerPageHtml());
+    const y = $must('#main').scrollTop;
+    setHtml($must('#main'), newServerPageHtml());
     wireNewServerPage();
-    $('#main').scrollTop = y;
+    $must('#main').scrollTop = y;
   }
   checkNewServer();
 }
+/** Check the form with the manager soon (once typing pauses). */
 function checkNewServer() {
   clearTimeout(newServerState.timer);
   newServerState.timer = setTimeout(askForNewServerPlan, 300);
@@ -231,15 +371,16 @@ async function askForNewServerPlan() {
   try {
     const j = await apiPost(apiPath('new-server'), newServerRequest(true));
     if (seq !== newServerState.seq) return;
-    newServerState.problems = j.problems;
+    newServerState.problems = /** @type {string[]} */ (j.problems);
     newServerState.plan = j.plan;
   } catch (err) {
     if (seq !== newServerState.seq) return;
-    newServerState.problems = [err.message];
+    newServerState.problems = [errorMessage(err)];
     newServerState.plan = null;
   }
   showNewServerPlan();
 }
+/** Show what the form would create, or what is wrong with it. */
 function showNewServerPlan() {
   const b = $('#nwProblems');
   if (b) setHtml(b, newServerProblemsHtml());
@@ -250,41 +391,43 @@ function showNewServerPlan() {
   const cr = $('#nwCreate');
   if (cr) cr.disabled = newServerState.busy || !!newServerState.problems.length;
 }
+/** Wire the New server page. */
 function wireNewServerPage() {
   listen('#nwReload', 'click', () => {
     newServerState.def = null;
-    setHtml($('#main'), newServerPageHtml());
+    setHtml($must('#main'), newServerPageHtml());
     loadNewServerDefaults();
   });
   if (!newServerState.f) return;
   wireNewServerFields();
-  $('#nwMap').onchange = (e) => chooseNewServerMap(/** @type {HTMLSelectElement} */ (e.target).value);
-  $('#nwCopy').onchange = (e) => chooseSettingsToCopy(/** @type {HTMLSelectElement} */ (e.target).value);
-  $('#nwAdminGen').onclick = () => {
+  $must('#nwMap').onchange = (e) => chooseNewServerMap(/** @type {HTMLSelectElement} */ (e.target).value);
+  $must('#nwCopy').onchange = (e) => chooseSettingsToCopy(/** @type {HTMLSelectElement} */ (e.target).value);
+  $must('#nwAdminGen').onclick = () => {
     setNewServerField('adminPassword', generatePassword(), true);
   };
-  $('#nwJoinGen').onclick = () => {
+  $must('#nwJoinGen').onclick = () => {
     setNewServerField('joinPassword', generatePassword(10), true);
   };
-  $('#nwPorts').onclick = pickFreePorts;
-  $('#nwStart').onchange = (e) => {
-    newServerState.f.start = /** @type {HTMLInputElement} */ (e.target).checked;
-    $('#nwCreate').textContent = createButtonText();
+  $must('#nwPorts').onclick = pickFreePorts;
+  $must('#nwStart').onchange = (e) => {
+    openNewServerForm().start = /** @type {HTMLInputElement} */ (e.target).checked;
+    $must('#nwCreate').textContent = createButtonText();
   };
-  $$('[data-wm]').forEach((b) => (b.onclick = () => chooseWorldMode(b.dataset.wm)));
+  $$('[data-wm]').forEach((b) => (b.onclick = () => chooseWorldMode(b.dataset.wm ?? '')));
   listen('#nwWorld', 'change', (ww) => chooseWorldToImport(ww.value));
-  $('#nwReset').onclick = resetNewServerForm;
-  $('#nwCancel').onclick = () => {
+  $must('#nwReset').onclick = resetNewServerForm;
+  $must('#nwCancel').onclick = () => {
     const back = pageToReturnTo();
     state.cat = back && !isPageIn(['server'], back) && back !== NEW_PAGE ? back : 'Administration';
     fillServerDropdown();
     render();
   };
-  $('#nwCreate').onclick = () => createServer(false);
-  $('#nwCreate').disabled = newServerState.busy || !!newServerState.problems.length;
+  $must('#nwCreate').onclick = () => createServer(false);
+  $must('#nwCreate').disabled = newServerState.busy || !!newServerState.problems.length;
 }
 /** The text fields: each change is checked with the manager. */
 function wireNewServerFields() {
+  /** @type {(id: string, k: 'name' | 'folder' | 'mapName' | 'mapModId' | 'adminPassword' | 'joinPassword' | 'query' | 'rcon') => void} */
   const inp = (id, k) => listen(id, 'input', (el) => setNewServerField(k, el.value));
   inp('#nwName', 'name');
   inp('#nwFolder', 'folder');
@@ -294,89 +437,116 @@ function wireNewServerFields() {
   inp('#nwJoin', 'joinPassword');
   inp('#nwQuery', 'query');
   inp('#nwRcon', 'rcon');
-  const g = $('#nwGame');
+  const g = $must('#nwGame');
   g.oninput = () => {
-    $('#nwRaw').value = g.value ? String(Number(g.value) + 1) : '';
+    $must('#nwRaw').value = g.value ? String(Number(g.value) + 1) : '';
     setNewServerField('game', g.value);
   };
-  const mods = $('#nwMods');
+  const mods = $must('#nwMods');
   mods.oninput = () => {
     newServerState.touched.mods = true;
     setNewServerField('mods', mods.value);
     lookUpNewServerModNames();
   };
-  if (newServerState.modNamesFor !== newServerState.f.mods) lookUpNewServerModNames();
+  if (newServerState.modNamesFor !== openNewServerForm().mods) lookUpNewServerModNames();
 }
+/**
+ * A map was chosen ('__mod': a mod map).
+ * @param {string} v
+ */
 function chooseNewServerMap(v) {
-  if (v === '__mod') newServerState.f.modMap = true;
+  const f = openNewServerForm();
+  if (v === '__mod') f.modMap = true;
   else {
-    newServerState.f.modMap = false;
-    newServerState.f.map = v;
+    f.modMap = false;
+    f.map = v;
   }
-  setNewServerField('map', newServerState.f.map, true);
+  setNewServerField('map', f.map, true);
 }
-/** Whether the mod list may be replaced: the user hasn't typed one, or agrees. */
+/**
+ * Whether the mod list may be replaced: the user hasn't typed one, or agrees.
+ * @param {string} question
+ * @returns {Promise<boolean>}
+ */
 async function mayReplaceMods(question) {
-  return !newServerState.touched.mods || !newServerState.f.mods.trim() || (await askToConfirm(question));
+  return !newServerState.touched.mods || !openNewServerForm().mods.trim() || (await askToConfirm(question));
 }
+/**
+ * The server to copy the settings from was chosen ('' for the game's defaults): offer its mods.
+ * @param {string} v
+ */
 async function chooseSettingsToCopy(v) {
-  const src = newServerState.def.servers.find((s) => s.id === v);
+  const src = loadedNewServerDefaults().servers.find((s) => s.id === v);
   if (await mayReplaceMods('Replace the mod list with ' + (src ? src.name + '’s mods' : 'no mods') + '?')) {
-    newServerState.f.mods = (src?.mods || '').split(',').filter(Boolean).join('\n');
+    openNewServerForm().mods = (src?.mods || '').split(',').filter(Boolean).join('\n');
     newServerState.touched.mods = false;
   }
   setNewServerField('copyFrom', v, true);
 }
+/** Ask the manager for free ports again (and the first-start check), and put them in the form. */
 async function pickFreePorts() {
   try {
+    /** @type {NewServerDefaults} */
     const d = await apiGet(apiPath('new-server'));
-    newServerState.def.ports = d.ports;
-    newServerState.def.preflight = d.preflight;
-    Object.assign(newServerState.f, { game: d.ports.game, query: d.ports.query, rcon: d.ports.rcon });
-    setNewServerField('game', newServerState.f.game, true);
+    const def = loadedNewServerDefaults(),
+      f = openNewServerForm();
+    def.ports = d.ports;
+    def.preflight = d.preflight;
+    Object.assign(f, { game: d.ports.game, query: d.ports.query, rcon: d.ports.rcon });
+    setNewServerField('game', f.game, true);
     toast('Picked free ports.');
   } catch (err) {
-    toast(err.message, true);
+    toast(errorMessage(err), true);
   }
 }
-/** New world ('') or import a world ('import'): the list of worlds is looked up the first time. */
+/**
+ * New world ('') or import a world ('import'): the list of worlds is looked up the first time.
+ * @param {string} v
+ */
 function chooseWorldMode(v) {
-  if (v === newServerState.f.worldMode) return;
-  newServerState.f.worldMode = v;
-  if (!v) newServerState.f.world = '';
+  const f = openNewServerForm();
+  if (v === f.worldMode) return;
+  f.worldMode = v;
+  if (!v) f.world = '';
   if (v === 'import' && !worldsListedFor(undefined))
     loadWorlds(undefined, () => {
-      if (state.cat === NEW_PAGE) setNewServerField('world', newServerState.f.world, true);
+      if (state.cat === NEW_PAGE) setNewServerField('world', openNewServerForm().world, true);
     });
   setNewServerField('worldMode', v, true);
 }
-/** A world to import was picked: take its map, and offer its mods. */
+/**
+ * A world to import was picked: take its map, and offer its mods.
+ * @param {string} value
+ */
 async function chooseWorldToImport(value) {
   const src = findWorld(value);
-  newServerState.f.world = value;
+  const f = openNewServerForm();
+  f.world = value;
   if (src) {
-    if (newServerState.def.maps.some((m) => m.id === src.map)) {
-      newServerState.f.modMap = false;
-      newServerState.f.map = src.map;
+    if (loadedNewServerDefaults().maps.some((m) => m.id === src.map)) {
+      f.modMap = false;
+      f.map = src.map;
     } else {
-      newServerState.f.modMap = true;
-      newServerState.f.mapName = src.map;
+      f.modMap = true;
+      f.mapName = src.map;
     }
     if (await mayReplaceMods('Replace the mod list with the mods this world was played with?')) {
-      newServerState.f.mods = (src.mods || []).join('\n');
+      openNewServerForm().mods = (src.mods || []).join('\n');
       newServerState.touched.mods = false;
     }
   }
   setNewServerField('world', value, true);
 }
+/** Clear the form (after asking) and start again with new defaults. */
 async function resetNewServerForm() {
   if (!(await askToConfirm('Clear the form and start over?'))) return;
   newServerState.f = null;
   newServerState.touched = {};
   newServerState.def = null;
-  setHtml($('#main'), newServerPageHtml());
+  setHtml($must('#main'), newServerPageHtml());
   loadNewServerDefaults();
 }
+/** Look up the mod names soon (once typing pauses). */
 function lookUpNewServerModNames() {
   clearTimeout(newServerState.mnTimer);
   newServerState.mnTimer = setTimeout(showNewServerModNames, 500);
@@ -391,8 +561,13 @@ async function showNewServerModNames() {
   const el = $('#nwModNames');
   if (el) setHtml(el, names);
 }
-/** The mod IDs in TEXT (IDs or Workshop links), each once; anything else is left out. */
+/**
+ * The mod IDs in TEXT (IDs or Workshop links), each once; anything else is left out.
+ * @param {string} text
+ * @returns {string[]}
+ */
 function validModIds(text) {
+  /** @type {string[]} */
   const ids = [];
   for (const p of text.split(/[\s,;]+/).filter(Boolean)) {
     const m = p.match(/[?&]id=(\d+)/);
@@ -401,10 +576,15 @@ function validModIds(text) {
   }
   return ids;
 }
-/** "1. name · 2. name", marking mods that aren't on the Workshop or are for another game. */
+/**
+ * "1. name · 2. name", marking mods that aren't on the Workshop or are for another game.
+ * @param {string[]} ids
+ * @returns {Promise<Html>}
+ */
 async function modNamesHtml(ids) {
   if (!ids.length) return html``;
   try {
+    /** @type {{ items: Record<string, ModDetails>, error: string | null }} */
     const j = await apiGet(apiPath('workshop', { ids: ids.join(',') }));
     const names = joinHtml(
       ids.map((id, i) => modNameHtml(id, i, j.items[id])),
@@ -415,11 +595,18 @@ async function modNamesHtml(ids) {
     return html``;
   }
 }
+/**
+ * @param {string} id
+ * @param {number} i  its place in the list
+ * @param {ModDetails | undefined} d  its Workshop details
+ * @returns {Html}  "1. name"
+ */
 function modNameHtml(id, i, d) {
   return html`${i + 1}. ${d?.found ? d.title : d ? html`<span class="text-bad">${id}: not on the Workshop</span>` : id}${d?.found && d.app && d.app !== 346110 ? html` <span class="text-bad">(not an ARK: Survival Evolved mod)</span>` : ''}`;
 }
+/** @returns {string} what Create does, said on its button */
 function createButtonText() {
-  const f = newServerState.f,
+  const f = openNewServerForm(),
     imp = f.worldMode === 'import' && f.world;
   return imp
     ? f.start
@@ -429,14 +616,25 @@ function createButtonText() {
       ? 'Create and start'
       : 'Create server';
 }
+/**
+ * A random password of N letters and digits (no look-alikes such as 0 and O).
+ * @param {number} [n]
+ * @returns {string}
+ */
 function generatePassword(n = 16) {
   const a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789',
     r = crypto.getRandomValues(new Uint32Array(n));
   return [...r].map((x) => a[x % a.length]).join('');
 }
+/**
+ * Create the server (STARTANYWAY: start it even though the first-start check failed).
+ * @param {boolean} startAnyway
+ * @returns {Promise<void>}
+ */
 async function createServer(startAnyway) {
   if (newServerState.busy) return;
   if (!(await mayDropChanges())) return;
+  /** @type {ReturnType<typeof newServerRequest> & { startAnyway?: boolean }} */
   const body = newServerRequest(false);
   if (startAnyway) body.startAnyway = true;
   newServerState.busy = true;
@@ -445,6 +643,7 @@ async function createServer(startAnyway) {
     b.disabled = true;
     b.textContent = 'Creating…';
   }
+  /** @type {CreatedServer} */
   let j;
   try {
     j = await apiPost(apiPath('new-server'), body);
@@ -465,10 +664,16 @@ async function mayDropChanges() {
       `. Creating the new server switches to it and drops those changes.\n\nContinue?`,
   );
 }
-/** Creating failed: say why (a failed safety check may be overridden: then true) and show the form again. */
+/**
+ * Creating failed: say why (a failed safety check may be overridden: then true) and show the form again.
+ * @param {unknown} err
+ * @returns {Promise<boolean>}
+ */
 async function createFailed(err) {
-  if (err.code === 'preflight') {
-    const why = (err.data?.checks || [])
+  if (err instanceof ApiError && err.code === 'preflight') {
+    /** @type {Preflight['checks']} */
+    const checks = err.data?.checks || [];
+    const why = checks
       .filter((c) => c.level !== 'ok')
       .map((c) => '• ' + c.text)
       .join('\n');
@@ -478,15 +683,18 @@ async function createFailed(err) {
       { ok: 'Create and start anyway', cancel: 'Go back' },
     );
     if (choice) return true;
-  } else toast('Not created: ' + err.message, true);
+  } else toast('Not created: ' + errorMessage(err), true);
   if (state.cat === NEW_PAGE) {
-    setHtml($('#main'), newServerPageHtml());
+    setHtml($must('#main'), newServerPageHtml());
     wireNewServerPage();
     checkNewServer();
   }
   return false;
 }
-/** Clear the form and open the server just made (and follow its first job). */
+/**
+ * Clear the form and open the server just made (and follow its first job).
+ * @param {CreatedServer} j
+ */
 async function openNewServer(j) {
   newServerState.f = null;
   newServerState.def = null;
@@ -509,6 +717,11 @@ async function openNewServer(j) {
     refreshServerStatus();
   }
 }
+/**
+ * @param {CreatedServer} j
+ * @param {boolean} started  whether it was asked to start
+ * @returns {string}  what was made and what happens next
+ */
 function createdMessage(j, started) {
   return (
     `Created ${j.plan.name} in ${j.path}.` +

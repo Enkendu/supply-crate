@@ -4,7 +4,7 @@
 const API_TIMEOUT_MS = 120000;
 
 /** An answer from the manager that isn't OK: message is its error text, code and data come from its JSON. */
-class ApiError extends Error {
+export class ApiError extends Error {
   /**
    * @param {string} message
    * @param {{ status?: number, code?: string, data?: Record<string, any> }} [details]  the HTTP status, and the
@@ -20,6 +20,15 @@ class ApiError extends Error {
 }
 
 /**
+ * The message of something caught: an error's message, or the thing itself as text.
+ * @param {unknown} err
+ * @returns {string}
+ */
+export function errorMessage(err) {
+  return err instanceof Error ? err.message : String(err);
+}
+
+/**
  * A manager API path from its parts, each one encoded: apiPath('servers', id, 'files') is 'api/servers/<id>/files'.
  * A last argument that is an object adds a query string; its null, undefined and false values are left out.
  * @param {...(string | number | Record<string, unknown>)} parts
@@ -27,10 +36,15 @@ class ApiError extends Error {
  */
 export function apiPath(...parts) {
   const last = parts.at(-1);
-  const query = last !== null && typeof last === 'object' ? parts.pop() : {};
+  /** @type {Record<string, unknown>} */
+  let query = {};
+  if (last !== null && typeof last === 'object') {
+    query = last;
+    parts.pop();
+  }
   const pairs = Object.entries(query)
     .filter(([, v]) => v !== null && v !== undefined && v !== false)
-    .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`);
+    .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`);
   return (
     'api/' + parts.map((p) => encodeURIComponent(String(p))).join('/') + (pairs.length ? '?' + pairs.join('&') : '')
   );
@@ -54,6 +68,7 @@ async function apiRequest(path, { method = 'GET', body, timeoutMs = API_TIMEOUT_
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: abort.signal,
     });
+    /** @type {{ error?: string, code?: string }} */
     let j = {};
     try {
       j = await r.json();

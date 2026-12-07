@@ -1,9 +1,9 @@
 /* ---------- clusters: servers that share a cluster ID and folder, so players can move between maps ---------- */
 
 import { html } from './html.js';
-import { $, $$, CLUSTERS_PAGE, state } from './state.js';
+import { $, $$, $must, CLUSTERS_PAGE, state } from './state.js';
 import { registerPage, render } from './pages.js';
-import { apiGet, apiPath, apiPost } from './api.js';
+import { apiGet, apiPath, apiPost, errorMessage } from './api.js';
 import { askToConfirm } from './dialog.js';
 import { reviewTexts } from './review.js';
 import { toast } from './settings-pages.js';
@@ -58,6 +58,22 @@ const TRANSFER_KINDS = /** @type {const} */ ([
 ]);
 
 /**
+ * The clusters and servers, which the page's handlers only use once they are loaded.
+ * @returns {{ clusters: Cluster[], servers: ClusterServer[] }}
+ */
+function loadedClusters() {
+  if (!clusterState.data) throw new Error('The clusters are not loaded.');
+  return clusterState.data;
+}
+/**
+ * The cluster being made or changed: the form's handlers only run while it is open.
+ * @returns {ClusterForm}
+ */
+function openForm() {
+  if (!clusterState.form) throw new Error('No cluster is being changed.');
+  return clusterState.form;
+}
+/**
  * A server's name for people.
  * @param {string} sid
  * @returns {string}
@@ -69,11 +85,13 @@ const serverName = (sid) => state.servers.find((s) => s.id === sid)?.name || sid
  * @returns {string[]}
  */
 const runningServersOf = (sids) =>
-  sids.filter((sid) => ['running', 'restarting'].includes(state.servers.find((s) => s.id === sid)?.state));
+  sids.filter((sid) => ['running', 'restarting'].includes(state.servers.find((s) => s.id === sid)?.state ?? ''));
 
-/** @returns {Html} */
-function clusterListHtml() {
-  const d = clusterState.data;
+/**
+ * @param {{ clusters: Cluster[], servers: ClusterServer[] }} d
+ * @returns {Html}
+ */
+function clusterListHtml(d) {
   if (!d.clusters.length) return html`<div class="help">No clusters yet.</div>`;
   const rows = d.clusters.map((c, i) => {
     const first = d.servers.find((s) => s.id === c.members[0]);
@@ -82,10 +100,12 @@ function clusterListHtml() {
   });
   return html`<table class="bk"><thead><tr><th>Cluster</th><th class="w">Servers</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
 }
-/** @returns {Html} */
-function clusterFormHtml() {
-  const f = clusterState.form,
-    d = clusterState.data;
+/**
+ * @param {ClusterForm} f
+ * @param {{ clusters: Cluster[], servers: ClusterServer[] }} d
+ * @returns {Html}
+ */
+function clusterFormHtml(f, d) {
   const servers = d.servers.map((s) => {
     const other = s.cluster && s.cluster !== f.id ? html` <span class="help">(now in ${s.cluster})</span>` : '';
     return html`<label><input type="checkbox" data-clmember="${s.id}" ${f.members.has(s.id) ? 'checked' : ''}> ${serverName(s.id)} <span class="help">${s.map}</span>${other}</label>`;
@@ -106,8 +126,8 @@ function clustersPageHtml() {
   It never starts or stops a server: changes apply at each server's next start. The cluster folder, which holds what players have uploaded, is never deleted.</div>`;
   if (clusterState.error) return html`${h}<div class="note warn">${clusterState.error}</div>`;
   if (!clusterState.data) return html`${h}<div class="help">Loading…</div>`;
-  if (clusterState.form) return html`${h}${clusterFormHtml()}`;
-  h = html`${h}${clusterListHtml()}`;
+  if (clusterState.form) return html`${h}${clusterFormHtml(clusterState.form, clusterState.data)}`;
+  h = html`${h}${clusterListHtml(clusterState.data)}`;
   return html`${h}<div class="toolbar"><button type="button" class="btn" id="clNew">New cluster</button></div>`;
 }
 
@@ -119,7 +139,7 @@ async function loadClusters() {
     clusterState.data = await apiGet(apiPath('clusters'));
     clusterState.error = '';
   } catch (err) {
-    clusterState.error = "Couldn't load the clusters: " + err.message;
+    clusterState.error = "Couldn't load the clusters: " + errorMessage(err);
   }
   clusterState.loading = false;
   if (state.cat === CLUSTERS_PAGE) render();
@@ -129,7 +149,7 @@ async function loadClusters() {
  * @param {Cluster} [c]
  */
 function openClusterForm(c) {
-  const first = c && clusterState.data.servers.find((s) => s.id === c.members[0]);
+  const first = c && loadedClusters().servers.find((s) => s.id === c.members[0]);
   clusterState.form = {
     id: c?.id || '',
     isNew: !c,
@@ -143,7 +163,7 @@ function openClusterForm(c) {
  * @param {string[]} members
  */
 async function planAndApplyCluster(members) {
-  const f = clusterState.form;
+  const f = openForm();
   const body = { id: f.id, members, transfers: f.transfers };
   clusterState.busy = true;
   render();
@@ -167,7 +187,9 @@ async function planAndApplyCluster(members) {
     const j = await apiPost(apiPath('clusters', 'apply'), { ...body, seen });
     clusterState.data = { clusters: j.clusters, servers: j.servers };
     clusterState.form = null;
-    const running = runningServersOf([...new Set(j.written.map((w) => w.server))]);
+    /** @type {{ server: string }[]} */
+    const written = j.written;
+    const running = runningServersOf([...new Set(written.map((w) => w.server))]);
     toast(
       'Saved. ' +
         (running.length
@@ -175,7 +197,7 @@ async function planAndApplyCluster(members) {
           : 'It applies at each server’s next start.'),
     );
   } catch (err) {
-    toast(err.message, true);
+    toast(errorMessage(err), true);
   } finally {
     clusterState.busy = false;
     render();
@@ -183,13 +205,13 @@ async function planAndApplyCluster(members) {
 }
 /** Read the name box and the ticked servers, then show the changes. */
 function showClusterChanges() {
-  const f = clusterState.form;
-  if (f.isNew) f.id = $('#clName').value.trim();
+  const f = openForm();
+  if (f.isNew) f.id = $must('#clName').value.trim();
   if (!f.id) {
     toast('Give the cluster a name first.', true);
     return;
   }
-  if (f.isNew && clusterState.data.clusters.some((c) => c.id.toLowerCase() === f.id.toLowerCase())) {
+  if (f.isNew && loadedClusters().clusters.some((c) => c.id.toLowerCase() === f.id.toLowerCase())) {
     toast(`There's already a cluster called ${f.id}. Change that one instead.`, true);
     return;
   }
@@ -204,7 +226,7 @@ function showClusterChanges() {
 }
 /** Take every server out of the cluster (after asking); its folder is kept. */
 async function removeCluster() {
-  const f = clusterState.form;
+  const f = openForm();
   if (
     !(await askToConfirm(
       `Take every server out of ${f.id}?\n\nThe cluster folder and what players have uploaded stay where they are.`,
@@ -215,6 +237,10 @@ async function removeCluster() {
   planAndApplyCluster([]);
 }
 function wireClustersPage() {
+  /**
+   * @param {string} sel
+   * @param {() => unknown} fn
+   */
   const on = (sel, fn) => {
     const el = $(sel);
     if (el) el.onclick = fn;
@@ -227,15 +253,17 @@ function wireClustersPage() {
     render();
   });
   const name = $('#clName');
-  if (name) name.oninput = () => (clusterState.form.id = name.value.trim());
+  if (name) name.oninput = () => (openForm().id = name.value.trim());
   for (const b of $$('[data-cledit]'))
-    b.onclick = () => openClusterForm(clusterState.data.clusters[Number(b.dataset.cledit)]);
+    b.onclick = () => openClusterForm(loadedClusters().clusters[Number(b.dataset.cledit)]);
   for (const c of $$('[data-clmember]'))
     c.onchange = () => {
-      if (c.checked) clusterState.form.members.add(c.dataset.clmember);
-      else clusterState.form.members.delete(c.dataset.clmember);
+      const sid = c.dataset.clmember ?? '';
+      if (c.checked) openForm().members.add(sid);
+      else openForm().members.delete(sid);
     };
-  for (const c of $$('[data-clkind]')) c.onchange = () => (clusterState.form.transfers[c.dataset.clkind] = c.checked);
+  for (const c of $$('[data-clkind]'))
+    c.onchange = () => (openForm().transfers[/** @type {keyof Transfers} */ (c.dataset.clkind)] = c.checked);
 }
 
 /** Register the Clusters page. Called once by startup.js. */

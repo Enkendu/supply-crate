@@ -1,14 +1,40 @@
 /* ---------- players & admin console ---------- */
 
 import { html, setHtml } from './html.js';
-import { $, $$, PLAYERS_PAGE, openServerName, state } from './state.js';
+import { $, $$, $must, PLAYERS_PAGE, openServerName, state, openServerId } from './state.js';
 import { pageToReturnTo, registerPage, rememberPageToReturnTo, render } from './pages.js';
-import { apiGet, apiPath, apiPost } from './api.js';
+import { apiGet, apiPath, apiPost, errorMessage } from './api.js';
 import { askToConfirm, showTextToCopy } from './dialog.js';
 import { toast } from './settings-pages.js';
 
+/** @import { Html } from './html.js' */
+
+/**
+ * A player online, as ListPlayers names them: its number in the list, name and player ID.
+ * @typedef {{ n: number, name: string, id: string }} OnlinePlayer
+ */
+/**
+ * Who is online (GET servers/<id>/players), or why that isn't known; checked is when (Unix seconds).
+ * @typedef {{ online: boolean, players: OnlinePlayer[], message?: string, checked: number }} PlayersOnline
+ */
+/**
+ * A line of the console's output: its class (c for a command, e for an error), text and time.
+ * @typedef {{ cls: string, text: string, t: Date }} ConsoleLine
+ */
+/**
+ * The server shown, who is online there, the console's output and command history (hi: the place in it while
+ * going through it with ↑/↓, -1 when not), the refresh timer, and whether a refresh runs.
+ * @type {{
+ *   srv: string | null, data: PlayersOnline | null, out: ConsoleLine[], hist: string[], hi: number,
+ *   timer: ReturnType<typeof setInterval> | null, busy: boolean
+ * }}
+ */
 const playersState = { srv: null, data: null, out: [], hist: [], hi: -1, timer: null, busy: false };
 const RISKY_COMMAND = /^\s*(destroy|kill|ban|kick|clear|wipe|forcetame|settimeofday|slomo|giveexp)/i;
+/**
+ * Refresh who is online every 15 s while the page is open.
+ * @param {boolean} on
+ */
 function setPlayersAutoRefresh(on) {
   if (on && !playersState.timer) {
     playersState.timer = setInterval(() => {
@@ -20,10 +46,15 @@ function setPlayersAutoRefresh(on) {
     playersState.timer = null;
   }
 }
+/**
+ * @param {number} t  a time (Unix seconds)
+ * @returns {string}  e.g. "just now" or "3 min ago"
+ */
 function formatSecondsAgo(t) {
   const s = Math.max(0, Math.round(Date.now() / 1000 - t));
   return s < 5 ? 'just now' : s < 60 ? `${s} s ago` : `${Math.round(s / 60)} min ago`;
 }
+/** @returns {Html} */
 function playersTableHtml() {
   const d = playersState.data;
   if (!d) return html`<div class="empty">Checking who’s online…</div>`;
@@ -34,6 +65,7 @@ function playersTableHtml() {
       html`<tr><td>${p.n}</td><td>${p.name}</td><td><span class="key">${p.id}</span> <button type="button" class="btn small" data-copy="${i}" title="Copy ID">Copy</button></td>\n      <td class="a"><button type="button" class="btn small" data-kick="${i}">Kick</button> <button type="button" class="btn small danger" data-ban="${i}">Ban</button></td></tr>`,
   )}</tbody></table>`;
 }
+/** @returns {string} */
 function playersCountText() {
   const d = playersState.data;
   return !d ? '' : !d.online ? '(offline)' : `(${d.players.length})`;
@@ -43,14 +75,15 @@ function paintPlayers() {
   const l = $('#plist');
   if (!l) return;
   setHtml(l, playersTableHtml());
-  $('#plCount').textContent = playersCountText();
-  $('#plChecked').textContent = playersState.data?.checked
+  $must('#plCount').textContent = playersCountText();
+  $must('#plChecked').textContent = playersState.data?.checked
     ? `Updated ${formatSecondsAgo(playersState.data.checked)} · refreshes every 15 s`
     : '';
+  const players = playersState.data?.players ?? [];
   $$('[data-copy]', l).forEach(
     (b) =>
       (b.onclick = async () => {
-        const id = playersState.data.players[b.dataset.copy].id;
+        const id = players[Number(b.dataset.copy)].id;
         try {
           await navigator.clipboard.writeText(id);
           toast('Copied ' + id);
@@ -59,12 +92,8 @@ function paintPlayers() {
         }
       }),
   );
-  $$('[data-kick]', l).forEach(
-    (b) => (b.onclick = () => kickOrBanPlayer('kick', playersState.data.players[b.dataset.kick])),
-  );
-  $$('[data-ban]', l).forEach(
-    (b) => (b.onclick = () => kickOrBanPlayer('ban', playersState.data.players[b.dataset.ban])),
-  );
+  $$('[data-kick]', l).forEach((b) => (b.onclick = () => kickOrBanPlayer('kick', players[Number(b.dataset.kick)])));
+  $$('[data-ban]', l).forEach((b) => (b.onclick = () => kickOrBanPlayer('ban', players[Number(b.dataset.ban)])));
   const a = $('#nav a[data-cat="' + PLAYERS_PAGE + '"] .n');
   if (a) a.textContent = playersState.data?.online ? playersState.data.players.length + ' online' : '';
 }
@@ -80,13 +109,18 @@ async function refreshPlayers() {
     }
   } catch (err) {
     if (srv === state.server) {
-      playersState.data = { online: false, players: [], message: err.message, checked: Date.now() / 1000 };
+      playersState.data = { online: false, players: [], message: errorMessage(err), checked: Date.now() / 1000 };
       paintPlayers();
     }
   } finally {
     playersState.busy = false;
   }
 }
+/**
+ * Kick or ban player P (after asking).
+ * @param {'kick' | 'ban'} kind
+ * @param {OnlinePlayer} p
+ */
 async function kickOrBanPlayer(kind, p) {
   const msg =
     kind === 'ban'
@@ -95,16 +129,21 @@ async function kickOrBanPlayer(kind, p) {
       : `Kick ${p.name}?\n\nID: ${p.id}\n\nThey are removed from the server but can rejoin.`;
   if (!(await askToConfirm(msg))) return;
   try {
-    const j = await apiPost(apiPath('servers', state.server, kind), { id: p.id, name: p.name });
+    const j = await apiPost(apiPath('servers', openServerId(), kind), { id: p.id, name: p.name });
     appendConsoleOutput('c', '> ' + j.command);
     appendConsoleOutput('', j.reply || '(no reply)');
     toast(`${kind === 'ban' ? 'Banned' : 'Kicked'} ${p.name}.`);
     setTimeout(refreshPlayers, 1500);
   } catch (err) {
-    toast(err.message, true);
-    appendConsoleOutput('e', err.message);
+    toast(errorMessage(err), true);
+    appendConsoleOutput('e', errorMessage(err));
   }
 }
+/**
+ * Add a line to the console's output (keeping the last 500).
+ * @param {string} cls  c for a command, e for an error, '' for a reply
+ * @param {string} text
+ */
 function appendConsoleOutput(cls, text) {
   playersState.out.push({ cls, text, t: new Date() });
   if (playersState.out.length > 500) playersState.out.shift();
@@ -116,6 +155,10 @@ function appendConsoleOutput(cls, text) {
   c.appendChild(d);
   c.scrollTop = c.scrollHeight;
 }
+/**
+ * Run an admin command over RCON (risky ones after asking) and show the reply.
+ * @param {string | undefined} cmd
+ */
 async function runConsoleCommand(cmd) {
   cmd = (cmd || '').trim();
   if (!cmd || !(await mayRunCommand(cmd))) return;
@@ -125,22 +168,27 @@ async function runConsoleCommand(cmd) {
   const btn = $('#conRun');
   if (btn) btn.disabled = true;
   try {
-    const j = await apiPost(apiPath('servers', state.server, 'rcon'), { command: cmd });
+    const j = await apiPost(apiPath('servers', openServerId(), 'rcon'), { command: cmd });
     appendConsoleOutput('', j.reply || '(no reply)');
     if (/^\s*(kick|ban)/i.test(cmd)) setTimeout(refreshPlayers, 1500);
   } catch (err) {
-    appendConsoleOutput('e', err.message);
+    appendConsoleOutput('e', errorMessage(err));
   } finally {
     if (btn) btn.disabled = false;
   }
 }
-/** Whether to run CMD: commands that change or remove things ask first. */
+/**
+ * Whether to run CMD: commands that change or remove things ask first.
+ * @param {string} cmd
+ * @returns {Promise<boolean>}
+ */
 async function mayRunCommand(cmd) {
   return (
     !RISKY_COMMAND.test(cmd) ||
     askToConfirm(`Run this command on ${openServerName()}?\n\n${cmd}\n\nThis can change or remove things in the game.`)
   );
 }
+/** @returns {Html} */
 function playersPageHtml() {
   const name = openServerName();
   const quick = ['ListPlayers', 'GetChat', 'GetGameLog'].map(
@@ -149,7 +197,7 @@ function playersPageHtml() {
   return html`<h2 class="mt-4">Players online <span id="plCount">${playersCountText()}</span></h2>\n  <div class="toolbar"><span class="help" id="plChecked"></span><span class="grow"></span><button type="button" class="btn small" id="plRefresh">Refresh now</button></div>\n  <div id="plist">${playersTableHtml()}</div>\n  <h2>Message everyone</h2>\n  <div class="toolbar"><input class="tin" id="bcMsg" maxlength="400" placeholder="Shows in game chat for everyone on ${name}"><button type="button" class="btn primary" id="bcSend">Send</button></div>\n  <h2>Admin console</h2>\n  <div class="note">Runs any ARK admin command over RCON and shows the reply, for example <code>GetChat</code>, <code>SetMessageOfTheDay Welcome!</code> or <code>UnbanPlayer &lt;ID&gt;</code>. Commands that change or remove things ask first. Shutdown commands are blocked: use Stop or Restart so the world is saved safely. Actions are recorded in <code>manager-admin.log</code> in the server folder.</div>\n  <div class="con" id="conOut"></div>\n  <div class="toolbar"><input class="tin" id="conCmd" placeholder="Type a command, then Enter (↑/↓ for history)" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="btn primary" id="conRun">Run</button></div>\n  <div class="toolbar"><span class="help">Quick:</span>${quick}<button type="button" class="btn small" id="conClear">Clear output</button></div>`;
 }
 function wirePlayersPage() {
-  const c = $('#conOut');
+  const c = $must('#conOut');
   for (const o of playersState.out) {
     const d = document.createElement('div');
     d.className = o.cls;
@@ -159,15 +207,15 @@ function wirePlayersPage() {
   c.scrollTop = c.scrollHeight;
   paintPlayers();
   refreshPlayers();
-  $('#plRefresh').onclick = () => {
+  $must('#plRefresh').onclick = () => {
     refreshPlayers();
   };
-  $('#bcSend').onclick = sendBroadcast;
-  $('#bcMsg').onkeydown = (e) => {
+  $must('#bcSend').onclick = sendBroadcast;
+  $must('#bcMsg').onkeydown = (e) => {
     if (e.key === 'Enter') sendBroadcast();
   };
-  const ci = $('#conCmd');
-  $('#conRun').onclick = () => {
+  const ci = $must('#conCmd');
+  $must('#conRun').onclick = () => {
     const v = ci.value;
     ci.value = '';
     runConsoleCommand(v);
@@ -175,34 +223,38 @@ function wirePlayersPage() {
   };
   ci.onkeydown = (e) => consoleKey(e, ci);
   $$('[data-quick]').forEach((b) => (b.onclick = () => runConsoleCommand(b.dataset.quick)));
-  $('#conClear').onclick = () => {
+  $must('#conClear').onclick = () => {
     playersState.out = [];
-    setHtml($('#conOut'), html``);
+    setHtml($must('#conOut'), html``);
   };
 }
 /** Send the "Message everyone" text to the game chat, after asking. */
 async function sendBroadcast() {
-  const i = $('#bcMsg'),
+  const i = $must('#bcMsg'),
     m = i.value.trim();
   if (!m) return;
   if (!(await askToConfirm(`Send this to everyone on the server?\n\n${m}`))) return;
-  $('#bcSend').disabled = true;
+  $must('#bcSend').disabled = true;
   try {
-    await apiPost(apiPath('servers', state.server, 'broadcast'), { message: m });
+    await apiPost(apiPath('servers', openServerId(), 'broadcast'), { message: m });
     toast('Message sent.');
     appendConsoleOutput('c', '> ServerChat ' + m);
     i.value = '';
   } catch (err) {
-    toast(err.message, true);
+    toast(errorMessage(err), true);
   } finally {
-    $('#bcSend').disabled = false;
+    $must('#bcSend').disabled = false;
   }
 }
-/** Keys in the console box CI: Enter runs the command, ↑/↓ go through the earlier ones. */
+/**
+ * Keys in the console box CI: Enter runs the command, ↑/↓ go through the earlier ones.
+ * @param {KeyboardEvent} e
+ * @param {HTMLInputElement} ci
+ */
 function consoleKey(e, ci) {
   if (e.key === 'Enter') {
     e.preventDefault();
-    $('#conRun').click();
+    $must('#conRun').click();
   } else if (e.key === 'ArrowUp' && playersState.hist.length) {
     e.preventDefault();
     playersState.hi = playersState.hi < 0 ? playersState.hist.length - 1 : Math.max(0, playersState.hi - 1);
@@ -227,10 +279,13 @@ export function togglePage(page) {
     state.cat = page;
   }
   render();
-  $('#main').scrollTop = 0;
+  $must('#main').scrollTop = 0;
 }
 
-/** Another server was opened: drop what this page showed for the last one. */
+/**
+ * Another server was opened: drop what this page showed for the last one.
+ * @param {string} id
+ */
 function forgetPlayersOfOtherServer(id) {
   if (playersState.srv !== id) {
     playersState.srv = id;

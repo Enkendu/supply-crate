@@ -11,6 +11,7 @@ class SafeHtml {
   }
 }
 /** @typedef {SafeHtml} Html */
+/** @type {Record<string, string>} */
 const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 /**
  * A value as HTML: html`` stays as it is, a list is joined, null and undefined are empty, anything else escaped.

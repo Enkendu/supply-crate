@@ -3,7 +3,7 @@
 
 import { GAME_SECTION } from './constants.js';
 import { html, joinHtml } from './html.js';
-import { $, $$, DINO_PAGE, formatNumber, state } from './state.js';
+import { $, $$, $must, DINO_PAGE, formatNumber, state, openFile } from './state.js';
 import {
   pickerHits,
   pickerHtml,
@@ -29,6 +29,8 @@ import {
   ueStr,
   ueText,
   ueValues,
+  asUeList,
+  ueListNode,
 } from './loot-crates.js';
 import { toast, updateSaveButton } from './settings-pages.js';
 
@@ -38,11 +40,36 @@ const ADD_KEY = 'ConfigAddNPCSpawnEntriesContainer';
 const SUB_KEY = 'ConfigSubtractNPCSpawnEntriesContainer';
 const OVR_KEY = 'ConfigOverrideNPCSpawnEntriesContainer';
 const AREA_ID = 'NPCSpawnEntriesContainerClassString';
+/** @import { Html } from './html.js' */
+/** @import { UeList, UeNode } from './loot-crates.js' */
+/** @import { GameData, SpawnArea, SpawnEntry } from './game-data.js' */
+/**
+ * The area search, the spawn area open (null: the main page), where the creature picker is open (mult, repl,
+ * area, or to:N for replacement N) and its search.
+ * @type {{ q: string, open: string | null, pick: string | null, pickQ: string }}
+ */
 const dsState = { q: '', open: null, pick: null, pickQ: '' };
 
 /* ---------- lines in Game.ini (parsed with parseUeValue from loot-crates.js) ---------- */
+/**
+ * A line of Game.ini: its index, text, and (when it can be read) its value and id.
+ * @typedef {{ i: number, raw: string, node: UeList | null, id: string | null }} DsLine
+ */
+/** @typedef {DsLine & { node: UeList, id: string }} ReadDsLine */
+/**
+ * @param {DsLine} l
+ * @returns {l is ReadDsLine}
+ */
+const isReadDs = (l) => l.node !== null;
+/**
+ * The lines of KEY, each with its id field IDKEY.
+ * @param {string} key
+ * @param {string} idKey
+ * @returns {DsLine[]}
+ */
 function dsLines(key, idKey) {
   return (state.M?.getAll(GAME_SECTION, key) || []).map((raw, i) => {
+    /** @type {UeNode | null} */
     let node;
     try {
       node = parseUeValue(raw);
@@ -50,35 +77,74 @@ function dsLines(key, idKey) {
       node = null;
     }
     const id = node && ueText(node, idKey);
-    return { i, raw, node: id !== undefined ? node : null, id: id ?? null };
+    return { i, raw, node: node && id !== undefined ? asUeList(node) : null, id: id ?? null };
   });
 }
+/**
+ * @param {string} key
+ * @param {string[]} raws  its new lines
+ */
 function dsWrite(key, raws) {
-  state.M.setAll(GAME_SECTION, key, raws);
+  openFile('M').setAll(GAME_SECTION, key, raws);
   updateSaveButton();
 }
-// Change line I of KEY (FN gets its node); FN returning false removes the line.
+/**
+ * Change line I of KEY (FN gets its node); FN returning false removes the line.
+ * @param {string} key
+ * @param {string} idKey
+ * @param {number} i
+ * @param {(n: UeList) => unknown} fn
+ */
 function dsEditLine(key, idKey, i, fn) {
   const list = dsLines(key, idKey),
-    e = list[i];
-  if (!e?.node) return;
-  const keep = fn(e.node) !== false;
+    node = list[i]?.node;
+  if (!node) return;
+  const keep = fn(node) !== false;
   dsWrite(
     key,
-    list.flatMap((x) => (x.i === i ? (keep ? [formatUe(e.node)] : []) : [x.raw])),
+    list.flatMap((x) => (x.i === i ? (keep ? [formatUe(node)] : []) : [x.raw])),
   );
   rerenderDinoPage();
 }
+/**
+ * @param {string} key
+ * @param {UeList} node  the new line's value
+ */
 function dsAddLine(key, node) {
-  dsWrite(key, [...(state.M.getAll(GAME_SECTION, key) || []), formatUe(node)]);
+  dsWrite(key, [...(openFile('M').getAll(GAME_SECTION, key) || []), formatUe(node)]);
   rerenderDinoPage();
 }
-// The first line of KEY for spawn area CLS, or null.
+/**
+ * The first line of KEY for spawn area CLS, or null.
+ * @param {string} key
+ * @param {string} cls
+ * @returns {ReadDsLine | null}
+ */
 function dsAreaLine(key, cls) {
-  return dsLines(key, AREA_ID).find((x) => sameCls(x.id, cls)) || null;
+  return (
+    dsLines(key, AREA_ID)
+      .filter(isReadDs)
+      .find((x) => sameCls(x.id, cls)) || null
+  );
+}
+
+/**
+ * The line of added creatures of area CLS, which the page's controls for them only show while it is there.
+ * @param {string} cls
+ * @returns {number}  its index
+ */
+function addedLineIndex(cls) {
+  const add = dsAreaLine(ADD_KEY, cls);
+  if (!add) throw new Error(`No creatures are added to ${cls}.`);
+  return add.i;
 }
 
 /* ---------- names ---------- */
+/**
+ * A creature's name: from the game data, or made from its class name.
+ * @param {string | null | undefined} cls
+ * @returns {string}
+ */
 function dinoName(cls) {
   if (!cls) return 'Nothing';
   const d = dinoInfo(cls);
@@ -87,9 +153,14 @@ function dinoName(cls) {
     .replace(/_C$/i, '')
     .match(/^(.*?)_Character_BP_?(.*)$/i);
   if (!m) return cls;
-  const nice = (s) => s.replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2');
+  const nice = (/** @type {string} */ s) => s.replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2');
   return nice(m[1]) + (m[2] ? ` (${nice(m[2])})` : '');
 }
+/**
+ * The names of the creatures with spawn tag TAG.
+ * @param {string | null} tag
+ * @returns {string[]}
+ */
 function tagNames(tag) {
   const names = [
     ...new Set(
@@ -100,6 +171,11 @@ function tagNames(tag) {
   ];
   return names;
 }
+/**
+ * A spawn area's name made from its class name.
+ * @param {string} cls
+ * @returns {string}
+ */
 function areaLabel(cls) {
   const s = cls
     .replace(/_C$/, '')
@@ -107,47 +183,76 @@ function areaLabel(cls) {
     .replace(/^_+|_+$/g, '');
   return wordsFromClassName(s, cls);
 }
+/**
+ * @param {string} cls
+ * @returns {SpawnArea | null}  the spawn area in the game files
+ */
 function normalArea(cls) {
   return (currentGameData()?.spawns || []).find((x) => sameCls(x.cls, cls)) || null;
 }
+/** @type {(v: number) => string} e.g. 12.5% or 40% */
 const pct = (v) => (v >= 10 ? Math.round(v) : Math.round(v * 10) / 10) + '%';
 
 /* ---------- a spawn area: normal creatures, what was removed or added, and the shares that result ---------- */
+/**
+ * A spawn area: its normal spawns, its lines in Game.ini, what was removed and added, and the shares.
+ * @param {string} cls
+ */
 function areaState(cls) {
   const n = normalArea(cls),
     sub = dsAreaLine(SUB_KEY, cls),
     add = dsAreaLine(ADD_KEY, cls);
   const removed = sub?.node
     ? ueValues(ueList(sub.node, 'NPCSpawnEntries')).flatMap((e) =>
-        ueValues(ueList(e, 'NPCsToSpawnStrings')).map((v) => v.s),
+        ueValues(ueList(asUeList(e), 'NPCsToSpawnStrings')).map((v) => v.s),
       )
     : [];
-  const isRemoved = (c) => removed.some((r) => sameCls(r, c));
+  const isRemoved = (/** @type {string} */ c) => removed.some((r) => sameCls(r, c));
   const entries = n ? n.entries : [];
   const kept = entries.filter((e) => !e.dinos.some(isRemoved));
   const added = add?.node ? addedEntries(add.node) : [];
   const total = kept.reduce((a, e) => a + e.weight, 0) + added.reduce((a, e) => a + e.weight, 0) || 1;
   const per = creatureShares(entries, isRemoved, total);
-  const limitOf = (c) => n?.limits.find((l) => sameCls(l.dino, c))?.max;
+  const limitOf = (/** @type {string} */ c) => n?.limits.find((l) => sameCls(l.dino, c))?.max;
   return { n, sub, add, removed, isRemoved, added, total, per, limitOf };
 }
-/** The entries of an area's "added creatures" line. */
+/** @typedef {ReturnType<typeof areaState>} AreaState */
+/**
+ * An added entry: its place, creatures and weight.
+ * @typedef {{ j: number, dinos: (string | undefined)[], weight: number }} AddedEntry
+ */
+/**
+ * The entries of an area's "added creatures" line.
+ * @param {UeList} node
+ * @returns {AddedEntry[]}
+ */
 function addedEntries(node) {
   return ueValues(ueList(node, 'NPCSpawnEntries')).map((e, j) => ({
     j,
-    dinos: ueValues(ueList(e, 'NPCsToSpawnStrings')).map((v) => v.s),
+    dinos: ueValues(ueList(asUeList(e), 'NPCsToSpawnStrings')).map((v) => v.s),
     weight: ueNum(e, 'EntryWeight', 1),
   }));
 }
-/** Per creature in the normal spawns: its share before and after the changes (of TOTAL weight), its group sizes. */
+/**
+ * A normal creature's share (in %) before and after the changes, and the sizes of the groups it comes in.
+ * @typedef {{ cls: string, before: number, now: number, sizes: number[] }} CreatureShare
+ */
+/**
+ * Per creature in the normal spawns: its share before and after the changes (of TOTAL weight), its group sizes.
+ * @param {SpawnEntry[]} entries
+ * @param {(c: string) => boolean} isRemoved
+ * @param {number} total
+ * @returns {CreatureShare[]}
+ */
 function creatureShares(entries, isRemoved, total) {
   const normalTotal = entries.reduce((a, e) => a + e.weight, 0) || 1;
+  /** @type {Map<string, CreatureShare>} */
   const per = new Map();
   for (const e of entries)
     for (const c of new Set(e.dinos)) {
       const k = c.toLowerCase();
-      if (!per.has(k)) per.set(k, { cls: c, before: 0, now: 0, sizes: [] });
-      const p = per.get(k);
+      let p = per.get(k);
+      if (!p) per.set(k, (p = { cls: c, before: 0, now: 0, sizes: [] }));
       p.before += (e.weight / normalTotal) * 100;
       if (!e.dinos.some(isRemoved)) p.now += (e.weight / total) * 100;
       p.sizes.push(e.dinos.filter((x) => sameCls(x, c)).length);
@@ -156,6 +261,12 @@ function creatureShares(entries, isRemoved, total) {
 }
 
 /* ---------- creature picker ---------- */
+/**
+ * The creature picker, for TARGET (see dsState.pick).
+ * @param {string} target
+ * @param {Html | string} [extra]  shown above it
+ * @returns {Html}
+ */
 function dsPickerHtml(target, extra = '') {
   const all = currentGameData()?.dinos || [];
   return html`<div class="mssec mt-6 mb-10">${extra}${pickerHtml({
@@ -177,13 +288,22 @@ function dsPickerHtml(target, extra = '') {
 }
 
 /* ---------- main page ---------- */
-/** A line of Game.ini that couldn't be read: shown as it is. */
+/**
+ * A line of Game.ini that couldn't be read: shown as it is.
+ * @param {DsLine} l
+ * @returns {Html}
+ */
 function unreadLineHtml(l) {
   return html`<div class="crrow bad"><div class="crmain"><b>Couldn’t read this entry</b> <span class="help">Kept as it is.</span><div class="key">${l.raw}</div></div></div>`;
 }
+/** @returns {Html[]} the "spawn more or less" lines */
 function multRowsHtml() {
-  return dsLines(MULT_KEY, 'DinoNameTag').map((l) => (l.node ? multRowHtml(l) : unreadLineHtml(l)));
+  return dsLines(MULT_KEY, 'DinoNameTag').map((l) => (isReadDs(l) ? multRowHtml(l) : unreadLineHtml(l)));
 }
+/**
+ * @param {ReadDsLine} l
+ * @returns {Html}
+ */
 function multRowHtml(l) {
   const names = tagNames(l.id),
     lim = ueBool(l.node, 'OverrideSpawnLimitPercentage', false),
@@ -194,20 +314,38 @@ function multRowHtml(l) {
       : html`<span class="help">… of a spawn area</span>`
   }</div><div class="key">Tag ${l.id}</div></div><div class="crbtns"><button type="button" class="btn small" data-dsmdel="${l.i}">Remove</button></div></div>`;
 }
-/** "and 2 other kinds (Aberrant Rex, Tek Rex)" for a tag shared by several creatures. */
+/**
+ * "and 2 other kinds (Aberrant Rex, Tek Rex)" for a tag shared by several creatures.
+ * @param {string[]} names
+ * @returns {Html | string}
+ */
 function otherKindsHtml(names) {
   if (names.length <= 1) return '';
   return html`<span class="help">and ${names.length - 1} other kind${names.length > 2 ? 's' : ''} (${names.slice(1, 4).join(', ')}${names.length > 4 ? '…' : ''})</span>`;
 }
+/** @returns {Html[]} the "replace or remove everywhere" lines */
 function replRowsHtml() {
-  return dsLines(REPL_KEY, 'FromClassName').map((l) => (l.node ? replRowHtml(l) : unreadLineHtml(l)));
+  return dsLines(REPL_KEY, 'FromClassName').map((l) => (isReadDs(l) ? replRowHtml(l) : unreadLineHtml(l)));
 }
+/**
+ * @param {ReadDsLine} l
+ * @returns {Html}
+ */
 function replRowHtml(l) {
   const to = (ueText(l.node, 'ToClassName') || '').trim();
   return html`<div class="crrow"><div class="crmain"><div class="crname"><b>${dinoName(l.id)}</b><span class="help">→</span>${to ? html`<b>${dinoName(to)}</b>` : html`<span class="chip bad">Doesn’t spawn</span>`}</div><div class="key">${l.id}${to ? ' → ' + to : ''}</div></div><div class="crbtns"><button type="button" class="btn small" data-dsreplto="${l.i}">${to ? 'Change' : 'Replace with…'}</button>${to ? html`<button type="button" class="btn small" data-dsreplnone="${l.i}">Remove instead</button>` : ''}<button type="button" class="btn small" data-dsrepldel="${l.i}">Undo</button></div></div>${dsState.pick === `to:${l.i}` ? dsPickerHtml(`to:${l.i}`) : ''}`;
 }
-/** Every spawn area: from the game files, and those only Game.ini names. */
+/**
+ * A spawn area on the list: its normal spawns (null when not in the game files) and its creatures' names.
+ * @typedef {{ cls: string, n: SpawnArea | null, names: string[] }} AreaRow
+ */
+/**
+ * Every spawn area: from the game files, and those only Game.ini names.
+ * @param {GameData | null} d
+ * @returns {AreaRow[]}
+ */
 function spawnAreaRows(d) {
+  /** @type {Map<string, { cls: string, n: SpawnArea | null }>} */
   const areas = new Map();
   for (const s of d?.spawns || []) areas.set(s.cls.toLowerCase(), { cls: s.cls, n: s });
   for (const key of [ADD_KEY, SUB_KEY, OVR_KEY])
@@ -218,6 +356,7 @@ function spawnAreaRows(d) {
     return { ...a, names };
   });
 }
+/** @returns {Html} the search box and the spawn areas by DLC */
 function areaListHtml() {
   const d = currentGameData(),
     rows = spawnAreaRows(d);
@@ -235,6 +374,7 @@ function areaListHtml() {
   let h = html`<div class="toolbar"><input type="search" id="dsQ" placeholder="Search areas or creatures, e.g. beach, rex, cave…" value="${dsState.q}"></div><div class="help mb-8">${rows.length} spawn area${rows.length === 1 ? '' : 's'}${q ? ` · ${shown.length} shown` : ''}</div>`;
   if (!rows.length)
     h = html`${h}<div class="empty">${state.mode === 'api' ? 'No spawn areas found yet.' : 'Spawn areas come from the server’s game files: open a server in the manager.'}</div>`;
+  /** @type {string | null} */
   let group = null;
   h = html`${h}<div class="crl">`;
   for (const r of shown) {
@@ -247,12 +387,23 @@ function areaListHtml() {
   }
   return html`${h}</div>`;
 }
+/**
+ * @param {AreaRow} r
+ * @param {GameData | null} d
+ * @returns {Html}
+ */
 function areaRowHtml(r, d) {
   return html`<div class="crrow"><div class="crmain"><div class="crname"><b>${areaLabel(r.cls)}</b>${areaChipsHtml(r, d)}</div><div class="help">${r.names.slice(0, 8).join(', ')}${r.names.length > 8 ? ` and ${r.names.length - 8} more` : ''}</div><div class="key">${r.cls}</div></div><div class="crbtns"><button type="button" class="btn small" data-dsopen="${r.cls}">Open</button></div></div>`;
 }
+/**
+ * @param {AreaRow} r
+ * @param {GameData | null} d
+ * @returns {Html}  the area's chips: creatures added or removed, an override, not in the game files
+ */
 function areaChipsHtml(r, d) {
   return html`${dsAreaLine(ADD_KEY, r.cls) ? html`<span class="chip new">Creatures added</span>` : ''}${dsAreaLine(SUB_KEY, r.cls) ? html`<span class="chip new">Creatures removed</span>` : ''}${dsAreaLine(OVR_KEY, r.cls) ? html`<span class="chip bad">Replaced by an override</span>` : ''}${!r.n && d ? html`<span class="chip">Not in the game files</span>` : ''}`;
 }
+/** @returns {Html} the main page */
 function dinoMainHtml() {
   let h = html`<h2 class="mt-4">Dino spawns</h2>\n  <div class="note">Change which creatures spawn and how often. Changes take effect after <b>Save</b> and ${state.mode === 'api' ? html`a <b>Restart</b>` : 'a restart'}. Creatures already in the world stay until they die or the wild creatures are wiped (the console command <code>DestroyWildDinos</code>).</div>`;
   h = html`${h}${gameDataStatusHtml()}`;
@@ -263,6 +414,11 @@ function dinoMainHtml() {
 }
 
 /* ---------- one spawn area ---------- */
+/**
+ * One spawn area: its normal creatures and those added.
+ * @param {string} cls
+ * @returns {Html}
+ */
 function areaViewHtml(cls) {
   const a = areaState(cls),
     ovr = dsAreaLine(OVR_KEY, cls);
@@ -274,7 +430,11 @@ function areaViewHtml(cls) {
   else h = html`${h}${normalCreaturesHtml(a)}`;
   return html`${h}${addedCreaturesHtml(a)}`;
 }
-/** The area's normal creatures with their shares, and Remove here / Undo. */
+/**
+ * The area's normal creatures with their shares, and Remove here / Undo.
+ * @param {AreaState} a
+ * @returns {Html}
+ */
 function normalCreaturesHtml(a) {
   let h = html`<h2>Normal creatures</h2><div class="help mb-8">Share = how often a spawn here is this creature (or a group with it). “Now” includes your changes.</div><div class="crl">`;
   for (const p of a.per.sort((x, y) => y.before - x.before)) h = html`${h}${normalCreatureRowHtml(a, p)}`;
@@ -289,6 +449,11 @@ function normalCreaturesHtml(a) {
     ', ',
   )}</div>`;
 }
+/**
+ * @param {AreaState} a
+ * @param {CreatureShare} p
+ * @returns {Html}
+ */
 function normalCreatureRowHtml(a, p) {
   const rm = a.isRemoved(p.cls),
     lim = a.limitOf(p.cls);
@@ -299,13 +464,21 @@ function normalCreatureRowHtml(a, p) {
       : html`<button type="button" class="btn small" data-dsrm="${p.cls}">Remove here</button>`
   }</div></div>`;
 }
-/** " · groups of 2–4", " · groups of up to 3", or '' for single creatures. */
+/**
+ * " · groups of 2–4", " · groups of up to 3", or '' for single creatures.
+ * @param {number[]} all
+ * @returns {string}
+ */
 function groupSizeText(all) {
   const sizes = [...new Set(all)].sort((x, y) => x - y);
   if (sizes.length > 1) return ` · groups of ${sizes[0]}–${sizes[sizes.length - 1]}`;
   return sizes[0] > 1 ? ` · groups of up to ${sizes[0]}` : '';
 }
-/** The creatures added to the area, with their share and limit. */
+/**
+ * The creatures added to the area, with their share and limit.
+ * @param {AreaState} a
+ * @returns {Html}
+ */
 function addedCreaturesHtml(a) {
   let h = html`<h2>Added creatures</h2><div class="help mb-8">Share = how often a spawn here is this creature. Max = the most of this area it may fill (empty = no limit). Stored as <code>${ADD_KEY}</code>.</div><div class="crl">`;
   const limits = a.add?.node ? ueValues(ueList(a.add.node, 'NPCSpawnLimits')) : [];
@@ -313,12 +486,19 @@ function addedCreaturesHtml(a) {
   if (!a.added.length) h = html`${h}<div class="help">None yet.</div>`;
   return html`${h}</div><div class="my-8"><button type="button" class="btn" data-dsadd="area">＋ Add a creature here</button></div>${dsState.pick === 'area' ? dsPickerHtml('area') : ''}`;
 }
+/**
+ * @param {AddedEntry} e
+ * @param {number} total  the area's total weight
+ * @param {UeNode[]} limits  the area's added limits
+ * @returns {Html}
+ */
 function addedCreatureRowHtml(e, total, limits) {
   const c = e.dinos[0] || '',
     lim = limits.find((l) => sameCls(ueText(l, 'NPCClassString'), c)),
     limV = lim ? ueNum(lim, 'MaxPercentageOfDesiredNumToAllow', 1) : null;
   return html`<div class="crrow"><div class="crmain"><div class="crname"><b>${e.dinos.map(dinoName).join(' + ') || 'No creature'}</b></div><div class="crres mt-6">Share <input type="number" min="0.01" max="99" step="any" data-dsshare="${e.j}" value="${formatNumber(Math.round((e.weight / total) * 1000) / 10)}">% Max <input type="number" min="0" max="100" step="any" data-dslimit="${e.j}" data-cls="${c}" value="${limV === null ? '' : formatNumber(Math.round(limV * 1000) / 10)}" placeholder="no limit">%</div><div class="key">${e.dinos.join(', ')} · weight ${formatNumber(Math.round(e.weight * 10000) / 10000)}</div></div><div class="crbtns"><button type="button" class="btn small" data-dsadddel="${e.j}">Remove</button></div></div>`;
 }
+/** @returns {Html} */
 function dinoPageHtml() {
   if (!state.M) return html`<div class="empty">Open a server (or its Game.ini) first.</div>`;
   return dsState.open ? areaViewHtml(dsState.open) : dinoMainHtml();
@@ -328,42 +508,52 @@ function rerenderDinoPage() {
 }
 
 /* ---------- changes ---------- */
-// The weight that gives an added entry SHARE % of the area, given the other entries' weights.
+/**
+ * The weight that gives an added entry SHARE % of the area, given the other entries' weights.
+ * @param {string} cls
+ * @param {number} j
+ * @param {number} share
+ * @returns {number}
+ */
 function weightForShare(cls, j, share) {
   const a = areaState(cls),
     others = a.total - (a.added.find((e) => e.j === j)?.weight || 0);
   return (share / (100 - share)) * others;
 }
+/**
+ * Add creature DINO to area CLS (about 5% of it).
+ * @param {string} cls
+ * @param {string} dino
+ */
 function addToArea(cls, dino) {
   const a = areaState(cls);
   if (a.added.some((e) => e.dinos.some((d) => sameCls(d, dino))))
     return toast(`${dinoName(dino)} is already added here.`, true);
   const w = Math.round((0.05 / 0.95) * a.total * 10000) / 10000 || 0.05; // about 5% of the area
-  const entry = {
-    t: 'list',
-    items: [
-      { k: 'AnEntryName', v: ueStr(dinoName(dino)) },
-      { k: 'EntryWeight', v: ueNumNode(w) },
-      { k: 'NPCsToSpawnStrings', v: { t: 'list', items: [{ k: null, v: ueStr(dino) }] } },
-    ],
-  };
+  const entry = ueListNode([
+    { k: 'AnEntryName', v: ueStr(dinoName(dino)) },
+    { k: 'EntryWeight', v: ueNumNode(w) },
+    { k: 'NPCsToSpawnStrings', v: ueListNode([{ k: null, v: ueStr(dino) }]) },
+  ]);
   if (a.add)
     dsEditLine(ADD_KEY, AREA_ID, a.add.i, (n) => void ueList(n, 'NPCSpawnEntries').items.push({ k: null, v: entry }));
   else
-    dsAddLine(ADD_KEY, {
-      t: 'list',
-      items: [
+    dsAddLine(
+      ADD_KEY,
+      ueListNode([
         { k: AREA_ID, v: ueStr(cls) },
-        { k: 'NPCSpawnEntries', v: { t: 'list', items: [{ k: null, v: entry }] } },
-      ],
-    });
+        { k: 'NPCSpawnEntries', v: ueListNode([{ k: null, v: entry }]) },
+      ]),
+    );
 }
+/**
+ * Stop creature DINO spawning in area CLS.
+ * @param {string} cls
+ * @param {string} dino
+ */
 function removeFromArea(cls, dino) {
-  const entry = {
-      t: 'list',
-      items: [{ k: 'NPCsToSpawnStrings', v: { t: 'list', items: [{ k: null, v: ueStr(dino) }] } }],
-    },
-    limit = { t: 'list', items: [{ k: 'NPCClassString', v: ueStr(dino) }] },
+  const entry = ueListNode([{ k: 'NPCsToSpawnStrings', v: ueListNode([{ k: null, v: ueStr(dino) }]) }]),
+    limit = ueListNode([{ k: 'NPCClassString', v: ueStr(dino) }]),
     sub = dsAreaLine(SUB_KEY, cls);
   if (sub)
     dsEditLine(SUB_KEY, AREA_ID, sub.i, (n) => {
@@ -371,38 +561,51 @@ function removeFromArea(cls, dino) {
       ueList(n, 'NPCSpawnLimits').items.push({ k: null, v: limit });
     });
   else
-    dsAddLine(SUB_KEY, {
-      t: 'list',
-      items: [
+    dsAddLine(
+      SUB_KEY,
+      ueListNode([
         { k: AREA_ID, v: ueStr(cls) },
-        { k: 'NPCSpawnEntries', v: { t: 'list', items: [{ k: null, v: entry }] } },
-        { k: 'NPCSpawnLimits', v: { t: 'list', items: [{ k: null, v: limit }] } },
-      ],
-    });
+        { k: 'NPCSpawnEntries', v: ueListNode([{ k: null, v: entry }]) },
+        { k: 'NPCSpawnLimits', v: ueListNode([{ k: null, v: limit }]) },
+      ]),
+    );
 }
+/**
+ * Let creature DINO spawn in area CLS again.
+ * @param {string} cls
+ * @param {string} dino
+ */
 function undoRemove(cls, dino) {
   const sub = dsAreaLine(SUB_KEY, cls);
   if (!sub) return;
   dsEditLine(SUB_KEY, AREA_ID, sub.i, (n) => {
     const en = ueList(n, 'NPCSpawnEntries'),
       li = ueList(n, 'NPCSpawnLimits');
-    en.items = en.items.filter((it) => !ueValues(ueList(it.v, 'NPCsToSpawnStrings')).some((v) => sameCls(v.s, dino)));
+    en.items = en.items.filter(
+      (it) => !ueValues(ueList(asUeList(it.v), 'NPCsToSpawnStrings')).some((v) => sameCls(v.s, dino)),
+    );
     li.items = li.items.filter((it) => !sameCls(ueText(it.v, 'NPCClassString'), dino));
     return en.items.length > 0;
   });
 }
-/** A new "spawn more or less" line for creature tag TAG: normal spawns, no limit. */
+/**
+ * A new "spawn more or less" line for creature tag TAG: normal spawns, no limit.
+ * @param {string} tag
+ * @returns {UeList}
+ */
 function multLineNode(tag) {
-  return {
-    t: 'list',
-    items: [
-      { k: 'DinoNameTag', v: ueRaw(tag) },
-      { k: 'SpawnWeightMultiplier', v: ueNumNode(1) },
-      { k: 'OverrideSpawnLimitPercentage', v: ueBoolNode(false) },
-      { k: 'SpawnLimitPercentage', v: ueNumNode(0.1) },
-    ],
-  };
+  return ueListNode([
+    { k: 'DinoNameTag', v: ueRaw(tag) },
+    { k: 'SpawnWeightMultiplier', v: ueNumNode(1) },
+    { k: 'OverrideSpawnLimitPercentage', v: ueBoolNode(false) },
+    { k: 'SpawnLimitPercentage', v: ueNumNode(0.1) },
+  ]);
 }
+/**
+ * Creature CLS was picked for TARGET (see dsState.pick).
+ * @param {string} target
+ * @param {string} cls
+ */
 function pickDino(target, cls) {
   dsState.pick = null;
   dsState.pickQ = '';
@@ -416,13 +619,13 @@ function pickDino(target, cls) {
   if (target === 'repl') {
     if (dsLines(REPL_KEY, 'FromClassName').some((l) => sameCls(l.id, cls)))
       return (toast(`${dinoName(cls)} is already listed.`, true), rerenderDinoPage());
-    return dsAddLine(REPL_KEY, {
-      t: 'list',
-      items: [
+    return dsAddLine(
+      REPL_KEY,
+      ueListNode([
         { k: 'FromClassName', v: ueStr(cls) },
         { k: 'ToClassName', v: ueStr('') },
-      ],
-    });
+      ]),
+    );
   }
   if (target.startsWith('to:'))
     return dsEditLine(
@@ -431,13 +634,13 @@ function pickDino(target, cls) {
       Number(target.slice(3)),
       (n) => void ueSet(n, 'ToClassName', ueStr(cls)),
     );
-  if (target === 'area') return addToArea(dsState.open, cls);
+  if (target === 'area') return addToArea(/** @type {string} */ (dsState.open), cls);
 }
 function wireDinoPage() {
   wireSearchBox('#dsQ', (v) => (dsState.q = v), rerenderDinoPage);
   wireSearchBox('#dsPickQ', (v) => (dsState.pickQ = v), rerenderDinoPage);
   wireRescanLink();
-  onEachClick('[data-dsopen]', (el) => openSpawnArea(el.dataset.dsopen));
+  onEachClick('[data-dsopen]', (el) => openSpawnArea(el.dataset.dsopen ?? null));
   onEachClick('[data-dsback]', (el, e) => {
     e.preventDefault();
     openSpawnArea(null);
@@ -447,31 +650,38 @@ function wireDinoPage() {
   const cls = dsState.open;
   if (cls) wireSpawnArea(cls);
 }
+/**
+ * Open spawn area CLS (null: the main page).
+ * @param {string | null} cls
+ */
 function openSpawnArea(cls) {
   dsState.open = cls;
   dsState.pick = null;
   dsState.pickQ = '';
   rerenderDinoPage();
-  $('#main').scrollTop = 0;
+  $must('#main').scrollTop = 0;
 }
 /** Open or close the creature picker, and pick a listed creature or a typed name. */
 function wireDinoPicker() {
-  const togglePicker = (target) => {
+  const togglePicker = (/** @type {string} */ target) => {
     dsState.pick = dsState.pick === target ? null : target;
     dsState.pickQ = '';
     rerenderDinoPage();
     $('#dsPickQ')?.focus();
   };
-  onEachClick('[data-dsadd]', (el) => togglePicker(el.dataset.dsadd));
+  onEachClick('[data-dsadd]', (el) => togglePicker(el.dataset.dsadd ?? ''));
   onEachClick('[data-dsreplto]', (el) => togglePicker(`to:${el.dataset.dsreplto}`));
   onEachClick('#dsPickClose', () => {
     dsState.pick = null;
     rerenderDinoPage();
   });
-  onEachClick('[data-dspick]', (el) => pickDino(el.dataset.dspick, el.dataset.cls));
-  onEachClick('[data-dspicknew]', (el) => pickTypedDino(el.dataset.dspicknew));
+  onEachClick('[data-dspick]', (el) => pickDino(el.dataset.dspick ?? '', el.dataset.cls ?? ''));
+  onEachClick('[data-dspicknew]', (el) => pickTypedDino(el.dataset.dspicknew ?? ''));
 }
-/** Use what was typed in the picker: a tag (spawn more or less) or a class name. */
+/**
+ * Use what was typed in the picker: a tag (spawn more or less) or a class name.
+ * @param {string} target
+ */
 function pickTypedDino(target) {
   const raw = dsState.pickQ.trim();
   if (target === 'mult') {
@@ -501,8 +711,12 @@ function wireSpawnChanges() {
     ),
   );
 }
+/**
+ * A box or switch of a "spawn more or less" line changed.
+ * @param {HTMLInputElement} el
+ */
 function multFieldChanged(el) {
-  const k = el.dataset.k;
+  const k = el.dataset.k ?? '';
   if (k === 'OverrideSpawnLimitPercentage')
     return dsEditLine(MULT_KEY, 'DinoNameTag', Number(el.dataset.dsm), (n) => void ueSet(n, k, ueBoolNode(el.checked)));
   const v = Number(el.value);
@@ -524,19 +738,26 @@ function multFieldChanged(el) {
     (n) => void ueSet(n, k, ueNumNode(k === 'SpawnLimitPercentage' ? v / 100 : v)),
   );
 }
-/** One spawn area: remove or bring back creatures, change what was added. */
+/**
+ * One spawn area: remove or bring back creatures, change what was added.
+ * @param {string} cls
+ */
 function wireSpawnArea(cls) {
-  onEachClick('[data-dsrm]', (el) => removeFromArea(cls, el.dataset.dsrm));
-  onEachClick('[data-dsunrm]', (el) => undoRemove(cls, el.dataset.dsunrm));
+  onEachClick('[data-dsrm]', (el) => removeFromArea(cls, el.dataset.dsrm ?? ''));
+  onEachClick('[data-dsunrm]', (el) => undoRemove(cls, el.dataset.dsunrm ?? ''));
   onEachClick('[data-dsadddel]', (el) => removeAdded(cls, Number(el.dataset.dsadddel)));
   $$('[data-dsshare]').forEach((el) => (el.onchange = () => shareChanged(cls, el)));
   $$('[data-dslimit]').forEach((el) => (el.onchange = () => limitChanged(cls, el)));
 }
-/** Take added entry J out of the area, with its creatures' limits. */
+/**
+ * Take added entry J out of the area, with its creatures' limits.
+ * @param {string} cls
+ * @param {number} j
+ */
 function removeAdded(cls, j) {
   const a = areaState(cls),
     dinos = a.added.find((e) => e.j === j)?.dinos || [];
-  dsEditLine(ADD_KEY, AREA_ID, a.add.i, (n) => {
+  dsEditLine(ADD_KEY, AREA_ID, addedLineIndex(cls), (n) => {
     const en = ueList(n, 'NPCSpawnEntries'),
       li = ueList(n, 'NPCSpawnLimits');
     en.items.splice(j, 1);
@@ -544,6 +765,11 @@ function removeAdded(cls, j) {
     return en.items.length > 0;
   });
 }
+/**
+ * The share box of an added creature changed: set its weight to give that share.
+ * @param {string} cls
+ * @param {HTMLInputElement} el
+ */
 function shareChanged(cls, el) {
   const s = Number(el.value),
     j = Number(el.dataset.dsshare);
@@ -555,10 +781,15 @@ function shareChanged(cls, el) {
   dsEditLine(
     ADD_KEY,
     AREA_ID,
-    areaState(cls).add.i,
-    (n) => void ueSet(ueValues(ueList(n, 'NPCSpawnEntries'))[j], 'EntryWeight', ueNumNode(w)),
+    addedLineIndex(cls),
+    (n) => void ueSet(asUeList(ueValues(ueList(n, 'NPCSpawnEntries'))[j]), 'EntryWeight', ueNumNode(w)),
   );
 }
+/**
+ * The Max box of an added creature changed: set or remove its limit.
+ * @param {string} cls
+ * @param {HTMLInputElement} el
+ */
 function limitChanged(cls, el) {
   const raw = el.value.trim(),
     v = Number(raw),
@@ -567,19 +798,16 @@ function limitChanged(cls, el) {
     toast('Give a percentage from 0 to 100, or leave it empty for no limit.', true);
     return rerenderDinoPage();
   }
-  dsEditLine(ADD_KEY, AREA_ID, areaState(cls).add.i, (n) => {
+  dsEditLine(ADD_KEY, AREA_ID, addedLineIndex(cls), (n) => {
     const li = ueList(n, 'NPCSpawnLimits');
     li.items = li.items.filter((it) => !sameCls(ueText(it.v, 'NPCClassString'), dino));
     if (raw !== '')
       li.items.push({
         k: null,
-        v: {
-          t: 'list',
-          items: [
-            { k: 'NPCClassString', v: ueStr(dino) },
-            { k: 'MaxPercentageOfDesiredNumToAllow', v: ueNumNode(v / 100) },
-          ],
-        },
+        v: ueListNode([
+          { k: 'NPCClassString', v: ueStr(dino) },
+          { k: 'MaxPercentageOfDesiredNumToAllow', v: ueNumNode(v / 100) },
+        ]),
       });
     if (!li.items.length) n.items = n.items.filter((it) => it.v !== li);
   });
