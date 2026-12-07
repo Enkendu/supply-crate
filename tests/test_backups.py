@@ -37,7 +37,7 @@ def make_archive(path):
         "LostIsland.ark": os.urandom(WORLD_SIZE),
         "76561198000000011.arkprofile": b"p1",
         "76561198000000012.arkprofile": b"p2",
-        "1464971935.arktribe": b"t1",
+        "1000000001.arktribe": b"t1",
         "Game.ini": b"[x]",
         "GameUserSettings.ini": b"[ServerSettings]\nXP=99\n",
         "SaveGames/ImmersiveTamingSettings.sav": b"mod",
