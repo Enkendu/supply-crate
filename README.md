@@ -54,6 +54,10 @@ python3 ark-server-manager/ark-manager.py       # then open http://localhost:808
 In the manager, pick **+ New server…** in the server list. It picks free ports, generates passwords and writes a
 server folder in `ArkServers/Servers/`. Press **Start**; the first start downloads the game (about 20 GB).
 
+Each server runs in the [hermsi/ark-server](https://github.com/Hermsi1337/docker-ark-server) Docker image, which
+installs, updates and runs the game with [arkmanager](https://github.com/arkmanager/ark-server-tools). Supply Crate
+builds on both: see [Thanks](#thanks).
+
 Each server folder also works on its own, without the manager:
 
 ```
@@ -113,6 +117,17 @@ every change. Instructions for AI assistants are in [AGENTS.md](AGENTS.md).
 Supply Crate starts, stops and restores game servers and edits their files. It is written to protect your worlds,
 but software has bugs and game updates change things. **Keep your own backups of your saves and settings.** It is
 provided as is, without any warranty: see sections 15 and 16 of the [license](LICENSE).
+
+## Thanks
+
+Supply Crate stands on the work of two open-source projects, and we're grateful to their authors:
+
+- [docker-ark-server](https://github.com/Hermsi1337/docker-ark-server) by Hermsi1337, the Docker image every server
+  runs in (MIT license).
+- [ARK Server Tools (arkmanager)](https://github.com/arkmanager/ark-server-tools), first written by FezVrasta, which
+  that image uses to install, update and run the game (MIT license).
+
+Supply Crate only uses their image and tools as they are published; none of their code is copied into this repo.
 
 ## License
 
