@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "lint": "eslint . && stylelint editor/style.css && html-validate editor/index.html && prettier --check editor/ tests/js/ tests/browser/ *.js *.json .htmlvalidate.json",
-    "test": "node --test --experimental-test-coverage --test-coverage-include=editor/js/** --test-coverage-lines=97 --test-coverage-branches=86 --test-coverage-functions=95 tests/js/",
+    "test": "node --test --experimental-test-coverage --test-coverage-include=editor/js/** --test-coverage-lines=98 --test-coverage-branches=89 --test-coverage-functions=97 tests/js/",
     "test:browser": "node --test tests/browser/",
     "typecheck": "tsc -p .",
     "test:mutation": "stryker run",
