@@ -6,6 +6,9 @@ Usage (scripts/start.sh and scripts/stop.sh, and so every server folder's ./star
     python3 -m supply_crate.control stop  <server-folder> 0         no warning
     python3 -m supply_crate.control stop  <server-folder> --force   RCON not working (e.g. crash loop): no warning,
                                                                    NO save, stop at once
+    python3 -m supply_crate.control restart <server-folder> [minutes]   stop, then start unless the stop failed
+
+The manager's jobs and its scheduler call these too (start_folder, stop_folder, restart_folder).
 
 A server folder holds compose.yaml (the container), server.env (passwords, session name) and, once the server has
 run, data/ (the game and its saves). ServerFolder reads what starting and stopping need to know about it; Docker is
@@ -353,25 +356,51 @@ class Stopper:
         return self.docker.stop(self.server.container, 300, Shown.ALL)
 
 
-def _stop_command(server: ServerFolder, args: list[str]) -> int:
-    """`stop <server-folder> [<warning minutes> | --force]`."""
-    return Stopper(server, real_tools()).run(args[0] if args else None)
+def _read(folder: StrPath) -> ServerFolder | int:
+    """The server folder FOLDER, or the exit code after saying why it can't be used."""
+    try:
+        return ServerFolder.read(folder)
+    except FolderError as e:
+        print(e, file=sys.stderr if e.to_stderr else sys.stdout, flush=True)
+        return e.exit_code
 
 
-def _start_command(server: ServerFolder, _args: list[str]) -> int:
-    """`start <server-folder>`: anything after the folder is ignored, as start.sh did.
+def stop_folder(folder: StrPath, arg: str | None = None) -> int:
+    """Stop the server in FOLDER as stop.sh did: ARG is the warning minutes (default 5) or "--force"."""
+    server = _read(folder)
+    if isinstance(server, int):
+        return server
+    return Stopper(server, real_tools()).run(arg)
+
+
+def start_folder(folder: StrPath) -> int:
+    """Start the server in FOLDER as start.sh did (ARK_SKIP_LAUNCH_CHECK=1 skips the launch line check).
 
     Runs in the server's folder, like start.sh did, so every docker command sees the same working folder.
     """
+    server = _read(folder)
+    if isinstance(server, int):
+        return server
     os.chdir(server.path)
     return start(server, DockerCli(), check_launch_line=not load_settings().skip_launch_check)
+
+
+def restart_folder(folder: StrPath, arg: str | None = None) -> int:
+    """Stop the server in FOLDER (ARG as for stop_folder), then start it again unless the stop failed."""
+    rc = stop_folder(folder, arg)
+    return rc if rc else start_folder(folder)
 
 
 USAGE = {
     "start": "Usage: start.sh <server-folder>",
     "stop": "Usage: stop.sh <server-folder> [<warning minutes, default 5> | --force]",
+    "restart": "Usage: python3 -m supply_crate.control restart <server-folder> [<warning minutes, default 5>]",
 }
-COMMANDS: dict[str, Callable[[ServerFolder, list[str]], int]] = {"start": _start_command, "stop": _stop_command}
+COMMANDS: dict[str, Callable[[str, list[str]], int]] = {
+    "start": lambda folder, _args: start_folder(folder),  # anything after the folder is ignored, as start.sh did
+    "stop": lambda folder, args: stop_folder(folder, args[0] if args else None),
+    "restart": lambda folder, args: restart_folder(folder, args[0] if args else None),
+}
 
 
 def main(argv: list[str]) -> int:
@@ -383,12 +412,7 @@ def main(argv: list[str]) -> int:
     if not args or args[0] in ("-h", "--help"):
         print(USAGE[command])
         return EXIT_USAGE
-    try:
-        server = ServerFolder.read(args[0])
-    except FolderError as e:
-        print(e, file=sys.stderr if e.to_stderr else sys.stdout)
-        return e.exit_code
-    return COMMANDS[command](server, args[1:])
+    return COMMANDS[command](args[0], args[1:])
 
 
 if __name__ == "__main__":

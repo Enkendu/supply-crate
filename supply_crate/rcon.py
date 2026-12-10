@@ -19,6 +19,7 @@ from pathlib import Path
 from . import StrPath
 from .interfaces import Clock, SystemClock
 from .interfaces import Rcon as RconOpener
+from .settings import load_settings
 
 AUTH, EXEC = 3, 2
 
@@ -120,14 +121,16 @@ class RconConnector:
 def save_and_wait(
     folder: StrPath,
     timeout: float = 300,
-    settle: float = 15,
+    settle: float | None = None,
     rcon: RconOpener | None = None,
     clock: Clock | None = None,
 ) -> int:
     """Send SaveWorld, then wait until the .ark file is newer and has stopped changing for SETTLE seconds.
 
-    Returns 0 when the save finished, 1 on timeout. RCON and CLOCK: the real ones unless the tests hand in fakes.
+    SETTLE: 15 unless ARK_SAVE_SETTLE says otherwise (settings.py). Returns 0 when the save finished, 1 on
+    timeout. RCON and CLOCK: the real ones unless the tests hand in fakes.
     """
+    settle = load_settings().save_settle if settle is None else settle
     rcon = rcon or RconConnector()
     clock = clock or SystemClock()
     port, pw, save = rcon.server_info(folder)

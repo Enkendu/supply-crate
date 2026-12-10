@@ -8,3 +8,4 @@ record that says which one it replaces, and the old one is marked "Replaced by .
 2. [Nothing exposed to the internet](0002-nothing-exposed-to-the-internet.md)
 3. [The page is one file](0003-the-page-is-one-file.md)
 4. [The manager in Docker is an option](0004-docker-is-an-option.md)
+5. [Starting and stopping a server is Python](0005-start-and-stop-in-python.md)

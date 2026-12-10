@@ -7,6 +7,16 @@ things work; the notes say so when it does.
 
 ## [Unreleased]
 
+### Changed
+
+- Starting and stopping a server moved from Bash into Python (`supply_crate/control.py`), with tests for every
+  safety rule. `./start.sh` and `./stop.sh` in a server folder work as before, with the same options, messages and
+  exit codes. The manager's Start, Stop, Restart and Force stop buttons, scheduled restarts and the crash guard run
+  the Python code directly; a restart is one job instead of two scripts chained.
+- `start.sh` needs `python3` (it used to skip the launch line check without it).
+- The manager no longer runs a server folder's own `start.sh` / `stop.sh` for Start, Stop and Restart, so changes
+  made to those two files by hand only apply when they are run from a terminal.
+
 ## [0.2.0] - 2026-12-07
 
 New pages (Presets, Clusters), Discord `/save` and `/restart`, Workshop mods in the game-data editors, the

@@ -15,12 +15,12 @@ import urllib.request
 from pathlib import Path
 from typing import Any, cast
 
-from supply_crate import discordbot, schedules
+from supply_crate import discordbot, export_pythonpath, schedules
 from supply_crate.web.app import App, ManagerServer
 from supply_crate.web.handlers import Handler
 from supply_crate.web.host import Host
 
-from .support import CheckCase, Sandbox
+from .support import CheckCase, Sandbox, write_program
 
 
 class FakeScheduler:
@@ -158,7 +158,15 @@ class AppTest(CheckCase):
 
     def test_jobs_belong_to_their_app(self) -> None:
         """A start runs as the App's job, blocks a second action, and its end reaches the App's scheduler."""
-        make_server(self.root, "alpha", "sleep 1; echo started\n")
+        d = make_server(self.root, "alpha", "")
+        (d / "compose.yaml").write_text("services:\n  ark:\n    container_name: ark-alpha\n")
+        (d / "server.env").write_text("SESSION_NAME=Alpha\n")
+        self.addCleanup(Sandbox().restore)
+        bin_ = write_program(
+            self.root + "/bin", "docker", '#!/bin/bash\n[ "$1" = compose ] && { sleep 1; echo started; }\nexit 0\n'
+        )
+        os.environ["PATH"] = os.path.dirname(bin_) + os.pathsep + os.environ["PATH"]
+        export_pythonpath()  # as the manager does: the job runs python3 -m supply_crate.control
         sched = FakeScheduler()
         app = App(self.root, scheduler=cast(schedules.Scheduler, sched))
         url = self.serve(app)
@@ -172,7 +180,7 @@ class AppTest(CheckCase):
         self.check("end announced", self.wait_for(lambda: sched.done), sched.done)
         self.check("announced as Tester", sched.done == [("alpha", "start", 0, "Tester")], sched.done)
         log = app.jobs.info("alpha")["log"]  # type: ignore[index]  # the job exists
-        self.check("log has the request and the output", "start requested\nstarted\n" in log, log)
+        self.check("log has the request and the output", "start requested\nstarted\nStarting Alpha." in log, log)
 
     def test_host_launches_and_cancels_on_the_app(self) -> None:
         """The scheduler's Host starts jobs on the App, and cancels only scheduled ones."""

@@ -60,7 +60,7 @@ flowchart LR
 | Interfaces | `supply_crate/interfaces.py` | Small protocols for Docker, RCON, Discord, Steam and the clock, so tests can hand in fakes; the real Docker is `dockercli.py`. |
 | Tools | `backups.py`, `rcon.py`, `launchline.py`, `newserver.py`, `worlds.py`, `workshop.py`, `gamedata.py` | The work itself; each also runs on its own as `python3 -m supply_crate.<module>`. |
 | The page | `editor/` | `index.html`, `style.css` and one JavaScript module per area, joined by `editor/build.py` into one file. |
-| Server scripts | `scripts/start.sh`, `scripts/stop.sh` | Safe start and stop for one server folder (warning, save, wait for the save); used by jobs and by hand. |
+| Start and stop | `supply_crate/control.py` | Safe start and stop for one server folder (warning, save, wait for the save, forced stop); run by jobs and the scheduler. `scripts/start.sh` and `scripts/stop.sh` are its wrappers for the server folders' own `./start.sh` and `./stop.sh`. |
 
 ## How a request flows
 
@@ -95,8 +95,8 @@ sequenceDiagram
 ## Jobs: anything slow or risky
 
 Starting, stopping, restarting, saving, backups, restores, world imports and removals can take minutes and must never run
-twice at once for a server. A handler hands them to `Jobs.launch()`, which runs a command (`scripts/stop.sh`, or a
-tool as `python3 -m supply_crate.backups ...`) as a separate process with its output in a log file, and answers 202
+twice at once for a server. A handler hands them to `Jobs.launch()`, which runs a command (a tool such as
+`python3 -m supply_crate.control stop <folder> 5` or `python3 -m supply_crate.backups ...`) as a separate process with its output in a log file, and answers 202
 straight away. Each server has one job at a time: a second one is refused with 409, so nothing can stop a server
 while it saves. (The RCON console refuses `SaveWorld` for the same reason: every save is a job.) The page follows the job with
 `GET /api/jobs/{server}` and shows its log. The same tools work from a terminal.

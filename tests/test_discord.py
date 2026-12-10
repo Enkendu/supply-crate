@@ -27,7 +27,7 @@ from typing import Any
 from supply_crate import discordbot, newserver
 from supply_crate.settings import load_settings
 
-from .support import REPO, CheckCase, Sandbox, free_port
+from .support import REPO, CheckCase, Sandbox, free_port, write_program
 
 APP = "123456789012345678"
 GOOD = base64.b64encode(APP.encode()).decode().rstrip("=") + ".GhAbCd." + "x" * 38
@@ -296,12 +296,20 @@ case "$1" in
                       *) for f in "$STATE_DIR"/*; do [ -f "$f" ] && basename "$f"; done;; esac
       else for f in "$STATE_DIR"/*; do [ -f "$f" ] && [ "$(cat "$f")" = running ] && basename "$f"; done; fi; exit 0;;
   inspect) f="$STATE_DIR/${@: -1}"; [ -f "$f" ] && { cat "$f"; exit 0; }; exit 1;;
+  compose) [ -x ./fake-up.sh ] && ./fake-up.sh; exit 0;;
+  exec) case "$*" in *pkill*) "$HOOKS/$4-down.sh";; esac; exit 0;;
+  stop) "$HOOKS/${@: -1}-down.sh"; exit 0;;
   *) exit 0;;
 esac
 """)
     os.chmod(os.path.join(bin_, "docker"), 0o755)
     os.environ["PATH"] = bin_ + ":" + os.environ["PATH"]
     os.environ["STATE_DIR"] = STATE
+    hooks = os.path.join(tmp, "hooks")  # what ending a container's game does: <container>-down.sh
+    os.makedirs(hooks)
+    os.environ["HOOKS"] = hooks
+    os.environ["ARK_SAVE_SETTLE"] = "3"  # a save counts as written 3 s after the fake server's last write
+    os.environ["ARK_SKIP_LAUNCH_CHECK"] = "1"  # the fake server's save file is random bytes, not an ARK world
     for i, (name, game) in enumerate((("Alpha Island", 7777), ("Beta Center", 7781))):
         rcon = free_port()
         p = newserver.create(
@@ -319,17 +327,26 @@ esac
         Path(os.path.join(STATE, ctr)).write_text("exited")
         saves = Path(d, "data", "server", "ShooterGame", "Saved", "SavedArks")
         saves.mkdir(parents=True)
-        Path(os.path.join(d, "start.sh")).write_text(f"""#!/bin/bash
+        # The manager starts and stops with control.py; the fake docker runs these for `compose up` and for ending
+        # the game (or stopping the container).
+        write_program(
+            d,
+            "fake-up.sh",
+            f"""#!/bin/bash
 echo "fake start"; sleep 0.5
 echo running > "$STATE_DIR/{ctr}"
 nohup {sys.executable} {REPO}/tests/fake_rcon.py {rcon} Pw{i}secret1 {saves / "TheIsland.ark"} >/dev/null 2>&1 &
 echo "game is up"
-""")
-        Path(os.path.join(d, "stop.sh")).write_text(f"""#!/bin/bash
-echo "fake stop, warning $1 minutes"; sleep 0.3
+""",
+        )
+        write_program(
+            hooks,
+            f"{ctr}-down.sh",
+            f"""#!/bin/bash
 pkill -f "fake_rcon.py {rcon} " ; echo exited > "$STATE_DIR/{ctr}"
-echo "stopped and saved"
-""")
+echo "fake stop"
+""",
+        )
         SERVERS[p["folder"]] = {"rcon": rcon, "ctr": ctr, "name": name, "saves": saves}
     mport = free_port()
     with open(os.path.join(tmp, "manager.log"), "w") as mlog:
@@ -629,8 +646,9 @@ class DiscordBotTest(CheckCase):
         )
         call("PUT", "/api/schedules/alerts", {"stops": False})
         call("POST", f"/api/servers/{ALPHA}/start", {})
-        time.sleep(1.5)
+        wait_job_done(ALPHA)
         call("POST", f"/api/servers/{ALPHA}/stop", {"warnMinutes": 0})
+        wait_job_done(ALPHA)  # the safe stop saves first
         ann = channel_posts("was started from the manager", timeout=15)
         time.sleep(2)
         self.check(
@@ -640,7 +658,9 @@ class DiscordBotTest(CheckCase):
         )
         self.check(
             "/stop used the manager's stop with the chosen warning",
-            "warning 0 minutes" in call("GET", f"/api/jobs/{ALPHA}")[1]["job"]["log"],
+            "Saving world..." in (log := call("GET", f"/api/jobs/{ALPHA}")[1]["job"]["log"])
+            and "Warned players" not in log,
+            log,
         )
         it = interaction(2, cmd("stop", server=BETA))
         cb = callback(it)
@@ -698,7 +718,7 @@ class DiscordBotTest(CheckCase):
             time.sleep(0.1)
         self.check("/restart: 'is up' posted once the server answers again", count_posts("is up") > ups)
         log = call("GET", f"/api/jobs/{ALPHA}")[1]["job"]["log"]
-        self.check("/restart: the safe stop, then the start", "fake stop" in log and "fake start" in log, log)
+        self.check("/restart: the safe stop, then the start", "Stopped cleanly." in log and "fake start" in log, log)
         wait_job_done(ALPHA)
         call("POST", f"/api/servers/{ALPHA}/stop", {"warnMinutes": 0})
         wait_job_done(ALPHA)

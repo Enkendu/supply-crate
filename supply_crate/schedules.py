@@ -25,7 +25,6 @@ import logging
 import os
 import re
 import signal
-import subprocess
 import sys
 import threading
 import time
@@ -33,7 +32,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Protocol, TypedDict
 
-from . import StrPath, discordbot, launchline, module_command, workshop
+from . import StrPath, control, discordbot, launchline, module_command, workshop
 from . import rcon as rconlib
 from .dockercli import DockerCli, check_game_update
 from .interfaces import Clock, DiscordApi, Docker, Job, JobExtra, Rcon, Steam, SystemClock
@@ -1041,7 +1040,7 @@ class Scheduler:
     ) -> None:
         """Stop a crash-looping server (FORCE: without saving) as a manager job, and alert (with LOG, its end)."""
         ss = self.sst(sid)
-        cmd = ["bash", "./stop.sh", "--force"] if force else ["bash", "./stop.sh", "0"]
+        cmd = module_command("control", "stop", self.host.folder(sid), "--force" if force else "0")
         try:
             job = self.host.launch(sid, "forcestop" if force else "stop", cmd, f"crash guard: {why}", {"guard": True})
         except RuntimeError as e:
@@ -1262,7 +1261,9 @@ def chat(folder: StrPath, text: str, rcon: Rcon | None = None) -> bool:
 
 
 def run_restart(folder: StrPath, warn: int, reason: str = "") -> int:
-    """In-game countdown (skips ahead when nobody is online), then stop.sh 0 (save) and start.sh (updates first).
+    """In-game countdown (skips ahead when nobody is online), then a stop without warning (save) and a start.
+
+    The start updates the game and mods first.
 
     SIGTERM during the countdown cancels (exit 10); once stopping has begun it is ignored.
     """
@@ -1292,12 +1293,12 @@ def run_restart(folder: StrPath, warn: int, reason: str = "") -> int:
         return EXIT_CANCELLED
     signal.signal(signal.SIGTERM, signal.SIG_IGN)  # never cut off the save from here on
     print("Stopping (the world is saved first)…", flush=True)
-    rc = subprocess.call(["bash", "./stop.sh", "0"], cwd=folder)
+    rc = control.stop_folder(folder, "0")
     if rc != 0:
         print(f"The stop failed (exit {rc}); not starting again.", flush=True)
         return rc
     print("Starting again (game and mod updates are installed first)…", flush=True)
-    return subprocess.call(["bash", "./start.sh"], cwd=folder)
+    return control.start_folder(folder)
 
 
 def main(argv: list[str]) -> int:

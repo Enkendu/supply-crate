@@ -20,10 +20,10 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from supply_crate import discordbot, schedules
+from supply_crate import discordbot, module_command, schedules
 
 from . import fake_rcon
-from .support import REPO, CheckCase, Sandbox, free_port
+from .support import REPO, CheckCase, Sandbox, free_port, write_program
 
 sandbox: Sandbox
 TMP: str
@@ -423,7 +423,9 @@ class CrashGuardTest(CheckCase):
         sc.tick(now + 2 + schedules.CONFIRM)
         self.check(
             "crash loop: confirmed -> force stop when RCON doesn't answer",
-            h.launched and h.launched[0][1] == "forcestop" and h.launched[0][2] == ["bash", "./stop.sh", "--force"],
+            h.launched
+            and h.launched[0][1] == "forcestop"
+            and h.launched[0][2] == module_command("control", "stop", h.folder("k"), "--force"),
             h.launched,
         )
         self.check(
@@ -490,8 +492,8 @@ class CrashGuardTest(CheckCase):
         sc.tick(now + 1)
         sc.tick(now + 1 + schedules.CONFIRM)
         self.check(
-            "crash loop with RCON answering -> safe stop (stop.sh 0)",
-            h.launched and h.launched[0][2] == ["bash", "./stop.sh", "0"],
+            "crash loop with RCON answering -> safe stop (stop without warning)",
+            h.launched and h.launched[0][2] == module_command("control", "stop", h.folder("l"), "0"),
             h.launched,
         )
         finish(h, "l", 1)
@@ -845,10 +847,16 @@ class RestartJobTest(CheckCase):
             f.write(f'      RCON_PORT: "{port}"\n')
         txt = Path(os.path.join(job, "compose.yaml")).read_text().replace('RCON_PORT: "1"\n', "")
         Path(os.path.join(job, "compose.yaml")).write_text(txt)
-        for name in ("stop.sh", "start.sh"):
-            Path(os.path.join(job, name)).write_text(
-                f'#!/bin/bash\necho "{name} $*" >> calls.log\nexit ${{FAIL_{name.split(".")[0].upper()}:-0}}\n'
-            )
+        # The restart job stops and starts the server with control.py, which asks this fake docker. The container
+        # isn't running (the stop has nothing to do) unless RUNNING is set; `ps` takes a moment, so a SIGTERM can
+        # arrive while the stop runs.
+        write_program(
+            os.path.join(job, "bin"),
+            "docker",
+            f'#!/bin/bash\necho "$*" >> {job}/calls.log\n'
+            'case "$1" in ps) sleep 0.5; [ -n "$RUNNING" ] && echo ark-job;; esac\nexit 0\n',
+        )
+        os.environ["PATH"] = os.path.join(job, "bin") + os.pathsep + os.environ["PATH"]
 
     def test_countdown_then_stop_and_start(self):
         fake_rcon.PLAYERS[:] = [["Rex", "76561198000000001"]]
@@ -862,8 +870,10 @@ class RestartJobTest(CheckCase):
         )
         self.check("job: chat says why", chat and "(daily restart)" in chat[0], chat)
         self.check(
-            "job: then stop.sh 0 and start.sh",
-            read("calls.log").splitlines() == ["stop.sh 0", "start.sh "] and p.returncode == 0,
+            "job: then the stop (nothing to stop) and the start",
+            read("calls.log").splitlines()
+            == ["ps --format {{.Names}}", "compose up -d --force-recreate", "update --restart unless-stopped ark-job"]
+            and p.returncode == 0,
             (read("calls.log"), out),
         )
 
@@ -891,11 +901,17 @@ class RestartJobTest(CheckCase):
         )
 
     def test_stop_failed_not_started_again(self):
-        p = run_job(1, FAIL_STOP="1")
-        out = p.communicate(timeout=60)[0]
+        env = Path(job, "server.env")
+        kept = env.read_text()
+        env.write_text(kept.replace("ADMIN_PASSWORD=pw", "ADMIN_PASSWORD=wrong"))  # RCON refuses: the stop fails
+        try:
+            p = run_job(1, RUNNING="1")
+            out = p.communicate(timeout=60)[0]
+        finally:
+            env.write_text(kept)
         self.check(
             "job: stop failed -> not started again",
-            p.returncode == 1 and read("calls.log").splitlines() == ["stop.sh 0"],
+            p.returncode == 1 and "compose" not in read("calls.log") and "not starting again" in out,
             (read("calls.log"), out),
         )
 
@@ -903,14 +919,14 @@ class RestartJobTest(CheckCase):
         fake_rcon.PLAYERS[:] = [["Rex", "76561198000000001"]]
         p = run_job(1)
         for _ in range(100):
-            if "stop.sh" in read("calls.log"):
+            if "ps" in read("calls.log"):
                 break
             time.sleep(0.05)
         p.send_signal(signal.SIGTERM)
         p.communicate(timeout=60)
         self.check(
             "job: SIGTERM once stopping began is ignored (save is never cut off)",
-            p.returncode == 0 and "start.sh" in read("calls.log"),
+            p.returncode == 0 and "compose up" in read("calls.log"),
             read("calls.log"),
         )
 

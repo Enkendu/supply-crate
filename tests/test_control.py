@@ -589,3 +589,49 @@ class WarningMinutesTest(CheckCase):
             rc == 2 and out == "Usage: stop.sh <server-folder> [<warning minutes, default 5> | --force]\n",
             out,
         )
+
+
+class FolderCommandsTest(CheckCase):
+    """start_folder / stop_folder / restart_folder: what the manager's jobs and the scheduler call."""
+
+    def test_unusable_folder(self):
+        for fn in (control.start_folder, control.stop_folder, control.restart_folder):
+            rc, _, err = output(fn, os.path.join(tmp, "gone"))
+            self.check(f"{fn.__name__}: no folder -> exit 2, said", rc == 2 and "No server folder" in err, err)
+
+    def test_restart_starts_only_after_a_good_stop(self):
+        calls = []
+        stop_rc = [0]
+
+        def fake_stop(folder, arg=None):
+            calls.append(("stop", arg))
+            return stop_rc[0]
+
+        def fake_start(folder):
+            calls.append(("start", None))
+            return 0
+
+        sandbox.setattr(control, "stop_folder", fake_stop)
+        sandbox.setattr(control, "start_folder", fake_start)
+        self.addCleanup(sandbox.restore)
+        rc = control.main(["control", "restart", "/srv", "3"])
+        self.check("stop with the warning, then start", rc == 0 and calls == [("stop", "3"), ("start", None)], calls)
+        calls.clear()
+        stop_rc[0] = 1
+        rc = control.main(["control", "restart", "/srv"])
+        self.check("a failed stop: not started, its exit code", rc == 1 and calls == [("stop", None)], calls)
+        rc, out, _ = output(control.main, ["control", "restart", "-h"])
+        self.check("restart usage", rc == 2 and "restart <server-folder>" in out, out)
+
+    def test_stop_folder_uses_the_real_tools(self):
+        d = make_folder("realtools")
+        seen = []
+
+        def fake_run(stopper, arg):
+            seen.append((stopper.server.path, arg, type(stopper.docker).__name__))
+            return 0
+
+        sandbox.setattr(control.Stopper, "run", fake_run)
+        self.addCleanup(sandbox.restore)
+        self.check("exit code of the stop", control.stop_folder(d, "--force") == 0)
+        self.check("the folder, the argument, the real docker", seen == [(d, "--force", "DockerCli")], seen)

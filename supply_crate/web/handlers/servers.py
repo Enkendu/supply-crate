@@ -75,25 +75,34 @@ class ServerHandlers(HandlerBase):
         return self.send_json(202, {"job": job})
 
     def server_action_command(self, sid: str, d: Path, action: str, warn: str) -> list[str]:
-        """The command for start/stop/forcestop/save/restart. Raises an HttpError when it can't run now."""
-        if action == "start":
-            cmd = ["bash", "./start.sh"]
-        elif action == "stop":
-            cmd = ["bash", "./stop.sh", warn]
-        elif action == "forcestop":
-            cmd = ["bash", "./stop.sh", "--force"]
-        elif action == "save":
+        """The command for start/stop/forcestop/save/restart. Raises an HttpError when it can't run now.
+
+        Start, stop and restart run control.py (as the server folder's start.sh and stop.sh do); a server folder
+        without those scripts still can't be started or stopped from here, as before.
+        """
+        if action == "save":
             wait = self.app.jobs.save_wait(sid)
             if wait > 0:
                 raise TooSoonError(f"A save was just made. You can save again in {int(wait) + 1} seconds.")
-            cmd = module_command("rcon", d, "--save-and-wait")
             self.app.jobs.saved_now(sid)
-        else:
-            cmd = ["bash", "-c", f"bash ./stop.sh {warn} && bash ./start.sh"]
-        for s in ("start.sh", "stop.sh"):
-            if s in " ".join(cmd) and not (d / s).is_file():
+            return module_command("rcon", d, "--save-and-wait")
+        for s in SCRIPTS_NEEDED[action]:
+            if not (d / s).is_file():
                 raise BadRequestError(f"{s} not found in {sid}")
-        return cmd
+        if action == "start":
+            return module_command("control", "start", d)
+        if action == "forcestop":
+            return module_command("control", "stop", d, "--force")
+        return module_command("control", action, d, warn)  # stop or restart
+
+
+# The server folder's own scripts an action needs (the page shows Start and Stop only for folders that have them).
+SCRIPTS_NEEDED = {
+    "start": ("start.sh",),
+    "stop": ("stop.sh",),
+    "forcestop": ("stop.sh",),
+    "restart": ("start.sh", "stop.sh"),
+}
 
 
 ROUTES = [

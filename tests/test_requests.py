@@ -13,9 +13,13 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
+from types import SimpleNamespace
+from typing import Any, cast
 
 from supply_crate.web import base as webbase
+from supply_crate.web.app import App
 from supply_crate.web.errors import BadRequestError
+from supply_crate.web.handlers.servers import ServerHandlers
 
 from .support import REPO, CheckCase, Sandbox, free_port, write_program
 
@@ -78,7 +82,7 @@ def setUpModule():
     os.makedirs(os.path.join(srv, "config"))
     Path(os.path.join(srv, "server.env")).write_text("SESSION_NAME=Alpha\n")
     Path(os.path.join(srv, "compose.yaml")).write_text("services:\n  ark:\n    container_name: ark-alpha\n")
-    write_program(srv, "stop.sh", '#!/bin/bash\necho "$1" > stopped-with\n')
+    write_program(srv, "stop.sh", "#!/bin/bash\nexit 0\n")  # the manager stops with control.py; it needs the file
     write_program(srv, "start.sh", "#!/bin/bash\nexit 0\n")
     port = free_port()
     base = f"http://127.0.0.1:{port}"
@@ -131,22 +135,25 @@ class StopRequestTest(CheckCase):
     """The steps run in order (by name) on one server."""
 
     def test_1_bad_warning_time_refused(self):
-        marker = os.path.join(srv, "stopped-with")
         st, j = post("/api/servers/Alpha/stop", {"warnMinutes": "abc"})
         self.check("stop: 'abc' -> 400", st == 400, (st, j))
         self.check("stop: the answer says what's wrong", "warnMinutes" in j.get("error", ""), j)
         st, j = post("/api/servers/Alpha/remove", {"confirm": "Alpha", "warnMinutes": "soon"})
         self.check("remove: 'soon' -> 400", st == 400, (st, j))
-        self.check("nothing was stopped", not os.path.exists(marker))
         self.check("no job started", wait_job() is None)
         self.check("the server folder is still there", os.path.isdir(srv))
 
     def test_2_number_as_text_still_works(self):
         st, j = post("/api/servers/Alpha/stop", {"warnMinutes": "7"})
         self.check("stop: '7' -> 202", st == 202, (st, j))
-        wait_job()
-        marker = Path(os.path.join(srv, "stopped-with"))
-        self.check("stop.sh got 7 minutes", marker.is_file() and marker.read_text().strip() == "7")
+        job = wait_job()
+        self.check(
+            "the stop ran (nothing to stop: the fake docker has no containers)", job and job["exitCode"] == 0, job
+        )
+        handler = ServerHandlers.__new__(ServerHandlers)  # only its command, no request
+        handler.server = cast(Any, SimpleNamespace(app=App(os.path.join(tmp, "root"))))  # what handler.app reads
+        cmd = handler.server_action_command("Alpha", Path(srv), "stop", webbase.warn_minutes({"warnMinutes": "7"}))
+        self.check("the stop gets 7 minutes", cmd[-4:] == ["supply_crate.control", "stop", srv, "7"], cmd)
 
 
 class SecondManagerTest(CheckCase):

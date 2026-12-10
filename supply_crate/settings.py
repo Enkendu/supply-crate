@@ -16,6 +16,7 @@ For tests and development (the tests point these at fakes or make them fast):
     ARK_DISCORD_POLL      seconds between the bot's checks while it waits for a start or stop (15)
     ARK_SCHEDULE_TICK     seconds between the scheduler's looks at the servers (30)
     ARK_COUNTDOWN_MINUTE  seconds in one minute of the in-game restart countdown (60)
+    ARK_SAVE_SETTLE       seconds a world save file must stay unchanged before the save counts as written (15)
     ARK_PROC              the /proc folder: running processes, ports in use, free memory
 """
 
@@ -43,6 +44,7 @@ class Settings:
     discord_poll: float
     schedule_tick: float
     countdown_minute: float
+    save_settle: float
     proc: Path
     skip_launch_check: bool
 
@@ -92,6 +94,7 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         discord_poll=float(env.get("ARK_DISCORD_POLL", "15")),
         schedule_tick=float(env.get("ARK_SCHEDULE_TICK", "30")),
         countdown_minute=float(env.get("ARK_COUNTDOWN_MINUTE", "60")),
+        save_settle=float(env.get("ARK_SAVE_SETTLE", "15")),
         proc=Path(env.get("ARK_PROC") or "/proc"),
         skip_launch_check=env.get("ARK_SKIP_LAUNCH_CHECK") == "1",
     )

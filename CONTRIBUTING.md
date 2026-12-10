@@ -23,6 +23,8 @@ ark-server-manager/
             handlers/               the JSON API, one module per area (servers, files, backups, mods, ...)
         interfaces.py               small interfaces for Docker, RCON, Discord, Steam and the clock
         rcon.py                     talks to a server over RCON
+        control.py                  safe start and stop of one server folder (warning, save, forced stop)
+        dockercli.py                the docker commands the scheduler and control.py use
         backups.py                  list / create / restore world and settings backups
         launchline.py               launch line view and the save-format check
         newserver.py, worlds.py     new servers, removing servers, importing worlds
@@ -31,7 +33,7 @@ ark-server-manager/
         workshop.py, discordbot.py  Steam Workshop details and search; the Discord bot
     ark-settings-editor.html        the web page (built from editor/)
     editor/                         the page's source: index.html, style.css, js/, catalog.txt, build.py
-    scripts/start.sh, stop.sh       safe start/stop for any server folder
+    scripts/start.sh, stop.sh       wrappers for control.py, called by every server folder's start.sh / stop.sh
     scripts/check.sh                every check and the tests, as GitHub runs them
     scripts/install-hooks.sh        optional: git runs the checks before each commit and push (.githooks/)
     scripts/api_docs.py             writes docs/api.md from the route table
