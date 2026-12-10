@@ -14,10 +14,11 @@ import re
 import socket
 import struct
 import sys
-import time
 from pathlib import Path
 
 from . import StrPath
+from .interfaces import Clock, SystemClock
+from .interfaces import Rcon as RconOpener
 
 AUTH, EXEC = 3, 2
 
@@ -116,21 +117,29 @@ class RconConnector:
         return Rcon(port, password, timeout=timeout)
 
 
-def save_and_wait(folder: StrPath, timeout: float = 300, settle: float = 15) -> int:
+def save_and_wait(
+    folder: StrPath,
+    timeout: float = 300,
+    settle: float = 15,
+    rcon: RconOpener | None = None,
+    clock: Clock | None = None,
+) -> int:
     """Send SaveWorld, then wait until the .ark file is newer and has stopped changing for SETTLE seconds.
 
-    Returns 0 when the save finished, 1 on timeout.
+    Returns 0 when the save finished, 1 on timeout. RCON and CLOCK: the real ones unless the tests hand in fakes.
     """
-    port, pw, save = server_info(folder)
+    rcon = rcon or RconConnector()
+    clock = clock or SystemClock()
+    port, pw, save = rcon.server_info(folder)
     before = save.stat().st_mtime if save.exists() else 0
-    r = Rcon(port, pw)
+    r = rcon.connect(port, pw)
     try:
         print("SaveWorld:", r.cmd("SaveWorld", timeout=timeout) or "(no reply)", flush=True)
     finally:
         r.close()
-    last, stable, start = None, 0.0, time.time()
-    while time.time() - start < timeout:
-        time.sleep(2)
+    last, stable, start = None, 0.0, clock.time()
+    while clock.time() - start < timeout:
+        clock.sleep(2)
         try:
             st = save.stat()
             cur = (st.st_mtime, st.st_size)
@@ -148,6 +157,40 @@ def save_and_wait(folder: StrPath, timeout: float = 300, settle: float = 15) -> 
     return 1
 
 
+def check(folder: StrPath, rcon: RconOpener | None = None) -> tuple[int, str]:
+    """Whether RCON answers: (0, "") when it does, else (exit code, why). 3: the password was refused.
+
+    Raises SystemExit without ADMIN_PASSWORD and OSError when the server folder's files can't be read.
+    """
+    rcon = rcon or RconConnector()
+    port, pw, _ = rcon.server_info(folder)
+    try:
+        rcon.connect(port, pw, timeout=5).close()
+    except PermissionError as e:
+        return 3, str(e)
+    except OSError as e:
+        return 1, f"RCON not reachable on port {port}: {e}"
+    return 0, ""
+
+
+def send(folder: StrPath, command: str, rcon: RconOpener | None = None) -> str | None:
+    """Run one console command on the server; returns the reply. Raises OSError when RCON fails.
+
+    DoExit closes the connection without replying; that's expected and gives None.
+    """
+    rcon = rcon or RconConnector()
+    port, pw, _ = rcon.server_info(folder)
+    r = rcon.connect(port, pw)
+    try:
+        return r.cmd(command, timeout=60)
+    except (TimeoutError, ConnectionError):
+        if command.split(" ", 1)[0].lower() != "doexit":
+            raise
+        return None
+    finally:
+        r.close()
+
+
 def main(argv: list[str]) -> int:
     """Command-line entry point; returns the exit code (see the module docstring)."""
     if len(argv) < 3:
@@ -156,26 +199,14 @@ def main(argv: list[str]) -> int:
     folder = Path(argv[1]).absolute()
     if argv[2] == "--save-and-wait":
         return save_and_wait(folder)
-    port, pw, _ = server_info(folder)
     if argv[2] == "--check":
-        try:
-            Rcon(port, pw, timeout=5).close()
-            return 0
-        except PermissionError as e:
-            print(e)
-            return 3
-        except OSError as e:
-            print(f"RCON not reachable on port {port}: {e}")
-            return 1
-    r = Rcon(port, pw)
-    try:
-        print(r.cmd(" ".join(argv[2:]), timeout=60))
-    except (TimeoutError, ConnectionError):
-        # DoExit closes the connection without replying; that's expected.
-        if argv[2].lower() != "doexit":
-            raise
-    finally:
-        r.close()
+        code, why = check(folder)
+        if why:
+            print(why)
+        return code
+    reply = send(folder, " ".join(argv[2:]))
+    if reply is not None:
+        print(reply)
     return 0
 
 

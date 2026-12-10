@@ -6,9 +6,11 @@ Uses a fake `docker` on PATH that records every call; no real containers are tou
 import json
 import os
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.request
 from pathlib import Path
@@ -22,6 +24,29 @@ REAL_PY: str
 srv: str
 arks: str
 logs: str
+rcon_listener: socket.socket
+rcon_used: list[int] = []  # one entry per connection to the server's RCON port
+
+
+def listen_for_rcon() -> int:
+    """Listen on a spare port standing in for the server's RCON port: count and close every connection."""
+    global rcon_listener
+    rcon_listener = socket.socket()
+    rcon_listener.bind(("127.0.0.1", 0))
+    rcon_listener.listen()
+
+    def accept() -> None:
+        while True:
+            try:
+                c, _ = rcon_listener.accept()
+            except OSError:
+                return
+            rcon_used.append(1)
+            c.close()
+
+    threading.Thread(target=accept, daemon=True).start()
+    port: int = rcon_listener.getsockname()[1]
+    return port
 
 
 def setUpModule():
@@ -41,10 +66,6 @@ case "$1" in
 esac
 """)
     os.chmod(os.path.join(bin_, "docker"), 0o755)
-    Path(os.path.join(bin_, "python3")).write_text(
-        '#!/bin/bash\necho "$*" >> "$DOCKER_LOG.rcon"; exit 1\n'
-    )  # any RCON use = a failure
-    os.chmod(os.path.join(bin_, "python3"), 0o755)
     REAL_PY = sys.executable
 
     srv = os.path.join(tmp, "root", "Srv")
@@ -55,6 +76,7 @@ esac
     os.makedirs(os.path.join(srv, "config"))
     Path(os.path.join(srv, "compose.yaml")).write_text(
         "services:\n  ark:\n    container_name: ark-test\n    environment:\n      SERVER_MAP: LostIsland\n"
+        f'      RCON_PORT: "{listen_for_rcon()}"\n'
     )
     Path(os.path.join(srv, "server.env")).write_text("SESSION_NAME=Test\nADMIN_PASSWORD=x\n")
     Path(os.path.join(srv, "config/GameUserSettings.ini")).write_text("[ServerSettings]\n")
@@ -64,12 +86,13 @@ esac
 
 
 def tearDownModule():
+    rcon_listener.close()
     shutil.rmtree(tmp, ignore_errors=True)
 
 
 def run(*args, **env):
     open(LOG, "w").close()
-    open(LOG + ".rcon", "w").close()
+    rcon_used.clear()
     e = dict(os.environ, PATH=bin_ + ":" + os.environ["PATH"], DOCKER_LOG=LOG, ARK_MANAGER_DIR=REPO)
     for k in ("UP", "GAME", "STATE", "STOP_FAIL"):
         e.pop(k, None)
@@ -79,7 +102,7 @@ def run(*args, **env):
         ["bash", os.path.join(srv, "stop.sh"), *args], check=False, capture_output=True, text=True, env=e
     )
     calls = [line.split(" ", 1)[1] for line in Path(LOG).read_text().splitlines()]
-    return r, calls, time.time() - t, Path(LOG + ".rcon").read_text()
+    return r, calls, time.time() - t, len(rcon_used)
 
 
 class ForceStopTest(CheckCase):
@@ -93,7 +116,7 @@ class ForceStopTest(CheckCase):
             r.stdout + r.stderr,
         )
         self.check("force: shows the last save time", "Last save:" in r.stdout)
-        self.check("force: never touches RCON (no save attempt)", rc == "", rc)
+        self.check("force: never touches RCON (no save attempt)", rc == 0, rc)
         want = ["update", "exec", "exec", "exec", "stop"]
         self.check(
             "force: restart policy off -> game check -> autorestart off -> kill game -> stop container",
