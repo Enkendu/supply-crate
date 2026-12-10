@@ -1,4 +1,6 @@
 exports[`Presets: applying a preset changes the settings in the editor 1`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="toolbar">
@@ -631,6 +633,8 @@ question:
 `;
 
 exports[`Presets: applying a preset changes the settings in the editor 2`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | *Presets* | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <h2 class="mt-4">Presets and copying settings</h2>
@@ -672,6 +676,8 @@ question:
 `;
 
 exports[`Presets: applying a preset changes the settings in the editor 3`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | *Presets* | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <h2 class="mt-4">Presets and copying settings</h2>
@@ -729,6 +735,8 @@ question:
 `;
 
 exports[`Presets: applying a preset changes the settings in the editor 4`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | *Presets* | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Changed 2 settings. Check them, then click Save to write them.
 question: 
 <h2 class="mt-4">Presets and copying settings</h2>
@@ -771,6 +779,8 @@ question:
 `;
 
 exports[`Presets: applying a preset changes the settings in the editor 5`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | *Presets* | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Changed 2 settings. Check them, then click Save to write them.
 question: 
 <h2 class="mt-4">Presets and copying settings</h2>
@@ -784,6 +794,8 @@ question:
 `;
 
 exports[`Presets: applying a preset changes the settings in the editor 6`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | *Presets* | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Changed 2 settings. Check them, then click Save to write them.
 question: 
 <h2 class="mt-4">Presets and copying settings</h2>
@@ -826,6 +838,8 @@ question:
 `;
 
 exports[`Presets: save, replace and delete a preset 1`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="toolbar">
@@ -1458,6 +1472,8 @@ question:
 `;
 
 exports[`Presets: save, replace and delete a preset 10`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | *Presets* | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Saved the preset Saved (3 settings).
 question: Delete the preset Relaxed?
 <h2 class="mt-4">Presets and copying settings</h2>
@@ -1499,6 +1515,8 @@ question: Delete the preset Relaxed?
 `;
 
 exports[`Presets: save, replace and delete a preset 11`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | *Presets* | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Saved the preset Saved (3 settings).
 question: 
 <h2 class="mt-4">Presets and copying settings</h2>
@@ -1520,6 +1538,8 @@ question:
 `;
 
 exports[`Presets: save, replace and delete a preset 12`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | *Presets* | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Couldn't read that server's settings: Made-up failure
 question: 
 <h2 class="mt-4">Presets and copying settings</h2>
@@ -1541,6 +1561,8 @@ question:
 `;
 
 exports[`Presets: save, replace and delete a preset 2`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | *Presets* | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <h2 class="mt-4">Presets and copying settings</h2>
@@ -1582,6 +1604,8 @@ question:
 `;
 
 exports[`Presets: save, replace and delete a preset 3`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | *Presets* | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type a name for the preset first.
 question: 
 <h2 class="mt-4">Presets and copying settings</h2>
@@ -1623,6 +1647,8 @@ question:
 `;
 
 exports[`Presets: save, replace and delete a preset 4`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | *Presets* | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type a name for the preset first.
 question: There's already a preset called relaxed. Replace it?
 <h2 class="mt-4">Presets and copying settings</h2>
@@ -1664,6 +1690,8 @@ question: There's already a preset called relaxed. Replace it?
 `;
 
 exports[`Presets: save, replace and delete a preset 5`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | *Presets* | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type a name for the preset first.
 question: 
 <h2 class="mt-4">Presets and copying settings</h2>
@@ -1705,6 +1733,8 @@ question:
 `;
 
 exports[`Presets: save, replace and delete a preset 6`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | *Presets* | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type a name for the preset first.
 question: There's already a preset called relaxed. Replace it?
 <h2 class="mt-4">Presets and copying settings</h2>
@@ -1746,6 +1776,8 @@ question: There's already a preset called relaxed. Replace it?
 `;
 
 exports[`Presets: save, replace and delete a preset 7`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | *Presets* | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Saved the preset Saved (3 settings).
 question: 
 <h2 class="mt-4">Presets and copying settings</h2>
@@ -1787,6 +1819,8 @@ question:
 `;
 
 exports[`Presets: save, replace and delete a preset 8`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | *Presets* | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Saved the preset Saved (3 settings).
 question: Delete the preset Relaxed?
 <h2 class="mt-4">Presets and copying settings</h2>
@@ -1828,6 +1862,8 @@ question: Delete the preset Relaxed?
 `;
 
 exports[`Presets: save, replace and delete a preset 9`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | *Presets* | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Saved the preset Saved (3 settings).
 question: 
 <h2 class="mt-4">Presets and copying settings</h2>
@@ -1869,6 +1905,8 @@ question:
 `;
 
 exports[`Presets: show and apply some of a preset, copy from another server, and close without changes 1`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="toolbar">
@@ -2501,6 +2539,8 @@ question:
 `;
 
 exports[`Presets: show and apply some of a preset, copy from another server, and close without changes 10`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | *Presets* | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Changed 1 setting. Check them, then click Save to write them.
 question: 
 <h2 class="mt-4">Presets and copying settings</h2>
@@ -2545,6 +2585,8 @@ question:
 `;
 
 exports[`Presets: show and apply some of a preset, copy from another server, and close without changes 11`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | *Presets* | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Changed 1 setting. Check them, then click Save to write them.
 question: 
 <h2 class="mt-4">Presets and copying settings</h2>
@@ -2587,6 +2629,8 @@ question:
 `;
 
 exports[`Presets: show and apply some of a preset, copy from another server, and close without changes 12`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | *Presets* | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Changed 1 setting. Check them, then click Save to write them.
 question: 
 <h2 class="mt-4">Presets and copying settings</h2>
@@ -2600,6 +2644,8 @@ question:
 `;
 
 exports[`Presets: show and apply some of a preset, copy from another server, and close without changes 13`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | *Presets* | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Changed 1 setting. Check them, then click Save to write them.
 question: 
 <h2 class="mt-4">Presets and copying settings</h2>
@@ -2642,6 +2688,8 @@ question:
 `;
 
 exports[`Presets: show and apply some of a preset, copy from another server, and close without changes 2`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | *Presets* | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <h2 class="mt-4">Presets and copying settings</h2>
@@ -2683,6 +2731,8 @@ question:
 `;
 
 exports[`Presets: show and apply some of a preset, copy from another server, and close without changes 3`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | *Presets* | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <h2 class="mt-4">Presets and copying settings</h2>
@@ -2740,6 +2790,8 @@ question:
 `;
 
 exports[`Presets: show and apply some of a preset, copy from another server, and close without changes 4`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | *Presets* | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <h2 class="mt-4">Presets and copying settings</h2>
@@ -2797,6 +2849,8 @@ question:
 `;
 
 exports[`Presets: show and apply some of a preset, copy from another server, and close without changes 5`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | *Presets* | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <h2 class="mt-4">Presets and copying settings</h2>
@@ -2854,6 +2908,8 @@ question:
 `;
 
 exports[`Presets: show and apply some of a preset, copy from another server, and close without changes 6`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | *Presets* | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <h2 class="mt-4">Presets and copying settings</h2>
@@ -2911,6 +2967,8 @@ question:
 `;
 
 exports[`Presets: show and apply some of a preset, copy from another server, and close without changes 7`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | *Presets* | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <h2 class="mt-4">Presets and copying settings</h2>
@@ -2968,6 +3026,8 @@ question:
 `;
 
 exports[`Presets: show and apply some of a preset, copy from another server, and close without changes 8`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | *Presets* | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <h2 class="mt-4">Presets and copying settings</h2>
@@ -3025,6 +3085,8 @@ question:
 `;
 
 exports[`Presets: show and apply some of a preset, copy from another server, and close without changes 9`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | *Presets* | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Changed 1 setting. Check them, then click Save to write them.
 question: 
 <h2 class="mt-4">Presets and copying settings</h2>

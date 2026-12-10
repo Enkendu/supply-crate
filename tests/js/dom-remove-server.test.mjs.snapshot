@@ -1,4 +1,6 @@
 exports[`Remove server: a finished removal opens the next server and says where the folder went 1`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="toolbar">
@@ -631,6 +633,8 @@ question:
 `;
 
 exports[`Remove server: a finished removal opens the next server and says where the folder went 2`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | *Remove server…* | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <h2 class="mt-4">Remove Test Island</h2>
@@ -665,6 +669,8 @@ question:
 `;
 
 exports[`Remove server: a finished removal opens the next server and says where the folder went 3`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | *Remove server…* | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <h2 class="mt-4">Remove Test Island</h2>
@@ -699,6 +705,8 @@ question:
 `;
 
 exports[`Remove server: a finished removal opens the next server and says where the folder went 4`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | *Remove server…* | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: Remove Test Island from the manager?
 
@@ -735,6 +743,8 @@ Nothing is deleted: the folder is moved to Archive/.
 `;
 
 exports[`Remove server: a finished removal opens the next server and says where the folder went 5`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | *Remove server…* | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <h2 class="mt-4">Remove Test Island</h2>
@@ -769,6 +779,8 @@ question:
 `;
 
 exports[`Remove server: a finished removal opens the next server and says where the folder went 6`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | *Remove server…* | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: Remove Test Island from the manager?
 
@@ -805,6 +817,8 @@ Nothing is deleted: the folder is moved to Archive/.
 `;
 
 exports[`Remove server: a finished removal opens the next server and says where the folder went 7`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | *Remove server…* | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <h2 class="mt-4">Remove Test Island</h2>
@@ -815,6 +829,8 @@ question:
 `;
 
 exports[`Remove server: a finished removal opens the next server and says where the folder went 8`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Removed Test Island. The folder was moved to Archive/test-island-removed-1. Nothing was deleted.
 question: 
 <div class="toolbar">
@@ -1447,6 +1463,8 @@ question:
 `;
 
 exports[`Remove server: the name unlocks Remove; a failed removal shows its log and can be left 1`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="toolbar">
@@ -2079,6 +2097,8 @@ question:
 `;
 
 exports[`Remove server: the name unlocks Remove; a failed removal shows its log and can be left 2`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | *Remove server…* | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <h2 class="mt-4">Remove Test Island</h2>
@@ -2113,6 +2133,8 @@ question:
 `;
 
 exports[`Remove server: the name unlocks Remove; a failed removal shows its log and can be left 3`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | *Remove server…* | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <h2 class="mt-4">Remove Test Island</h2>
@@ -2147,6 +2169,8 @@ question:
 `;
 
 exports[`Remove server: the name unlocks Remove; a failed removal shows its log and can be left 4`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | *Remove server…* | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: Remove Test Island from the manager?
 
@@ -2183,6 +2207,8 @@ Nothing is deleted: the folder is moved to Archive/.
 `;
 
 exports[`Remove server: the name unlocks Remove; a failed removal shows its log and can be left 5`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | *Remove server…* | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <h2 class="mt-4">Remove Test Island</h2>
@@ -2193,6 +2219,8 @@ question:
 `;
 
 exports[`Remove server: the name unlocks Remove; a failed removal shows its log and can be left 6`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | *Remove server…* | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <h2 class="mt-4">Remove Test Island</h2>
@@ -2203,6 +2231,8 @@ question:
 `;
 
 exports[`Remove server: the name unlocks Remove; a failed removal shows its log and can be left 7`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | *Remove server…* | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Remove stopped: Stopping…
 The container would not stop.
 question: 
@@ -2218,6 +2248,8 @@ The container would not stop.</pre>
 `;
 
 exports[`Remove server: the name unlocks Remove; a failed removal shows its log and can be left 8`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | *Remove server…* | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Remove stopped: Stopping…
 The container would not stop.
 question: 

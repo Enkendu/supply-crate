@@ -1,4 +1,6 @@
 exports[`Schedules: a server the crash guard stopped (and saved) says so until it is started again 1`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="toolbar">
@@ -631,6 +633,8 @@ question:
 `;
 
 exports[`Schedules: a server the crash guard stopped (and saved) says so until it is started again 2`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | *Schedules* | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <h2 class="mt-4">Schedules for Test Island</h2>
@@ -770,6 +774,8 @@ Fatal error: made-up crash</pre>
 `;
 
 exports[`Schedules: each field, day and button saves right away; update check and cancel 1`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="toolbar">
@@ -1402,6 +1408,8 @@ question:
 `;
 
 exports[`Schedules: each field, day and button saves right away; update check and cancel 2`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | *Schedules* | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <h2 class="mt-4">Schedules for Test Island</h2>
@@ -1539,6 +1547,8 @@ Fatal error: made-up crash</pre>
 `;
 
 exports[`Schedules: each field, day and button saves right away; update check and cancel 3`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | *Schedules* | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Saved.
 question: 
 <h2 class="mt-4">Schedules for Test Island</h2>
@@ -1676,6 +1686,8 @@ Fatal error: made-up crash</pre>
 `;
 
 exports[`Schedules: each field, day and button saves right away; update check and cancel 4`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | *Schedules* | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Checking for updates… This can take a minute.
 question: 
 <h2 class="mt-4">Schedules for Test Island</h2>
@@ -1813,6 +1825,8 @@ Fatal error: made-up crash</pre>
 `;
 
 exports[`Schedules: each field, day and button saves right away; update check and cancel 5`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | *Discord bot* | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Checking for updates… This can take a minute.
 question: 
 <div class="title-row">
@@ -1999,6 +2013,8 @@ question:
 `;
 
 exports[`Schedules: notes for a restart under way, players to wait for, a crash guard stop, and updates found 1`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="toolbar">
@@ -2635,6 +2651,8 @@ question:
 `;
 
 exports[`Schedules: notes for a restart under way, players to wait for, a crash guard stop, and updates found 2`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | *Schedules* | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <h2 class="mt-4">Schedules for Test Island</h2>
@@ -2783,6 +2801,8 @@ Fatal error: made-up crash</pre>
 `;
 
 exports[`Schedules: notes for a restart under way, players to wait for, a crash guard stop, and updates found 3`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | *Schedules* | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: Cancel this restart? The server keeps running.
 <h2 class="mt-4">Schedules for Test Island</h2>
@@ -2931,6 +2951,8 @@ Fatal error: made-up crash</pre>
 `;
 
 exports[`Schedules: notes for a restart under way, players to wait for, a crash guard stop, and updates found 4`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | *Schedules* | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <h2 class="mt-4">Schedules for Test Island</h2>
@@ -3079,6 +3101,8 @@ Fatal error: made-up crash</pre>
 `;
 
 exports[`Schedules: notes for a restart under way, players to wait for, a crash guard stop, and updates found 5`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | *Schedules* | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: Cancel this restart? The server keeps running.
 <h2 class="mt-4">Schedules for Test Island</h2>
@@ -3227,6 +3251,8 @@ Fatal error: made-up crash</pre>
 `;
 
 exports[`Schedules: notes for a restart under way, players to wait for, a crash guard stop, and updates found 6`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | *Schedules* | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Cancelling the countdown…
 question: 
 <h2 class="mt-4">Schedules for Test Island</h2>
@@ -3375,6 +3401,8 @@ Fatal error: made-up crash</pre>
 `;
 
 exports[`Schedules: notes for a restart under way, players to wait for, a crash guard stop, and updates found 7`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Cancelling the countdown…
 question: 
 <div class="toolbar">
@@ -4011,6 +4039,8 @@ question:
 `;
 
 exports[`Schedules: the last day cannot be switched off while the daily restart is on; a refused save says why 1`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="toolbar">
@@ -4643,6 +4673,8 @@ question:
 `;
 
 exports[`Schedules: the last day cannot be switched off while the daily restart is on; a refused save says why 2`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | *Schedules* | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <h2 class="mt-4">Schedules for Test Island</h2>
@@ -4780,6 +4812,8 @@ Fatal error: made-up crash</pre>
 `;
 
 exports[`Schedules: the last day cannot be switched off while the daily restart is on; a refused save says why 3`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | *Schedules* | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Pick at least one day, or switch the daily restart off.
 question: 
 <h2 class="mt-4">Schedules for Test Island</h2>
@@ -4917,6 +4951,8 @@ Fatal error: made-up crash</pre>
 `;
 
 exports[`Schedules: the last day cannot be switched off while the daily restart is on; a refused save says why 4`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | *Schedules* | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Made-up refusal
 question: 
 <h2 class="mt-4">Schedules for Test Island</h2>
@@ -5054,6 +5090,8 @@ Fatal error: made-up crash</pre>
 `;
 
 exports[`Schedules: the last day cannot be switched off while the daily restart is on; a refused save says why 5`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | *Schedules* | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Already checking
 question: 
 <h2 class="mt-4">Schedules for Test Island</h2>
@@ -5191,6 +5229,8 @@ Fatal error: made-up crash</pre>
 `;
 
 exports[`Schedules: the last day cannot be switched off while the daily restart is on; a refused save says why 6`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Already checking
 question: 
 <div class="toolbar">

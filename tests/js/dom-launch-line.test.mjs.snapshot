@@ -1,4 +1,6 @@
 exports[`Launch line: a stopped server shows its last logged line; a world not saved yet; a failed load 1`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="toolbar">
@@ -631,6 +633,8 @@ question:
 `;
 
 exports[`Launch line: a stopped server shows its last logged line; a world not saved yet; a failed load 2`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Settings | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | *Launch line* | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <h2 class="mt-4">Save format</h2>
@@ -724,6 +728,8 @@ question:
 `;
 
 exports[`Launch line: a stopped server shows its last logged line; a world not saved yet; a failed load 3`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Settings | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | *Launch line* | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Refreshing…
 question: 
 <h2 class="mt-4">Save format</h2>
@@ -818,6 +824,8 @@ question:
 `;
 
 exports[`Launch line: a stopped server shows its last logged line; a world not saved yet; a failed load 4`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Settings | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | *Launch line* | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Refreshing…
 question: 
 <h2 class="mt-4">Save format</h2>
@@ -899,6 +907,8 @@ question:
 `;
 
 exports[`Launch line: a stopped server shows its last logged line; a world not saved yet; a failed load 5`] = `
+header: test-center | [test-center] | Discord bot | Stopped | Players | Backups | Settings | Server log | Save world (off) | Start | Stop (off) | Restart (off) | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | *Launch line* | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Refreshing…
 question: 
 <div class="note warn">Couldn’t load the launch line: no fake answer for GET servers/test-center/launch</div>
@@ -908,6 +918,8 @@ question:
 `;
 
 exports[`Launch line: a stopped server shows its last logged line; a world not saved yet; a failed load 6`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Settings | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | *Launch line* | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Refreshing…
 question: 
 <div class="note warn">Couldn’t load the launch line: Made-up failure</div>
@@ -917,6 +929,8 @@ question:
 `;
 
 exports[`Launch line: a stopped server shows its last logged line; a world not saved yet; a failed load 7`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Settings | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | *Launch line* | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Refreshing…
 question: 
 <h2 class="mt-4">Save format</h2>
@@ -1011,6 +1025,8 @@ question:
 `;
 
 exports[`Launch line: the lines and their parts, copying, refreshing, and a change found by the 20 s refresh 1`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="toolbar">
@@ -1643,6 +1659,8 @@ question:
 `;
 
 exports[`Launch line: the lines and their parts, copying, refreshing, and a change found by the 20 s refresh 10`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Refreshing…
 question: 
 <div class="toolbar">
@@ -2279,6 +2297,8 @@ question:
 `;
 
 exports[`Launch line: the lines and their parts, copying, refreshing, and a change found by the 20 s refresh 11`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Settings | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | *Launch line* | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Refreshing…
 question: 
 <h2 class="mt-4">Save format</h2>
@@ -2413,6 +2433,8 @@ question:
 `;
 
 exports[`Launch line: the lines and their parts, copying, refreshing, and a change found by the 20 s refresh 12`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Settings | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | *Launch line* | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Refreshing…
 question: 
 <h2 class="mt-4">Save format</h2>
@@ -2545,6 +2567,8 @@ question:
 `;
 
 exports[`Launch line: the lines and their parts, copying, refreshing, and a change found by the 20 s refresh 2`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Settings | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | *Launch line* | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <h2 class="mt-4">Save format</h2>
@@ -2639,6 +2663,8 @@ question:
 `;
 
 exports[`Launch line: the lines and their parts, copying, refreshing, and a change found by the 20 s refresh 3`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Settings | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | *Launch line* | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Copied (passwords hidden).
 question: 
 <h2 class="mt-4">Save format</h2>
@@ -2733,6 +2759,8 @@ question:
 `;
 
 exports[`Launch line: the lines and their parts, copying, refreshing, and a change found by the 20 s refresh 4`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Settings | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | *Launch line* | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Copied (passwords hidden).
 question: Launch line (passwords hidden):
 <h2 class="mt-4">Save format</h2>
@@ -2827,6 +2855,8 @@ question: Launch line (passwords hidden):
 `;
 
 exports[`Launch line: the lines and their parts, copying, refreshing, and a change found by the 20 s refresh 5`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Settings | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | *Launch line* | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Copied (passwords hidden).
 question: 
 <h2 class="mt-4">Save format</h2>
@@ -2921,6 +2951,8 @@ question:
 `;
 
 exports[`Launch line: the lines and their parts, copying, refreshing, and a change found by the 20 s refresh 6`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Settings | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | *Launch line* | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Refreshing…
 question: 
 <h2 class="mt-4">Save format</h2>
@@ -3015,6 +3047,8 @@ question:
 `;
 
 exports[`Launch line: the lines and their parts, copying, refreshing, and a change found by the 20 s refresh 7`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Settings | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | *Launch line* | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Refreshing…
 question: 
 <h2 class="mt-4">Save format</h2>
@@ -3149,6 +3183,8 @@ question:
 `;
 
 exports[`Launch line: the lines and their parts, copying, refreshing, and a change found by the 20 s refresh 8`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Refreshing…
 question: 
 <div class="toolbar">
@@ -3785,6 +3821,8 @@ question:
 `;
 
 exports[`Launch line: the lines and their parts, copying, refreshing, and a change found by the 20 s refresh 9`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Settings | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | *Launch line* | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Refreshing…
 question: 
 <h2 class="mt-4">Save format</h2>
