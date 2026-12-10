@@ -564,10 +564,12 @@ class CrashGuardTest(CheckCase):
         self.check("crash_signals without a start time: old rule (3 starts) still works", c["loop"] is False)
 
 
-def wait_check(sc, sid):
-    for _ in range(100):
-        if sid not in sc.checking:
-            return
+def wait_check(sc, sid, timeout=30):
+    """Wait for the background update check to end (a slow machine can take seconds); fail if it never does."""
+    end = time.time() + timeout
+    while sid in sc.checking:
+        if time.time() >= end:
+            raise AssertionError(f"the update check for {sid} didn't end in {timeout} s")
         time.sleep(0.05)
 
 

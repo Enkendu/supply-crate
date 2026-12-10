@@ -426,6 +426,16 @@ def bot_state(want, timeout=10):
     return call("GET", "/api/discord")[1]
 
 
+def guild_names(timeout=10):
+    """The Discord servers the page lists, once the bot has heard of any (they arrive after it connects)."""
+    end = time.time() + timeout
+    while True:
+        names = [g["name"] for g in call("GET", "/api/discord")[1]["status"]["guilds"]]
+        if names or time.time() >= end:
+            return names
+        time.sleep(0.1)
+
+
 class DiscordBotTest(CheckCase):
     """The steps run in order (by name), like a person setting up the bot and then using it from Discord."""
 
@@ -501,7 +511,7 @@ class DiscordBotTest(CheckCase):
         )
         self.check(
             "server name shown on the page",
-            any(g["name"] == "Test Tribe" for g in call("GET", "/api/discord")[1]["status"]["guilds"]),
+            "Test Tribe" in guild_names(),
         )
         time.sleep(1.0)
         self.check("heartbeats sent", GW["heartbeats"] >= 1, GW["heartbeats"])
