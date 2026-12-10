@@ -4,6 +4,8 @@ name: mutation
 # `npm run test:mutation` locally for that). Fails when their score is below the minimum in stryker.config.json.
 on:
   push:
+    # Branches only: a tag push has no changed modules to test.
+    branches: ['**']
     paths: ['editor/js/**', 'tests/js/**', 'stryker.config.json', '.github/workflows/mutation.yml']
   pull_request:
     paths: ['editor/js/**', 'tests/js/**', 'stryker.config.json', '.github/workflows/mutation.yml']

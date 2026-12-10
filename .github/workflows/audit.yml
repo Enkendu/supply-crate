@@ -4,6 +4,8 @@ name: audit
 # on every change to the tool lists, and weekly, so a newly found problem shows up without a push.
 on:
   push:
+    # Branches only: a tag points at a commit that was already checked.
+    branches: ['**']
     paths: ['package.json', 'package-lock.json', 'requirements-dev.txt', '.github/workflows/audit.yml']
   pull_request:
     paths: ['package.json', 'package-lock.json', 'requirements-dev.txt', '.github/workflows/audit.yml']
