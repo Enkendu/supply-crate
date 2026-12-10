@@ -667,8 +667,8 @@ def env_text_blocks_world(folder: StrPath, env_text: str) -> str | None:
 
 
 # ---------------------------------------------------------------- CLI
-def _check_before_start(folder: Path) -> int:
-    """The check command: print the save-format problems; EXIT_BLOCK when one must stop the start."""
+def check_before_start(folder: Path) -> int:
+    """The check before a start: print the save-format problems; EXIT_BLOCK when one must stop the start."""
     checks = save_format_checks(world_info(folder), next_line(folder), None)
     for c in checks:
         if c["level"] in ("danger", "warn"):
@@ -717,7 +717,7 @@ def main(argv: list[str]) -> int:
         sys.exit(__doc__)
     folder = Path(argv[2]).absolute()
     if argv[1] == "check":
-        return _check_before_start(folder)
+        return check_before_start(folder)
     rep = report(folder, _container_state(folder))
     if argv[1] == "json":
         print(json.dumps(rep, indent=2))

@@ -7,6 +7,7 @@ Environment variables (all optional):
                           (default: Servers/ next to the repo folder if it exists, else the repo folder's parent)
     ARK_MANAGER_CONFIG    the manager's own settings folder (default: ~/.config/ark-server-manager)
     ARK_MANAGER_PASSWORD  the manager's password (default: none)
+    ARK_SKIP_LAUNCH_CHECK 1: start a server even when its launch line can't load the saved world (control.py)
 
 For tests and development (the tests point these at fakes or make them fast):
     ARK_STEAM_API         Steam's Web API address
@@ -43,6 +44,7 @@ class Settings:
     schedule_tick: float
     countdown_minute: float
     proc: Path
+    skip_launch_check: bool
 
     @property
     def proc_net(self) -> Path:
@@ -91,4 +93,5 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         schedule_tick=float(env.get("ARK_SCHEDULE_TICK", "30")),
         countdown_minute=float(env.get("ARK_COUNTDOWN_MINUTE", "60")),
         proc=Path(env.get("ARK_PROC") or "/proc"),
+        skip_launch_check=env.get("ARK_SKIP_LAUNCH_CHECK") == "1",
     )
