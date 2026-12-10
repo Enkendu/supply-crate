@@ -57,7 +57,7 @@ flowchart LR
 | Discord bot | `supply_crate/discordbot.py` | `/status`, `/start`, `/stop`, `/restart` and `/save`; it uses the manager's own API like the page does. |
 | Clusters | `supply_crate/clusters.py` | Puts servers in a cluster: CLUSTER_ID, the shared /cluster volume and the transfer settings, planned first, then written. |
 | Presets | `supply_crate/presets.py` | Saved sets of settings (never passwords, ports or names); the page applies them to a server's files. |
-| Interfaces | `supply_crate/interfaces.py` | Small protocols for Docker, RCON, Discord, Steam and the clock, so tests can hand in fakes. |
+| Interfaces | `supply_crate/interfaces.py` | Small protocols for Docker, RCON, Discord, Steam and the clock, so tests can hand in fakes; the real Docker is `dockercli.py`. |
 | Tools | `backups.py`, `rcon.py`, `launchline.py`, `newserver.py`, `worlds.py`, `workshop.py`, `gamedata.py` | The work itself; each also runs on its own as `python3 -m supply_crate.<module>`. |
 | The page | `editor/` | `index.html`, `style.css` and one JavaScript module per area, joined by `editor/build.py` into one file. |
 | Server scripts | `scripts/start.sh`, `scripts/stop.sh` | Safe start and stop for one server folder (warning, save, wait for the save); used by jobs and by hand. |

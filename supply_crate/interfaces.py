@@ -1,11 +1,14 @@
 """The small interfaces between Supply Crate and the outside world: Docker, RCON, Discord, Steam and the clock.
 
-The scheduler, the Discord bot and the manager's player list depend only on these. The real classes live next to
-the code that talks to each service (schedules.DockerCli, rcon.RconConnector, discordbot.DiscordRest,
-workshop.SteamWorkshop, SystemClock below); the tests hand in fakes that have the same methods.
+The scheduler, the Discord bot, the manager's player list and the server start and stop (control.py) depend only on
+these. The real classes live next to the code that talks to each service (dockercli.DockerCli, rcon.RconConnector,
+discordbot.DiscordRest, workshop.SteamWorkshop, SystemClock below); the tests hand in fakes that have the same
+methods.
 """
 
+import enum
 import time
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any, Protocol, TypedDict
 
@@ -59,10 +62,14 @@ class ServerMods(TypedDict):
 
 
 class Clock(Protocol):
-    """The time now."""
+    """The time now, and waiting."""
 
     def time(self) -> float:
         """Seconds since the epoch, like time.time()."""
+        ...
+
+    def sleep(self, seconds: float) -> None:
+        """Wait SECONDS, like time.sleep()."""
         ...
 
 
@@ -72,6 +79,10 @@ class SystemClock:
     def time(self) -> float:
         """Seconds since the epoch."""
         return time.time()
+
+    def sleep(self, seconds: float) -> None:
+        """Wait SECONDS."""
+        time.sleep(seconds)
 
 
 class Docker(Protocol):
@@ -83,6 +94,38 @@ class Docker(Protocol):
 
     def check_game_update(self, ctr: str) -> tuple[bool | None, str]:
         """(True if a game update is out, False if not, None if it couldn't tell; a line saying so)."""
+        ...
+
+
+class Shown(enum.Enum):
+    """Which output of a docker command reaches the terminal (or the job's log); the rest is thrown away."""
+
+    ALL = "all"  # standard output and errors
+    ERRORS = "errors"  # only the error output
+    NOTHING = "nothing"
+
+
+class ContainerControl(Protocol):
+    """What starting and stopping a server asks of Docker (control.py). Each call returns docker's exit code."""
+
+    def is_running(self, ctr: str) -> bool:
+        """True when the container is running (False also when Docker can't be asked)."""
+        ...
+
+    def exec(self, ctr: str, command: Sequence[str], shown: Shown = Shown.NOTHING) -> int:
+        """Run COMMAND inside the container as the steam user."""
+        ...
+
+    def compose_up(self, folder: Path) -> int:
+        """Create the server's container afresh from its compose.yaml and start it (docker compose up)."""
+        ...
+
+    def set_restart(self, ctr: str, policy: str, shown: Shown = Shown.ERRORS) -> int:
+        """Set the container's restart policy ("no", "unless-stopped")."""
+        ...
+
+    def stop(self, ctr: str, timeout: int, shown: Shown = Shown.ERRORS) -> int:
+        """Stop the container; Docker kills it after TIMEOUT seconds."""
         ...
 
 

@@ -35,6 +35,7 @@ from typing import Any, Protocol, TypedDict
 
 from . import StrPath, discordbot, launchline, module_command, workshop
 from . import rcon as rconlib
+from .dockercli import DockerCli, check_game_update
 from .interfaces import Clock, DiscordApi, Docker, Job, JobExtra, Rcon, Steam, SystemClock
 from .settings import load_settings
 
@@ -58,7 +59,6 @@ CRASH_LOG_LINE_CHARS = 200  # each line cut to this length
 FENCE = "`" * 3  # a Discord code block
 EVERY_CHOICES = (30, 60, 120, 240)
 WARN_POINTS = {60, 45, 30, 20, 15, 10, 5, 4, 3, 2, 1}
-ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
 
 
 # ---------------------------------------------------------------- settings and state files
@@ -370,29 +370,6 @@ def load() -> ScheduleConfig:
 
 
 # ---------------------------------------------------------------- facts about a server
-def container_started(ctr: str) -> tuple[float | None, int]:
-    """(container start time as epoch or None, Docker restart count)."""
-    try:
-        r = subprocess.run(
-            ["docker", "inspect", "-f", "{{.State.StartedAt}} {{.RestartCount}}", ctr],
-            check=False,
-            capture_output=True,
-            text=True,
-            timeout=10,
-        )
-    except (OSError, subprocess.SubprocessError):
-        return None, 0
-    parts = r.stdout.split() if r.returncode == 0 else []
-    if len(parts) != 2:
-        return None, 0
-    m = re.fullmatch(r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(\.\d+)?Z", parts[0])
-    if not m or parts[0].startswith("0001"):
-        return None, 0
-    t = datetime.datetime.strptime(m.group(1), "%Y-%m-%dT%H:%M:%S").replace(tzinfo=datetime.timezone.utc).timestamp()
-    t += float("0" + (m.group(2) or ".0")[:7])
-    return t, int(parts[1]) if parts[1].isdigit() else 0
-
-
 def crash_signals(
     d: StrPath, state: str | None, base: float | None = None, now: float | None = None, restarts: int = 0
 ) -> CrashSignals:
@@ -483,31 +460,6 @@ def discord_log_block(lines: list[str]) -> str:
     return f"\nLast lines of the server log:\n{FENCE}\n{body}\n{FENCE}"
 
 
-def check_game_update(ctr: str) -> tuple[bool | None, str]:
-    """(True/False/None, words): asks arkmanager inside the running container. None = couldn't tell."""
-    try:
-        r = subprocess.run(
-            ["docker", "exec", "-u", "steam", ctr, "arkmanager", "checkupdate", "@main"],
-            check=False,
-            capture_output=True,
-            text=True,
-            timeout=300,
-        )
-    except subprocess.TimeoutExpired:
-        return None, "arkmanager took too long to answer"
-    except (OSError, subprocess.SubprocessError) as e:
-        return None, f"Couldn't ask arkmanager: {e}"
-    out = ANSI.sub("", r.stdout + r.stderr)
-    cur = re.search(r"Current version:\s*(\S+)", out)
-    av = re.search(r"Available version:\s*(\S+)", out)
-    if re.search(r"needs to be restarted in order to receive", out, re.I):
-        return True, (f"game build {cur.group(1)} → {av.group(1)}" if cur and av else "a game update")
-    if re.search(r"up to date", out, re.I):
-        return False, "game is up to date"
-    last = [line.strip() for line in out.splitlines() if line.strip()]
-    return None, (last[-1][:200] if last else f"arkmanager exited with {r.returncode}")
-
-
 def _loop_reasons(sig: CrashSignals, state: str | None, restarts: int) -> str:
     """Why the server looks stuck in a crash loop, for the alert."""
     why = []
@@ -535,18 +487,6 @@ def _update_text(res: UpdateCheck) -> str:
             + (f" and {len(names) - NAMES_SHOWN} more" if len(names) > NAMES_SHOWN else "")
         )
     return "; ".join(what)
-
-
-class DockerCli:
-    """The real Docker, asked with the docker command (see interfaces.Docker)."""
-
-    def container_started(self, ctr: str) -> tuple[float | None, int]:
-        """(container start time as epoch or None, Docker restart count)."""
-        return container_started(ctr)
-
-    def check_game_update(self, ctr: str) -> tuple[bool | None, str]:
-        """Whether a game update is out (see check_game_update)."""
-        return check_game_update(ctr)
 
 
 def update_on_start(d: StrPath) -> bool:

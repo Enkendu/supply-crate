@@ -70,7 +70,7 @@ allow-magic-value-types = ["int", "str", "bytes"]
 [tool.ruff.lint.per-file-ignores]
 # These modules are also command-line tools (python3 -m supply_crate.<module>; jobs run them): their output is printed,
 # and a job's output is what the page shows.
-"supply_crate/{backups,discordbot,gamedata,launchline,newserver,rcon,schedules,workshop,worlds}.py" = ["T201"]
+"supply_crate/{backups,control,discordbot,dockercli,gamedata,launchline,newserver,rcon,schedules,workshop,worlds}.py" = ["T201"]
 "editor/build.py" = ["T201"]
 "scripts/find_duplicates.py" = ["T201"]  # a command-line tool: its report is its output
 "tests/*" = [
