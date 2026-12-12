@@ -303,12 +303,13 @@ def put(rel, data):
 
 
 class ScanTest(CheckCase):
-    """Scanning a server folder. The steps run in order (by name) on the same game files."""
+    """Scanning a server folder. Each test starts with the same game files and nothing scanned yet."""
 
-    @classmethod
-    def setUpClass(cls):
+    def setUp(self):
         global srv, content
         srv = os.path.join(TMP, "Srv")
+        shutil.rmtree(srv, ignore_errors=True)  # one test changes a file
+        shutil.rmtree(os.path.join(os.environ["ARK_MANAGER_CONFIG"], "gamedata"), ignore_errors=True)  # the cache
         content = gamedata.content_dir(srv)
         put(
             "PrimalEarth/CoreBlueprints/Items/PrimalItemAmmo_Base.uasset",
@@ -738,6 +739,7 @@ class ScanTest(CheckCase):
         self.check("cache: written to the config folder", os.path.isfile(gamedata.cache_path("Srv")))
 
     def test_2_cache(self):
+        gamedata.scan(srv, "Srv")  # the first scan fills the cache
         calls = []
         orig = gamedata.read_item
 
@@ -746,6 +748,7 @@ class ScanTest(CheckCase):
             return orig(data)
 
         gamedata.read_item = counting_read_item
+        self.addCleanup(setattr, gamedata, "read_item", orig)
         gamedata.scan(srv, "Srv")
         self.check(
             "cache: unchanged files not re-read (broken ones neither, until they change)", len(calls) == 0, len(calls)
@@ -762,7 +765,6 @@ class ScanTest(CheckCase):
         os.utime(p, (time.time() + 5, time.time() + 5))
         calls.clear()
         res = gamedata.scan(srv, "Srv")
-        gamedata.read_item = orig
         self.check(
             "cache: a changed file is read again (game update)",
             len(calls) == 1
@@ -780,8 +782,7 @@ class ScanTest(CheckCase):
             self.check("scan without game files -> readable error", "start it once" in str(e))
 
     def test_3_background_scanner(self):
-        sc = gamedata.Scanner()
-        shutil.rmtree(os.path.join(os.environ["ARK_MANAGER_CONFIG"], "gamedata"))
+        sc = gamedata.Scanner()  # nothing cached yet (setUp)
         first = sc.get("Srv", srv)
         self.check("scanner: first call starts a scan", first["scanning"] is True)
         for _ in range(100):
@@ -817,6 +818,7 @@ class ModScanTest(CheckCase):
 
     def setUp(self):
         self.srv = Path(TMP, "ModSrv")
+        shutil.rmtree(self.srv, ignore_errors=True)  # one test downloads a mod
         self.content = gamedata.content_dir(self.srv)
         self.content.mkdir(parents=True, exist_ok=True)
         self.mods = self.content / "Mods"

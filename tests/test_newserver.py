@@ -49,14 +49,12 @@ root: str  # the servers folder
 uni: str  # the island server, the source for copied settings
 s: dict[str, int]  # the ports suggested before any new server exists
 base: dict[str, Any]  # a valid new-server request
-d: str  # the first new server
-n2: dict[str, int]  # the ports suggested after it
 mport: int
 base_url: str
 
 
 def setUpModule():
-    global sandbox, tmp, meminfo, root, uni, s, base, mport, base_url
+    global sandbox, tmp, meminfo, root, mport, base_url
     sandbox = Sandbox()
     os.environ["PYTHONPATH"] = REPO  # the module command lines below run `python3 -m supply_crate.…`
     tmp = tempfile.mkdtemp()
@@ -66,9 +64,7 @@ def setUpModule():
     os.chmod(os.path.join(bin_, "docker"), 0o755)
     os.environ["PATH"] = bin_ + ":" + os.environ["PATH"]
     os.environ["DOCKER_LOG"] = os.path.join(tmp, "docker.log")
-    os.environ["FAKE_NAMES"] = "ark-island ark-lost some-other-container"
     os.environ["FAKE_PORTS"] = "0.0.0.0:9000->9000/tcp, :::9000->9000/tcp"
-    os.environ.pop("DOCKER_FAIL_PS", None)
 
     # fake /proc/net: something on this PC listens on UDP 7783 and TCP 27025 (LISTEN), and has an outgoing TCP from 7793
     fake_proc = os.path.join(tmp, "proc")
@@ -86,12 +82,23 @@ def setUpModule():
     Path(os.path.join(pn, "udp6")).write_text(hdr)
     Path(os.path.join(pn, "tcp6")).write_text(hdr)
     meminfo = os.path.join(fake_proc, "meminfo")
-    Path(meminfo).write_text("MemTotal: 32000000 kB\nMemAvailable:   20000000 kB\n")
     os.environ["ARK_PROC"] = fake_proc
     root = os.path.join(tmp, "ArkServers", "Servers")
-    os.makedirs(root)
     os.makedirs(os.path.join(tmp, "ArkServers", "Archive"))
     os.symlink(REPO, os.path.join(tmp, "ArkServers", "ark-server-manager"))  # same layout as a real install
+    mport = free_port()
+    base_url = f"http://127.0.0.1:{mport}"
+
+
+def fresh_root():
+    """The servers folder with only the four existing servers, and the fake PC as it was (every test starts here)."""
+    global uni, s, base
+    os.environ["FAKE_NAMES"] = "ark-island ark-lost some-other-container"
+    os.environ.pop("DOCKER_FAIL_PS", None)
+    Path(meminfo).write_text("MemTotal: 32000000 kB\nMemAvailable:   20000000 kB\n")
+    shutil.rmtree(root, ignore_errors=True)
+    shutil.rmtree(os.path.join(tmp, "standalone"), ignore_errors=True)
+    os.makedirs(root)
     uni = existing(
         "Island-Server",
         "Island Server",
@@ -119,8 +126,14 @@ def setUpModule():
         "joinPassword": "",
         "ports": {"game": s["game"], "query": s["query"], "rcon": s["rcon"]},
     }
-    mport = free_port()
-    base_url = f"http://127.0.0.1:{mport}"
+
+
+def create_first_server() -> str:
+    """Create the first new server (from `base`, with a join password and a mod) and return its folder."""
+    path: str = newserver.create(root, dict(base, joinPassword="join123", mods="731604991"), log=lambda *_: None)[
+        "path"
+    ]
+    return path
 
 
 def tearDownModule():
@@ -192,7 +205,10 @@ def start_manager():
 
 
 class NewServerTest(CheckCase):
-    """The steps run in order (by name): each new server takes ports and folders the later steps must avoid."""
+    """The wizard. Each test starts with the same four servers (`fresh_root`) and makes its own new ones."""
+
+    def setUp(self):
+        fresh_root()
 
     def test_01_ports(self):
         used, ctrs, projs = newserver.taken(root)
@@ -297,8 +313,7 @@ class NewServerTest(CheckCase):
         self.check("plan: an empty mod list given stays empty", p["mods"] == [], p["mods"])
 
     def test_03_create_with_game_defaults(self):
-        global d, n2
-        d = newserver.create(root, dict(base, joinPassword="join123", mods="731604991"), log=lambda *_: None)["path"]
+        d = create_first_server()
         self.check("create: folder made", os.path.isdir(d) and os.path.basename(d) == "Ragnarok-Server")
         for f in (
             "compose.yaml",
@@ -392,6 +407,7 @@ class NewServerTest(CheckCase):
 
     def test_04_new_server_runs_on_its_own(self):
         """The wrappers find the repo and start.sh works without the manager."""
+        d = create_first_server()
         proj = os.path.join(tmp, "standalone", "ArkServers")
         os.makedirs(os.path.join(proj, "Servers"))
         os.symlink(REPO, os.path.join(proj, "ark-server-manager"))
@@ -434,6 +450,8 @@ class NewServerTest(CheckCase):
         self.check("launchline check passes on a new server (no world yet)", r.returncode == 0, r.stdout)
 
     def test_05_create_copying_settings(self):
+        create_first_server()
+        n2 = newserver.suggest_ports(root)  # the ports after the first new server
         req = dict(
             base,
             name="Island Two",
