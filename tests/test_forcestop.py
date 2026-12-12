@@ -181,6 +181,7 @@ class ForceStopTest(CheckCase):
 
 port: int
 env: dict[str, str]
+FAILED_LOAD = "LostIsland_FailedAndRestored.bak"  # the game leaves this when the world failed to load
 
 
 def servers(**extra):
@@ -204,7 +205,7 @@ def servers(**extra):
 
 
 class CrashLoopSignalsTest(CheckCase):
-    """The crash-loop signals in /api/servers. The steps run in order (by name) on one server folder."""
+    """The crash-loop signals in /api/servers, on one server folder that each test starts healthy."""
 
     @classmethod
     def setUpClass(cls):
@@ -212,6 +213,12 @@ class CrashLoopSignalsTest(CheckCase):
         port = free_port()
         env = dict(os.environ, PATH=bin_ + ":" + os.environ["PATH"], DOCKER_LOG=LOG, UP="1")
         env.pop("GAME", None)
+
+    def setUp(self):
+        """A healthy server: no recent game logs and no world that failed to load."""
+        for f in os.listdir(logs):
+            os.remove(os.path.join(logs, f))
+        Path(arks, FAILED_LOAD).unlink(missing_ok=True)
 
     def test_1_healthy(self):
         s = servers()
@@ -232,9 +239,7 @@ class CrashLoopSignalsTest(CheckCase):
         )
 
     def test_3_world_failed_to_load(self):
-        for f in os.listdir(logs):
-            os.remove(os.path.join(logs, f))
-        Path(os.path.join(arks, "LostIsland_FailedAndRestored.bak")).write_text("x")
+        Path(arks, FAILED_LOAD).write_text("x")
         s = servers()
         self.check(
             "fresh FailedAndRestored.bak -> crash loop", s["crash"]["loop"] and s["crash"]["failedLoad"], s["crash"]
@@ -245,5 +250,6 @@ class CrashLoopSignalsTest(CheckCase):
         self.check("docker 'restarting' -> crash loop", s["state"] == "restarting" and s["crash"]["loop"], s)
 
     def test_5_stopped_server_never_flagged(self):
+        Path(arks, FAILED_LOAD).write_text("x")
         s = servers(UP="")
         self.check("stopped server never flagged", s["crash"]["loop"] is False, s["crash"])

@@ -115,18 +115,24 @@ Python's built-in unittest, nothing to install. Fakes stand in for Docker, RCON,
 `ARK_PROC` for `/proc`), and the tests never touch your real settings folder.
 
 ```bash
-python3 -m unittest                          # everything (about a minute)
+python3 -m unittest                          # everything (about two minutes)
 python3 -m unittest -v tests.test_backups    # one file
+python3 -m tests.shuffled                    # everything in a random order (its seed is printed first)
+python3 -m tests.shuffled --seed 42          # the same order again, to repeat a failure
 ```
 
 A failure names the check that failed and the test carries on, so one run shows every failed check.
 `python3 -m pytest` runs the same tests.
 
+Every test sets up what it needs (in `setUp` or with a helper) and passes on its own and in any order: never rely on
+another test having run first. `scripts/check.sh` and GitHub run the tests shuffled, so a test that depends on the
+order fails there; run it again with the printed seed.
+
 Test coverage ([coverage.py](https://coverage.readthedocs.io/), `pipx install coverage`; settings in
 `pyproject.toml`) also counts the code that tests run as a separate Python process, such as the manager:
 
 ```bash
-coverage run -m unittest && coverage combine && coverage report    # coverage html: a page per file in htmlcov/
+coverage run -m tests.shuffled && coverage combine && coverage report    # coverage html: a page per file in htmlcov/
 ```
 
 GitHub fails the run when the total drops below the minimum in `pyproject.toml` (`fail_under`). `npm test` measures

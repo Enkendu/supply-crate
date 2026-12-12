@@ -42,12 +42,11 @@ beta: str  # TheIsland, classic world, 1 player
 gamma: str  # Ragnarok, new-format world
 arks: str  # beta's world folder
 win_saved: str  # the Windows-style old install's Saved folder
-bk: list[worlds.WorldSource]  # alpha's backups, as import sources
 base: str
 
 
 def setUpModule():
-    global sandbox, tmp, arkroot, root, arch, alpha, beta, gamma, arks, win_saved
+    global sandbox, tmp, arkroot, root, arch
     sandbox = Sandbox()
     os.environ["PYTHONPATH"] = REPO  # the module command lines below run `python3 -m supply_crate.…`
     tmp = tempfile.mkdtemp()
@@ -57,8 +56,6 @@ def setUpModule():
     os.chmod(os.path.join(bin_, "docker"), 0o755)
     os.environ["PATH"] = bin_ + ":" + os.environ["PATH"]
     os.environ["DOCKER_LOG"] = os.path.join(tmp, "docker.log")
-    os.environ["FAKE_NAMES"] = ""  # set once the servers exist
-    os.environ["FAKE_RUNNING"] = ""
     fake_proc = os.path.join(tmp, "proc")  # 20 GB of free memory, no open ports
     os.makedirs(fake_proc)
     Path(fake_proc, "meminfo").write_text("MemAvailable:   20000000 kB\n")
@@ -66,6 +63,14 @@ def setUpModule():
     arkroot = os.path.join(tmp, "ArkServers")
     root = os.path.join(arkroot, "Servers")
     arch = os.path.join(arkroot, "Archive")
+
+
+def fresh_tree():
+    """A new ArkServers folder: three stopped servers and two old installs in Archive (every test starts here)."""
+    global alpha, beta, gamma, arks, win_saved
+    os.environ["FAKE_NAMES"] = ""  # set once the servers exist
+    os.environ["FAKE_RUNNING"] = ""
+    shutil.rmtree(arkroot, ignore_errors=True)
     os.makedirs(root)
     os.makedirs(arch)
     os.symlink(REPO, os.path.join(arkroot, "ark-server-manager"))
@@ -138,6 +143,28 @@ def server(
     return d
 
 
+def back_up_alpha() -> list[worlds.WorldSource]:
+    """Make a backup of alpha and return alpha's backups, as import sources."""
+    backups.create(alpha, log=lambda *_: None)
+    return [s for s in worlds.sources(root) if s["kind"] == "backup" and s["server"] == "alpha"]
+
+
+def create_fresh() -> str:
+    """A new server "Fresh" that was never started (no world, no container); returns its folder."""
+    path: str = newserver.create(
+        root,
+        {
+            "name": "Fresh",
+            "map": "TheIsland",
+            "adminPassword": "FreshAdmin1",
+            "ports": {"game": 7791, "query": 27019, "rcon": 27029},
+        },
+        log=lambda *_: None,
+        check_host=False,
+    )["path"]
+    return path
+
+
 def call(method, path, body=None):
     rq = urllib.request.Request(
         base + path,
@@ -162,10 +189,12 @@ def wait_job(sid):
 
 
 class WorldsTest(CheckCase):
-    """The steps run in order (by name): imports and removals change the servers the later steps see."""
+    """Finding, importing and removing. Each test starts with a fresh ArkServers folder (`fresh_tree`)."""
+
+    def setUp(self):
+        fresh_tree()
 
     def test_01_finding_worlds(self):
-        global bk
         self.check(
             "ark root and Archive found",
             worlds.ark_root(root) == Path(arkroot) and worlds.archive_dir(root) == Path(arch),
@@ -207,8 +236,7 @@ class WorldsTest(CheckCase):
             "exclude leaves out a server",
             "server:alpha" not in {s["id"] for s in worlds.sources(root, exclude="alpha")},
         )
-        backups.create(alpha, log=lambda *_: None)
-        bk = [s for s in worlds.sources(root) if s["kind"] == "backup" and s["server"] == "alpha"]
+        bk = back_up_alpha()
         self.check("backups of other servers listed", bk and bk[0]["full"] and bk[0]["map"] == "TheIsland", bk)
 
     def test_02_checks(self):
@@ -326,17 +354,8 @@ class WorldsTest(CheckCase):
         )
 
     def test_05_import_backup_into_never_started_server(self):
-        newd = newserver.create(
-            root,
-            {
-                "name": "Fresh",
-                "map": "TheIsland",
-                "adminPassword": "FreshAdmin1",
-                "ports": {"game": 7791, "query": 27019, "rcon": 27029},
-            },
-            log=lambda *_: None,
-            check_host=False,
-        )["path"]
+        bk = back_up_alpha()
+        newd = create_fresh()
         self.check("new server has no world dirs yet", not os.path.exists(os.path.join(newd, backups.ARKS)))
         r = worlds.import_world(newd, bk[0]["id"], root, log=lambda *_: None)
         self.check(
@@ -388,6 +407,7 @@ class WorldsTest(CheckCase):
         )
 
     def test_07_remove(self):
+        create_fresh()
         os.environ["FAKE_RUNNING"] = "ark-gamma"
         try:
             newserver.remove(root, "gamma", log=lambda *_: None)
@@ -526,9 +546,9 @@ class WorldsTest(CheckCase):
                 "API wizard: world imported before any start",
                 job["exitCode"] == 0
                 and "World imported" in job["log"]
-                and Path(os.path.join(nd, backups.ARKS, "TheIsland.ark")).read_bytes()[2:6] == b"beta",
+                and Path(os.path.join(nd, backups.ARKS, "TheIsland.ark")).read_bytes()[2:7] == b"alpha",
                 job["log"],
-            )  # alpha held a copy of beta's world by then
+            )  # beta's current world: the copy of alpha's imported through the API above
             self.check(
                 "API wizard: README mentions the imported world",
                 "imported from" in Path(os.path.join(nd, "README.md")).read_text(),

@@ -436,8 +436,58 @@ def guild_names(timeout=10):
         time.sleep(0.1)
 
 
+def container_state(sid):
+    """What the fake docker says about the server's container: "running" or "exited"."""
+    return Path(STATE, SERVERS[sid]["ctr"]).read_text().strip()
+
+
+def make_stopped(sid):
+    """Stop the server if it runs (a safe stop through the manager) and wait until its job is done."""
+    if not wait_job_done(sid, 60):
+        raise AssertionError(f"{sid}: a job is still running")
+    if container_state(sid) == "running":
+        call("POST", f"/api/servers/{sid}/stop", {"warnMinutes": 0})
+        if not wait_job_done(sid, 60) or container_state(sid) != "exited":
+            raise AssertionError(f"{sid} didn't stop")
+
+
+def make_running(sid):
+    """Start the server if it doesn't run, and wait until it answers RCON and its job is done."""
+    if not wait_job_done(sid, 60):
+        raise AssertionError(f"{sid}: a job is still running")
+    if container_state(sid) != "running":
+        call("POST", f"/api/servers/{sid}/start", {})
+    if not (wait_online(sid, 30) and wait_job_done(sid, 30)):
+        raise AssertionError(f"{sid} didn't start")
+
+
+def reset_bot():
+    """The bot off and no bot settings saved, as before anyone set it up."""
+    call("PUT", "/api/discord", {"enabled": False, "clearToken": True})
+    discordbot.config_path().unlink(missing_ok=True)
+    if bot_state("off")["status"]["state"] != "off":
+        raise AssertionError("the bot didn't stop")
+
+
+def connect_bot(**settings):
+    """Save a good token with only me allowed (changed by SETTINGS), and wait until the bot is connected and knows
+    the Discord server."""
+    body = {"token": GOOD, "access": "list", "allowedUsers": ME, "allowedRoles": "", "channelId": "", "enabled": True}
+    st, j = call("PUT", "/api/discord", dict(body, **settings))
+    if st != 200 or bot_state("connected")["status"]["state"] != "connected" or not guild_names():
+        raise AssertionError(f"the bot didn't connect: {j}")
+
+
 class DiscordBotTest(CheckCase):
-    """The steps run in order (by name), like a person setting up the bot and then using it from Discord."""
+    """Setting up the bot and using it from Discord. Each test starts with the bot off and not set up, alerts on
+    without a channel, enough free memory and nothing sent to Discord yet; it starts or stops the servers it needs."""
+
+    def setUp(self):
+        reset_bot()
+        Path(MEM).write_text("MemAvailable:   20000000 kB\n")
+        call("PUT", "/api/schedules/alerts", {"channelId": "", "starts": True, "stops": True})
+        with REST_LOCK:
+            REST.clear()
 
     def test_01_token_invite_and_settings_file(self):
         self.check("app id from token", discordbot.app_id_from_token(GOOD) == APP)
@@ -464,6 +514,7 @@ class DiscordBotTest(CheckCase):
         os.remove(discordbot.config_path())
 
     def test_02_page_settings_and_connect(self):
+        beats = GW["heartbeats"]
         st, j = call("GET", "/api/discord")
         self.check("API: bot off at first", st == 200 and j["status"]["state"] == "off" and not j["hasToken"], j)
         st, j = call("PUT", "/api/discord", {"token": "not a token"})
@@ -514,9 +565,10 @@ class DiscordBotTest(CheckCase):
             "Test Tribe" in guild_names(),
         )
         time.sleep(1.0)
-        self.check("heartbeats sent", GW["heartbeats"] >= 1, GW["heartbeats"])
+        self.check("heartbeats sent", GW["heartbeats"] > beats, GW["heartbeats"])
 
     def test_03_permissions(self):
+        connect_bot()
         it = interaction(2, cmd("status"), user=STRANGER)
         cb = callback(it)
         self.check(
@@ -529,6 +581,8 @@ class DiscordBotTest(CheckCase):
         self.check("direct messages refused", cb and "not in a direct message" in cb["data"]["content"], cb)
 
     def test_04_autocomplete(self):
+        make_stopped(ALPHA)
+        connect_bot()
         it = interaction(
             4, {"name": "start", "type": 1, "options": [{"name": "server", "value": "alp", "focused": True}]}
         )
@@ -543,6 +597,9 @@ class DiscordBotTest(CheckCase):
         )
 
     def test_05_status(self):
+        make_stopped(ALPHA)
+        make_stopped(BETA)
+        connect_bot()
         it = interaction(2, cmd("status"))
         cb = callback(it)
         out = edits(it, want="Alpha Island")
@@ -558,6 +615,8 @@ class DiscordBotTest(CheckCase):
 
     def test_06_start(self):
         """Refused when the PC is low on memory, then forced, then on a running and an unknown server."""
+        make_stopped(ALPHA)
+        connect_bot()
         Path(MEM).write_text("MemAvailable:    4000000 kB\n")
         it = interaction(2, cmd("start", server=ALPHA))
         out = edits(it, want="Not starting")
@@ -599,6 +658,8 @@ class DiscordBotTest(CheckCase):
         self.check("/start unknown server", out and "no server called" in out[-1], out)
 
     def test_07_status_with_players(self):
+        make_running(ALPHA)
+        connect_bot()
         it = interaction(2, cmd("status"))
         out = edits(it, want="players")
         self.check(
@@ -609,6 +670,10 @@ class DiscordBotTest(CheckCase):
 
     def test_08_stop(self):
         """Confirm, cancel, a stranger's press, confirm; then a stopped server."""
+        make_running(ALPHA)
+        make_stopped(BETA)
+        call("PUT", "/api/schedules/alerts", {"channelId": CHANNEL})  # so the stop is announced
+        connect_bot()
         it = interaction(2, cmd("stop", server=ALPHA, minutes=0))
         cb = callback(it)
         btns = cb and cb["data"]["components"][0]["components"]
@@ -679,6 +744,9 @@ class DiscordBotTest(CheckCase):
     def test_08a_save_and_restart(self):
         """/save is the server's one job: while it runs nothing can stop, restart or save the server; /restart."""
         ark = Path(SERVERS[ALPHA]["saves"], "TheIsland.ark")
+        make_stopped(ALPHA)
+        call("PUT", "/api/schedules/alerts", {"channelId": CHANNEL, "stops": False})
+        connect_bot()
         call("POST", f"/api/servers/{ALPHA}/start", {})
         self.check("the server is up", wait_online(ALPHA) and wait_job_done(ALPHA))
         it = interaction(2, cmd("save", server=ALPHA))
@@ -734,6 +802,7 @@ class DiscordBotTest(CheckCase):
         wait_job_done(ALPHA)
 
     def test_09_role_permission_and_channel_lock(self):
+        connect_bot()
         call("PUT", "/api/discord", {"allowedUsers": "", "allowedRoles": ROLE, "channelId": CHANNEL})
         bot_state("connected")
         time.sleep(0.5)
@@ -749,6 +818,7 @@ class DiscordBotTest(CheckCase):
         )
 
     def test_10_reconnect_and_resume(self):
+        connect_bot()
         before = len(GW["resume"])
         ws_send(GW["sock"], json.dumps({"op": 7, "d": None}))
         end = time.time() + 10
@@ -763,6 +833,7 @@ class DiscordBotTest(CheckCase):
 
     def test_11_let_discord_decide(self):
         """No ID check; the channel lock still applies."""
+        connect_bot()
         st, j = call("PUT", "/api/discord", {"access": "bogus"})
         self.check("API: unknown access mode refused", st == 400, j)
         st, j = call(
@@ -795,6 +866,7 @@ class DiscordBotTest(CheckCase):
         self.check("API: back to 'only people I list'", st == 200 and j["access"] == "list", j)
 
     def test_12_nobody_allowed_yet(self):
+        connect_bot()
         call("PUT", "/api/discord", {"allowedUsers": "", "allowedRoles": "", "channelId": ""})
         bot_state("connected")
         time.sleep(0.5)
@@ -807,6 +879,7 @@ class DiscordBotTest(CheckCase):
         )
 
     def test_13_switch_off_and_token_check(self):
+        connect_bot()
         st, j = call("PUT", "/api/discord", {"enabled": False})
         self.check("switching off stops the bot", st == 200 and bot_state("off")["status"]["state"] == "off")
         st, j = call("POST", "/api/discord/test")
@@ -822,7 +895,6 @@ class DiscordBotTest(CheckCase):
 
     def test_14_revoked_token_stops_the_bot(self):
         """No endless retry."""
-        stop_manager()
         discordbot.save_config(
             {"enabled": True, "token": BAD, "access": "list", "allowedUsers": [ME], "allowedRoles": [], "channelId": ""}
         )
