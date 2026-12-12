@@ -1,4 +1,6 @@
 exports[`Dino spawns: in a spawn area, remove and bring back creatures and change added ones 1`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Dodo is already listed.
 question: 
 <div class="mt-4 mb-8">
@@ -58,6 +60,8 @@ question:
 `;
 
 exports[`Dino spawns: in a spawn area, remove and bring back creatures and change added ones 10`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Give a percentage from 0 to 100, or leave it empty for no limit.
 question: 
 <div class="mt-4 mb-8">
@@ -135,6 +139,8 @@ question:
 `;
 
 exports[`Dino spawns: in a spawn area, remove and bring back creatures and change added ones 11`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Give a percentage from 0 to 100, or leave it empty for no limit.
 question: 
 <div class="mt-4 mb-8">
@@ -206,6 +212,8 @@ question:
 `;
 
 exports[`Dino spawns: in a spawn area, remove and bring back creatures and change added ones 12`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Give a percentage from 0 to 100, or leave it empty for no limit.
 question: 
 <div class="mt-4 mb-8">
@@ -265,6 +273,8 @@ question:
 `;
 
 exports[`Dino spawns: in a spawn area, remove and bring back creatures and change added ones 13`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Give a percentage from 0 to 100, or leave it empty for no limit.
 question: 
 <div class="mt-4 mb-8">
@@ -313,6 +323,8 @@ question:
 `;
 
 exports[`Dino spawns: in a spawn area, remove and bring back creatures and change added ones 14`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Give a percentage from 0 to 100, or leave it empty for no limit.
 question: 
 <h2 class="mt-4">Dino spawns</h2>
@@ -408,6 +420,8 @@ question:
 `;
 
 exports[`Dino spawns: in a spawn area, remove and bring back creatures and change added ones 2`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Dodo is already listed.
 question: 
 <div class="mt-4 mb-8">
@@ -470,6 +484,8 @@ question:
 `;
 
 exports[`Dino spawns: in a spawn area, remove and bring back creatures and change added ones 3`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Dodo is already listed.
 question: 
 <div class="mt-4 mb-8">
@@ -529,6 +545,8 @@ question:
 `;
 
 exports[`Dino spawns: in a spawn area, remove and bring back creatures and change added ones 4`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Give a share above 0 and below 100 %.
 question: 
 <div class="mt-4 mb-8">
@@ -588,6 +606,8 @@ question:
 `;
 
 exports[`Dino spawns: in a spawn area, remove and bring back creatures and change added ones 5`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Give a share above 0 and below 100 %.
 question: 
 <div class="mt-4 mb-8">
@@ -647,6 +667,8 @@ question:
 `;
 
 exports[`Dino spawns: in a spawn area, remove and bring back creatures and change added ones 6`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Give a percentage from 0 to 100, or leave it empty for no limit.
 question: 
 <div class="mt-4 mb-8">
@@ -706,6 +728,8 @@ question:
 `;
 
 exports[`Dino spawns: in a spawn area, remove and bring back creatures and change added ones 7`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Give a percentage from 0 to 100, or leave it empty for no limit.
 question: 
 <div class="mt-4 mb-8">
@@ -765,6 +789,8 @@ question:
 `;
 
 exports[`Dino spawns: in a spawn area, remove and bring back creatures and change added ones 8`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Give a percentage from 0 to 100, or leave it empty for no limit.
 question: 
 <div class="mt-4 mb-8">
@@ -824,6 +850,8 @@ question:
 `;
 
 exports[`Dino spawns: in a spawn area, remove and bring back creatures and change added ones 9`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Give a percentage from 0 to 100, or leave it empty for no limit.
 question: 
 <div class="mt-4 mb-8">
@@ -890,6 +918,8 @@ question:
 `;
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 1`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type an item class name first, like PrimalItemResource_Stone_C.
 question: 
 <h2 class="mt-4">Dino spawns</h2>
@@ -968,6 +998,8 @@ question:
 `;
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 10`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Give a percentage from 0 to 100.
 question: 
 <h2 class="mt-4">Dino spawns</h2>
@@ -1071,6 +1103,8 @@ question:
 `;
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 11`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Give a percentage from 0 to 100.
 question: 
 <h2 class="mt-4">Dino spawns</h2>
@@ -1185,6 +1219,8 @@ question:
 `;
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 12`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Raptor is already listed.
 question: 
 <h2 class="mt-4">Dino spawns</h2>
@@ -1281,6 +1317,8 @@ question:
 `;
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 13`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Raptor is already listed.
 question: 
 <h2 class="mt-4">Dino spawns</h2>
@@ -1384,6 +1422,8 @@ question:
 `;
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 14`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Raptor is already listed.
 question: 
 <h2 class="mt-4">Dino spawns</h2>
@@ -1488,6 +1528,8 @@ question:
 `;
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 15`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type the creature’s tag (letters, numbers and _), e.g. Rex.
 question: 
 <h2 class="mt-4">Dino spawns</h2>
@@ -1592,6 +1634,8 @@ question:
 `;
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 16`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type the creature’s tag (letters, numbers and _), e.g. Rex.
 question: 
 <h2 class="mt-4">Dino spawns</h2>
@@ -1696,6 +1740,8 @@ question:
 `;
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 17`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type the creature’s tag (letters, numbers and _), e.g. Rex.
 question: 
 <h2 class="mt-4">Dino spawns</h2>
@@ -1809,6 +1855,8 @@ question:
 `;
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 18`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type the creature’s tag (letters, numbers and _), e.g. Rex.
 question: 
 <h2 class="mt-4">Dino spawns</h2>
@@ -1905,6 +1953,8 @@ question:
 `;
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 19`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type the creature’s tag (letters, numbers and _), e.g. Rex.
 question: 
 <h2 class="mt-4">Dino spawns</h2>
@@ -2008,6 +2058,8 @@ question:
 `;
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 2`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Give a number above 0 (ARK ignores 0). To stop a creature spawning, use Replace or remove everywhere.
 question: 
 <h2 class="mt-4">Dino spawns</h2>
@@ -2086,6 +2138,8 @@ question:
 `;
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 20`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type the creature’s tag (letters, numbers and _), e.g. Rex.
 question: 
 <h2 class="mt-4">Dino spawns</h2>
@@ -2190,6 +2244,8 @@ question:
 `;
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 21`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type the creature’s tag (letters, numbers and _), e.g. Rex.
 question: 
 <h2 class="mt-4">Dino spawns</h2>
@@ -2300,6 +2356,8 @@ question:
 `;
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 22`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type the creature’s tag (letters, numbers and _), e.g. Rex.
 question: 
 <h2 class="mt-4">Dino spawns</h2>
@@ -2417,6 +2475,8 @@ question:
 `;
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 23`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type the creature’s tag (letters, numbers and _), e.g. Rex.
 question: 
 <h2 class="mt-4">Dino spawns</h2>
@@ -2545,6 +2605,8 @@ question:
 `;
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 24`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Dodo is already listed.
 question: 
 <h2 class="mt-4">Dino spawns</h2>
@@ -2655,6 +2717,8 @@ question:
 `;
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 25`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Dodo is already listed.
 question: 
 <h2 class="mt-4">Dino spawns</h2>
@@ -2772,6 +2836,8 @@ question:
 `;
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 26`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Dodo is already listed.
 question: 
 <h2 class="mt-4">Dino spawns</h2>
@@ -2900,6 +2966,8 @@ question:
 `;
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 27`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Dodo is already listed.
 question: 
 <h2 class="mt-4">Dino spawns</h2>
@@ -3011,6 +3079,8 @@ question:
 `;
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 28`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Dodo is already listed.
 question: 
 <h2 class="mt-4">Dino spawns</h2>
@@ -3121,6 +3191,8 @@ question:
 `;
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 29`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Dodo is already listed.
 question: 
 <h2 class="mt-4">Dino spawns</h2>
@@ -3217,6 +3289,8 @@ question:
 `;
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 3`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Give a number above 0 (ARK ignores 0). To stop a creature spawning, use Replace or remove everywhere.
 question: 
 <h2 class="mt-4">Dino spawns</h2>
@@ -3295,6 +3369,8 @@ question:
 `;
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 30`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Dodo is already listed.
 question: 
 <h2 class="mt-4">Dino spawns</h2>
@@ -3398,6 +3474,8 @@ question:
 `;
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 31`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Dodo is already listed.
 question: 
 <h2 class="mt-4">Dino spawns</h2>
@@ -3494,6 +3572,8 @@ question:
 `;
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 32`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Dodo is already listed.
 question: 
 <h2 class="mt-4">Dino spawns</h2>
@@ -3590,6 +3670,8 @@ question:
 `;
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 4`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Give a number above 0 (ARK ignores 0). To stop a creature spawning, use Replace or remove everywhere.
 question: 
 <h2 class="mt-4">Dino spawns</h2>
@@ -3669,6 +3751,8 @@ question:
 `;
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 5`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Give a percentage from 0 to 100.
 question: 
 <h2 class="mt-4">Dino spawns</h2>
@@ -3748,6 +3832,8 @@ question:
 `;
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 6`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Give a percentage from 0 to 100.
 question: 
 <h2 class="mt-4">Dino spawns</h2>
@@ -3827,6 +3913,8 @@ question:
 `;
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 7`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Give a percentage from 0 to 100.
 question: 
 <h2 class="mt-4">Dino spawns</h2>
@@ -3913,6 +4001,8 @@ question:
 `;
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 8`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Give a percentage from 0 to 100.
 question: 
 <h2 class="mt-4">Dino spawns</h2>
@@ -4010,6 +4100,8 @@ question:
 `;
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 9`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Give a percentage from 0 to 100.
 question: 
 <h2 class="mt-4">Dino spawns</h2>
@@ -4106,6 +4198,8 @@ question:
 `;
 
 exports[`Loot crates: add a crate by its class name 1`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type an item class name first, like PrimalItemResource_Stone_C.
 question: 
 <h2 class="mt-4">Loot crates</h2>
@@ -4138,6 +4232,8 @@ question:
 `;
 
 exports[`Loot crates: add a crate by its class name 2`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type an item class name first, like PrimalItemResource_Stone_C.
 question: 
 <h2 class="mt-4">Loot crates</h2>
@@ -4179,6 +4275,8 @@ question:
 `;
 
 exports[`Loot crates: add a crate by its class name 3`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type an item class name first, like PrimalItemResource_Stone_C.
 question: 
 <h2 class="mt-4">Loot crates</h2>
@@ -4211,6 +4309,8 @@ question:
 `;
 
 exports[`Loot crates: add a crate by its class name 4`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type an item class name first, like PrimalItemResource_Stone_C.
 question: 
 <h2 class="mt-4">Loot crates</h2>
@@ -4252,6 +4352,8 @@ question:
 `;
 
 exports[`Loot crates: add a crate by its class name 5`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type an item class name first, like PrimalItemResource_Stone_C.
 question: 
 <div class="mt-4 mb-8">
@@ -4301,6 +4403,8 @@ question:
 `;
 
 exports[`Loot crates: add a crate by its class name 6`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type an item class name first, like PrimalItemResource_Stone_C.
 question: 
 <h2 class="mt-4">Loot crates</h2>
@@ -4351,6 +4455,8 @@ question:
 `;
 
 exports[`Loot crates: add a crate by its class name 7`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type an item class name first, like PrimalItemResource_Stone_C.
 question: 
 <h2 class="mt-4">Loot crates</h2>
@@ -4410,6 +4516,8 @@ question:
 `;
 
 exports[`Loot crates: add a crate by its class name 8`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type an item class name first, like PrimalItemResource_Stone_C.
 question: 
 <div class="mt-4 mb-8">
@@ -4473,6 +4581,8 @@ question:
 `;
 
 exports[`Loot crates: add a crate by its class name 9`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type an item class name first, like PrimalItemResource_Stone_C.
 question: 
 <h2 class="mt-4">Loot crates</h2>
@@ -4523,6 +4633,8 @@ question:
 `;
 
 exports[`Loot crates: open a changed crate and edit its sets, entries, items and numbers 1`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <h2 class="mt-4">Loot crates</h2>
@@ -4555,6 +4667,8 @@ question:
 `;
 
 exports[`Loot crates: open a changed crate and edit its sets, entries, items and numbers 10`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Give a number of 0 or more.
 question: 
 <div class="mt-4 mb-8">
@@ -4621,6 +4735,8 @@ question:
 `;
 
 exports[`Loot crates: open a changed crate and edit its sets, entries, items and numbers 11`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Give a number of 0 or more.
 question: 
 <div class="mt-4 mb-8">
@@ -4694,6 +4810,8 @@ question:
 `;
 
 exports[`Loot crates: open a changed crate and edit its sets, entries, items and numbers 12`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Give a number of 0 or more.
 question: 
 <div class="mt-4 mb-8">
@@ -4778,6 +4896,8 @@ question:
 `;
 
 exports[`Loot crates: open a changed crate and edit its sets, entries, items and numbers 13`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Give a number of 0 or more.
 question: 
 <div class="mt-4 mb-8">
@@ -4856,6 +4976,8 @@ question:
 `;
 
 exports[`Loot crates: open a changed crate and edit its sets, entries, items and numbers 14`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type an item class name first, like PrimalItemResource_Stone_C.
 question: 
 <div class="mt-4 mb-8">
@@ -4934,6 +5056,8 @@ question:
 `;
 
 exports[`Loot crates: open a changed crate and edit its sets, entries, items and numbers 15`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type an item class name first, like PrimalItemResource_Stone_C.
 question: 
 <div class="mt-4 mb-8">
@@ -5013,6 +5137,8 @@ question:
 `;
 
 exports[`Loot crates: open a changed crate and edit its sets, entries, items and numbers 16`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type an item class name first, like PrimalItemResource_Stone_C.
 question: 
 <div class="mt-4 mb-8">
@@ -5095,6 +5221,8 @@ question:
 `;
 
 exports[`Loot crates: open a changed crate and edit its sets, entries, items and numbers 17`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type an item class name first, like PrimalItemResource_Stone_C.
 question: 
 <div class="mt-4 mb-8">
@@ -5170,6 +5298,8 @@ question:
 `;
 
 exports[`Loot crates: open a changed crate and edit its sets, entries, items and numbers 18`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type an item class name first, like PrimalItemResource_Stone_C.
 question: 
 <div class="mt-4 mb-8">
@@ -5248,6 +5378,8 @@ question:
 `;
 
 exports[`Loot crates: open a changed crate and edit its sets, entries, items and numbers 19`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type an item class name first, like PrimalItemResource_Stone_C.
 question: 
 <div class="mt-4 mb-8">
@@ -5326,6 +5458,8 @@ question:
 `;
 
 exports[`Loot crates: open a changed crate and edit its sets, entries, items and numbers 2`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <h2 class="mt-4">Loot crates</h2>
@@ -5358,6 +5492,8 @@ question:
 `;
 
 exports[`Loot crates: open a changed crate and edit its sets, entries, items and numbers 20`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type an item class name first, like PrimalItemResource_Stone_C.
 question: 
 <div class="mt-4 mb-8">
@@ -5436,6 +5572,8 @@ question:
 `;
 
 exports[`Loot crates: open a changed crate and edit its sets, entries, items and numbers 21`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type an item class name first, like PrimalItemResource_Stone_C.
 question: 
 <div class="mt-4 mb-8">
@@ -5509,6 +5647,8 @@ question:
 `;
 
 exports[`Loot crates: open a changed crate and edit its sets, entries, items and numbers 22`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type an item class name first, like PrimalItemResource_Stone_C.
 question: 
 <div class="mt-4 mb-8">
@@ -5592,6 +5732,8 @@ question:
 `;
 
 exports[`Loot crates: open a changed crate and edit its sets, entries, items and numbers 23`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type an item class name first, like PrimalItemResource_Stone_C.
 question: 
 <div class="mt-4 mb-8">
@@ -5665,6 +5807,8 @@ question:
 `;
 
 exports[`Loot crates: open a changed crate and edit its sets, entries, items and numbers 24`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type an item class name first, like PrimalItemResource_Stone_C.
 question: 
 <div class="mt-4 mb-8">
@@ -5759,6 +5903,8 @@ question:
 `;
 
 exports[`Loot crates: open a changed crate and edit its sets, entries, items and numbers 25`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type an item class name first, like PrimalItemResource_Stone_C.
 question: Remove this set and all its entries?
 <div class="mt-4 mb-8">
@@ -5853,6 +5999,8 @@ question: Remove this set and all its entries?
 `;
 
 exports[`Loot crates: open a changed crate and edit its sets, entries, items and numbers 26`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type an item class name first, like PrimalItemResource_Stone_C.
 question: 
 <div class="mt-4 mb-8">
@@ -5926,6 +6074,8 @@ question:
 `;
 
 exports[`Loot crates: open a changed crate and edit its sets, entries, items and numbers 27`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type an item class name first, like PrimalItemResource_Stone_C.
 question: Undo all changes to Level 3?
 
@@ -6001,6 +6151,8 @@ It goes back to its normal loot (after Save and a restart).
 `;
 
 exports[`Loot crates: open a changed crate and edit its sets, entries, items and numbers 28`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type an item class name first, like PrimalItemResource_Stone_C.
 question: 
 <div class="mt-4 mb-8">
@@ -6032,6 +6184,8 @@ question:
 `;
 
 exports[`Loot crates: open a changed crate and edit its sets, entries, items and numbers 29`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type an item class name first, like PrimalItemResource_Stone_C.
 question: 
 <div class="mt-4 mb-8">
@@ -6095,6 +6249,8 @@ question:
 `;
 
 exports[`Loot crates: open a changed crate and edit its sets, entries, items and numbers 3`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="mt-4 mb-8">
@@ -6161,6 +6317,8 @@ question:
 `;
 
 exports[`Loot crates: open a changed crate and edit its sets, entries, items and numbers 30`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type an item class name first, like PrimalItemResource_Stone_C.
 question: 
 <h2 class="mt-4">Loot crates</h2>
@@ -6193,6 +6351,8 @@ question:
 `;
 
 exports[`Loot crates: open a changed crate and edit its sets, entries, items and numbers 4`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="mt-4 mb-8">
@@ -6259,6 +6419,8 @@ question:
 `;
 
 exports[`Loot crates: open a changed crate and edit its sets, entries, items and numbers 5`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="mt-4 mb-8">
@@ -6325,6 +6487,8 @@ question:
 `;
 
 exports[`Loot crates: open a changed crate and edit its sets, entries, items and numbers 6`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="mt-4 mb-8">
@@ -6391,6 +6555,8 @@ question:
 `;
 
 exports[`Loot crates: open a changed crate and edit its sets, entries, items and numbers 7`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Give a number of 0 or more.
 question: 
 <div class="mt-4 mb-8">
@@ -6457,6 +6623,8 @@ question:
 `;
 
 exports[`Loot crates: open a changed crate and edit its sets, entries, items and numbers 8`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Give a number of 0 or more.
 question: 
 <div class="mt-4 mb-8">
@@ -6523,6 +6691,8 @@ question:
 `;
 
 exports[`Loot crates: open a changed crate and edit its sets, entries, items and numbers 9`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Give a number of 0 or more.
 question: 
 <div class="mt-4 mb-8">

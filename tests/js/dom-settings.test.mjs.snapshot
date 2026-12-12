@@ -1,4 +1,6 @@
 exports[`Other settings: change and remove a line, and add custom settings 1`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (3 files)
+menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | *Other settings in your files* | Raw files
 toast: Text applied.
 question: 
 <div class="note">Settings found in your files that this editor doesn't have a friendly name for yet (mod settings, map sections, rare keys). They're kept exactly as they are unless you change them here. Player-only sections (graphics, audio, key binds) are hidden; ARK ignores them on a server.</div>
@@ -47,6 +49,8 @@ question:
 `;
 
 exports[`Other settings: change and remove a line, and add custom settings 2`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (3 files)
+menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | *Other settings in your files* | Raw files
 toast: Text applied.
 question: 
 <div class="note">Settings found in your files that this editor doesn't have a friendly name for yet (mod settings, map sections, rare keys). They're kept exactly as they are unless you change them here. Player-only sections (graphics, audio, key binds) are hidden; ARK ignores them on a server.</div>
@@ -82,6 +86,8 @@ question:
 `;
 
 exports[`Other settings: change and remove a line, and add custom settings 3`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (3 files)
+menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | *Other settings in your files* | Raw files
 toast: Enter a section name.
 question: 
 <div class="note">Settings found in your files that this editor doesn't have a friendly name for yet (mod settings, map sections, rare keys). They're kept exactly as they are unless you change them here. Player-only sections (graphics, audio, key binds) are hidden; ARK ignores them on a server.</div>
@@ -117,6 +123,8 @@ question:
 `;
 
 exports[`Other settings: change and remove a line, and add custom settings 4`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (3 files)
+menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | *Other settings in your files* | Raw files
 toast: Setting names use letters, numbers and _ only (e.g. MySettingName).
 question: 
 <div class="note">Settings found in your files that this editor doesn't have a friendly name for yet (mod settings, map sections, rare keys). They're kept exactly as they are unless you change them here. Player-only sections (graphics, audio, key binds) are hidden; ARK ignores them on a server.</div>
@@ -152,6 +160,8 @@ question:
 `;
 
 exports[`Other settings: change and remove a line, and add custom settings 5`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (3 files)
+menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | *Other settings in your files* | Raw files
 toast: Added EnableLimit=True. Remember to Save.
 question: 
 <div class="note">Settings found in your files that this editor doesn't have a friendly name for yet (mod settings, map sections, rare keys). They're kept exactly as they are unless you change them here. Player-only sections (graphics, audio, key binds) are hidden; ARK ignores them on a server.</div>
@@ -205,6 +215,8 @@ question:
 `;
 
 exports[`Other settings: change and remove a line, and add custom settings 6`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (3 files)
+menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | *Other settings in your files* | Raw files
 toast: Added EnableLimit=True. Remember to Save.
 question: XPMultiplier already exists there. Replace its value?
 <div class="note">Settings found in your files that this editor doesn't have a friendly name for yet (mod settings, map sections, rare keys). They're kept exactly as they are unless you change them here. Player-only sections (graphics, audio, key binds) are hidden; ARK ignores them on a server.</div>
@@ -258,6 +270,8 @@ question: XPMultiplier already exists there. Replace its value?
 `;
 
 exports[`Other settings: change and remove a line, and add custom settings 7`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (3 files)
+menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | *Other settings in your files* | Raw files
 toast: Added. “XP multiplier” is a built-in setting, so it shows under Players.
 question: 
 <div class="note">Settings found in your files that this editor doesn't have a friendly name for yet (mod settings, map sections, rare keys). They're kept exactly as they are unless you change them here. Player-only sections (graphics, audio, key binds) are hidden; ARK ignores them on a server.</div>
@@ -311,6 +325,8 @@ question:
 `;
 
 exports[`Save shows the changes first, then downloads the changed files 1`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (3 files)
+menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | *Other settings in your files* | Raw files
 toast: Added. “XP multiplier” is a built-in setting, so it shows under Players.
 question: 
 <div class="note">Settings found in your files that this editor doesn't have a friendly name for yet (mod settings, map sections, rare keys). They're kept exactly as they are unless you change them here. Player-only sections (graphics, audio, key binds) are hidden; ARK ignores them on a server.</div>
@@ -562,6 +578,8 @@ review:
 `;
 
 exports[`Save shows the changes first, then downloads the changed files 2`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (3 files)
+menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | *Other settings in your files* | Raw files
 toast: Added. “XP multiplier” is a built-in setting, so it shows under Players.
 question: 
 <div class="note">Settings found in your files that this editor doesn't have a friendly name for yet (mod settings, map sections, rare keys). They're kept exactly as they are unless you change them here. Player-only sections (graphics, audio, key binds) are hidden; ARK ignores them on a server.</div>
@@ -615,6 +633,8 @@ question:
 `;
 
 exports[`Save shows the changes first, then downloads the changed files 3`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (3 files)
+menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | *Other settings in your files* | Raw files
 toast: Added. “XP multiplier” is a built-in setting, so it shows under Players.
 question: 
 <div class="note">Settings found in your files that this editor doesn't have a friendly name for yet (mod settings, map sections, rare keys). They're kept exactly as they are unless you change them here. Player-only sections (graphics, audio, key binds) are hidden; ARK ignores them on a server.</div>
@@ -866,6 +886,8 @@ review:
 `;
 
 exports[`Save shows the changes first, then downloads the changed files 4`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (off)
+menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | *Other settings in your files* | Raw files
 toast: Downloaded. Copy the files back into the server’s config folder (server.env goes next to compose.yaml).
 question: 
 <div class="note">Settings found in your files that this editor doesn't have a friendly name for yet (mod settings, map sections, rare keys). They're kept exactly as they are unless you change them here. Player-only sections (graphics, audio, key binds) are hidden; ARK ignores them on a server.</div>
@@ -919,6 +941,8 @@ question:
 `;
 
 exports[`launch options: BattlEye, the event, the switches and the other options write server.env 1`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (2 files)
+menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="toolbar">
@@ -1548,6 +1572,8 @@ question:
 `;
 
 exports[`launch options: BattlEye, the event, the switches and the other options write server.env 2`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (2 files)
+menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="toolbar">
@@ -2177,6 +2203,8 @@ question:
 `;
 
 exports[`launch options: BattlEye, the event, the switches and the other options write server.env 3`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (2 files)
+menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="toolbar">
@@ -2806,6 +2834,8 @@ question:
 `;
 
 exports[`launch options: BattlEye, the event, the switches and the other options write server.env 4`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (2 files)
+menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="toolbar">
@@ -3435,6 +3465,8 @@ question:
 `;
 
 exports[`number, slider, switch and password controls write the file and mark the row 1`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (off)
+menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | *Players* | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="toolbar">
@@ -3722,6 +3754,8 @@ question:
 `;
 
 exports[`number, slider, switch and password controls write the file and mark the row 2`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (1 file)
+menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | *Players* | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="toolbar">
@@ -4009,6 +4043,8 @@ question:
 `;
 
 exports[`number, slider, switch and password controls write the file and mark the row 3`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (1 file)
+menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | *Wild & Tamed Dinos* | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="toolbar">
@@ -4661,6 +4697,8 @@ question:
 `;
 
 exports[`number, slider, switch and password controls write the file and mark the row 4`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (1 file)
+menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | *Wild & Tamed Dinos* | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="toolbar">
@@ -5313,6 +5351,8 @@ question:
 `;
 
 exports[`number, slider, switch and password controls write the file and mark the row 5`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (1 file)
+menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="toolbar">
@@ -5941,6 +5981,8 @@ question:
 `;
 
 exports[`number, slider, switch and password controls write the file and mark the row 6`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (1 file)
+menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="toolbar">
@@ -6569,6 +6611,639 @@ question:
 `;
 
 exports[`number, slider, switch and password controls write the file and mark the row 7`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (1 file)
+menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+toast: 
+question: 
+<div class="toolbar">
+<input type="search" id="q" placeholder="Search all settings (name or INI key)…" value="">
+<label>
+<input type="checkbox" id="onlyChanged"> Only changed from default</label>
+</div>
+<div class="help mt-n4 mb-12">Gold rows differ from the game default. A blue edge marks unsaved edits. Settings take effect after <code>./stop.sh</code> then <code>./start.sh</code>.</div>
+<h2>Launch settings (server.env)</h2>
+<div class="note">These are passed on the command line and override the same settings in the INI files.</div>
+<div class="row">
+<div>
+<div class="lab">Server name (shown in server list)</div>
+<div class="key">SESSION_NAME</div>
+</div>
+<div class="ctl">
+<input type="text" class="" data-id="e:SESSION_NAME" data-t="s" aria-label="Server name (shown in server list)" value="Test Island">
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Join password</div>
+<div class="key">SERVER_PASSWORD</div>
+</div>
+<div class="ctl">
+<input type="password" class="" data-id="e:SERVER_PASSWORD" data-t="p" aria-label="Join password" value="" autocomplete="off">
+<button type="button" class="btn small" data-peek="e:SERVER_PASSWORD">Show</button>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Admin / RCON password</div>
+<div class="key">ADMIN_PASSWORD</div>
+</div>
+<div class="ctl">
+<input type="password" class="" data-id="e:ADMIN_PASSWORD" data-t="p" aria-label="Admin / RCON password" value="adminpass" autocomplete="off">
+<button type="button" class="btn small" data-peek="e:ADMIN_PASSWORD">Show</button>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Max players</div>
+<div class="key">MAX_PLAYERS</div>
+</div>
+<div class="ctl">
+<input type="number" class="" data-id="e:MAX_PLAYERS" data-t="i" aria-label="Max players" step="1" value="10">
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Mods (Steam Workshop IDs, in load order)</div>
+<div class="key">GAME_MOD_IDS</div>
+<div class="help">First in the list loads first. Find IDs in the Steam Workshop URL.</div>
+</div>
+<div class="ctl">
+<div class="modlist">
+<div class="m">
+<input type="text" value="111111111" data-mod="0" aria-label="Mod ID 1">
+<button type="button" class="btn small" data-modup="0" title="Move up" aria-label="Move up">↑</button>
+<button type="button" class="btn small" data-moddel="0" title="Remove" aria-label="Remove">✕</button>
+</div>
+<div class="m">
+<input type="text" value="222222222" data-mod="1" aria-label="Mod ID 2">
+<button type="button" class="btn small" data-modup="1" title="Move up" aria-label="Move up">↑</button>
+<button type="button" class="btn small" data-moddel="1" title="Remove" aria-label="Remove">✕</button>
+</div>
+<div>
+<button type="button" class="btn small" data-modadd="">+ Add mod</button>
+</div>
+</div>
+</div>
+<div>
+</div>
+</div>
+<h2>Launch options (server.env)</h2>
+<div class="note">Switches passed to the server when it starts. They apply after a Restart.</div>
+<div id="llLive">
+</div>
+<div class="row">
+<div>
+<div class="lab">Disable BattlEye anti-cheat</div>
+<div class="key">DISABLE_BATTLEYE</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-be="" aria-label="Disable BattlEye anti-cheat">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Active event</div>
+<div class="key">-ActiveEvent</div>
+<div class="help">Seasonal decorations, dinos and loot</div>
+</div>
+<div class="ctl">
+<select class="btn" data-event="" aria-label="Active event">
+<option value="" selected="">None</option>
+<option value="WinterWonderland">Winter Wonderland</option>
+<option value="Easter">Eggcellent Adventure (Easter)</option>
+<option value="FearEvolved">Fear Evolved (Halloween)</option>
+<option value="TurkeyTrial">Turkey Trial (Thanksgiving)</option>
+<option value="vday">Love Evolved (Valentine’s)</option>
+<option value="Summer">Summer Bash</option>
+<option value="birthday">ARK Anniversary</option>
+<option value="Arkaeology">ARKaeology</option>
+<option value="ExtinctionChronicles">Extinction Chronicles</option>
+<option value="PAX">PAX</option>
+</select>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Allow flyers in caves</div>
+<div class="key">-ForceAllowCaveFlyers</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-ForceAllowCaveFlyers" aria-label="Allow flyers in caves" checked="">
+<span>
+</span>
+</label>
+<span class="help">On</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Kick idle players</div>
+<div class="key">-EnableIdlePlayerKick</div>
+<div class="help">Uses “Kick idle players after” below</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-EnableIdlePlayerKick" aria-label="Kick idle players">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Wild dino wipe at every start</div>
+<div class="key">-ForceRespawnDinos</div>
+<div class="help">Respawns all wild dinos each time the server starts</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-ForceRespawnDinos" aria-label="Wild dino wipe at every start">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Crossplay with Epic Games players</div>
+<div class="key">-crossplay</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-crossplay" aria-label="Crossplay with Epic Games players">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Whitelist only</div>
+<div class="key">-exclusivejoin</div>
+<div class="help">Only players on the server’s allowed list can join</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-exclusivejoin" aria-label="Whitelist only">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Auto-destroy abandoned structures</div>
+<div class="key">-AutoDestroyStructures</div>
+<div class="help">Uses “Auto-destroy old structures” in Structures</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-AutoDestroyStructures" aria-label="Auto-destroy abandoned structures">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Allow transfers from any server</div>
+<div class="key">-NoTransferFromFiltering</div>
+<div class="help">Cluster setups only</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-NoTransferFromFiltering" aria-label="Allow transfers from any server">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Keep the whole map active</div>
+<div class="key">-PreventHibernation</div>
+<div class="help">Dinos and crops update even with no players nearby. Uses more CPU and RAM</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-PreventHibernation" aria-label="Keep the whole map active">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Write a server game log</div>
+<div class="key">-servergamelog</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-servergamelog" aria-label="Write a server game log" checked="">
+<span>
+</span>
+</label>
+<span class="help">On</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Include tribe logs in the game log</div>
+<div class="key">-servergamelogincludetribelogs</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-servergamelogincludetribelogs" aria-label="Include tribe logs in the game log">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Use official dynamic config</div>
+<div class="key">-UseDynamicConfig</div>
+<div class="help">Lets Wildcard’s live event settings apply</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-UseDynamicConfig" aria-label="Use official dynamic config">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Faster startup (use cache)</div>
+<div class="key">-usecache</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-flag="-usecache" aria-label="Faster startup (use cache)">
+<span>
+</span>
+</label>
+<span class="help">Off</span>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Other launch options</div>
+<div class="key">ARK_EXTRA_OPTS</div>
+<div class="help">Anything else, separated by spaces, e.g. <code>-clusterid=mycluster</code>
+</div>
+</div>
+<div class="ctl">
+<input type="text" data-otherlaunch="" aria-label="Other launch options" value="" spellcheck="false">
+</div>
+<div>
+</div>
+</div>
+<h2>Game settings</h2>
+<div class="row changed ">
+<div>
+<div class="lab">Server name (shown in server list)<span class="tag env">server.env wins</span>
+</div>
+<div class="key">SessionName · GameUserSettings.ini</div>
+<div class="help">Set at the top of this page (server.env) — that value is what the server uses.</div>
+</div>
+<div class="ctl">
+<input type="text" class="" data-id="c:SessionName" data-t="s" aria-label="Server name (shown in server list)" value="Test Island">
+</div>
+<div class="acts">
+<button type="button" class="btn small" data-reset="SessionName" title="Remove from file and use the game default">Use default</button>
+</div>
+</div>
+<div class="row changed ">
+<div>
+<div class="lab">Join password<span class="tag env">server.env wins</span>
+</div>
+<div class="key">ServerPassword · GameUserSettings.ini</div>
+<div class="help">Set at the top of this page (server.env) — that value is what the server uses.</div>
+</div>
+<div class="ctl">
+<input type="password" class="" data-id="c:ServerPassword" data-t="p" aria-label="Join password" value="" autocomplete="off">
+<button type="button" class="btn small" data-peek="c:ServerPassword">Show</button>
+</div>
+<div class="acts">
+<button type="button" class="btn small" data-reset="ServerPassword" title="Remove from file and use the game default">Use default</button>
+</div>
+</div>
+<div class="row  edited">
+<div>
+<div class="lab">Admin / RCON password<span class="tag uns">unsaved</span>
+<span class="tag def">default</span>
+<span class="tag env">server.env wins</span>
+</div>
+<div class="key">ServerAdminPassword · GameUserSettings.ini</div>
+<div class="help">Set at the top of this page (server.env) — that value is what the server uses.</div>
+</div>
+<div class="ctl">
+<input type="password" class="unset" data-id="c:ServerAdminPassword" data-t="p" aria-label="Admin / RCON password" value="" autocomplete="off">
+<button type="button" class="btn small" data-peek="c:ServerAdminPassword">Show</button>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Spectator password<span class="tag def">default</span>
+</div>
+<div class="key">SpectatorPassword · GameUserSettings.ini</div>
+</div>
+<div class="ctl">
+<input type="password" class="unset" data-id="c:SpectatorPassword" data-t="p" aria-label="Spectator password" value="" autocomplete="off">
+<button type="button" class="btn small" data-peek="c:SpectatorPassword">Show</button>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Max players<span class="tag def">default</span>
+<span class="tag env">server.env wins</span>
+</div>
+<div class="key">MaxPlayers · GameUserSettings.ini · default 70</div>
+<div class="help">Set at the top of this page (server.env) — that value is what the server uses.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:MaxPlayers" data-t="i" aria-label="Max players (slider)" min="1" max="200" step="1" value="70">
+<input type="number" class="unset" data-id="c:MaxPlayers" data-t="i" aria-label="Max players" step="1" value="70">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row changed ">
+<div>
+<div class="lab">Message of the day</div>
+<div class="key">Message · GameUserSettings.ini</div>
+</div>
+<div class="ctl">
+<input type="text" class="" data-id="c:Message" data-t="s" aria-label="Message of the day" value="Welcome">
+</div>
+<div class="acts">
+<button type="button" class="btn small" data-reset="Message" title="Remove from file and use the game default">Use default</button>
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Message of the day duration (seconds)<span class="tag def">default</span>
+</div>
+<div class="key">Duration · GameUserSettings.ini · default 20</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:Duration" data-t="i" aria-label="Message of the day duration (seconds) (slider)" min="0" max="300" step="1" value="20">
+<input type="number" class="unset" data-id="c:Duration" data-t="i" aria-label="Message of the day duration (seconds)" step="1" value="20">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">RCON enabled<span class="tag def">default</span>
+</div>
+<div class="key">RCONEnabled · GameUserSettings.ini · default True</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:RCONEnabled" data-t="b" aria-label="RCON enabled" checked="">
+<span>
+</span>
+</label>
+<span class="help unset">On</span>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">RCON port<span class="tag def">default</span>
+</div>
+<div class="key">RCONPort · GameUserSettings.ini · default 27020</div>
+<div class="help">Set by RCON_PORT in compose.yaml</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:RCONPort" data-t="i" aria-label="RCON port (slider)" min="1" max="65535" step="1" value="27020">
+<input type="number" class="unset" data-id="c:RCONPort" data-t="i" aria-label="RCON port" step="1" value="27020">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">RCON game log buffer (lines)<span class="tag def">default</span>
+</div>
+<div class="key">RCONServerGameLogBuffer · GameUserSettings.ini · default 600</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:RCONServerGameLogBuffer" data-t="i" aria-label="RCON game log buffer (lines) (slider)" min="0" max="10000" step="50" value="600">
+<input type="number" class="unset" data-id="c:RCONServerGameLogBuffer" data-t="i" aria-label="RCON game log buffer (lines)" step="1" value="600">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Send tribe logs to RCON<span class="tag def">default</span>
+</div>
+<div class="key">ServerRCONOutputTribeLogs · GameUserSettings.ini · default False</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:ServerRCONOutputTribeLogs" data-t="b" aria-label="Send tribe logs to RCON">
+<span>
+</span>
+</label>
+<span class="help unset">Off</span>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Log admin commands to chat<span class="tag def">default</span>
+</div>
+<div class="key">AdminLogging · GameUserSettings.ini · default False</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:AdminLogging" data-t="b" aria-label="Log admin commands to chat">
+<span>
+</span>
+</label>
+<span class="help unset">Off</span>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Notify admin commands in chat<span class="tag def">default</span>
+</div>
+<div class="key">NotifyAdminCommandsInChat · Game.ini + GameUserSettings.ini · default False</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:NotifyAdminCommandsInChat" data-t="b" aria-label="Notify admin commands in chat">
+<span>
+</span>
+</label>
+<span class="help unset">Off</span>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Auto-save every (minutes)<span class="tag def">default</span>
+</div>
+<div class="key">AutoSavePeriodMinutes · GameUserSettings.ini · default 15</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:AutoSavePeriodMinutes" data-t="n" aria-label="Auto-save every (minutes) (slider)" min="1" max="120" step="1" value="15">
+<input type="number" class="unset" data-id="c:AutoSavePeriodMinutes" data-t="n" aria-label="Auto-save every (minutes)" step="0.1" value="15">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Kick idle players after (seconds)<span class="tag def">default</span>
+</div>
+<div class="key">KickIdlePlayersPeriod · GameUserSettings.ini · default 3600</div>
+<div class="help">Only works with the “Kick idle players” launch option turned on</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:KickIdlePlayersPeriod" data-t="i" aria-label="Kick idle players after (seconds) (slider)" min="0" max="86400" step="60" value="3600">
+<input type="number" class="unset" data-id="c:KickIdlePlayersPeriod" data-t="i" aria-label="Kick idle players after (seconds)" step="1" value="3600">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Ban list URL<span class="tag def">default</span>
+</div>
+<div class="key">BanListURL · GameUserSettings.ini</div>
+</div>
+<div class="ctl">
+<input type="text" class="unset" data-id="c:BanListURL" data-t="s" aria-label="Ban list URL" value="">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Dynamic config URL<span class="tag def">default</span>
+</div>
+<div class="key">CustomDynamicConfigUrl · GameUserSettings.ini</div>
+</div>
+<div class="ctl">
+<input type="text" class="unset" data-id="c:CustomDynamicConfigUrl" data-t="s" aria-label="Dynamic config URL" value="">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Live tuning URL<span class="tag def">default</span>
+</div>
+<div class="key">CustomLiveTuningUrl · GameUserSettings.ini</div>
+</div>
+<div class="ctl">
+<input type="text" class="unset" data-id="c:CustomLiveTuningUrl" data-t="s" aria-label="Live tuning URL" value="">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Active mods (load order)<span class="tag def">default</span>
+<span class="tag env">server.env wins</span>
+</div>
+<div class="key">ActiveMods · GameUserSettings.ini</div>
+<div class="help">Set at the top of this page (server.env) — that value is what the server uses.</div>
+</div>
+<div class="ctl">
+<input type="text" class="unset" data-id="c:ActiveMods" data-t="s" aria-label="Active mods (load order)" value="">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Show anniversary content<span class="tag def">default</span>
+</div>
+<div class="key">ShowAnniversaryContent · GameUserSettings.ini · default True</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:ShowAnniversaryContent" data-t="b" aria-label="Show anniversary content" checked="">
+<span>
+</span>
+</label>
+<span class="help unset">On</span>
+</div>
+<div class="acts">
+</div>
+</div>
+`;
+
+exports[`number, slider, switch and password controls write the file and mark the row 8`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (2 files)
+menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="toolbar">
@@ -7198,6 +7873,8 @@ question:
 `;
 
 exports[`stats, lists and raw text change Game.ini 1`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (2 files)
+menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | *Stats multipliers* | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="note">Multipliers for each stat (Game.ini). 1 = default. Leave blank to use the game default.</div>
@@ -7466,6 +8143,118 @@ question:
 `;
 
 exports[`stats, lists and raw text change Game.ini 10`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (2 files)
+menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | *Lists & overrides* | Other settings in your files | Raw files
+toast: 
+question: 
+<div class="note">Settings that repeat once per entry (Game.ini). One entry per line, exactly as ARK expects. Blank lines are dropped. Crafting costs, stack sizes, engrams, loot and spawns are easier to change on the <a href="#" data-crgo="">Crafting costs</a>, <a href="#" data-stgo="">Stack sizes</a>, <a href="#" data-engo="">Engrams</a>, <a href="#" data-ltgo="">Loot crates</a> and <a href="#" data-dsgo="">Dino spawns</a> pages.</div>
+<div class="fam">
+<div class="h">
+<div>
+<b>Crafting cost overrides</b>
+<span class="key">ConfigOverrideItemCraftingCosts · 1 entry</span>
+</div>
+<button type="button" class="btn small" data-famdel="ConfigOverrideItemCraftingCosts" title="Delete every entry in this list">Delete list</button>
+</div>
+<textarea rows="3" data-fam="ConfigOverrideItemCraftingCosts" aria-label="Crafting cost overrides" spellcheck="false" wrap="off">(ItemClassString="PrimalItemStructure_StoneWall_C",BaseCraftingResourceRequirements=((ResourceItemTypeString="PrimalItemResource_Stone_C",BaseResourceRequirement=10.0,bCraftingRequireExactResourceType=False)))</textarea>
+</div>
+<div class="fam">
+<div class="h">
+<div>
+<b>Supply crate / loot overrides</b>
+<span class="key">ConfigOverrideSupplyCrateItems · 1 entry</span>
+</div>
+<button type="button" class="btn small" data-famdel="ConfigOverrideSupplyCrateItems" title="Delete every entry in this list">Delete list</button>
+</div>
+<textarea rows="3" data-fam="ConfigOverrideSupplyCrateItems" aria-label="Supply crate / loot overrides" spellcheck="false" wrap="off">(SupplyCrateClassString="SupplyCrate_Level03_C",MinItemSets=1,MaxItemSets=1,NumItemSetsPower=1.0,bSetsRandomWithoutReplacement=True,ItemSets=((MinNumItems=1,MaxNumItems=1,NumItemsPower=1.0,SetWeight=1.0,bItemsRandomWithoutReplacement=True,ItemEntries=((EntryWeight=1.0,ItemClassStrings=("PrimalItemResource_Stone_C"),ItemsWeights=(1.0),MinQuantity=1,MaxQuantity=5,MinQuality=1.0,MaxQuality=1.0,bForceBlueprint=False,ChanceToBeBlueprintOverride=0.0)))))</textarea>
+</div>
+<div class="fam">
+<div class="h">
+<div>
+<b>Stack size overrides</b>
+<span class="key">ConfigOverrideItemMaxQuantity · 1 entry</span>
+</div>
+<button type="button" class="btn small" data-famdel="ConfigOverrideItemMaxQuantity" title="Delete every entry in this list">Delete list</button>
+</div>
+<textarea rows="3" data-fam="ConfigOverrideItemMaxQuantity" aria-label="Stack size overrides" spellcheck="false" wrap="off">(ItemClassString="PrimalItemResource_Stone_C",Quantity=(MaxItemQuantity=200,bIgnoreMultiplier=True))</textarea>
+</div>
+<div class="fam">
+<div class="h">
+<div>
+<b>Engram overrides (by name)</b>
+<span class="key">OverrideNamedEngramEntries · 1 entry</span>
+</div>
+<button type="button" class="btn small" data-famdel="OverrideNamedEngramEntries" title="Delete every entry in this list">Delete list</button>
+</div>
+<textarea rows="3" data-fam="OverrideNamedEngramEntries" aria-label="Engram overrides (by name)" spellcheck="false" wrap="off">(EngramClassName="EngramEntry_StoneWall_C",EngramLevelRequirement=5,EngramPointsCost=3)</textarea>
+</div>
+<div class="fam">
+<div class="h">
+<div>
+<b>Engram auto-unlocks</b>
+<span class="key">EngramEntryAutoUnlocks · 1 entry</span>
+</div>
+<button type="button" class="btn small" data-famdel="EngramEntryAutoUnlocks" title="Delete every entry in this list">Delete list</button>
+</div>
+<textarea rows="3" data-fam="EngramEntryAutoUnlocks" aria-label="Engram auto-unlocks" spellcheck="false" wrap="off">(EngramClassName="EngramEntry_StoneWall_C",LevelToAutoUnlock=10)</textarea>
+</div>
+<div class="fam">
+<div class="h">
+<div>
+<b>Dino spawn weights</b>
+<span class="key">DinoSpawnWeightMultipliers · 1 entry</span>
+</div>
+<button type="button" class="btn small" data-famdel="DinoSpawnWeightMultipliers" title="Delete every entry in this list">Delete list</button>
+</div>
+<textarea rows="3" data-fam="DinoSpawnWeightMultipliers" aria-label="Dino spawn weights" spellcheck="false" wrap="off">(DinoNameTag=Raptor,SpawnWeightMultiplier=2.0,OverrideSpawnLimitPercentage=False)</textarea>
+</div>
+<div class="fam">
+<div class="h">
+<div>
+<b>Dino replacements</b>
+<span class="key">NPCReplacements · 1 entry</span>
+</div>
+<button type="button" class="btn small" data-famdel="NPCReplacements" title="Delete every entry in this list">Delete list</button>
+</div>
+<textarea rows="3" data-fam="NPCReplacements" aria-label="Dino replacements" spellcheck="false" wrap="off">(FromClassName="Dodo_Character_BP_C",ToClassName="Raptor_Character_BP_C")</textarea>
+</div>
+<div class="fam">
+<div class="h">
+<div>
+<b>Add dino spawns</b>
+<span class="key">ConfigAddNPCSpawnEntriesContainer · 1 entry</span>
+</div>
+<button type="button" class="btn small" data-famdel="ConfigAddNPCSpawnEntriesContainer" title="Delete every entry in this list">Delete list</button>
+</div>
+<textarea rows="3" data-fam="ConfigAddNPCSpawnEntriesContainer" aria-label="Add dino spawns" spellcheck="false" wrap="off">(NPCSpawnEntriesContainerClassString="DinoSpawnEntries_Beach_C",NPCSpawnEntries=((AnEntryName="Rex",EntryWeight=0.1,NPCsToSpawnStrings=("Rex_Character_BP_C"))))</textarea>
+</div>
+<div class="fam">
+<div class="h">
+<b>Add a list</b>
+</div>
+<div class="ctl">
+<select id="famAdd" class="btn" aria-label="List to add">
+<option value="OverrideEngramEntries">Engram overrides (by index) (OverrideEngramEntries)</option>
+<option value="OverridePlayerLevelEngramPoints">Engram points per level (OverridePlayerLevelEngramPoints)</option>
+<option value="LevelExperienceRampOverrides">Level XP ramps (LevelExperienceRampOverrides)</option>
+<option value="ConfigSubtractNPCSpawnEntriesContainer">Remove dino spawns (ConfigSubtractNPCSpawnEntriesContainer)</option>
+<option value="ConfigOverrideNPCSpawnEntriesContainer">Override dino spawns (ConfigOverrideNPCSpawnEntriesContainer)</option>
+<option value="HarvestResourceItemAmountClassMultipliers">Per-resource harvest amounts (HarvestResourceItemAmountClassMultipliers)</option>
+<option value="DinoClassDamageMultipliers">Per-dino damage (wild) (DinoClassDamageMultipliers)</option>
+<option value="TamedDinoClassDamageMultipliers">Per-dino damage (tamed) (TamedDinoClassDamageMultipliers)</option>
+<option value="DinoClassResistanceMultipliers">Per-dino resistance (wild) (DinoClassResistanceMultipliers)</option>
+<option value="TamedDinoClassResistanceMultipliers">Per-dino resistance (tamed) (TamedDinoClassResistanceMultipliers)</option>
+<option value="PreventDinoTameClassNames">Untameable dinos (PreventDinoTameClassNames)</option>
+<option value="ExcludeItemIndices">Excluded supply items (ExcludeItemIndices)</option>
+</select>
+<button type="button" class="btn" id="famAddBtn">Add</button>
+</div>
+</div>
+`;
+
+exports[`stats, lists and raw text change Game.ini 11`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (2 files)
+menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | *Raw files*
 toast: 
 question: 
 <div class="note warn">Direct text editing. Click “Apply text” to load your edits back into the editor.</div>
@@ -7524,7 +8313,9 @@ DISABLE_BATTLEYE=true
 </div>
 `;
 
-exports[`stats, lists and raw text change Game.ini 11`] = `
+exports[`stats, lists and raw text change Game.ini 12`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (3 files)
+menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | *Raw files*
 toast: Text applied.
 question: 
 <div class="note warn">Direct text editing. Click “Apply text” to load your edits back into the editor.</div>
@@ -7585,6 +8376,8 @@ DISABLE_BATTLEYE=true
 `;
 
 exports[`stats, lists and raw text change Game.ini 2`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (3 files)
+menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | *Stats multipliers* | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="note">Multipliers for each stat (Game.ini). 1 = default. Leave blank to use the game default.</div>
@@ -7853,6 +8646,8 @@ question:
 `;
 
 exports[`stats, lists and raw text change Game.ini 3`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (2 files)
+menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | *Stats multipliers* | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="note">Multipliers for each stat (Game.ini). 1 = default. Leave blank to use the game default.</div>
@@ -8121,6 +8916,8 @@ question:
 `;
 
 exports[`stats, lists and raw text change Game.ini 4`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (2 files)
+menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | *Lists & overrides* | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="note">Settings that repeat once per entry (Game.ini). One entry per line, exactly as ARK expects. Blank lines are dropped. Crafting costs, stack sizes, engrams, loot and spawns are easier to change on the <a href="#" data-crgo="">Crafting costs</a>, <a href="#" data-stgo="">Stack sizes</a>, <a href="#" data-engo="">Engrams</a>, <a href="#" data-ltgo="">Loot crates</a> and <a href="#" data-dsgo="">Dino spawns</a> pages.</div>
@@ -8229,6 +9026,8 @@ question:
 `;
 
 exports[`stats, lists and raw text change Game.ini 5`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (2 files)
+menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | *Lists & overrides* | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="note">Settings that repeat once per entry (Game.ini). One entry per line, exactly as ARK expects. Blank lines are dropped. Crafting costs, stack sizes, engrams, loot and spawns are easier to change on the <a href="#" data-crgo="">Crafting costs</a>, <a href="#" data-stgo="">Stack sizes</a>, <a href="#" data-engo="">Engrams</a>, <a href="#" data-ltgo="">Loot crates</a> and <a href="#" data-dsgo="">Dino spawns</a> pages.</div>
@@ -8347,8 +9146,10 @@ question:
 `;
 
 exports[`stats, lists and raw text change Game.ini 6`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (3 files)
+menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | *Lists & overrides* | Other settings in your files | Raw files
 toast: 
-question: Delete all 2 entries in “Engram overrides (by index)”? (You can still undo by not saving.)
+question: 
 <div class="note">Settings that repeat once per entry (Game.ini). One entry per line, exactly as ARK expects. Blank lines are dropped. Crafting costs, stack sizes, engrams, loot and spawns are easier to change on the <a href="#" data-crgo="">Crafting costs</a>, <a href="#" data-stgo="">Stack sizes</a>, <a href="#" data-engo="">Engrams</a>, <a href="#" data-ltgo="">Loot crates</a> and <a href="#" data-dsgo="">Dino spawns</a> pages.</div>
 <div class="fam">
 <div class="h">
@@ -8465,124 +9266,8 @@ question: Delete all 2 entries in “Engram overrides (by index)”? (You can st
 `;
 
 exports[`stats, lists and raw text change Game.ini 7`] = `
-toast: 
-question: 
-<div class="note">Settings that repeat once per entry (Game.ini). One entry per line, exactly as ARK expects. Blank lines are dropped. Crafting costs, stack sizes, engrams, loot and spawns are easier to change on the <a href="#" data-crgo="">Crafting costs</a>, <a href="#" data-stgo="">Stack sizes</a>, <a href="#" data-engo="">Engrams</a>, <a href="#" data-ltgo="">Loot crates</a> and <a href="#" data-dsgo="">Dino spawns</a> pages.</div>
-<div class="fam">
-<div class="h">
-<div>
-<b>Crafting cost overrides</b>
-<span class="key">ConfigOverrideItemCraftingCosts · 1 entry</span>
-</div>
-<button type="button" class="btn small" data-famdel="ConfigOverrideItemCraftingCosts" title="Delete every entry in this list">Delete list</button>
-</div>
-<textarea rows="3" data-fam="ConfigOverrideItemCraftingCosts" aria-label="Crafting cost overrides" spellcheck="false" wrap="off">(ItemClassString="PrimalItemStructure_StoneWall_C",BaseCraftingResourceRequirements=((ResourceItemTypeString="PrimalItemResource_Stone_C",BaseResourceRequirement=10.0,bCraftingRequireExactResourceType=False)))</textarea>
-</div>
-<div class="fam">
-<div class="h">
-<div>
-<b>Supply crate / loot overrides</b>
-<span class="key">ConfigOverrideSupplyCrateItems · 1 entry</span>
-</div>
-<button type="button" class="btn small" data-famdel="ConfigOverrideSupplyCrateItems" title="Delete every entry in this list">Delete list</button>
-</div>
-<textarea rows="3" data-fam="ConfigOverrideSupplyCrateItems" aria-label="Supply crate / loot overrides" spellcheck="false" wrap="off">(SupplyCrateClassString="SupplyCrate_Level03_C",MinItemSets=1,MaxItemSets=1,NumItemSetsPower=1.0,bSetsRandomWithoutReplacement=True,ItemSets=((MinNumItems=1,MaxNumItems=1,NumItemsPower=1.0,SetWeight=1.0,bItemsRandomWithoutReplacement=True,ItemEntries=((EntryWeight=1.0,ItemClassStrings=("PrimalItemResource_Stone_C"),ItemsWeights=(1.0),MinQuantity=1,MaxQuantity=5,MinQuality=1.0,MaxQuality=1.0,bForceBlueprint=False,ChanceToBeBlueprintOverride=0.0)))))</textarea>
-</div>
-<div class="fam">
-<div class="h">
-<div>
-<b>Stack size overrides</b>
-<span class="key">ConfigOverrideItemMaxQuantity · 1 entry</span>
-</div>
-<button type="button" class="btn small" data-famdel="ConfigOverrideItemMaxQuantity" title="Delete every entry in this list">Delete list</button>
-</div>
-<textarea rows="3" data-fam="ConfigOverrideItemMaxQuantity" aria-label="Stack size overrides" spellcheck="false" wrap="off">(ItemClassString="PrimalItemResource_Stone_C",Quantity=(MaxItemQuantity=200,bIgnoreMultiplier=True))</textarea>
-</div>
-<div class="fam">
-<div class="h">
-<div>
-<b>Engram overrides (by name)</b>
-<span class="key">OverrideNamedEngramEntries · 1 entry</span>
-</div>
-<button type="button" class="btn small" data-famdel="OverrideNamedEngramEntries" title="Delete every entry in this list">Delete list</button>
-</div>
-<textarea rows="3" data-fam="OverrideNamedEngramEntries" aria-label="Engram overrides (by name)" spellcheck="false" wrap="off">(EngramClassName="EngramEntry_StoneWall_C",EngramLevelRequirement=5,EngramPointsCost=3)</textarea>
-</div>
-<div class="fam">
-<div class="h">
-<div>
-<b>Engram overrides (by index)</b>
-<span class="key">OverrideEngramEntries · 0 entries</span>
-</div>
-<button type="button" class="btn small" data-famdel="OverrideEngramEntries" title="Remove this empty box">Remove</button>
-</div>
-<textarea rows="3" data-fam="OverrideEngramEntries" aria-label="Engram overrides (by index)" spellcheck="false" wrap="off">
-</textarea>
-</div>
-<div class="fam">
-<div class="h">
-<div>
-<b>Engram auto-unlocks</b>
-<span class="key">EngramEntryAutoUnlocks · 1 entry</span>
-</div>
-<button type="button" class="btn small" data-famdel="EngramEntryAutoUnlocks" title="Delete every entry in this list">Delete list</button>
-</div>
-<textarea rows="3" data-fam="EngramEntryAutoUnlocks" aria-label="Engram auto-unlocks" spellcheck="false" wrap="off">(EngramClassName="EngramEntry_StoneWall_C",LevelToAutoUnlock=10)</textarea>
-</div>
-<div class="fam">
-<div class="h">
-<div>
-<b>Dino spawn weights</b>
-<span class="key">DinoSpawnWeightMultipliers · 1 entry</span>
-</div>
-<button type="button" class="btn small" data-famdel="DinoSpawnWeightMultipliers" title="Delete every entry in this list">Delete list</button>
-</div>
-<textarea rows="3" data-fam="DinoSpawnWeightMultipliers" aria-label="Dino spawn weights" spellcheck="false" wrap="off">(DinoNameTag=Raptor,SpawnWeightMultiplier=2.0,OverrideSpawnLimitPercentage=False)</textarea>
-</div>
-<div class="fam">
-<div class="h">
-<div>
-<b>Dino replacements</b>
-<span class="key">NPCReplacements · 1 entry</span>
-</div>
-<button type="button" class="btn small" data-famdel="NPCReplacements" title="Delete every entry in this list">Delete list</button>
-</div>
-<textarea rows="3" data-fam="NPCReplacements" aria-label="Dino replacements" spellcheck="false" wrap="off">(FromClassName="Dodo_Character_BP_C",ToClassName="Raptor_Character_BP_C")</textarea>
-</div>
-<div class="fam">
-<div class="h">
-<div>
-<b>Add dino spawns</b>
-<span class="key">ConfigAddNPCSpawnEntriesContainer · 1 entry</span>
-</div>
-<button type="button" class="btn small" data-famdel="ConfigAddNPCSpawnEntriesContainer" title="Delete every entry in this list">Delete list</button>
-</div>
-<textarea rows="3" data-fam="ConfigAddNPCSpawnEntriesContainer" aria-label="Add dino spawns" spellcheck="false" wrap="off">(NPCSpawnEntriesContainerClassString="DinoSpawnEntries_Beach_C",NPCSpawnEntries=((AnEntryName="Rex",EntryWeight=0.1,NPCsToSpawnStrings=("Rex_Character_BP_C"))))</textarea>
-</div>
-<div class="fam">
-<div class="h">
-<b>Add a list</b>
-</div>
-<div class="ctl">
-<select id="famAdd" class="btn" aria-label="List to add">
-<option value="OverridePlayerLevelEngramPoints">Engram points per level (OverridePlayerLevelEngramPoints)</option>
-<option value="LevelExperienceRampOverrides">Level XP ramps (LevelExperienceRampOverrides)</option>
-<option value="ConfigSubtractNPCSpawnEntriesContainer">Remove dino spawns (ConfigSubtractNPCSpawnEntriesContainer)</option>
-<option value="ConfigOverrideNPCSpawnEntriesContainer">Override dino spawns (ConfigOverrideNPCSpawnEntriesContainer)</option>
-<option value="HarvestResourceItemAmountClassMultipliers">Per-resource harvest amounts (HarvestResourceItemAmountClassMultipliers)</option>
-<option value="DinoClassDamageMultipliers">Per-dino damage (wild) (DinoClassDamageMultipliers)</option>
-<option value="TamedDinoClassDamageMultipliers">Per-dino damage (tamed) (TamedDinoClassDamageMultipliers)</option>
-<option value="DinoClassResistanceMultipliers">Per-dino resistance (wild) (DinoClassResistanceMultipliers)</option>
-<option value="TamedDinoClassResistanceMultipliers">Per-dino resistance (tamed) (TamedDinoClassResistanceMultipliers)</option>
-<option value="PreventDinoTameClassNames">Untameable dinos (PreventDinoTameClassNames)</option>
-<option value="ExcludeItemIndices">Excluded supply items (ExcludeItemIndices)</option>
-</select>
-<button type="button" class="btn" id="famAddBtn">Add</button>
-</div>
-</div>
-`;
-
-exports[`stats, lists and raw text change Game.ini 8`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (3 files)
+menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | *Lists & overrides* | Other settings in your files | Raw files
 toast: 
 question: Delete all 2 entries in “Engram overrides (by index)”? (You can still undo by not saving.)
 <div class="note">Settings that repeat once per entry (Game.ini). One entry per line, exactly as ARK expects. Blank lines are dropped. Crafting costs, stack sizes, engrams, loot and spawns are easier to change on the <a href="#" data-crgo="">Crafting costs</a>, <a href="#" data-stgo="">Stack sizes</a>, <a href="#" data-engo="">Engrams</a>, <a href="#" data-ltgo="">Loot crates</a> and <a href="#" data-dsgo="">Dino spawns</a> pages.</div>
@@ -8700,7 +9385,9 @@ question: Delete all 2 entries in “Engram overrides (by index)”? (You can st
 </div>
 `;
 
-exports[`stats, lists and raw text change Game.ini 9`] = `
+exports[`stats, lists and raw text change Game.ini 8`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (3 files)
+menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | *Lists & overrides* | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="note">Settings that repeat once per entry (Game.ini). One entry per line, exactly as ARK expects. Blank lines are dropped. Crafting costs, stack sizes, engrams, loot and spawns are easier to change on the <a href="#" data-crgo="">Crafting costs</a>, <a href="#" data-stgo="">Stack sizes</a>, <a href="#" data-engo="">Engrams</a>, <a href="#" data-ltgo="">Loot crates</a> and <a href="#" data-dsgo="">Dino spawns</a> pages.</div>
@@ -8743,6 +9430,17 @@ question:
 <button type="button" class="btn small" data-famdel="OverrideNamedEngramEntries" title="Delete every entry in this list">Delete list</button>
 </div>
 <textarea rows="3" data-fam="OverrideNamedEngramEntries" aria-label="Engram overrides (by name)" spellcheck="false" wrap="off">(EngramClassName="EngramEntry_StoneWall_C",EngramLevelRequirement=5,EngramPointsCost=3)</textarea>
+</div>
+<div class="fam">
+<div class="h">
+<div>
+<b>Engram overrides (by index)</b>
+<span class="key">OverrideEngramEntries · 0 entries</span>
+</div>
+<button type="button" class="btn small" data-famdel="OverrideEngramEntries" title="Remove this empty box">Remove</button>
+</div>
+<textarea rows="3" data-fam="OverrideEngramEntries" aria-label="Engram overrides (by index)" spellcheck="false" wrap="off">
+</textarea>
 </div>
 <div class="fam">
 <div class="h">
@@ -8790,7 +9488,126 @@ question:
 </div>
 <div class="ctl">
 <select id="famAdd" class="btn" aria-label="List to add">
-<option value="OverrideEngramEntries">Engram overrides (by index) (OverrideEngramEntries)</option>
+<option value="OverridePlayerLevelEngramPoints">Engram points per level (OverridePlayerLevelEngramPoints)</option>
+<option value="LevelExperienceRampOverrides">Level XP ramps (LevelExperienceRampOverrides)</option>
+<option value="ConfigSubtractNPCSpawnEntriesContainer">Remove dino spawns (ConfigSubtractNPCSpawnEntriesContainer)</option>
+<option value="ConfigOverrideNPCSpawnEntriesContainer">Override dino spawns (ConfigOverrideNPCSpawnEntriesContainer)</option>
+<option value="HarvestResourceItemAmountClassMultipliers">Per-resource harvest amounts (HarvestResourceItemAmountClassMultipliers)</option>
+<option value="DinoClassDamageMultipliers">Per-dino damage (wild) (DinoClassDamageMultipliers)</option>
+<option value="TamedDinoClassDamageMultipliers">Per-dino damage (tamed) (TamedDinoClassDamageMultipliers)</option>
+<option value="DinoClassResistanceMultipliers">Per-dino resistance (wild) (DinoClassResistanceMultipliers)</option>
+<option value="TamedDinoClassResistanceMultipliers">Per-dino resistance (tamed) (TamedDinoClassResistanceMultipliers)</option>
+<option value="PreventDinoTameClassNames">Untameable dinos (PreventDinoTameClassNames)</option>
+<option value="ExcludeItemIndices">Excluded supply items (ExcludeItemIndices)</option>
+</select>
+<button type="button" class="btn" id="famAddBtn">Add</button>
+</div>
+</div>
+`;
+
+exports[`stats, lists and raw text change Game.ini 9`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (3 files)
+menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | *Lists & overrides* | Other settings in your files | Raw files
+toast: 
+question: Delete all 2 entries in “Engram overrides (by index)”? (You can still undo by not saving.)
+<div class="note">Settings that repeat once per entry (Game.ini). One entry per line, exactly as ARK expects. Blank lines are dropped. Crafting costs, stack sizes, engrams, loot and spawns are easier to change on the <a href="#" data-crgo="">Crafting costs</a>, <a href="#" data-stgo="">Stack sizes</a>, <a href="#" data-engo="">Engrams</a>, <a href="#" data-ltgo="">Loot crates</a> and <a href="#" data-dsgo="">Dino spawns</a> pages.</div>
+<div class="fam">
+<div class="h">
+<div>
+<b>Crafting cost overrides</b>
+<span class="key">ConfigOverrideItemCraftingCosts · 1 entry</span>
+</div>
+<button type="button" class="btn small" data-famdel="ConfigOverrideItemCraftingCosts" title="Delete every entry in this list">Delete list</button>
+</div>
+<textarea rows="3" data-fam="ConfigOverrideItemCraftingCosts" aria-label="Crafting cost overrides" spellcheck="false" wrap="off">(ItemClassString="PrimalItemStructure_StoneWall_C",BaseCraftingResourceRequirements=((ResourceItemTypeString="PrimalItemResource_Stone_C",BaseResourceRequirement=10.0,bCraftingRequireExactResourceType=False)))</textarea>
+</div>
+<div class="fam">
+<div class="h">
+<div>
+<b>Supply crate / loot overrides</b>
+<span class="key">ConfigOverrideSupplyCrateItems · 1 entry</span>
+</div>
+<button type="button" class="btn small" data-famdel="ConfigOverrideSupplyCrateItems" title="Delete every entry in this list">Delete list</button>
+</div>
+<textarea rows="3" data-fam="ConfigOverrideSupplyCrateItems" aria-label="Supply crate / loot overrides" spellcheck="false" wrap="off">(SupplyCrateClassString="SupplyCrate_Level03_C",MinItemSets=1,MaxItemSets=1,NumItemSetsPower=1.0,bSetsRandomWithoutReplacement=True,ItemSets=((MinNumItems=1,MaxNumItems=1,NumItemsPower=1.0,SetWeight=1.0,bItemsRandomWithoutReplacement=True,ItemEntries=((EntryWeight=1.0,ItemClassStrings=("PrimalItemResource_Stone_C"),ItemsWeights=(1.0),MinQuantity=1,MaxQuantity=5,MinQuality=1.0,MaxQuality=1.0,bForceBlueprint=False,ChanceToBeBlueprintOverride=0.0)))))</textarea>
+</div>
+<div class="fam">
+<div class="h">
+<div>
+<b>Stack size overrides</b>
+<span class="key">ConfigOverrideItemMaxQuantity · 1 entry</span>
+</div>
+<button type="button" class="btn small" data-famdel="ConfigOverrideItemMaxQuantity" title="Delete every entry in this list">Delete list</button>
+</div>
+<textarea rows="3" data-fam="ConfigOverrideItemMaxQuantity" aria-label="Stack size overrides" spellcheck="false" wrap="off">(ItemClassString="PrimalItemResource_Stone_C",Quantity=(MaxItemQuantity=200,bIgnoreMultiplier=True))</textarea>
+</div>
+<div class="fam">
+<div class="h">
+<div>
+<b>Engram overrides (by name)</b>
+<span class="key">OverrideNamedEngramEntries · 1 entry</span>
+</div>
+<button type="button" class="btn small" data-famdel="OverrideNamedEngramEntries" title="Delete every entry in this list">Delete list</button>
+</div>
+<textarea rows="3" data-fam="OverrideNamedEngramEntries" aria-label="Engram overrides (by name)" spellcheck="false" wrap="off">(EngramClassName="EngramEntry_StoneWall_C",EngramLevelRequirement=5,EngramPointsCost=3)</textarea>
+</div>
+<div class="fam">
+<div class="h">
+<div>
+<b>Engram overrides (by index)</b>
+<span class="key">OverrideEngramEntries · 0 entries</span>
+</div>
+<button type="button" class="btn small" data-famdel="OverrideEngramEntries" title="Remove this empty box">Remove</button>
+</div>
+<textarea rows="3" data-fam="OverrideEngramEntries" aria-label="Engram overrides (by index)" spellcheck="false" wrap="off">
+</textarea>
+</div>
+<div class="fam">
+<div class="h">
+<div>
+<b>Engram auto-unlocks</b>
+<span class="key">EngramEntryAutoUnlocks · 1 entry</span>
+</div>
+<button type="button" class="btn small" data-famdel="EngramEntryAutoUnlocks" title="Delete every entry in this list">Delete list</button>
+</div>
+<textarea rows="3" data-fam="EngramEntryAutoUnlocks" aria-label="Engram auto-unlocks" spellcheck="false" wrap="off">(EngramClassName="EngramEntry_StoneWall_C",LevelToAutoUnlock=10)</textarea>
+</div>
+<div class="fam">
+<div class="h">
+<div>
+<b>Dino spawn weights</b>
+<span class="key">DinoSpawnWeightMultipliers · 1 entry</span>
+</div>
+<button type="button" class="btn small" data-famdel="DinoSpawnWeightMultipliers" title="Delete every entry in this list">Delete list</button>
+</div>
+<textarea rows="3" data-fam="DinoSpawnWeightMultipliers" aria-label="Dino spawn weights" spellcheck="false" wrap="off">(DinoNameTag=Raptor,SpawnWeightMultiplier=2.0,OverrideSpawnLimitPercentage=False)</textarea>
+</div>
+<div class="fam">
+<div class="h">
+<div>
+<b>Dino replacements</b>
+<span class="key">NPCReplacements · 1 entry</span>
+</div>
+<button type="button" class="btn small" data-famdel="NPCReplacements" title="Delete every entry in this list">Delete list</button>
+</div>
+<textarea rows="3" data-fam="NPCReplacements" aria-label="Dino replacements" spellcheck="false" wrap="off">(FromClassName="Dodo_Character_BP_C",ToClassName="Raptor_Character_BP_C")</textarea>
+</div>
+<div class="fam">
+<div class="h">
+<div>
+<b>Add dino spawns</b>
+<span class="key">ConfigAddNPCSpawnEntriesContainer · 1 entry</span>
+</div>
+<button type="button" class="btn small" data-famdel="ConfigAddNPCSpawnEntriesContainer" title="Delete every entry in this list">Delete list</button>
+</div>
+<textarea rows="3" data-fam="ConfigAddNPCSpawnEntriesContainer" aria-label="Add dino spawns" spellcheck="false" wrap="off">(NPCSpawnEntriesContainerClassString="DinoSpawnEntries_Beach_C",NPCSpawnEntries=((AnEntryName="Rex",EntryWeight=0.1,NPCsToSpawnStrings=("Rex_Character_BP_C"))))</textarea>
+</div>
+<div class="fam">
+<div class="h">
+<b>Add a list</b>
+</div>
+<div class="ctl">
+<select id="famAdd" class="btn" aria-label="List to add">
 <option value="OverridePlayerLevelEngramPoints">Engram points per level (OverridePlayerLevelEngramPoints)</option>
 <option value="LevelExperienceRampOverrides">Level XP ramps (LevelExperienceRampOverrides)</option>
 <option value="ConfigSubtractNPCSpawnEntriesContainer">Remove dino spawns (ConfigSubtractNPCSpawnEntriesContainer)</option>
@@ -8809,6 +9626,8 @@ question:
 `;
 
 exports[`the mod list in server.env: change, move up, remove and add 1`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (2 files)
+menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="toolbar">
@@ -9438,6 +10257,8 @@ question:
 `;
 
 exports[`the mod list in server.env: change, move up, remove and add 2`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (2 files)
+menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="toolbar">
@@ -10067,6 +10888,8 @@ question:
 `;
 
 exports[`the mod list in server.env: change, move up, remove and add 3`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (2 files)
+menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="toolbar">
@@ -10691,6 +11514,8 @@ question:
 `;
 
 exports[`the mod list in server.env: change, move up, remove and add 4`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (2 files)
+menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: Steam Workshop mod ID
 <div class="toolbar">
@@ -11315,6 +12140,8 @@ question: Steam Workshop mod ID
 `;
 
 exports[`the mod list in server.env: change, move up, remove and add 5`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (2 files)
+menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="toolbar">
@@ -11944,6 +12771,8 @@ question:
 `;
 
 exports[`the mod list in server.env: change, move up, remove and add 6`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (2 files)
+menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: Steam Workshop mod ID
 <div class="toolbar">
@@ -12573,6 +13402,8 @@ question: Steam Workshop mod ID
 `;
 
 exports[`the mod list in server.env: change, move up, remove and add 7`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (2 files)
+menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="toolbar">
@@ -13202,6 +14033,8 @@ question:
 `;
 
 exports[`the search box finds settings on every page, and the filter shows only changed ones 1`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (2 files)
+menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="toolbar">
@@ -13285,6 +14118,8 @@ question:
 `;
 
 exports[`the search box finds settings on every page, and the filter shows only changed ones 2`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (2 files)
+menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="toolbar">
@@ -13297,6 +14132,8 @@ question:
 `;
 
 exports[`the search box finds settings on every page, and the filter shows only changed ones 3`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (2 files)
+menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="toolbar">
@@ -13309,6 +14146,8 @@ question:
 `;
 
 exports[`the search box finds settings on every page, and the filter shows only changed ones 4`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (2 files)
+menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="toolbar">
@@ -13692,6 +14531,8 @@ question:
 `;
 
 exports[`the search box finds settings on every page, and the filter shows only changed ones 5`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (2 files)
+menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="toolbar">

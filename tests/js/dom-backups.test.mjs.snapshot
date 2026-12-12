@@ -1,4 +1,6 @@
 exports[`Backups: back up now, restore a backup whose save format differs, and restore settings 1`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="toolbar">
@@ -631,6 +633,8 @@ question:
 `;
 
 exports[`Backups: back up now, restore a backup whose save format differs, and restore settings 10`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Settings | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | *Backups* | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Checking the backup’s save format…
 question: Restore settings from Jan 15, 2027, 07:30 AM?
 
@@ -806,6 +810,8 @@ The server keeps running; the restored settings apply the next time it starts (u
 `;
 
 exports[`Backups: back up now, restore a backup whose save format differs, and restore settings 11`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Settings | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | *Backups* | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Restored Game.ini. Previous versions: config-backups/x.
 question: 
 <h2 class="mt-4">Current world</h2>
@@ -976,6 +982,8 @@ question:
 `;
 
 exports[`Backups: back up now, restore a backup whose save format differs, and restore settings 12`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Settings | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | *Backups* | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Saving the world, then backing up…
 question: 
 <h2 class="mt-4">Current world</h2>
@@ -1146,6 +1154,8 @@ question:
 `;
 
 exports[`Backups: back up now, restore a backup whose save format differs, and restore settings 2`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Settings | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | *Backups* | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <h2 class="mt-4">Current world</h2>
@@ -1316,6 +1326,8 @@ question:
 `;
 
 exports[`Backups: back up now, restore a backup whose save format differs, and restore settings 3`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Settings | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | *Backups* | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Checking the backup’s save format…
 question: ⚠ Save format doesn’t match
 
@@ -1490,6 +1502,8 @@ Restore it and add -newsaveformat to the launch options so they fit this world? 
 `;
 
 exports[`Backups: back up now, restore a backup whose save format differs, and restore settings 4`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Settings | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | *Backups* | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Checking the backup’s save format…
 question: Restore the Jan 15, 2027, 07:00 AM backup?
 
@@ -1665,6 +1679,8 @@ The server will warn players, save, and stop first. Your current world is moved 
 `;
 
 exports[`Backups: back up now, restore a backup whose save format differs, and restore settings 5`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Settings | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | *Backups* | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Checking the backup’s save format…
 question: Warn players how many minutes before shutting down? (0 = no warning)
 <h2 class="mt-4">Current world</h2>
@@ -1835,6 +1851,8 @@ question: Warn players how many minutes before shutting down? (0 = no warning)
 `;
 
 exports[`Backups: back up now, restore a backup whose save format differs, and restore settings 6`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Settings | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | *Backups* | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Checking the backup’s save format…
 question: Start the server again after restoring?
 <h2 class="mt-4">Current world</h2>
@@ -2005,6 +2023,8 @@ question: Start the server again after restoring?
 `;
 
 exports[`Backups: back up now, restore a backup whose save format differs, and restore settings 7`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Settings | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | *Backups* | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Restoring: the server warns players, saves and stops first. Follow along in the Server log.
 question: 
 <h2 class="mt-4">Current world</h2>
@@ -2175,6 +2195,8 @@ question:
 `;
 
 exports[`Backups: back up now, restore a backup whose save format differs, and restore settings 8`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Settings | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | *Backups* | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Checking the backup’s save format…
 question: Restore the Jan 15, 2027, 06:00 AM backup?
 
@@ -2349,6 +2371,8 @@ The server will warn players, save, and stop first. Your current world is moved 
 `;
 
 exports[`Backups: back up now, restore a backup whose save format differs, and restore settings 9`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Settings | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | *Backups* | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Checking the backup’s save format…
 question: 
 <h2 class="mt-4">Current world</h2>
@@ -2519,6 +2543,8 @@ question:
 `;
 
 exports[`Backups: delete one undo point or the older ones, and import a world with its mods 1`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="toolbar">
@@ -3151,6 +3177,8 @@ question:
 `;
 
 exports[`Backups: delete one undo point or the older ones, and import a world with its mods 10`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Settings | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | *Backups* | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Deleted 2 undo points, freed 60.0 MB.
 question: Warn players how many minutes before shutting down? (0 = no warning)
 <h2 class="mt-4">Current world</h2>
@@ -3355,6 +3383,8 @@ question: Warn players how many minutes before shutting down? (0 = no warning)
 `;
 
 exports[`Backups: delete one undo point or the older ones, and import a world with its mods 11`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Settings | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | *Backups* | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Deleted 2 undo points, freed 60.0 MB.
 question: Start the server after importing?
 <h2 class="mt-4">Current world</h2>
@@ -3559,6 +3589,8 @@ question: Start the server after importing?
 `;
 
 exports[`Backups: delete one undo point or the older ones, and import a world with its mods 12`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Settings | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | *Backups* | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Importing… follow along in the Server log.
 question: 
 <h2 class="mt-4">Current world</h2>
@@ -3729,6 +3761,8 @@ question:
 `;
 
 exports[`Backups: delete one undo point or the older ones, and import a world with its mods 2`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Settings | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | *Backups* | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <h2 class="mt-4">Current world</h2>
@@ -3899,6 +3933,8 @@ question:
 `;
 
 exports[`Backups: delete one undo point or the older ones, and import a world with its mods 3`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Settings | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | *Backups* | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: Delete the undo point from Jan 15, 2027, 07:40 AM (30.0 MB)?
 
@@ -4073,6 +4109,8 @@ Your current world and your backups aren't touched.
 `;
 
 exports[`Backups: delete one undo point or the older ones, and import a world with its mods 4`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Settings | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | *Backups* | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Deleted 1 undo point, freed 60.0 MB.
 question: 
 <h2 class="mt-4">Current world</h2>
@@ -4243,6 +4281,8 @@ question:
 `;
 
 exports[`Backups: delete one undo point or the older ones, and import a world with its mods 5`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Settings | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | *Backups* | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Deleted 1 undo point, freed 60.0 MB.
 question: Delete 2 older undo points (60.0 MB)?
 
@@ -4417,6 +4457,8 @@ Your current world and your backups aren't touched.
 `;
 
 exports[`Backups: delete one undo point or the older ones, and import a world with its mods 6`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Settings | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | *Backups* | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Deleted 2 undo points, freed 60.0 MB.
 question: 
 <h2 class="mt-4">Current world</h2>
@@ -4587,6 +4629,8 @@ question:
 `;
 
 exports[`Backups: delete one undo point or the older ones, and import a world with its mods 7`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Settings | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | *Backups* | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Deleted 2 undo points, freed 60.0 MB.
 question: 
 <h2 class="mt-4">Current world</h2>
@@ -4774,6 +4818,8 @@ question:
 `;
 
 exports[`Backups: delete one undo point or the older ones, and import a world with its mods 8`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Settings | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | *Backups* | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Deleted 2 undo points, freed 60.0 MB.
 question: 
 <h2 class="mt-4">Current world</h2>
@@ -4978,6 +5024,8 @@ question:
 `;
 
 exports[`Backups: delete one undo point or the older ones, and import a world with its mods 9`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Settings | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | *Backups* | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Deleted 2 undo points, freed 60.0 MB.
 question: Import “Test Center: current world” into Test Island?
 

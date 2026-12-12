@@ -52,6 +52,8 @@ function addMissingBrowserParts(w) {
 function viewText(doc) {
   const ask = doc.querySelector('#ask');
   return [
+    `header: ${headerText(doc)}`,
+    `menu: ${menuText(doc)}`,
     `toast: ${doc.querySelector('#toast').textContent}`,
     `question: ${ask.open ? doc.querySelector('#askText').textContent : ''}`,
     doc.querySelector('#main').innerHTML.replace(/>\s*</g, '>\n<'),
@@ -59,6 +61,29 @@ function viewText(doc) {
       ? ['review:', doc.querySelector('#reviewBody').innerHTML.replace(/>\s*</g, '>\n<')]
       : []),
   ].join('\n');
+}
+/** The header as a person sees it: where they are, the server chosen, and each shown control (and if it's off). */
+function headerText(doc) {
+  const shown = [...doc.querySelectorAll('header > :not([hidden])')].filter((el) => el.tagName !== 'H1');
+  return shown
+    .map((el) => {
+      const text = el.tagName === 'SELECT' ? `[${el.value}]` : el.textContent.trim();
+      return el.disabled ? `${text} (off)` : text;
+    })
+    .filter(Boolean)
+    .join(' | ');
+}
+/**
+ * The menu in one line: each heading and page; the open page is marked with *. A page's badge (a count) is left
+ * out: some fill in when a background request ends, which makes the view depend on timing.
+ */
+function menuText(doc) {
+  return [...doc.querySelectorAll('#nav > *')]
+    .map((el) => {
+      const text = (el.querySelector(':scope > span') ?? el).textContent.replace(/\s+/g, ' ').trim();
+      return el.getAttribute('aria-current') ? `*${text}*` : text;
+    })
+    .join(' | ');
 }
 // Saved as the text itself, not as a JavaScript string, so the .snapshot file reads like the page.
 const VIEW_SERIALIZER = { serializers: [(text) => text] };
@@ -99,9 +124,10 @@ function makeRepeatable(context, now) {
  * and an open question) is compared with the one saved in the test file's .snapshot file, so a change to anything
  * a page shows is noticed; the page's clock then stands still, its random numbers repeat, and its repeating timers
  * run only on page.runRepeatingTimers(). page.viewsTo(t) moves the views to another test
- * (VIEWS true: a page shared by several tests, which each call viewsTo).
+ * (VIEWS true: a page shared by several tests, which each call viewsTo). STORAGE (key: value) is in the page's
+ * localStorage before it starts, as if saved on an earlier visit.
  */
-export async function openEditorPage({ api = true, answers = {}, views } = {}) {
+export async function openEditorPage({ api = true, answers = {}, views, storage = {} } = {}) {
   const fake = await startFakeManager({ api, answers });
   const dom = new JSDOM(readFileSync(INDEX, 'utf8'), {
     url: fake.url,
@@ -124,6 +150,7 @@ export async function openEditorPage({ api = true, answers = {}, views } = {}) {
   };
   w.AbortController = AbortController;
   addMissingBrowserParts(w);
+  for (const [key, value] of Object.entries(storage)) w.localStorage.setItem(key, value);
   if (views) makeRepeatable(dom.getInternalVMContext(), FAKE_NOW_MS);
   let viewsTest = views === true ? undefined : views;
   let lastView = '';

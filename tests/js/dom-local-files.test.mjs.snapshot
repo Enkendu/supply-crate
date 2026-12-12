@@ -1,4 +1,6 @@
 exports[`Open files: only INI files and server.env are read, and Save downloads the changed ones 1`] = `
+header: No server opened | Open server folder | Open files… | Save (off)
+menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="welcome">
@@ -14,6 +16,8 @@ question:
 `;
 
 exports[`Open files: only INI files and server.env are read, and Save downloads the changed ones 2`] = `
+header: No server opened | Open server folder | Open files… | Save (off)
+menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Pick GameUserSettings.ini and/or Game.ini.
 question: 
 <div class="welcome">
@@ -29,6 +33,8 @@ question:
 `;
 
 exports[`Open files: only INI files and server.env are read, and Save downloads the changed ones 3`] = `
+header: game.INI (download mode) | Open server folder | Open files… | Save (off)
+menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Pick GameUserSettings.ini and/or Game.ini.
 question: 
 <div class="toolbar">
@@ -321,6 +327,8 @@ question:
 `;
 
 exports[`Open files: only INI files and server.env are read, and Save downloads the changed ones 4`] = `
+header: game.INI (download mode) | Open server folder | Open files… | Save (1 file)
+menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Pick GameUserSettings.ini and/or Game.ini.
 question: 
 <div class="toolbar">
@@ -643,6 +651,8 @@ review:
 `;
 
 exports[`Open files: only INI files and server.env are read, and Save downloads the changed ones 5`] = `
+header: game.INI (download mode) | Open server folder | Open files… | Save (off)
+menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Downloaded. Copy the files back into the server’s config folder (server.env goes next to compose.yaml).
 question: 
 <div class="toolbar">
@@ -935,6 +945,8 @@ question:
 `;
 
 exports[`Open files: only INI files and server.env are read, and Save downloads the changed ones 6`] = `
+header: game.INI (download mode) | Open server folder | Open files… | Save (1 file)
+menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Downloaded. Copy the files back into the server’s config folder (server.env goes next to compose.yaml).
 question: Discard unsaved changes?
 <div class="toolbar">
@@ -1227,6 +1239,8 @@ question: Discard unsaved changes?
 `;
 
 exports[`Open files: only INI files and server.env are read, and Save downloads the changed ones 7`] = `
+header: game.INI (download mode) | Open server folder | Open files… | Save (1 file)
+menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Downloaded. Copy the files back into the server’s config folder (server.env goes next to compose.yaml).
 question: 
 <div class="toolbar">
@@ -1519,6 +1533,8 @@ question:
 `;
 
 exports[`Open files: only INI files and server.env are read, and Save downloads the changed ones 8`] = `
+header: game.INI (download mode) | Open server folder | Open files… | Save (1 file)
+menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Downloaded. Copy the files back into the server’s config folder (server.env goes next to compose.yaml).
 question: Discard unsaved changes?
 <div class="toolbar">
@@ -1811,6 +1827,8 @@ question: Discard unsaved changes?
 `;
 
 exports[`Open files: only INI files and server.env are read, and Save downloads the changed ones 9`] = `
+header: game.INI (download mode) | Open server folder | Open files… | Save (1 file)
+menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Downloaded. Copy the files back into the server’s config folder (server.env goes next to compose.yaml).
 question: 
 <div class="toolbar">
@@ -2103,6 +2121,8 @@ question:
 `;
 
 exports[`Open server folder: INI files in the folder itself, without server.env; a failed write says why 1`] = `
+header: No server opened | Open server folder | Open files… | Save (off)
+menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="welcome">
@@ -2118,6 +2138,8 @@ question:
 `;
 
 exports[`Open server folder: INI files in the folder itself, without server.env; a failed write says why 2`] = `
+header: flat | Open server folder | Open files… | Save (off)
+menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="toolbar">
@@ -2410,6 +2432,8 @@ question:
 `;
 
 exports[`Open server folder: INI files in the folder itself, without server.env; a failed write says why 3`] = `
+header: flat | Open server folder | Open files… | Save (1 file)
+menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="toolbar">
@@ -2720,6 +2744,8 @@ review:
 `;
 
 exports[`Open server folder: INI files in the folder itself, without server.env; a failed write says why 4`] = `
+header: flat | Open server folder | Open files… | Save (1 file)
+menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Save failed: the disk is full
 question: 
 <div class="toolbar">
@@ -3012,6 +3038,8 @@ question:
 `;
 
 exports[`Open server folder: refuses without a picker or INI files, and reads a server folder with config/ 1`] = `
+header: No server opened | Open server folder | Open files… | Save (off)
+menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="welcome">
@@ -3027,6 +3055,8 @@ question:
 `;
 
 exports[`Open server folder: refuses without a picker or INI files, and reads a server folder with config/ 2`] = `
+header: No server opened | Open server folder | Open files… | Save (off)
+menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: This browser can’t open folders. Use “Open files…” instead, or use Chrome/Edge.
 question: 
 <div class="welcome">
@@ -3042,6 +3072,8 @@ question:
 `;
 
 exports[`Open server folder: refuses without a picker or INI files, and reads a server folder with config/ 3`] = `
+header: No server opened | Open server folder | Open files… | Save (off)
+menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: No GameUserSettings.ini or Game.ini found here or in a “config” subfolder.
 question: 
 <div class="welcome">
@@ -3057,6 +3089,8 @@ question:
 `;
 
 exports[`Open server folder: refuses without a picker or INI files, and reads a server folder with config/ 4`] = `
+header: No server opened | Open server folder | Open files… | Save (off)
+menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Could not open folder: made-up failure
 question: 
 <div class="welcome">
@@ -3072,6 +3106,8 @@ question:
 `;
 
 exports[`Open server folder: refuses without a picker or INI files, and reads a server folder with config/ 5`] = `
+header: my-server / config | Open server folder | Open files… | Save (off)
+menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Could not open folder: made-up failure
 question: 
 <div class="toolbar">
@@ -3700,6 +3736,8 @@ question:
 `;
 
 exports[`Open server folder: refuses without a picker or INI files, and reads a server folder with config/ 6`] = `
+header: my-server / config | Open server folder | Open files… | Save (1 file)
+menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Could not open folder: made-up failure
 question: 
 <div class="toolbar">
@@ -4377,6 +4415,8 @@ review:
 `;
 
 exports[`Open server folder: refuses without a picker or INI files, and reads a server folder with config/ 7`] = `
+header: my-server / config | Open server folder | Open files… | Save (off)
+menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Saved GameUserSettings.ini. Old versions are in config-backups/2027-01-15-08-00-00. Restart the server to apply: ./stop.sh then ./start.sh
 question: 
 <div class="toolbar">
@@ -5005,6 +5045,8 @@ question:
 `;
 
 exports[`Open server folder: refuses without a picker or INI files, and reads a server folder with config/ 8`] = `
+header: my-server / config | Open server folder | Open files… | Save (1 file)
+menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Saved GameUserSettings.ini. Old versions are in config-backups/2027-01-15-08-00-00. Restart the server to apply: ./stop.sh then ./start.sh
 question: Discard unsaved changes?
 <div class="toolbar">
@@ -5633,6 +5675,8 @@ question: Discard unsaved changes?
 `;
 
 exports[`Open server folder: refuses without a picker or INI files, and reads a server folder with config/ 9`] = `
+header: my-server / config | Open server folder | Open files… | Save (1 file)
+menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Saved GameUserSettings.ini. Old versions are in config-backups/2027-01-15-08-00-00. Restart the server to apply: ./stop.sh then ./start.sh
 question: 
 <div class="toolbar">
