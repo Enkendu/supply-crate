@@ -27,6 +27,7 @@ sandbox: Sandbox
 tmp: str
 srv: str
 arks: str
+backup_dir: str  # the backup archives, copied into the server folder
 orig: dict[str, str]  # the world folder's files and their hashes before any restore
 
 
@@ -64,7 +65,7 @@ def snap(srv):
 
 
 def setUpModule():
-    global sandbox, tmp, srv, arks, orig
+    global sandbox, tmp, srv, arks, backup_dir
     sandbox = Sandbox()
     os.environ["PYTHONPATH"] = REPO  # the module command lines below run `python3 -m supply_crate.…`
     tmp = tempfile.mkdtemp()
@@ -77,26 +78,9 @@ def setUpModule():
     os.environ["PATH"] = bin_ + ":" + os.environ["PATH"]
     srv = os.path.join(tmp, "Srv")
     arks = os.path.join(srv, backups.ARKS)
-    os.makedirs(arks)
-    os.makedirs(os.path.join(srv, "config"))
-    Path(os.path.join(srv, "compose.yaml")).write_text(
-        "services:\n  ark:\n    container_name: ark-test\n    environment:\n      SERVER_MAP: LostIsland\n"
-    )
-    Path(os.path.join(srv, "server.env")).write_text("SESSION_NAME=T\nADMIN_PASSWORD=x\n")
-    Path(os.path.join(srv, "config/GameUserSettings.ini")).write_text("[ServerSettings]\nXP=1\n")
-    Path(os.path.join(srv, "config/Game.ini")).write_text("[x]\n")
-    # current world: distinct content
-    Path(os.path.join(arks, "LostIsland.ark")).write_bytes(b"CURRENT-WORLD" * 1000)
-    Path(os.path.join(arks, "111.arkprofile")).write_bytes(b"current-player")
-    Path(os.path.join(arks, "999.arktribe")).write_bytes(b"current-tribe")
-    Path(os.path.join(arks, "LostIsland_AntiCorruptionBackup.bak")).write_bytes(b"ANTI" * 100)
-    Path(os.path.join(arks, "LostIsland_FailedAndRestored.bak")).write_bytes(b"FAILED")
-    Path(os.path.join(arks, "LostIsland_08.02.2026_11.30.22.ark")).write_bytes(b"DATED-WORLD" * 100)
-    Path(os.path.join(arks, "LostIsland.tmp")).write_bytes(b"partial")
-    os.utime(os.path.join(arks, "LostIsland.tmp"), (time.time() - 3600,) * 2)
-    os.makedirs(os.path.join(srv, backups.SAVEGAMES))
-    Path(os.path.join(srv, backups.SAVEGAMES, "mod.sav")).write_bytes(b"current-mod")
-    bd = os.path.join(srv, backups.BACKUP_DIR, "2026-12-01")
+    # the backup archives, made once and copied into each fresh server folder
+    backup_dir = os.path.join(tmp, "archives")
+    bd = os.path.join(backup_dir, "2026-12-01")
     os.makedirs(bd)
     make_archive(os.path.join(bd, "main.2026-12-01_21.05.42.tar.bz2"))
     # tiny backup (no world), and a malicious one with ../ paths and a wrong map
@@ -116,6 +100,32 @@ def setUpModule():
             ti = tarfile.TarInfo(name)
             ti.size = len(data)
             t.addfile(ti, io.BytesIO(data))
+
+
+def fresh_server():
+    """The server folder as it was before any restore: its world, old saves, backups and a settings backup."""
+    global orig
+    shutil.rmtree(srv, ignore_errors=True)
+    os.makedirs(arks)
+    os.makedirs(os.path.join(srv, "config"))
+    Path(os.path.join(srv, "compose.yaml")).write_text(
+        "services:\n  ark:\n    container_name: ark-test\n    environment:\n      SERVER_MAP: LostIsland\n"
+    )
+    Path(os.path.join(srv, "server.env")).write_text("SESSION_NAME=T\nADMIN_PASSWORD=x\n")
+    Path(os.path.join(srv, "config/GameUserSettings.ini")).write_text("[ServerSettings]\nXP=1\n")
+    Path(os.path.join(srv, "config/Game.ini")).write_text("[x]\n")
+    # current world: distinct content
+    Path(os.path.join(arks, "LostIsland.ark")).write_bytes(b"CURRENT-WORLD" * 1000)
+    Path(os.path.join(arks, "111.arkprofile")).write_bytes(b"current-player")
+    Path(os.path.join(arks, "999.arktribe")).write_bytes(b"current-tribe")
+    Path(os.path.join(arks, "LostIsland_AntiCorruptionBackup.bak")).write_bytes(b"ANTI" * 100)
+    Path(os.path.join(arks, "LostIsland_FailedAndRestored.bak")).write_bytes(b"FAILED")
+    Path(os.path.join(arks, "LostIsland_08.02.2026_11.30.22.ark")).write_bytes(b"DATED-WORLD" * 100)
+    Path(os.path.join(arks, "LostIsland.tmp")).write_bytes(b"partial")
+    os.utime(os.path.join(arks, "LostIsland.tmp"), (time.time() - 3600,) * 2)
+    os.makedirs(os.path.join(srv, backups.SAVEGAMES))
+    Path(os.path.join(srv, backups.SAVEGAMES, "mod.sav")).write_bytes(b"current-mod")
+    shutil.copytree(backup_dir, os.path.join(srv, backups.BACKUP_DIR))
     cb = os.path.join(srv, "config-backups", "2026-11-30-10-00-00")
     os.makedirs(cb)
     Path(os.path.join(cb, "GameUserSettings.ini")).write_text("[ServerSettings]\nXP=5\n")
@@ -128,8 +138,10 @@ def tearDownModule():
 
 
 class RestoreTest(CheckCase):
-    """Listing, refusals, restores and undo on one server folder. The steps run in order (by name) and each
-    starts from the world the step before left behind."""
+    """Listing, refusals, restores and undo on one server folder, rebuilt for each test (`fresh_server`)."""
+
+    def setUp(self):
+        fresh_server()
 
     def test_1_list(self):
         items = backups.list_items(srv)
@@ -239,7 +251,6 @@ class RestoreTest(CheckCase):
         self.check("undo: world, players, tribes, SaveGames identical to before", got == want, set(got) ^ set(want))
 
     def test_4_world_only_restore_and_undo(self):
-        time.sleep(1.1)
         before = snap(srv)
         backups.restore(srv, "save:LostIsland_08.02.2026_11.30.22.ark", L)
         now = snap(srv)
@@ -265,8 +276,6 @@ class RestoreTest(CheckCase):
         )
 
     def test_5_restore_anti_corruption_bak(self):
-        time.sleep(1.1)
-        Path(os.path.join(arks, "LostIsland_AntiCorruptionBackup.bak")).write_bytes(b"ANTI" * 100)
         backups.restore(srv, "bak:LostIsland_AntiCorruptionBackup.bak", L)
         self.check(
             ".bak restore works even though the .bak itself is moved aside",
@@ -377,6 +386,7 @@ class SaveFormatTest(CheckCase):
         )
         c = backups.format_check(fs, "save:LostIsland_01.12.2026_10.00.00.ark")
         self.check("format: dated save read directly", c["format"] == "new" and c["match"] is False, c)
+        fresh_server()  # the main server folder, with its settings backup
         self.check(
             "format: settings backups aren't checked",
             backups.format_check(srv, "settings:2026-11-30-10-00-00")["match"] is True,
@@ -436,12 +446,14 @@ outside: str
 
 
 class DeleteUndoPointsTest(CheckCase):
-    """Deleting undo points (and nothing else). The steps run in order (by name)."""
+    """Deleting undo points (and nothing else). Each test starts with three undo points and a link."""
 
-    @classmethod
-    def setUpClass(cls):
+    def setUp(self):
         global ds, outside
         ds = os.path.join(tmp, "Del")
+        outside = os.path.join(tmp, "Outside")
+        for folder in (ds, outside):
+            shutil.rmtree(folder, ignore_errors=True)
         os.makedirs(os.path.join(ds, backups.ARKS))
         os.makedirs(os.path.join(ds, "config"))
         Path(os.path.join(ds, "compose.yaml")).write_text(
@@ -453,7 +465,6 @@ class DeleteUndoPointsTest(CheckCase):
             os.makedirs(p)
             Path(os.path.join(p, "LostIsland.ark")).write_bytes(b"x" * 1000)
             Path(os.path.join(p, "1.arkprofile")).write_bytes(b"p")
-        outside = os.path.join(tmp, "Outside")
         os.makedirs(outside)
         Path(os.path.join(outside, "LostIsland.ark")).write_bytes(b"keep me")
         os.symlink(outside, os.path.join(ds, backups.ASIDE_DIR, "2026-11-30_10.00.00"))
@@ -514,6 +525,7 @@ class DeleteUndoPointsTest(CheckCase):
                 "supply_crate.backups",
                 "delete",
                 ds,
+                "aside:2026-12-01_10.00.00",
                 "aside:2026-12-02_10.00.00",
                 "aside:2026-12-03_10.00.00",
             ],

@@ -53,7 +53,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - name: Tests
-        run: python3 -m unittest
+        run: python3 -m tests.shuffled
 
   # The optional container for the manager (docker/): the Dockerfile follows best practice, the image builds, and
   # the compose file is valid.

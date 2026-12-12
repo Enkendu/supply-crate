@@ -132,15 +132,16 @@ def wait_job():
 
 
 class StopRequestTest(CheckCase):
-    """The steps run in order (by name) on one server."""
+    """Stop requests on one server."""
 
     def test_1_bad_warning_time_refused(self):
+        before = wait_job()  # the last job, if another test ran one
         st, j = post("/api/servers/Alpha/stop", {"warnMinutes": "abc"})
         self.check("stop: 'abc' -> 400", st == 400, (st, j))
         self.check("stop: the answer says what's wrong", "warnMinutes" in j.get("error", ""), j)
         st, j = post("/api/servers/Alpha/remove", {"confirm": "Alpha", "warnMinutes": "soon"})
         self.check("remove: 'soon' -> 400", st == 400, (st, j))
-        self.check("no job started", wait_job() is None)
+        self.check("no job started", wait_job() == before)
         self.check("the server folder is still there", os.path.isdir(srv))
 
     def test_2_number_as_text_still_works(self):

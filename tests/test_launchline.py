@@ -70,7 +70,7 @@ proc: str  # a fake /proc
 
 
 def setUpModule():
-    global sandbox, tmp, new, old, odd, none_, proc
+    global sandbox, tmp, proc
     sandbox = Sandbox()
     os.environ["PYTHONPATH"] = REPO  # the module command lines below run `python3 -m supply_crate.…`
     tmp = tempfile.mkdtemp()
@@ -80,16 +80,23 @@ def setUpModule():
     os.chmod(os.path.join(bin_, "docker"), 0o755)
     os.environ["PATH"] = bin_ + ":" + os.environ["PATH"]
     os.environ["DOCKER_LOG"] = os.path.join(tmp, "docker.log")
+    proc = os.path.join(tmp, "proc")
+    os.environ["ARK_PROC"] = proc
+
+
+def fresh_servers():
+    """Four new server folders, nothing running and an empty fake /proc (every test starts from this)."""
+    global new, old, odd, none_
     for k in ("RUNNING", "GAME_PID", "FAKE_CMDLINE"):
         os.environ.pop(k, None)
+    for folder in ("root", "proc"):
+        shutil.rmtree(os.path.join(tmp, folder), ignore_errors=True)
     os.makedirs(os.path.join(tmp, "root"))
+    os.makedirs(os.path.join(proc, "4242"))
     new = make_server("New", 11, NEW_OPTS)
     old = make_server("Old", 9, "-ForceAllowCaveFlyers -crossplay")
     odd = make_server("Odd", 10, "")
     none_ = make_server("NoWorld", 0, NEW_OPTS, world=False)
-    proc = os.path.join(tmp, "proc")
-    os.makedirs(os.path.join(proc, "4242"))
-    os.environ["ARK_PROC"] = proc
 
 
 def tearDownModule():
@@ -114,6 +121,19 @@ def make_server(name, version, opts, world=True):
     return srv
 
 
+def write_logs(srv):
+    """Game logs: an older one with the start line, a newer one without it and the current (empty) one."""
+    logs = os.path.join(srv, launchline.LOGS)
+    Path(os.path.join(logs, "ShooterGame-backup-2026.11.30-20.47.02.log")).write_text(
+        '[2026.12.01-02.59.40:092][  0]ARK Version: 361.7\n[2026.12.01-03.02.10:178][  0]Commandline:  "LostIsland?SessionName=Lost Island Server?ServerAdminPassword=secret?listen" -NoBattlEye -newsaveformat\n'
+    )
+    time.sleep(0.05)
+    Path(os.path.join(logs, "ShooterGame-backup-2026.12.01-20.08.02.log")).write_text(
+        "[2026.12.02-03.10.04:000][  0]ARK Version: 361.7\n"
+    )
+    Path(os.path.join(logs, "ShooterGame.log")).write_text("")
+
+
 def levels(srv, run=None):
     return {
         c["id"]: c["level"]
@@ -122,7 +142,10 @@ def levels(srv, run=None):
 
 
 class LaunchLineTest(CheckCase):
-    """The steps run in order (by name): later ones change the servers' settings and logs."""
+    """Launch lines and the save-format guard. Each test starts with fresh server folders (`fresh_servers`)."""
+
+    def setUp(self):
+        fresh_servers()
 
     def test_1_save_format(self):
         self.check(
@@ -206,15 +229,7 @@ arkopt_StructureDestructionTag=DestroySwampSnowStructures
         os.environ.pop("RUNNING")
 
     def test_4_logged_line(self):
-        logs = os.path.join(new, launchline.LOGS)
-        Path(os.path.join(logs, "ShooterGame-backup-2026.11.30-20.47.02.log")).write_text(
-            '[2026.12.01-02.59.40:092][  0]ARK Version: 361.7\n[2026.12.01-03.02.10:178][  0]Commandline:  "LostIsland?SessionName=Lost Island Server?ServerAdminPassword=secret?listen" -NoBattlEye -newsaveformat\n'
-        )
-        time.sleep(0.05)
-        Path(os.path.join(logs, "ShooterGame-backup-2026.12.01-20.08.02.log")).write_text(
-            "[2026.12.02-03.10.04:000][  0]ARK Version: 361.7\n"
-        )
-        Path(os.path.join(logs, "ShooterGame.log")).write_text("")
+        write_logs(new)
         lg = launchline.logged_line(new)
         assert lg is not None
         self.check(
@@ -241,6 +256,7 @@ arkopt_StructureDestructionTag=DestroySwampSnowStructures
         )
 
     def test_5_mask_and_diff(self):
+        write_logs(new)
         lg = launchline.logged_line(new)
         assert lg is not None
         m = launchline.masked(lg["args"])
@@ -300,6 +316,7 @@ arkopt_StructureDestructionTag=DestroySwampSnowStructures
 
     def test_7_start_sh_refuses_an_unloadable_world(self):
         os.environ["ARK_MANAGER_DIR"] = REPO
+        Path(os.path.join(new, "server.env")).write_text(ENV.format(opts="-ForceAllowCaveFlyers"))  # flag dropped
         open(os.environ["DOCKER_LOG"], "w").close()
         r = subprocess.run(["bash", os.path.join(new, "start.sh")], check=False, capture_output=True, text=True)
         self.check(
@@ -345,6 +362,7 @@ arkopt_StructureDestructionTag=DestroySwampSnowStructures
 
     def test_8_manager_api(self):
         global port
+        write_logs(new)
         port = free_port()
         mgr = subprocess.Popen(
             [

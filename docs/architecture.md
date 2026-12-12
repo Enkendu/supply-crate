@@ -137,5 +137,6 @@ the PC without a manager.
 `tests/` uses Python's unittest. The manager runs for real in the tests, on a free port, with fakes for Docker (a
 shell script on `PATH`), RCON, Discord and Steam (small local servers), and `ARK_PROC` pointing at a fake `/proc`.
 Code that depends on the outside world takes it as an argument (the interfaces above), so most tests build a
-`Scheduler`, `Bot` or `App` with fakes and no patching. The page has unit tests (`tests/js/`) and a browser test
+`Scheduler`, `Bot` or `App` with fakes and no patching. Each test sets up its own state, so the tests pass in any
+order (`python3 -m tests.shuffled` runs them shuffled). The page has unit tests (`tests/js/`) and a browser test
 (`tests/browser/`) that opens every page against a fake manager. See [CONTRIBUTING.md](../CONTRIBUTING.md).

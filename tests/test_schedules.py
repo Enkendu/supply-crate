@@ -574,11 +574,11 @@ def wait_check(sc, sid, timeout=30):
 
 
 class UpdateChecksTest(CheckCase):
-    """The steps run in order (by name); they share the fake Workshop and game-update answers."""
+    """Update checks. Each test starts with a mod update waiting on the fake Workshop and the game up to date."""
 
-    @classmethod
-    def setUpClass(cls):
+    def setUp(self):
         global mods_reply
+        game[:] = [False, "game is up to date"]
         mods_reply = {
             "mods": [
                 {"id": "111", "title": "Super Structures", "status": "update"},
@@ -632,6 +632,7 @@ class UpdateChecksTest(CheckCase):
         h, sc = fresh("w")
         shutil.rmtree(os.path.join(ROOT, "w"))
         make_server("w", uos=False)
+        game[:] = [True, "game build 1 → 2"]  # a mod and a game update waiting
         sc.set_settings("w", {"updates": {"on": True}})
         BASE["ark-w"] = time.time() - 3600
         sc.tick()

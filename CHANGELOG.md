@@ -16,6 +16,8 @@ things work; the notes say so when it does.
 - `start.sh` needs `python3` (it used to skip the launch line check without it).
 - The manager no longer runs a server folder's own `start.sh` / `stop.sh` for Start, Stop and Restart, so changes
   made to those two files by hand only apply when they are run from a terminal.
+- Every Python test now sets up its own state, so each one passes on its own and in any order;
+  `python3 -m tests.shuffled` runs them in a random order, and the checks (`scripts/check.sh`, GitHub) do so.
 
 ## [0.2.0] - 2026-12-07
 

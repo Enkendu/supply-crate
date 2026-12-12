@@ -13,7 +13,8 @@ Read this before changing anything in Supply Crate. It applies in every new chat
 
 ## Every change
 - `scripts/check.sh` passes: it runs everything below, the same as GitHub.
-- All tests pass: `python3 -m unittest` in the repo folder (Python's built-in runner; `python3 -m pytest` works too).
+- All tests pass: `python3 -m unittest` in the repo folder (Python's built-in runner; `python3 -m pytest` works too),
+  and in a random order (`python3 -m tests.shuffled`): every test sets up its own state, never relying on another.
 - `ruff format .` and `ruff check .` are clean (settings in `pyproject.toml`; GitHub checks both).
 - `mypy` is clean (settings in `pyproject.toml`; GitHub checks it). Prefer a precise type to `Any`; where mypy
   can't follow code that is right, use `# type: ignore[code]  # why`, never a bare ignore.

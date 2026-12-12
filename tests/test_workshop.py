@@ -29,6 +29,7 @@ MODS = {  # id: (title, app, updated)
     "1999447172": ("Super Structures", 346110, NOW - 86400 * 2),  # installed? no
     "2222222222": ("A Garry's Mod addon", 4000, NOW - 86400),  # another game
 }
+NOT_INSTALLED = "1999447172"  # in the server's list, not downloaded (one test installs it)
 CALLS: list[tuple[str, list[str]]] = []
 STEAM_DOWN = [False]
 KEY = "0123456789ABCDEF0123456789ABCDEF"
@@ -190,7 +191,14 @@ def inst(mid, version=None):
 
 
 class WorkshopTest(CheckCase):
-    """The steps run in order (by name): they share the fake Steam, the details cache and one server folder."""
+    """The Workshop details, the server's mods and the search, against the fake Steam and one server folder."""
+
+    def setUp(self):
+        """Steam is up, nothing is cached or saved yet, and Super Structures isn't installed."""
+        STEAM_DOWN[0] = False
+        shutil.rmtree(os.environ["ARK_MANAGER_CONFIG"], ignore_errors=True)
+        shutil.rmtree(os.path.join(mods, NOT_INSTALLED), ignore_errors=True)
+        Path(mods, f"{NOT_INSTALLED}.mod").unlink(missing_ok=True)
 
     def test_1_parse_ids(self):
         self.check(
@@ -284,7 +292,7 @@ class WorkshopTest(CheckCase):
         )
 
     def test_4_server_mods_more(self):
-        inst("1999447172")  # installed without __modversion__.info: falls back to the .mod file time
+        inst(NOT_INSTALLED)  # installed without __modversion__.info: falls back to the .mod file time
         os.utime(os.path.join(mods, "1999447172.mod"), (NOW, NOW))
         self.check(
             "no version file: .mod time is used (newer than Workshop -> up to date)",

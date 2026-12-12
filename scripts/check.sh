@@ -63,12 +63,12 @@ npm run --silent test:browser
 step "Tests"
 if python3 -c "import coverage" 2>/dev/null; then
   python3 -m coverage erase
-  python3 -m coverage run -m unittest
+  python3 -m coverage run -m tests.shuffled
   python3 -m coverage combine --quiet
   python3 -m coverage report
 else
   echo "(coverage.py not installed: running the tests without the coverage minimum)"
-  python3 -m unittest
+  python3 -m tests.shuffled
 fi
 echo
 echo "All checks passed."
