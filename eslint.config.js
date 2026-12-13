@@ -29,6 +29,8 @@ const PAGE_RULES = [
 ];
 
 export default [
+  // Copies made by the mutation tests (scripts/mutation-python.sh, StrykerJS).
+  { ignores: ['mutants/', '.stryker-tmp/', 'reports/'] },
   js.configs.recommended,
   {
     files: ['editor/js/**/*.js'],

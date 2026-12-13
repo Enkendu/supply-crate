@@ -28,6 +28,7 @@ node_modules/
 .DS_Store
 *.swp
 
-# Mutation testing (npm run test:mutation)
+# Mutation testing (npm run test:mutation, scripts/mutation-python.sh)
 .stryker-tmp/
 reports/
+mutants/

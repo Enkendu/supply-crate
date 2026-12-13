@@ -1,6 +1,6 @@
 # Contributing to Supply Crate
 
-Supply Crate needs only Python's standard library, Bash and Docker. The tools below (ruff, mypy, coverage.py, pytest, and Node.js for ESLint,
+Supply Crate needs only Python's standard library, Bash and Docker. The tools below (ruff, mypy, coverage.py, pytest, mutmut, and Node.js for ESLint,
 Stylelint, html-validate, Prettier and the TypeScript checker)
 are for development only. Please read [AGENTS.md](AGENTS.md) too: its rules apply to people as well.
 
@@ -176,6 +176,24 @@ in `stryker.config.json`) retests only what changed since the last run. It fails
 minimum in `stryker.config.json` ("thresholds" "break"): raise it with the tests, as with coverage. When a module
 changes, kill its new survivors with a test, or explain in a `// Stryker disable next-line <mutator>: why` comment
 why the change cannot matter.
+
+The Python package has the same check with [mutmut](https://github.com/boxed/mutmut) (a development tool only;
+settings in `pyproject.toml`, `[tool.mutmut]`). It copies the repo into `mutants/`, changes `supply_crate/` there one
+mutant at a time and runs, with pytest, the tests that call the changed function. Install mutmut and pytest with
+`requirements-dev.txt` (in a venv, whose `bin` must come first on `PATH`: the tests start the manager and the tools
+as `python3`).
+
+```bash
+scripts/mutation-python.sh                           # every module, about 35 minutes on 20 cores
+scripts/mutation-python.sh supply_crate/rcon.py      # one module (the first run also runs all tests twice)
+mutmut results                                       # the survivors; `mutmut show <name>` shows one
+```
+
+A run of every module fails below `MIN_SCORE` in the script (49% now: 49.3% measured on 2026-12-12); raise it with
+the tests. A run of some modules (GitHub's, on the modules a push or pull request changes) only prints their score.
+A function the tests only reach through a manager or tool they start as a separate process counts as "no tests"
+(missed): mutmut can only see which test calls what inside the test process. Most request handlers are such
+functions today, so testing them in-process (as `tests/test_app.py` does) raises the score the most.
 
 ## Don't repeat yourself
 

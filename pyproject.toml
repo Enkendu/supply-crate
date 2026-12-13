@@ -118,3 +118,16 @@ parallel = true
 # The floor: today's figure (86.3% on 2026-12-06). Raise it when tests are added; never lower it to let a
 # change in. The JavaScript tests have their own floor (package.json, "test").
 fail_under = 86
+
+[tool.mutmut]
+source_paths = ["supply_crate/"]
+# Everything the tests read besides the package and tests/ (those are copied anyway).
+also_copy = [
+    "ark-manager.py", "ark-settings-editor.html", "editor/", "scripts/", "templates/", "docs/", "docker/",
+    ".dockerignore", ".gitignore", ".gitattributes", ".editorconfig", ".github/", ".githooks/", "README.md",
+    "CHANGELOG.md", "CONTRIBUTING.md", "AGENTS.md", "ROADMAP.md", "SECURITY.md", "LICENSE", "package.json",
+    "requirements-dev.txt",
+]
+pytest_add_cli_args_test_selection = ["tests/"]
+# The repeated-code check reads the mutated copy, where every function is repeated on purpose.
+pytest_add_cli_args = ["--deselect", "tests/test_find_duplicates.py::FindDuplicatesTest::test_the_repo_has_no_repeated_code"]

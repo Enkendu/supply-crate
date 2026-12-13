@@ -10,6 +10,7 @@ import base64
 import hashlib
 import json
 import os
+import re
 import shutil
 import socket
 import struct
@@ -371,7 +372,9 @@ def stop_manager():
         proc.terminate()
         proc.wait()
         proc = None
-        subprocess.run(["pkill", "-f", "fake_rcon.py"], check=False, capture_output=True)
+        # Only this run's: another test run (mutation testing runs several at once) has its own fake servers.
+        mine = rf"fake_rcon\.py .*{re.escape(tmp)}/"
+        subprocess.run(["pkill", "-f", mine], check=False, capture_output=True)
 
 
 def tearDownModule():

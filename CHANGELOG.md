@@ -18,6 +18,9 @@ things work; the notes say so when it does.
   made to those two files by hand only apply when they are run from a terminal.
 - Every Python test now sets up its own state, so each one passes on its own and in any order;
   `python3 -m tests.shuffled` runs them in a random order, and the checks (`scripts/check.sh`, GitHub) do so.
+- Mutation testing of the Python package with mutmut (`scripts/mutation-python.sh`; GitHub runs it on the modules a
+  change touches and shows their score). The tests catch 49.3% of the 22,378 small changes it makes, and a run of
+  every module fails below 49%.
 
 ## [0.2.0] - 2026-12-07
 
