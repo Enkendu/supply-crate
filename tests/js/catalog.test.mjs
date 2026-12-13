@@ -46,3 +46,10 @@ test('defaults fit the type, and sliders have a range that holds the default', (
       assert.ok(Number(c.mn) <= Number(c.d) && Number(c.d) <= Number(c.mx), `${c.k}: ${c.d} not in ${c.mn}..${c.mx}`);
   }
 });
+
+test('every setting has a short description', () => {
+  for (const c of CATALOG) {
+    assert.ok(c.h.trim(), `${c.k} has no description`);
+    assert.ok(c.h.length <= 160, `${c.k}: description is ${c.h.length} characters, keep it to 160`);
+  }
+});

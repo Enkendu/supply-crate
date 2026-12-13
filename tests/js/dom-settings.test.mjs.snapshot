@@ -1332,6 +1332,7 @@ question:
 <div class="lab">Spectator password<span class="tag def">default</span>
 </div>
 <div class="key">SpectatorPassword · GameUserSettings.ini</div>
+<div class="help">Lets someone watch the server as a spectator without admin rights.</div>
 </div>
 <div class="ctl">
 <input type="password" class="unset" data-id="c:SpectatorPassword" data-t="p" aria-label="Spectator password" value="" autocomplete="off">
@@ -1359,6 +1360,7 @@ question:
 <div>
 <div class="lab">Message of the day</div>
 <div class="key">Message · GameUserSettings.ini</div>
+<div class="help">Shown to each player when they join.</div>
 </div>
 <div class="ctl">
 <input type="text" class="" data-id="c:Message" data-t="s" aria-label="Message of the day" value="Welcome">
@@ -1372,6 +1374,7 @@ question:
 <div class="lab">Message of the day duration (seconds)<span class="tag def">default</span>
 </div>
 <div class="key">Duration · GameUserSettings.ini · default 20</div>
+<div class="help">How long the message of the day stays on screen.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:Duration" data-t="i" aria-label="Message of the day duration (seconds) (slider)" min="0" max="300" step="1" value="20">
@@ -1385,6 +1388,7 @@ question:
 <div class="lab">RCON enabled<span class="tag def">default</span>
 </div>
 <div class="key">RCONEnabled · GameUserSettings.ini · default True</div>
+<div class="help">Remote admin console that tools like this manager use to send commands and read the player list.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -1402,7 +1406,7 @@ question:
 <div class="lab">RCON port<span class="tag def">default</span>
 </div>
 <div class="key">RCONPort · GameUserSettings.ini · default 27020</div>
-<div class="help">Set by RCON_PORT in compose.yaml</div>
+<div class="help">Port the remote admin console listens on. Set by RCON_PORT in compose.yaml.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:RCONPort" data-t="i" aria-label="RCON port (slider)" min="1" max="65535" step="1" value="27020">
@@ -1416,6 +1420,7 @@ question:
 <div class="lab">RCON game log buffer (lines)<span class="tag def">default</span>
 </div>
 <div class="key">RCONServerGameLogBuffer · GameUserSettings.ini · default 600</div>
+<div class="help">How many game log lines RCON keeps. Higher = more history.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:RCONServerGameLogBuffer" data-t="i" aria-label="RCON game log buffer (lines) (slider)" min="0" max="10000" step="50" value="600">
@@ -1429,6 +1434,7 @@ question:
 <div class="lab">Send tribe logs to RCON<span class="tag def">default</span>
 </div>
 <div class="key">ServerRCONOutputTribeLogs · GameUserSettings.ini · default False</div>
+<div class="help">Also send tribe log lines to the RCON game log.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -1446,6 +1452,7 @@ question:
 <div class="lab">Log admin commands to chat<span class="tag def">default</span>
 </div>
 <div class="key">AdminLogging · GameUserSettings.ini · default False</div>
+<div class="help">Shows every admin command to all players in chat.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -1463,6 +1470,7 @@ question:
 <div class="lab">Notify admin commands in chat<span class="tag def">default</span>
 </div>
 <div class="key">NotifyAdminCommandsInChat · Game.ini + GameUserSettings.ini · default False</div>
+<div class="help">Shows admin commands in chat to other admins only.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -1480,6 +1488,7 @@ question:
 <div class="lab">Auto-save every (minutes)<span class="tag def">default</span>
 </div>
 <div class="key">AutoSavePeriodMinutes · GameUserSettings.ini · default 15</div>
+<div class="help">Lower = less progress lost after a crash, but more frequent short save stutters.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:AutoSavePeriodMinutes" data-t="n" aria-label="Auto-save every (minutes) (slider)" min="1" max="120" step="1" value="15">
@@ -1493,7 +1502,7 @@ question:
 <div class="lab">Kick idle players after (seconds)<span class="tag def">default</span>
 </div>
 <div class="key">KickIdlePlayersPeriod · GameUserSettings.ini · default 3600</div>
-<div class="help">Only works with the “Kick idle players” launch option turned on</div>
+<div class="help">Idle players are kicked after this long. Only works with the “Kick idle players” launch option turned on.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:KickIdlePlayersPeriod" data-t="i" aria-label="Kick idle players after (seconds) (slider)" min="0" max="86400" step="60" value="3600">
@@ -1507,6 +1516,7 @@ question:
 <div class="lab">Ban list URL<span class="tag def">default</span>
 </div>
 <div class="key">BanListURL · GameUserSettings.ini</div>
+<div class="help">Web address of a shared ban list the server reads.</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:BanListURL" data-t="s" aria-label="Ban list URL" value="">
@@ -1519,6 +1529,7 @@ question:
 <div class="lab">Dynamic config URL<span class="tag def">default</span>
 </div>
 <div class="key">CustomDynamicConfigUrl · GameUserSettings.ini</div>
+<div class="help">Web address of a dynamic config file that changes rates without a restart (needs -UseDynamicConfig).</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:CustomDynamicConfigUrl" data-t="s" aria-label="Dynamic config URL" value="">
@@ -1531,6 +1542,7 @@ question:
 <div class="lab">Live tuning URL<span class="tag def">default</span>
 </div>
 <div class="key">CustomLiveTuningUrl · GameUserSettings.ini</div>
+<div class="help">Web address of a custom live tuning file, used instead of the official one.</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:CustomLiveTuningUrl" data-t="s" aria-label="Live tuning URL" value="">
@@ -1557,6 +1569,7 @@ question:
 <div class="lab">Show anniversary content<span class="tag def">default</span>
 </div>
 <div class="key">ShowAnniversaryContent · GameUserSettings.ini · default True</div>
+<div class="help">Shows the anniversary event content (decorations and items).</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -1963,6 +1976,7 @@ question:
 <div class="lab">Spectator password<span class="tag def">default</span>
 </div>
 <div class="key">SpectatorPassword · GameUserSettings.ini</div>
+<div class="help">Lets someone watch the server as a spectator without admin rights.</div>
 </div>
 <div class="ctl">
 <input type="password" class="unset" data-id="c:SpectatorPassword" data-t="p" aria-label="Spectator password" value="" autocomplete="off">
@@ -1990,6 +2004,7 @@ question:
 <div>
 <div class="lab">Message of the day</div>
 <div class="key">Message · GameUserSettings.ini</div>
+<div class="help">Shown to each player when they join.</div>
 </div>
 <div class="ctl">
 <input type="text" class="" data-id="c:Message" data-t="s" aria-label="Message of the day" value="Welcome">
@@ -2003,6 +2018,7 @@ question:
 <div class="lab">Message of the day duration (seconds)<span class="tag def">default</span>
 </div>
 <div class="key">Duration · GameUserSettings.ini · default 20</div>
+<div class="help">How long the message of the day stays on screen.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:Duration" data-t="i" aria-label="Message of the day duration (seconds) (slider)" min="0" max="300" step="1" value="20">
@@ -2016,6 +2032,7 @@ question:
 <div class="lab">RCON enabled<span class="tag def">default</span>
 </div>
 <div class="key">RCONEnabled · GameUserSettings.ini · default True</div>
+<div class="help">Remote admin console that tools like this manager use to send commands and read the player list.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -2033,7 +2050,7 @@ question:
 <div class="lab">RCON port<span class="tag def">default</span>
 </div>
 <div class="key">RCONPort · GameUserSettings.ini · default 27020</div>
-<div class="help">Set by RCON_PORT in compose.yaml</div>
+<div class="help">Port the remote admin console listens on. Set by RCON_PORT in compose.yaml.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:RCONPort" data-t="i" aria-label="RCON port (slider)" min="1" max="65535" step="1" value="27020">
@@ -2047,6 +2064,7 @@ question:
 <div class="lab">RCON game log buffer (lines)<span class="tag def">default</span>
 </div>
 <div class="key">RCONServerGameLogBuffer · GameUserSettings.ini · default 600</div>
+<div class="help">How many game log lines RCON keeps. Higher = more history.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:RCONServerGameLogBuffer" data-t="i" aria-label="RCON game log buffer (lines) (slider)" min="0" max="10000" step="50" value="600">
@@ -2060,6 +2078,7 @@ question:
 <div class="lab">Send tribe logs to RCON<span class="tag def">default</span>
 </div>
 <div class="key">ServerRCONOutputTribeLogs · GameUserSettings.ini · default False</div>
+<div class="help">Also send tribe log lines to the RCON game log.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -2077,6 +2096,7 @@ question:
 <div class="lab">Log admin commands to chat<span class="tag def">default</span>
 </div>
 <div class="key">AdminLogging · GameUserSettings.ini · default False</div>
+<div class="help">Shows every admin command to all players in chat.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -2094,6 +2114,7 @@ question:
 <div class="lab">Notify admin commands in chat<span class="tag def">default</span>
 </div>
 <div class="key">NotifyAdminCommandsInChat · Game.ini + GameUserSettings.ini · default False</div>
+<div class="help">Shows admin commands in chat to other admins only.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -2111,6 +2132,7 @@ question:
 <div class="lab">Auto-save every (minutes)<span class="tag def">default</span>
 </div>
 <div class="key">AutoSavePeriodMinutes · GameUserSettings.ini · default 15</div>
+<div class="help">Lower = less progress lost after a crash, but more frequent short save stutters.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:AutoSavePeriodMinutes" data-t="n" aria-label="Auto-save every (minutes) (slider)" min="1" max="120" step="1" value="15">
@@ -2124,7 +2146,7 @@ question:
 <div class="lab">Kick idle players after (seconds)<span class="tag def">default</span>
 </div>
 <div class="key">KickIdlePlayersPeriod · GameUserSettings.ini · default 3600</div>
-<div class="help">Only works with the “Kick idle players” launch option turned on</div>
+<div class="help">Idle players are kicked after this long. Only works with the “Kick idle players” launch option turned on.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:KickIdlePlayersPeriod" data-t="i" aria-label="Kick idle players after (seconds) (slider)" min="0" max="86400" step="60" value="3600">
@@ -2138,6 +2160,7 @@ question:
 <div class="lab">Ban list URL<span class="tag def">default</span>
 </div>
 <div class="key">BanListURL · GameUserSettings.ini</div>
+<div class="help">Web address of a shared ban list the server reads.</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:BanListURL" data-t="s" aria-label="Ban list URL" value="">
@@ -2150,6 +2173,7 @@ question:
 <div class="lab">Dynamic config URL<span class="tag def">default</span>
 </div>
 <div class="key">CustomDynamicConfigUrl · GameUserSettings.ini</div>
+<div class="help">Web address of a dynamic config file that changes rates without a restart (needs -UseDynamicConfig).</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:CustomDynamicConfigUrl" data-t="s" aria-label="Dynamic config URL" value="">
@@ -2162,6 +2186,7 @@ question:
 <div class="lab">Live tuning URL<span class="tag def">default</span>
 </div>
 <div class="key">CustomLiveTuningUrl · GameUserSettings.ini</div>
+<div class="help">Web address of a custom live tuning file, used instead of the official one.</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:CustomLiveTuningUrl" data-t="s" aria-label="Live tuning URL" value="">
@@ -2188,6 +2213,7 @@ question:
 <div class="lab">Show anniversary content<span class="tag def">default</span>
 </div>
 <div class="key">ShowAnniversaryContent · GameUserSettings.ini · default True</div>
+<div class="help">Shows the anniversary event content (decorations and items).</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -2594,6 +2620,7 @@ question:
 <div class="lab">Spectator password<span class="tag def">default</span>
 </div>
 <div class="key">SpectatorPassword · GameUserSettings.ini</div>
+<div class="help">Lets someone watch the server as a spectator without admin rights.</div>
 </div>
 <div class="ctl">
 <input type="password" class="unset" data-id="c:SpectatorPassword" data-t="p" aria-label="Spectator password" value="" autocomplete="off">
@@ -2621,6 +2648,7 @@ question:
 <div>
 <div class="lab">Message of the day</div>
 <div class="key">Message · GameUserSettings.ini</div>
+<div class="help">Shown to each player when they join.</div>
 </div>
 <div class="ctl">
 <input type="text" class="" data-id="c:Message" data-t="s" aria-label="Message of the day" value="Welcome">
@@ -2634,6 +2662,7 @@ question:
 <div class="lab">Message of the day duration (seconds)<span class="tag def">default</span>
 </div>
 <div class="key">Duration · GameUserSettings.ini · default 20</div>
+<div class="help">How long the message of the day stays on screen.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:Duration" data-t="i" aria-label="Message of the day duration (seconds) (slider)" min="0" max="300" step="1" value="20">
@@ -2647,6 +2676,7 @@ question:
 <div class="lab">RCON enabled<span class="tag def">default</span>
 </div>
 <div class="key">RCONEnabled · GameUserSettings.ini · default True</div>
+<div class="help">Remote admin console that tools like this manager use to send commands and read the player list.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -2664,7 +2694,7 @@ question:
 <div class="lab">RCON port<span class="tag def">default</span>
 </div>
 <div class="key">RCONPort · GameUserSettings.ini · default 27020</div>
-<div class="help">Set by RCON_PORT in compose.yaml</div>
+<div class="help">Port the remote admin console listens on. Set by RCON_PORT in compose.yaml.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:RCONPort" data-t="i" aria-label="RCON port (slider)" min="1" max="65535" step="1" value="27020">
@@ -2678,6 +2708,7 @@ question:
 <div class="lab">RCON game log buffer (lines)<span class="tag def">default</span>
 </div>
 <div class="key">RCONServerGameLogBuffer · GameUserSettings.ini · default 600</div>
+<div class="help">How many game log lines RCON keeps. Higher = more history.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:RCONServerGameLogBuffer" data-t="i" aria-label="RCON game log buffer (lines) (slider)" min="0" max="10000" step="50" value="600">
@@ -2691,6 +2722,7 @@ question:
 <div class="lab">Send tribe logs to RCON<span class="tag def">default</span>
 </div>
 <div class="key">ServerRCONOutputTribeLogs · GameUserSettings.ini · default False</div>
+<div class="help">Also send tribe log lines to the RCON game log.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -2708,6 +2740,7 @@ question:
 <div class="lab">Log admin commands to chat<span class="tag def">default</span>
 </div>
 <div class="key">AdminLogging · GameUserSettings.ini · default False</div>
+<div class="help">Shows every admin command to all players in chat.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -2725,6 +2758,7 @@ question:
 <div class="lab">Notify admin commands in chat<span class="tag def">default</span>
 </div>
 <div class="key">NotifyAdminCommandsInChat · Game.ini + GameUserSettings.ini · default False</div>
+<div class="help">Shows admin commands in chat to other admins only.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -2742,6 +2776,7 @@ question:
 <div class="lab">Auto-save every (minutes)<span class="tag def">default</span>
 </div>
 <div class="key">AutoSavePeriodMinutes · GameUserSettings.ini · default 15</div>
+<div class="help">Lower = less progress lost after a crash, but more frequent short save stutters.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:AutoSavePeriodMinutes" data-t="n" aria-label="Auto-save every (minutes) (slider)" min="1" max="120" step="1" value="15">
@@ -2755,7 +2790,7 @@ question:
 <div class="lab">Kick idle players after (seconds)<span class="tag def">default</span>
 </div>
 <div class="key">KickIdlePlayersPeriod · GameUserSettings.ini · default 3600</div>
-<div class="help">Only works with the “Kick idle players” launch option turned on</div>
+<div class="help">Idle players are kicked after this long. Only works with the “Kick idle players” launch option turned on.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:KickIdlePlayersPeriod" data-t="i" aria-label="Kick idle players after (seconds) (slider)" min="0" max="86400" step="60" value="3600">
@@ -2769,6 +2804,7 @@ question:
 <div class="lab">Ban list URL<span class="tag def">default</span>
 </div>
 <div class="key">BanListURL · GameUserSettings.ini</div>
+<div class="help">Web address of a shared ban list the server reads.</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:BanListURL" data-t="s" aria-label="Ban list URL" value="">
@@ -2781,6 +2817,7 @@ question:
 <div class="lab">Dynamic config URL<span class="tag def">default</span>
 </div>
 <div class="key">CustomDynamicConfigUrl · GameUserSettings.ini</div>
+<div class="help">Web address of a dynamic config file that changes rates without a restart (needs -UseDynamicConfig).</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:CustomDynamicConfigUrl" data-t="s" aria-label="Dynamic config URL" value="">
@@ -2793,6 +2830,7 @@ question:
 <div class="lab">Live tuning URL<span class="tag def">default</span>
 </div>
 <div class="key">CustomLiveTuningUrl · GameUserSettings.ini</div>
+<div class="help">Web address of a custom live tuning file, used instead of the official one.</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:CustomLiveTuningUrl" data-t="s" aria-label="Live tuning URL" value="">
@@ -2819,6 +2857,7 @@ question:
 <div class="lab">Show anniversary content<span class="tag def">default</span>
 </div>
 <div class="key">ShowAnniversaryContent · GameUserSettings.ini · default True</div>
+<div class="help">Shows the anniversary event content (decorations and items).</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -3225,6 +3264,7 @@ question:
 <div class="lab">Spectator password<span class="tag def">default</span>
 </div>
 <div class="key">SpectatorPassword · GameUserSettings.ini</div>
+<div class="help">Lets someone watch the server as a spectator without admin rights.</div>
 </div>
 <div class="ctl">
 <input type="password" class="unset" data-id="c:SpectatorPassword" data-t="p" aria-label="Spectator password" value="" autocomplete="off">
@@ -3252,6 +3292,7 @@ question:
 <div>
 <div class="lab">Message of the day</div>
 <div class="key">Message · GameUserSettings.ini</div>
+<div class="help">Shown to each player when they join.</div>
 </div>
 <div class="ctl">
 <input type="text" class="" data-id="c:Message" data-t="s" aria-label="Message of the day" value="Welcome">
@@ -3265,6 +3306,7 @@ question:
 <div class="lab">Message of the day duration (seconds)<span class="tag def">default</span>
 </div>
 <div class="key">Duration · GameUserSettings.ini · default 20</div>
+<div class="help">How long the message of the day stays on screen.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:Duration" data-t="i" aria-label="Message of the day duration (seconds) (slider)" min="0" max="300" step="1" value="20">
@@ -3278,6 +3320,7 @@ question:
 <div class="lab">RCON enabled<span class="tag def">default</span>
 </div>
 <div class="key">RCONEnabled · GameUserSettings.ini · default True</div>
+<div class="help">Remote admin console that tools like this manager use to send commands and read the player list.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -3295,7 +3338,7 @@ question:
 <div class="lab">RCON port<span class="tag def">default</span>
 </div>
 <div class="key">RCONPort · GameUserSettings.ini · default 27020</div>
-<div class="help">Set by RCON_PORT in compose.yaml</div>
+<div class="help">Port the remote admin console listens on. Set by RCON_PORT in compose.yaml.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:RCONPort" data-t="i" aria-label="RCON port (slider)" min="1" max="65535" step="1" value="27020">
@@ -3309,6 +3352,7 @@ question:
 <div class="lab">RCON game log buffer (lines)<span class="tag def">default</span>
 </div>
 <div class="key">RCONServerGameLogBuffer · GameUserSettings.ini · default 600</div>
+<div class="help">How many game log lines RCON keeps. Higher = more history.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:RCONServerGameLogBuffer" data-t="i" aria-label="RCON game log buffer (lines) (slider)" min="0" max="10000" step="50" value="600">
@@ -3322,6 +3366,7 @@ question:
 <div class="lab">Send tribe logs to RCON<span class="tag def">default</span>
 </div>
 <div class="key">ServerRCONOutputTribeLogs · GameUserSettings.ini · default False</div>
+<div class="help">Also send tribe log lines to the RCON game log.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -3339,6 +3384,7 @@ question:
 <div class="lab">Log admin commands to chat<span class="tag def">default</span>
 </div>
 <div class="key">AdminLogging · GameUserSettings.ini · default False</div>
+<div class="help">Shows every admin command to all players in chat.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -3356,6 +3402,7 @@ question:
 <div class="lab">Notify admin commands in chat<span class="tag def">default</span>
 </div>
 <div class="key">NotifyAdminCommandsInChat · Game.ini + GameUserSettings.ini · default False</div>
+<div class="help">Shows admin commands in chat to other admins only.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -3373,6 +3420,7 @@ question:
 <div class="lab">Auto-save every (minutes)<span class="tag def">default</span>
 </div>
 <div class="key">AutoSavePeriodMinutes · GameUserSettings.ini · default 15</div>
+<div class="help">Lower = less progress lost after a crash, but more frequent short save stutters.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:AutoSavePeriodMinutes" data-t="n" aria-label="Auto-save every (minutes) (slider)" min="1" max="120" step="1" value="15">
@@ -3386,7 +3434,7 @@ question:
 <div class="lab">Kick idle players after (seconds)<span class="tag def">default</span>
 </div>
 <div class="key">KickIdlePlayersPeriod · GameUserSettings.ini · default 3600</div>
-<div class="help">Only works with the “Kick idle players” launch option turned on</div>
+<div class="help">Idle players are kicked after this long. Only works with the “Kick idle players” launch option turned on.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:KickIdlePlayersPeriod" data-t="i" aria-label="Kick idle players after (seconds) (slider)" min="0" max="86400" step="60" value="3600">
@@ -3400,6 +3448,7 @@ question:
 <div class="lab">Ban list URL<span class="tag def">default</span>
 </div>
 <div class="key">BanListURL · GameUserSettings.ini</div>
+<div class="help">Web address of a shared ban list the server reads.</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:BanListURL" data-t="s" aria-label="Ban list URL" value="">
@@ -3412,6 +3461,7 @@ question:
 <div class="lab">Dynamic config URL<span class="tag def">default</span>
 </div>
 <div class="key">CustomDynamicConfigUrl · GameUserSettings.ini</div>
+<div class="help">Web address of a dynamic config file that changes rates without a restart (needs -UseDynamicConfig).</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:CustomDynamicConfigUrl" data-t="s" aria-label="Dynamic config URL" value="">
@@ -3424,6 +3474,7 @@ question:
 <div class="lab">Live tuning URL<span class="tag def">default</span>
 </div>
 <div class="key">CustomLiveTuningUrl · GameUserSettings.ini</div>
+<div class="help">Web address of a custom live tuning file, used instead of the official one.</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:CustomLiveTuningUrl" data-t="s" aria-label="Live tuning URL" value="">
@@ -3450,6 +3501,7 @@ question:
 <div class="lab">Show anniversary content<span class="tag def">default</span>
 </div>
 <div class="key">ShowAnniversaryContent · GameUserSettings.ini · default True</div>
+<div class="help">Shows the anniversary event content (decorations and items).</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -3480,6 +3532,7 @@ question:
 <div class="lab">XP multiplier<span class="tag def">default</span>
 </div>
 <div class="key">XPMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Higher = everyone levels up faster.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:XPMultiplier" data-t="n" aria-label="XP multiplier (slider)" min="0" max="20" step="0.1" value="1">
@@ -3493,6 +3546,7 @@ question:
 <div class="lab">Max player XP (0 = default)<span class="tag def">default</span>
 </div>
 <div class="key">OverrideMaxExperiencePointsPlayer · Game.ini + GameUserSettings.ini · default 0</div>
+<div class="help">Caps the XP a player can earn, which caps their level.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:OverrideMaxExperiencePointsPlayer" data-t="i" aria-label="Max player XP (0 = default) (slider)" min="0" max="2147483647" step="1000" value="0">
@@ -3506,6 +3560,7 @@ question:
 <div class="lab">Player damage<span class="tag def">default</span>
 </div>
 <div class="key">PlayerDamageMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Higher = players hit harder.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:PlayerDamageMultiplier" data-t="n" aria-label="Player damage (slider)" min="0" max="10" step="0.1" value="1">
@@ -3519,6 +3574,7 @@ question:
 <div class="lab">Player resistance (lower = tougher)<span class="tag def">default</span>
 </div>
 <div class="key">PlayerResistanceMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Damage players take. Higher = they take more.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:PlayerResistanceMultiplier" data-t="n" aria-label="Player resistance (lower = tougher) (slider)" min="0" max="10" step="0.1" value="1">
@@ -3532,6 +3588,7 @@ question:
 <div class="lab">Player food drain<span class="tag def">default</span>
 </div>
 <div class="key">PlayerCharacterFoodDrainMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Higher = players get hungry faster.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:PlayerCharacterFoodDrainMultiplier" data-t="n" aria-label="Player food drain (slider)" min="0" max="10" step="0.1" value="1">
@@ -3545,6 +3602,7 @@ question:
 <div class="lab">Player water drain<span class="tag def">default</span>
 </div>
 <div class="key">PlayerCharacterWaterDrainMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Higher = players get thirsty faster.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:PlayerCharacterWaterDrainMultiplier" data-t="n" aria-label="Player water drain (slider)" min="0" max="10" step="0.1" value="1">
@@ -3558,6 +3616,7 @@ question:
 <div class="lab">Player stamina drain<span class="tag def">default</span>
 </div>
 <div class="key">PlayerCharacterStaminaDrainMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Higher = players tire faster.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:PlayerCharacterStaminaDrainMultiplier" data-t="n" aria-label="Player stamina drain (slider)" min="0" max="10" step="0.1" value="1">
@@ -3571,6 +3630,7 @@ question:
 <div class="lab">Player health regen<span class="tag def">default</span>
 </div>
 <div class="key">PlayerCharacterHealthRecoveryMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Higher = players heal faster.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:PlayerCharacterHealthRecoveryMultiplier" data-t="n" aria-label="Player health regen (slider)" min="0" max="10" step="0.1" value="1">
@@ -3584,6 +3644,7 @@ question:
 <div class="lab">Regain stamina while flying (standing on a flyer)<span class="tag def">default</span>
 </div>
 <div class="key">AllowFlyingStaminaRecovery · GameUserSettings.ini · default False</div>
+<div class="help">Players regain stamina while standing on a flyer.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -3601,6 +3662,7 @@ question:
 <div class="lab">Oxygen → swim speed bonus<span class="tag def">default</span>
 </div>
 <div class="key">OxygenSwimSpeedStatMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">How much each oxygen level adds to swim speed. Higher = faster swimming.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:OxygenSwimSpeedStatMultiplier" data-t="n" aria-label="Oxygen → swim speed bonus (slider)" min="0" max="20" step="0.1" value="1">
@@ -3614,6 +3676,7 @@ question:
 <div class="lab">Player harvesting damage<span class="tag def">default</span>
 </div>
 <div class="key">PlayerHarvestingDamageMultiplier · Game.ini · default 1</div>
+<div class="help">Higher = players break trees and rocks faster.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:PlayerHarvestingDamageMultiplier" data-t="n" aria-label="Player harvesting damage (slider)" min="0" max="20" step="0.1" value="1">
@@ -3627,6 +3690,7 @@ question:
 <div class="lab">Unlimited mindwipes<span class="tag def">default</span>
 </div>
 <div class="key">bAllowUnlimitedRespecs · Game.ini · default False</div>
+<div class="help">Mindwipe Tonic can be used again without the 24-hour wait.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -3644,6 +3708,7 @@ question:
 <div class="lab">Allow movement speed leveling<span class="tag def">default</span>
 </div>
 <div class="key">bAllowSpeedLeveling · Game.ini · default False</div>
+<div class="help">Players can put level points into movement speed.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -3661,6 +3726,7 @@ question:
 <div class="lab">Allow flyer speed leveling<span class="tag def">default</span>
 </div>
 <div class="key">bAllowFlyerSpeedLeveling · Game.ini · default False</div>
+<div class="help">Flyers can put level points into movement speed.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -3678,6 +3744,7 @@ question:
 <div class="lab">Fall damage speed multiplier<span class="tag def">default</span>
 </div>
 <div class="key">MaxFallSpeedMultiplier · Game.ini · default 1</div>
+<div class="help">Higher = players can fall farther before taking damage.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:MaxFallSpeedMultiplier" data-t="n" aria-label="Fall damage speed multiplier (slider)" min="0" max="10" step="0.1" value="1">
@@ -3691,6 +3758,7 @@ question:
 <div class="lab">XP: kills<span class="tag def">default</span>
 </div>
 <div class="key">KillXPMultiplier · Game.ini · default 1</div>
+<div class="help">Higher = more XP for kills.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:KillXPMultiplier" data-t="n" aria-label="XP: kills (slider)" min="0" max="20" step="0.1" value="1">
@@ -3704,6 +3772,7 @@ question:
 <div class="lab">XP: harvesting<span class="tag def">default</span>
 </div>
 <div class="key">HarvestXPMultiplier · Game.ini · default 1</div>
+<div class="help">Higher = more XP for gathering.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:HarvestXPMultiplier" data-t="n" aria-label="XP: harvesting (slider)" min="0" max="20" step="0.1" value="1">
@@ -3717,6 +3786,7 @@ question:
 <div class="lab">XP: crafting<span class="tag def">default</span>
 </div>
 <div class="key">CraftXPMultiplier · Game.ini · default 1</div>
+<div class="help">Higher = more XP for crafting.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:CraftXPMultiplier" data-t="n" aria-label="XP: crafting (slider)" min="0" max="20" step="0.1" value="1">
@@ -3730,6 +3800,7 @@ question:
 <div class="lab">XP: generic<span class="tag def">default</span>
 </div>
 <div class="key">GenericXPMultiplier · Game.ini · default 1</div>
+<div class="help">Higher = more XP earned slowly over time.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:GenericXPMultiplier" data-t="n" aria-label="XP: generic (slider)" min="0" max="20" step="0.1" value="1">
@@ -3743,6 +3814,7 @@ question:
 <div class="lab">XP: special (bosses, explorer notes)<span class="tag def">default</span>
 </div>
 <div class="key">SpecialXPMultiplier · Game.ini · default 1</div>
+<div class="help">Higher = more XP from special events like bosses and explorer notes.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:SpecialXPMultiplier" data-t="n" aria-label="XP: special (bosses, explorer notes) (slider)" min="0" max="20" step="0.1" value="1">
@@ -3769,6 +3841,7 @@ question:
 <div class="lab">XP multiplier<span class="tag def">default</span>
 </div>
 <div class="key">XPMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Higher = everyone levels up faster.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:XPMultiplier" data-t="n" aria-label="XP multiplier (slider)" min="0" max="20" step="0.1" value="1">
@@ -3782,6 +3855,7 @@ question:
 <div class="lab">Max player XP (0 = default)<span class="tag def">default</span>
 </div>
 <div class="key">OverrideMaxExperiencePointsPlayer · Game.ini + GameUserSettings.ini · default 0</div>
+<div class="help">Caps the XP a player can earn, which caps their level.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:OverrideMaxExperiencePointsPlayer" data-t="i" aria-label="Max player XP (0 = default) (slider)" min="0" max="2147483647" step="1000" value="0">
@@ -3795,6 +3869,7 @@ question:
 <div class="lab">Player damage<span class="tag def">default</span>
 </div>
 <div class="key">PlayerDamageMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Higher = players hit harder.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:PlayerDamageMultiplier" data-t="n" aria-label="Player damage (slider)" min="0" max="10" step="0.1" value="1">
@@ -3808,6 +3883,7 @@ question:
 <div class="lab">Player resistance (lower = tougher)<span class="tag def">default</span>
 </div>
 <div class="key">PlayerResistanceMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Damage players take. Higher = they take more.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:PlayerResistanceMultiplier" data-t="n" aria-label="Player resistance (lower = tougher) (slider)" min="0" max="10" step="0.1" value="1">
@@ -3821,6 +3897,7 @@ question:
 <div class="lab">Player food drain<span class="tag def">default</span>
 </div>
 <div class="key">PlayerCharacterFoodDrainMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Higher = players get hungry faster.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:PlayerCharacterFoodDrainMultiplier" data-t="n" aria-label="Player food drain (slider)" min="0" max="10" step="0.1" value="1">
@@ -3834,6 +3911,7 @@ question:
 <div class="lab">Player water drain<span class="tag def">default</span>
 </div>
 <div class="key">PlayerCharacterWaterDrainMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Higher = players get thirsty faster.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:PlayerCharacterWaterDrainMultiplier" data-t="n" aria-label="Player water drain (slider)" min="0" max="10" step="0.1" value="1">
@@ -3847,6 +3925,7 @@ question:
 <div class="lab">Player stamina drain<span class="tag def">default</span>
 </div>
 <div class="key">PlayerCharacterStaminaDrainMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Higher = players tire faster.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:PlayerCharacterStaminaDrainMultiplier" data-t="n" aria-label="Player stamina drain (slider)" min="0" max="10" step="0.1" value="1">
@@ -3860,6 +3939,7 @@ question:
 <div class="lab">Player health regen<span class="tag def">default</span>
 </div>
 <div class="key">PlayerCharacterHealthRecoveryMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Higher = players heal faster.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:PlayerCharacterHealthRecoveryMultiplier" data-t="n" aria-label="Player health regen (slider)" min="0" max="10" step="0.1" value="1">
@@ -3873,6 +3953,7 @@ question:
 <div class="lab">Regain stamina while flying (standing on a flyer)<span class="tag def">default</span>
 </div>
 <div class="key">AllowFlyingStaminaRecovery · GameUserSettings.ini · default False</div>
+<div class="help">Players regain stamina while standing on a flyer.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -3890,6 +3971,7 @@ question:
 <div class="lab">Oxygen → swim speed bonus<span class="tag def">default</span>
 </div>
 <div class="key">OxygenSwimSpeedStatMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">How much each oxygen level adds to swim speed. Higher = faster swimming.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:OxygenSwimSpeedStatMultiplier" data-t="n" aria-label="Oxygen → swim speed bonus (slider)" min="0" max="20" step="0.1" value="1">
@@ -3903,6 +3985,7 @@ question:
 <div class="lab">Player harvesting damage<span class="tag def">default</span>
 </div>
 <div class="key">PlayerHarvestingDamageMultiplier · Game.ini · default 1</div>
+<div class="help">Higher = players break trees and rocks faster.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:PlayerHarvestingDamageMultiplier" data-t="n" aria-label="Player harvesting damage (slider)" min="0" max="20" step="0.1" value="1">
@@ -3916,6 +3999,7 @@ question:
 <div class="lab">Unlimited mindwipes<span class="tag def">default</span>
 </div>
 <div class="key">bAllowUnlimitedRespecs · Game.ini · default False</div>
+<div class="help">Mindwipe Tonic can be used again without the 24-hour wait.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -3933,6 +4017,7 @@ question:
 <div class="lab">Allow movement speed leveling<span class="tag def">default</span>
 </div>
 <div class="key">bAllowSpeedLeveling · Game.ini · default False</div>
+<div class="help">Players can put level points into movement speed.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -3950,6 +4035,7 @@ question:
 <div class="lab">Allow flyer speed leveling<span class="tag def">default</span>
 </div>
 <div class="key">bAllowFlyerSpeedLeveling · Game.ini · default False</div>
+<div class="help">Flyers can put level points into movement speed.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -3967,6 +4053,7 @@ question:
 <div class="lab">Fall damage speed multiplier<span class="tag def">default</span>
 </div>
 <div class="key">MaxFallSpeedMultiplier · Game.ini · default 1</div>
+<div class="help">Higher = players can fall farther before taking damage.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:MaxFallSpeedMultiplier" data-t="n" aria-label="Fall damage speed multiplier (slider)" min="0" max="10" step="0.1" value="1">
@@ -3980,6 +4067,7 @@ question:
 <div class="lab">XP: kills<span class="tag def">default</span>
 </div>
 <div class="key">KillXPMultiplier · Game.ini · default 1</div>
+<div class="help">Higher = more XP for kills.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:KillXPMultiplier" data-t="n" aria-label="XP: kills (slider)" min="0" max="20" step="0.1" value="1">
@@ -3993,6 +4081,7 @@ question:
 <div class="lab">XP: harvesting<span class="tag def">default</span>
 </div>
 <div class="key">HarvestXPMultiplier · Game.ini · default 1</div>
+<div class="help">Higher = more XP for gathering.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:HarvestXPMultiplier" data-t="n" aria-label="XP: harvesting (slider)" min="0" max="20" step="0.1" value="1">
@@ -4006,6 +4095,7 @@ question:
 <div class="lab">XP: crafting<span class="tag def">default</span>
 </div>
 <div class="key">CraftXPMultiplier · Game.ini · default 1</div>
+<div class="help">Higher = more XP for crafting.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:CraftXPMultiplier" data-t="n" aria-label="XP: crafting (slider)" min="0" max="20" step="0.1" value="1">
@@ -4019,6 +4109,7 @@ question:
 <div class="lab">XP: generic<span class="tag def">default</span>
 </div>
 <div class="key">GenericXPMultiplier · Game.ini · default 1</div>
+<div class="help">Higher = more XP earned slowly over time.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:GenericXPMultiplier" data-t="n" aria-label="XP: generic (slider)" min="0" max="20" step="0.1" value="1">
@@ -4032,6 +4123,7 @@ question:
 <div class="lab">XP: special (bosses, explorer notes)<span class="tag def">default</span>
 </div>
 <div class="key">SpecialXPMultiplier · Game.ini · default 1</div>
+<div class="help">Higher = more XP from special events like bosses and explorer notes.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:SpecialXPMultiplier" data-t="n" aria-label="XP: special (bosses, explorer notes) (slider)" min="0" max="20" step="0.1" value="1">
@@ -4058,6 +4150,7 @@ question:
 <div class="lab">Wild dino count<span class="tag def">default</span>
 </div>
 <div class="key">DinoCountMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Higher = more wild dinos, and more server load.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:DinoCountMultiplier" data-t="n" aria-label="Wild dino count (slider)" min="0" max="10" step="0.1" value="1">
@@ -4071,6 +4164,7 @@ question:
 <div class="lab">Wild dino damage<span class="tag def">default</span>
 </div>
 <div class="key">DinoDamageMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Higher = wild dinos hit harder.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:DinoDamageMultiplier" data-t="n" aria-label="Wild dino damage (slider)" min="0" max="10" step="0.1" value="1">
@@ -4084,6 +4178,7 @@ question:
 <div class="lab">Wild dino resistance (lower = tougher)<span class="tag def">default</span>
 </div>
 <div class="key">DinoResistanceMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Damage wild dinos take. Higher = they take more.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:DinoResistanceMultiplier" data-t="n" aria-label="Wild dino resistance (lower = tougher) (slider)" min="0" max="10" step="0.1" value="1">
@@ -4097,6 +4192,7 @@ question:
 <div class="lab">Tamed dino damage<span class="tag def">default</span>
 </div>
 <div class="key">TamedDinoDamageMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Higher = tames hit harder.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:TamedDinoDamageMultiplier" data-t="n" aria-label="Tamed dino damage (slider)" min="0" max="10" step="0.1" value="1">
@@ -4110,6 +4206,7 @@ question:
 <div class="lab">Tamed dino resistance (lower = tougher)<span class="tag def">default</span>
 </div>
 <div class="key">TamedDinoResistanceMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Damage tames take. Higher = they take more.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:TamedDinoResistanceMultiplier" data-t="n" aria-label="Tamed dino resistance (lower = tougher) (slider)" min="0" max="10" step="0.1" value="1">
@@ -4123,6 +4220,7 @@ question:
 <div class="lab">Dino food drain<span class="tag def">default</span>
 </div>
 <div class="key">DinoCharacterFoodDrainMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Higher = dinos get hungry faster (also speeds up taming).</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:DinoCharacterFoodDrainMultiplier" data-t="n" aria-label="Dino food drain (slider)" min="0" max="10" step="0.1" value="1">
@@ -4136,6 +4234,7 @@ question:
 <div class="lab">Dino stamina drain<span class="tag def">default</span>
 </div>
 <div class="key">DinoCharacterStaminaDrainMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Higher = dinos tire faster.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:DinoCharacterStaminaDrainMultiplier" data-t="n" aria-label="Dino stamina drain (slider)" min="0" max="10" step="0.1" value="1">
@@ -4149,6 +4248,7 @@ question:
 <div class="lab">Dino health regen<span class="tag def">default</span>
 </div>
 <div class="key">DinoCharacterHealthRecoveryMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Higher = dinos heal faster.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:DinoCharacterHealthRecoveryMultiplier" data-t="n" aria-label="Dino health regen (slider)" min="0" max="10" step="0.1" value="1">
@@ -4162,6 +4262,7 @@ question:
 <div class="lab">Tamed dino food drain<span class="tag def">default</span>
 </div>
 <div class="key">TamedDinoCharacterFoodDrainMultiplier · Game.ini · default 1</div>
+<div class="help">Higher = tames get hungry faster.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:TamedDinoCharacterFoodDrainMultiplier" data-t="n" aria-label="Tamed dino food drain (slider)" min="0" max="10" step="0.1" value="1">
@@ -4175,6 +4276,7 @@ question:
 <div class="lab">Wild dino food drain<span class="tag def">default</span>
 </div>
 <div class="key">WildDinoCharacterFoodDrainMultiplier · Game.ini · default 1</div>
+<div class="help">Higher = wild dinos get hungry faster, so taming goes quicker.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:WildDinoCharacterFoodDrainMultiplier" data-t="n" aria-label="Wild dino food drain (slider)" min="0" max="10" step="0.1" value="1">
@@ -4188,6 +4290,7 @@ question:
 <div class="lab">Tamed dino torpor drain<span class="tag def">default</span>
 </div>
 <div class="key">TamedDinoTorporDrainMultiplier · Game.ini · default 1</div>
+<div class="help">Higher = knocked-out tames wake up sooner.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:TamedDinoTorporDrainMultiplier" data-t="n" aria-label="Tamed dino torpor drain (slider)" min="0" max="10" step="0.1" value="1">
@@ -4201,6 +4304,7 @@ question:
 <div class="lab">Wild dino torpor drain<span class="tag def">default</span>
 </div>
 <div class="key">WildDinoTorporDrainMultiplier · Game.ini · default 1</div>
+<div class="help">Higher = knocked-out wild dinos wake up sooner, so taming needs more narcotics.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:WildDinoTorporDrainMultiplier" data-t="n" aria-label="Wild dino torpor drain (slider)" min="0" max="10" step="0.1" value="1">
@@ -4214,6 +4318,7 @@ question:
 <div class="lab">Raid dino food drain<span class="tag def">default</span>
 </div>
 <div class="key">RaidDinoCharacterFoodDrainMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Higher = tamed Titanosaurs starve sooner.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:RaidDinoCharacterFoodDrainMultiplier" data-t="n" aria-label="Raid dino food drain (slider)" min="0" max="10" step="0.1" value="1">
@@ -4227,6 +4332,7 @@ question:
 <div class="lab">Dino harvesting damage<span class="tag def">default</span>
 </div>
 <div class="key">DinoHarvestingDamageMultiplier · Game.ini · default 3.2</div>
+<div class="help">Higher = dinos gather faster.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:DinoHarvestingDamageMultiplier" data-t="n" aria-label="Dino harvesting damage (slider)" min="0" max="20" step="0.1" value="3.2">
@@ -4240,6 +4346,7 @@ question:
 <div class="lab">Turret damage to dinos<span class="tag def">default</span>
 </div>
 <div class="key">DinoTurretDamageMultiplier · Game.ini + GameUserSettings.ini · default 1</div>
+<div class="help">Damage turrets do to dinos. Higher = turrets are deadlier to dinos.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:DinoTurretDamageMultiplier" data-t="n" aria-label="Turret damage to dinos (slider)" min="0" max="20" step="0.1" value="1">
@@ -4253,6 +4360,7 @@ question:
 <div class="lab">Auto wild dino wipe (seconds, 0 = off)<span class="tag def">default</span>
 </div>
 <div class="key">ServerAutoForceRespawnWildDinosInterval · GameUserSettings.ini · default 0</div>
+<div class="help">Clears and respawns all wild dinos this often.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:ServerAutoForceRespawnWildDinosInterval" data-t="i" aria-label="Auto wild dino wipe (seconds, 0 = off) (slider)" min="0" max="604800" step="3600" value="0">
@@ -4266,6 +4374,7 @@ question:
 <div class="lab">Max dino XP (0 = default)<span class="tag def">default</span>
 </div>
 <div class="key">OverrideMaxExperiencePointsDino · Game.ini + GameUserSettings.ini · default 0</div>
+<div class="help">Caps the XP a tame can earn, which caps its levels.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:OverrideMaxExperiencePointsDino" data-t="i" aria-label="Max dino XP (0 = default) (slider)" min="0" max="2147483647" step="1000" value="0">
@@ -4278,6 +4387,7 @@ question:
 <div>
 <div class="lab">Server tame limit</div>
 <div class="key">MaxTamedDinos · GameUserSettings.ini · default 5000</div>
+<div class="help">Most tames on the whole server. Higher = more tames, and more lag.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:MaxTamedDinos" data-t="i" aria-label="Server tame limit (slider)" min="0" max="100000" step="100" value="5000">
@@ -4292,6 +4402,7 @@ question:
 <div class="lab">Per-tribe tame limit (0 = off)<span class="tag def">default</span>
 </div>
 <div class="key">MaxPersonalTamedDinos · GameUserSettings.ini · default 0</div>
+<div class="help">Most tames one tribe can own.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:MaxPersonalTamedDinos" data-t="i" aria-label="Per-tribe tame limit (0 = off) (slider)" min="0" max="10000" step="10" value="0">
@@ -4305,7 +4416,7 @@ question:
 <div class="lab">Soft tame limit (server-wide)<span class="tag def">default</span>
 </div>
 <div class="key">MaxTamedDinos_SoftTameLimit · GameUserSettings.ini · default 5000</div>
-<div class="help">Tames over this number are flagged for deletion after the countdown below</div>
+<div class="help">Tames over this number are flagged for deletion after the countdown below.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:MaxTamedDinos_SoftTameLimit" data-t="i" aria-label="Soft tame limit (server-wide) (slider)" min="0" max="100000" step="100" value="5000">
@@ -4319,6 +4430,7 @@ question:
 <div class="lab">Soft tame limit deletion countdown (seconds)<span class="tag def">default</span>
 </div>
 <div class="key">MaxTamedDinos_SoftTameLimit_CountdownForDeletionDuration · GameUserSettings.ini · default 604800</div>
+<div class="help">How long flagged tames have before deletion (604800 = 7 days).</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:MaxTamedDinos_SoftTameLimit_CountdownForDeletionDuration" data-t="i" aria-label="Soft tame limit deletion countdown (seconds) (slider)" min="0" max="2592000" step="3600" value="604800">
@@ -4332,6 +4444,7 @@ question:
 <div class="lab">Platform saddle counts as N tames<span class="tag def">default</span>
 </div>
 <div class="key">PersonalTamedDinosSaddleStructureCost · GameUserSettings.ini · default 0</div>
+<div class="help">A dino with a platform saddle counts as this many tames toward the tribe limit.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:PersonalTamedDinosSaddleStructureCost" data-t="i" aria-label="Platform saddle counts as N tames (slider)" min="0" max="100" step="1" value="0">
@@ -4345,6 +4458,7 @@ question:
 <div class="lab">Destroy tames over the limit<span class="tag def">default</span>
 </div>
 <div class="key">DestroyTamesOverTheSoftTameLimit · GameUserSettings.ini · default False</div>
+<div class="help">Really deletes tames over the soft limit once the countdown ends.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -4362,6 +4476,7 @@ question:
 <div class="lab">Destroy tames above level (0 = off)<span class="tag def">default</span>
 </div>
 <div class="key">DestroyTamesOverLevelClamp · Game.ini + GameUserSettings.ini · default 0</div>
+<div class="help">Tames above this level are deleted when the server starts.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:DestroyTamesOverLevelClamp" data-t="i" aria-label="Destroy tames above level (0 = off) (slider)" min="0" max="10000" step="1" value="0">
@@ -4375,6 +4490,7 @@ question:
 <div class="lab">Allow feeding Titanosaurs<span class="tag def">default</span>
 </div>
 <div class="key">AllowRaidDinoFeeding · GameUserSettings.ini · default False</div>
+<div class="help">Tamed Titanosaurs can be fed, so they don't starve.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -4391,6 +4507,7 @@ question:
 <div>
 <div class="lab">Flyers can carry in PvE</div>
 <div class="key">AllowFlyerCarryPvE · GameUserSettings.ini · default False</div>
+<div class="help">Flyers can pick up wild dinos in PvE.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -4409,6 +4526,7 @@ question:
 <div class="lab">Force flyers rideable on all maps<span class="tag def">default</span>
 </div>
 <div class="key">bForceCanRideFliers · Game.ini · default False</div>
+<div class="help">Flyers can be ridden even on maps that normally forbid it.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -4426,6 +4544,7 @@ question:
 <div class="lab">Allow unclaiming dinos<span class="tag def">default</span>
 </div>
 <div class="key">bAllowUnclaimDinos · Game.ini · default True</div>
+<div class="help">Owners can unclaim their tames.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -4443,6 +4562,7 @@ question:
 <div class="lab">Disable taming<span class="tag def">default</span>
 </div>
 <div class="key">bDisableDinoTaming · Game.ini · default False</div>
+<div class="help">No dinos can be tamed.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -4460,6 +4580,7 @@ question:
 <div class="lab">Disable riding<span class="tag def">default</span>
 </div>
 <div class="key">bDisableDinoRiding · Game.ini · default False</div>
+<div class="help">No dinos can be ridden.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -4477,6 +4598,7 @@ question:
 <div class="lab">Allow dinos on flyer platforms<span class="tag def">default</span>
 </div>
 <div class="key">bFlyerPlatformAllowUnalignedDinoBasing · Game.ini · default False</div>
+<div class="help">Dinos not allied with the owner can stand on a flying platform saddle.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -4494,6 +4616,7 @@ question:
 <div class="lab">Spikes damage riderless dinos<span class="tag def">default</span>
 </div>
 <div class="key">bPassiveDefensesDamageRiderlessDinos · Game.ini · default False</div>
+<div class="help">Spike walls also hurt dinos with no rider.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -4511,6 +4634,7 @@ question:
 <div class="lab">Disable dino decay (PvE)<span class="tag def">default</span>
 </div>
 <div class="key">DisableDinoDecayPvE · GameUserSettings.ini · default False</div>
+<div class="help">On PvE, tames of absent players never become claimable.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -4528,6 +4652,7 @@ question:
 <div class="lab">Dino decay in PvP<span class="tag def">default</span>
 </div>
 <div class="key">PvPDinoDecay · GameUserSettings.ini · default False</div>
+<div class="help">On PvP, tames of absent players become claimable after a while.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -4545,6 +4670,7 @@ question:
 <div class="lab">Auto-destroy decayed dinos<span class="tag def">default</span>
 </div>
 <div class="key">AutoDestroyDecayedDinos · GameUserSettings.ini · default False</div>
+<div class="help">Tames that have decayed are deleted instead of becoming claimable.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -4562,6 +4688,7 @@ question:
 <div class="lab">Dino decay period (PvE)<span class="tag def">default</span>
 </div>
 <div class="key">PvEDinoDecayPeriodMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Higher = longer before an absent player's tames decay.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:PvEDinoDecayPeriodMultiplier" data-t="n" aria-label="Dino decay period (PvE) (slider)" min="0" max="100" step="0.1" value="1">
@@ -4575,6 +4702,7 @@ question:
 <div class="lab">Cryo sickness in PvE<span class="tag def">default</span>
 </div>
 <div class="key">EnableCryoSicknessPVE · GameUserSettings.ini · default False</div>
+<div class="help">Dinos released from a cryopod are weakened for a while on PvE too.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -4592,6 +4720,7 @@ question:
 <div class="lab">Cryopod nerf<span class="tag def">default</span>
 </div>
 <div class="key">EnableCryopodNerf · GameUserSettings.ini · default False</div>
+<div class="help">Dinos just released from a cryopod deal less damage and take more for a while.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -4609,6 +4738,7 @@ question:
 <div class="lab">Cryopod nerf duration (seconds)<span class="tag def">default</span>
 </div>
 <div class="key">CryopodNerfDuration · GameUserSettings.ini · default 0</div>
+<div class="help">How long the cryopod nerf lasts. Higher = longer.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:CryopodNerfDuration" data-t="n" aria-label="Cryopod nerf duration (seconds) (slider)" min="0" max="600" step="1" value="0">
@@ -4622,6 +4752,7 @@ question:
 <div class="lab">Cryopod nerf damage multiplier<span class="tag def">default</span>
 </div>
 <div class="key">CryopodNerfDamageMult · GameUserSettings.ini · default 0.01</div>
+<div class="help">Damage a nerfed dino deals (0.01 = 1%). Lower = weaker.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:CryopodNerfDamageMult" data-t="n" aria-label="Cryopod nerf damage multiplier (slider)" min="0" max="1" step="0.1" value="0.01">
@@ -4635,6 +4766,7 @@ question:
 <div class="lab">Cryopod nerf incoming damage<span class="tag def">default</span>
 </div>
 <div class="key">CryopodNerfIncomingDamageMultPercent · GameUserSettings.ini · default 0</div>
+<div class="help">Extra damage a nerfed dino takes (0.25 = 25% more). Higher = harsher.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:CryopodNerfIncomingDamageMultPercent" data-t="n" aria-label="Cryopod nerf incoming damage (slider)" min="0" max="1" step="0.1" value="0">
@@ -4648,6 +4780,7 @@ question:
 <div class="lab">Allow cryopods near enemies<span class="tag def">default</span>
 </div>
 <div class="key">DisableCryopodEnemyCheck · GameUserSettings.ini · default False</div>
+<div class="help">Cryopods can be used with enemies nearby.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -4665,6 +4798,7 @@ question:
 <div class="lab">Cryopods work without fridge<span class="tag def">default</span>
 </div>
 <div class="key">DisableCryopodFridgeRequirement · GameUserSettings.ini · default False</div>
+<div class="help">Cryopods work without a powered Cryofridge nearby.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -4682,6 +4816,7 @@ question:
 <div class="lab">Disable mate boost<span class="tag def">default</span>
 </div>
 <div class="key">PreventMateBoost · GameUserSettings.ini · default False</div>
+<div class="help">Dinos don't get the mate boost buff from a partner nearby.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -4712,6 +4847,7 @@ question:
 <div class="lab">Wild dino count<span class="tag def">default</span>
 </div>
 <div class="key">DinoCountMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Higher = more wild dinos, and more server load.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:DinoCountMultiplier" data-t="n" aria-label="Wild dino count (slider)" min="0" max="10" step="0.1" value="1">
@@ -4725,6 +4861,7 @@ question:
 <div class="lab">Wild dino damage<span class="tag def">default</span>
 </div>
 <div class="key">DinoDamageMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Higher = wild dinos hit harder.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:DinoDamageMultiplier" data-t="n" aria-label="Wild dino damage (slider)" min="0" max="10" step="0.1" value="1">
@@ -4738,6 +4875,7 @@ question:
 <div class="lab">Wild dino resistance (lower = tougher)<span class="tag def">default</span>
 </div>
 <div class="key">DinoResistanceMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Damage wild dinos take. Higher = they take more.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:DinoResistanceMultiplier" data-t="n" aria-label="Wild dino resistance (lower = tougher) (slider)" min="0" max="10" step="0.1" value="1">
@@ -4751,6 +4889,7 @@ question:
 <div class="lab">Tamed dino damage<span class="tag def">default</span>
 </div>
 <div class="key">TamedDinoDamageMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Higher = tames hit harder.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:TamedDinoDamageMultiplier" data-t="n" aria-label="Tamed dino damage (slider)" min="0" max="10" step="0.1" value="1">
@@ -4764,6 +4903,7 @@ question:
 <div class="lab">Tamed dino resistance (lower = tougher)<span class="tag def">default</span>
 </div>
 <div class="key">TamedDinoResistanceMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Damage tames take. Higher = they take more.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:TamedDinoResistanceMultiplier" data-t="n" aria-label="Tamed dino resistance (lower = tougher) (slider)" min="0" max="10" step="0.1" value="1">
@@ -4777,6 +4917,7 @@ question:
 <div class="lab">Dino food drain<span class="tag def">default</span>
 </div>
 <div class="key">DinoCharacterFoodDrainMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Higher = dinos get hungry faster (also speeds up taming).</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:DinoCharacterFoodDrainMultiplier" data-t="n" aria-label="Dino food drain (slider)" min="0" max="10" step="0.1" value="1">
@@ -4790,6 +4931,7 @@ question:
 <div class="lab">Dino stamina drain<span class="tag def">default</span>
 </div>
 <div class="key">DinoCharacterStaminaDrainMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Higher = dinos tire faster.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:DinoCharacterStaminaDrainMultiplier" data-t="n" aria-label="Dino stamina drain (slider)" min="0" max="10" step="0.1" value="1">
@@ -4803,6 +4945,7 @@ question:
 <div class="lab">Dino health regen<span class="tag def">default</span>
 </div>
 <div class="key">DinoCharacterHealthRecoveryMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Higher = dinos heal faster.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:DinoCharacterHealthRecoveryMultiplier" data-t="n" aria-label="Dino health regen (slider)" min="0" max="10" step="0.1" value="1">
@@ -4816,6 +4959,7 @@ question:
 <div class="lab">Tamed dino food drain<span class="tag def">default</span>
 </div>
 <div class="key">TamedDinoCharacterFoodDrainMultiplier · Game.ini · default 1</div>
+<div class="help">Higher = tames get hungry faster.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:TamedDinoCharacterFoodDrainMultiplier" data-t="n" aria-label="Tamed dino food drain (slider)" min="0" max="10" step="0.1" value="1">
@@ -4829,6 +4973,7 @@ question:
 <div class="lab">Wild dino food drain<span class="tag def">default</span>
 </div>
 <div class="key">WildDinoCharacterFoodDrainMultiplier · Game.ini · default 1</div>
+<div class="help">Higher = wild dinos get hungry faster, so taming goes quicker.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:WildDinoCharacterFoodDrainMultiplier" data-t="n" aria-label="Wild dino food drain (slider)" min="0" max="10" step="0.1" value="1">
@@ -4842,6 +4987,7 @@ question:
 <div class="lab">Tamed dino torpor drain<span class="tag def">default</span>
 </div>
 <div class="key">TamedDinoTorporDrainMultiplier · Game.ini · default 1</div>
+<div class="help">Higher = knocked-out tames wake up sooner.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:TamedDinoTorporDrainMultiplier" data-t="n" aria-label="Tamed dino torpor drain (slider)" min="0" max="10" step="0.1" value="1">
@@ -4855,6 +5001,7 @@ question:
 <div class="lab">Wild dino torpor drain<span class="tag def">default</span>
 </div>
 <div class="key">WildDinoTorporDrainMultiplier · Game.ini · default 1</div>
+<div class="help">Higher = knocked-out wild dinos wake up sooner, so taming needs more narcotics.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:WildDinoTorporDrainMultiplier" data-t="n" aria-label="Wild dino torpor drain (slider)" min="0" max="10" step="0.1" value="1">
@@ -4868,6 +5015,7 @@ question:
 <div class="lab">Raid dino food drain<span class="tag def">default</span>
 </div>
 <div class="key">RaidDinoCharacterFoodDrainMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Higher = tamed Titanosaurs starve sooner.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:RaidDinoCharacterFoodDrainMultiplier" data-t="n" aria-label="Raid dino food drain (slider)" min="0" max="10" step="0.1" value="1">
@@ -4881,6 +5029,7 @@ question:
 <div class="lab">Dino harvesting damage<span class="tag def">default</span>
 </div>
 <div class="key">DinoHarvestingDamageMultiplier · Game.ini · default 3.2</div>
+<div class="help">Higher = dinos gather faster.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:DinoHarvestingDamageMultiplier" data-t="n" aria-label="Dino harvesting damage (slider)" min="0" max="20" step="0.1" value="3.2">
@@ -4894,6 +5043,7 @@ question:
 <div class="lab">Turret damage to dinos<span class="tag def">default</span>
 </div>
 <div class="key">DinoTurretDamageMultiplier · Game.ini + GameUserSettings.ini · default 1</div>
+<div class="help">Damage turrets do to dinos. Higher = turrets are deadlier to dinos.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:DinoTurretDamageMultiplier" data-t="n" aria-label="Turret damage to dinos (slider)" min="0" max="20" step="0.1" value="1">
@@ -4907,6 +5057,7 @@ question:
 <div class="lab">Auto wild dino wipe (seconds, 0 = off)<span class="tag def">default</span>
 </div>
 <div class="key">ServerAutoForceRespawnWildDinosInterval · GameUserSettings.ini · default 0</div>
+<div class="help">Clears and respawns all wild dinos this often.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:ServerAutoForceRespawnWildDinosInterval" data-t="i" aria-label="Auto wild dino wipe (seconds, 0 = off) (slider)" min="0" max="604800" step="3600" value="0">
@@ -4920,6 +5071,7 @@ question:
 <div class="lab">Max dino XP (0 = default)<span class="tag def">default</span>
 </div>
 <div class="key">OverrideMaxExperiencePointsDino · Game.ini + GameUserSettings.ini · default 0</div>
+<div class="help">Caps the XP a tame can earn, which caps its levels.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:OverrideMaxExperiencePointsDino" data-t="i" aria-label="Max dino XP (0 = default) (slider)" min="0" max="2147483647" step="1000" value="0">
@@ -4932,6 +5084,7 @@ question:
 <div>
 <div class="lab">Server tame limit</div>
 <div class="key">MaxTamedDinos · GameUserSettings.ini · default 5000</div>
+<div class="help">Most tames on the whole server. Higher = more tames, and more lag.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:MaxTamedDinos" data-t="i" aria-label="Server tame limit (slider)" min="0" max="100000" step="100" value="5000">
@@ -4946,6 +5099,7 @@ question:
 <div class="lab">Per-tribe tame limit (0 = off)<span class="tag def">default</span>
 </div>
 <div class="key">MaxPersonalTamedDinos · GameUserSettings.ini · default 0</div>
+<div class="help">Most tames one tribe can own.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:MaxPersonalTamedDinos" data-t="i" aria-label="Per-tribe tame limit (0 = off) (slider)" min="0" max="10000" step="10" value="0">
@@ -4959,7 +5113,7 @@ question:
 <div class="lab">Soft tame limit (server-wide)<span class="tag def">default</span>
 </div>
 <div class="key">MaxTamedDinos_SoftTameLimit · GameUserSettings.ini · default 5000</div>
-<div class="help">Tames over this number are flagged for deletion after the countdown below</div>
+<div class="help">Tames over this number are flagged for deletion after the countdown below.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:MaxTamedDinos_SoftTameLimit" data-t="i" aria-label="Soft tame limit (server-wide) (slider)" min="0" max="100000" step="100" value="5000">
@@ -4973,6 +5127,7 @@ question:
 <div class="lab">Soft tame limit deletion countdown (seconds)<span class="tag def">default</span>
 </div>
 <div class="key">MaxTamedDinos_SoftTameLimit_CountdownForDeletionDuration · GameUserSettings.ini · default 604800</div>
+<div class="help">How long flagged tames have before deletion (604800 = 7 days).</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:MaxTamedDinos_SoftTameLimit_CountdownForDeletionDuration" data-t="i" aria-label="Soft tame limit deletion countdown (seconds) (slider)" min="0" max="2592000" step="3600" value="604800">
@@ -4986,6 +5141,7 @@ question:
 <div class="lab">Platform saddle counts as N tames<span class="tag def">default</span>
 </div>
 <div class="key">PersonalTamedDinosSaddleStructureCost · GameUserSettings.ini · default 0</div>
+<div class="help">A dino with a platform saddle counts as this many tames toward the tribe limit.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:PersonalTamedDinosSaddleStructureCost" data-t="i" aria-label="Platform saddle counts as N tames (slider)" min="0" max="100" step="1" value="0">
@@ -4999,6 +5155,7 @@ question:
 <div class="lab">Destroy tames over the limit<span class="tag def">default</span>
 </div>
 <div class="key">DestroyTamesOverTheSoftTameLimit · GameUserSettings.ini · default False</div>
+<div class="help">Really deletes tames over the soft limit once the countdown ends.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -5016,6 +5173,7 @@ question:
 <div class="lab">Destroy tames above level (0 = off)<span class="tag def">default</span>
 </div>
 <div class="key">DestroyTamesOverLevelClamp · Game.ini + GameUserSettings.ini · default 0</div>
+<div class="help">Tames above this level are deleted when the server starts.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:DestroyTamesOverLevelClamp" data-t="i" aria-label="Destroy tames above level (0 = off) (slider)" min="0" max="10000" step="1" value="0">
@@ -5029,6 +5187,7 @@ question:
 <div class="lab">Allow feeding Titanosaurs<span class="tag def">default</span>
 </div>
 <div class="key">AllowRaidDinoFeeding · GameUserSettings.ini · default False</div>
+<div class="help">Tamed Titanosaurs can be fed, so they don't starve.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -5045,6 +5204,7 @@ question:
 <div>
 <div class="lab">Flyers can carry in PvE</div>
 <div class="key">AllowFlyerCarryPvE · GameUserSettings.ini · default False</div>
+<div class="help">Flyers can pick up wild dinos in PvE.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -5063,6 +5223,7 @@ question:
 <div class="lab">Force flyers rideable on all maps<span class="tag def">default</span>
 </div>
 <div class="key">bForceCanRideFliers · Game.ini · default False</div>
+<div class="help">Flyers can be ridden even on maps that normally forbid it.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -5080,6 +5241,7 @@ question:
 <div class="lab">Allow unclaiming dinos<span class="tag def">default</span>
 </div>
 <div class="key">bAllowUnclaimDinos · Game.ini · default True</div>
+<div class="help">Owners can unclaim their tames.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -5097,6 +5259,7 @@ question:
 <div class="lab">Disable taming<span class="tag def">default</span>
 </div>
 <div class="key">bDisableDinoTaming · Game.ini · default False</div>
+<div class="help">No dinos can be tamed.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -5114,6 +5277,7 @@ question:
 <div class="lab">Disable riding<span class="tag def">default</span>
 </div>
 <div class="key">bDisableDinoRiding · Game.ini · default False</div>
+<div class="help">No dinos can be ridden.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -5131,6 +5295,7 @@ question:
 <div class="lab">Allow dinos on flyer platforms<span class="tag def">default</span>
 </div>
 <div class="key">bFlyerPlatformAllowUnalignedDinoBasing · Game.ini · default False</div>
+<div class="help">Dinos not allied with the owner can stand on a flying platform saddle.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -5148,6 +5313,7 @@ question:
 <div class="lab">Spikes damage riderless dinos<span class="tag def">default</span>
 </div>
 <div class="key">bPassiveDefensesDamageRiderlessDinos · Game.ini · default False</div>
+<div class="help">Spike walls also hurt dinos with no rider.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -5165,6 +5331,7 @@ question:
 <div class="lab">Disable dino decay (PvE)<span class="tag def">default</span>
 </div>
 <div class="key">DisableDinoDecayPvE · GameUserSettings.ini · default False</div>
+<div class="help">On PvE, tames of absent players never become claimable.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -5182,6 +5349,7 @@ question:
 <div class="lab">Dino decay in PvP<span class="tag def">default</span>
 </div>
 <div class="key">PvPDinoDecay · GameUserSettings.ini · default False</div>
+<div class="help">On PvP, tames of absent players become claimable after a while.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -5199,6 +5367,7 @@ question:
 <div class="lab">Auto-destroy decayed dinos<span class="tag def">default</span>
 </div>
 <div class="key">AutoDestroyDecayedDinos · GameUserSettings.ini · default False</div>
+<div class="help">Tames that have decayed are deleted instead of becoming claimable.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -5216,6 +5385,7 @@ question:
 <div class="lab">Dino decay period (PvE)<span class="tag def">default</span>
 </div>
 <div class="key">PvEDinoDecayPeriodMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Higher = longer before an absent player's tames decay.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:PvEDinoDecayPeriodMultiplier" data-t="n" aria-label="Dino decay period (PvE) (slider)" min="0" max="100" step="0.1" value="1">
@@ -5229,6 +5399,7 @@ question:
 <div class="lab">Cryo sickness in PvE<span class="tag def">default</span>
 </div>
 <div class="key">EnableCryoSicknessPVE · GameUserSettings.ini · default False</div>
+<div class="help">Dinos released from a cryopod are weakened for a while on PvE too.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -5246,6 +5417,7 @@ question:
 <div class="lab">Cryopod nerf<span class="tag def">default</span>
 </div>
 <div class="key">EnableCryopodNerf · GameUserSettings.ini · default False</div>
+<div class="help">Dinos just released from a cryopod deal less damage and take more for a while.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -5263,6 +5435,7 @@ question:
 <div class="lab">Cryopod nerf duration (seconds)<span class="tag def">default</span>
 </div>
 <div class="key">CryopodNerfDuration · GameUserSettings.ini · default 0</div>
+<div class="help">How long the cryopod nerf lasts. Higher = longer.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:CryopodNerfDuration" data-t="n" aria-label="Cryopod nerf duration (seconds) (slider)" min="0" max="600" step="1" value="0">
@@ -5276,6 +5449,7 @@ question:
 <div class="lab">Cryopod nerf damage multiplier<span class="tag def">default</span>
 </div>
 <div class="key">CryopodNerfDamageMult · GameUserSettings.ini · default 0.01</div>
+<div class="help">Damage a nerfed dino deals (0.01 = 1%). Lower = weaker.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:CryopodNerfDamageMult" data-t="n" aria-label="Cryopod nerf damage multiplier (slider)" min="0" max="1" step="0.1" value="0.01">
@@ -5289,6 +5463,7 @@ question:
 <div class="lab">Cryopod nerf incoming damage<span class="tag def">default</span>
 </div>
 <div class="key">CryopodNerfIncomingDamageMultPercent · GameUserSettings.ini · default 0</div>
+<div class="help">Extra damage a nerfed dino takes (0.25 = 25% more). Higher = harsher.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:CryopodNerfIncomingDamageMultPercent" data-t="n" aria-label="Cryopod nerf incoming damage (slider)" min="0" max="1" step="0.1" value="0">
@@ -5302,6 +5477,7 @@ question:
 <div class="lab">Allow cryopods near enemies<span class="tag def">default</span>
 </div>
 <div class="key">DisableCryopodEnemyCheck · GameUserSettings.ini · default False</div>
+<div class="help">Cryopods can be used with enemies nearby.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -5319,6 +5495,7 @@ question:
 <div class="lab">Cryopods work without fridge<span class="tag def">default</span>
 </div>
 <div class="key">DisableCryopodFridgeRequirement · GameUserSettings.ini · default False</div>
+<div class="help">Cryopods work without a powered Cryofridge nearby.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -5336,6 +5513,7 @@ question:
 <div class="lab">Disable mate boost<span class="tag def">default</span>
 </div>
 <div class="key">PreventMateBoost · GameUserSettings.ini · default False</div>
+<div class="help">Dinos don't get the mate boost buff from a partner nearby.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -5741,6 +5919,7 @@ question:
 <div class="lab">Spectator password<span class="tag def">default</span>
 </div>
 <div class="key">SpectatorPassword · GameUserSettings.ini</div>
+<div class="help">Lets someone watch the server as a spectator without admin rights.</div>
 </div>
 <div class="ctl">
 <input type="password" class="unset" data-id="c:SpectatorPassword" data-t="p" aria-label="Spectator password" value="" autocomplete="off">
@@ -5768,6 +5947,7 @@ question:
 <div>
 <div class="lab">Message of the day</div>
 <div class="key">Message · GameUserSettings.ini</div>
+<div class="help">Shown to each player when they join.</div>
 </div>
 <div class="ctl">
 <input type="text" class="" data-id="c:Message" data-t="s" aria-label="Message of the day" value="Welcome">
@@ -5781,6 +5961,7 @@ question:
 <div class="lab">Message of the day duration (seconds)<span class="tag def">default</span>
 </div>
 <div class="key">Duration · GameUserSettings.ini · default 20</div>
+<div class="help">How long the message of the day stays on screen.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:Duration" data-t="i" aria-label="Message of the day duration (seconds) (slider)" min="0" max="300" step="1" value="20">
@@ -5794,6 +5975,7 @@ question:
 <div class="lab">RCON enabled<span class="tag def">default</span>
 </div>
 <div class="key">RCONEnabled · GameUserSettings.ini · default True</div>
+<div class="help">Remote admin console that tools like this manager use to send commands and read the player list.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -5811,7 +5993,7 @@ question:
 <div class="lab">RCON port<span class="tag def">default</span>
 </div>
 <div class="key">RCONPort · GameUserSettings.ini · default 27020</div>
-<div class="help">Set by RCON_PORT in compose.yaml</div>
+<div class="help">Port the remote admin console listens on. Set by RCON_PORT in compose.yaml.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:RCONPort" data-t="i" aria-label="RCON port (slider)" min="1" max="65535" step="1" value="27020">
@@ -5825,6 +6007,7 @@ question:
 <div class="lab">RCON game log buffer (lines)<span class="tag def">default</span>
 </div>
 <div class="key">RCONServerGameLogBuffer · GameUserSettings.ini · default 600</div>
+<div class="help">How many game log lines RCON keeps. Higher = more history.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:RCONServerGameLogBuffer" data-t="i" aria-label="RCON game log buffer (lines) (slider)" min="0" max="10000" step="50" value="600">
@@ -5838,6 +6021,7 @@ question:
 <div class="lab">Send tribe logs to RCON<span class="tag def">default</span>
 </div>
 <div class="key">ServerRCONOutputTribeLogs · GameUserSettings.ini · default False</div>
+<div class="help">Also send tribe log lines to the RCON game log.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -5855,6 +6039,7 @@ question:
 <div class="lab">Log admin commands to chat<span class="tag def">default</span>
 </div>
 <div class="key">AdminLogging · GameUserSettings.ini · default False</div>
+<div class="help">Shows every admin command to all players in chat.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -5872,6 +6057,7 @@ question:
 <div class="lab">Notify admin commands in chat<span class="tag def">default</span>
 </div>
 <div class="key">NotifyAdminCommandsInChat · Game.ini + GameUserSettings.ini · default False</div>
+<div class="help">Shows admin commands in chat to other admins only.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -5889,6 +6075,7 @@ question:
 <div class="lab">Auto-save every (minutes)<span class="tag def">default</span>
 </div>
 <div class="key">AutoSavePeriodMinutes · GameUserSettings.ini · default 15</div>
+<div class="help">Lower = less progress lost after a crash, but more frequent short save stutters.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:AutoSavePeriodMinutes" data-t="n" aria-label="Auto-save every (minutes) (slider)" min="1" max="120" step="1" value="15">
@@ -5902,7 +6089,7 @@ question:
 <div class="lab">Kick idle players after (seconds)<span class="tag def">default</span>
 </div>
 <div class="key">KickIdlePlayersPeriod · GameUserSettings.ini · default 3600</div>
-<div class="help">Only works with the “Kick idle players” launch option turned on</div>
+<div class="help">Idle players are kicked after this long. Only works with the “Kick idle players” launch option turned on.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:KickIdlePlayersPeriod" data-t="i" aria-label="Kick idle players after (seconds) (slider)" min="0" max="86400" step="60" value="3600">
@@ -5916,6 +6103,7 @@ question:
 <div class="lab">Ban list URL<span class="tag def">default</span>
 </div>
 <div class="key">BanListURL · GameUserSettings.ini</div>
+<div class="help">Web address of a shared ban list the server reads.</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:BanListURL" data-t="s" aria-label="Ban list URL" value="">
@@ -5928,6 +6116,7 @@ question:
 <div class="lab">Dynamic config URL<span class="tag def">default</span>
 </div>
 <div class="key">CustomDynamicConfigUrl · GameUserSettings.ini</div>
+<div class="help">Web address of a dynamic config file that changes rates without a restart (needs -UseDynamicConfig).</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:CustomDynamicConfigUrl" data-t="s" aria-label="Dynamic config URL" value="">
@@ -5940,6 +6129,7 @@ question:
 <div class="lab">Live tuning URL<span class="tag def">default</span>
 </div>
 <div class="key">CustomLiveTuningUrl · GameUserSettings.ini</div>
+<div class="help">Web address of a custom live tuning file, used instead of the official one.</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:CustomLiveTuningUrl" data-t="s" aria-label="Live tuning URL" value="">
@@ -5966,6 +6156,7 @@ question:
 <div class="lab">Show anniversary content<span class="tag def">default</span>
 </div>
 <div class="key">ShowAnniversaryContent · GameUserSettings.ini · default True</div>
+<div class="help">Shows the anniversary event content (decorations and items).</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -6371,6 +6562,7 @@ question:
 <div class="lab">Spectator password<span class="tag def">default</span>
 </div>
 <div class="key">SpectatorPassword · GameUserSettings.ini</div>
+<div class="help">Lets someone watch the server as a spectator without admin rights.</div>
 </div>
 <div class="ctl">
 <input type="password" class="unset" data-id="c:SpectatorPassword" data-t="p" aria-label="Spectator password" value="" autocomplete="off">
@@ -6398,6 +6590,7 @@ question:
 <div>
 <div class="lab">Message of the day</div>
 <div class="key">Message · GameUserSettings.ini</div>
+<div class="help">Shown to each player when they join.</div>
 </div>
 <div class="ctl">
 <input type="text" class="" data-id="c:Message" data-t="s" aria-label="Message of the day" value="Welcome">
@@ -6411,6 +6604,7 @@ question:
 <div class="lab">Message of the day duration (seconds)<span class="tag def">default</span>
 </div>
 <div class="key">Duration · GameUserSettings.ini · default 20</div>
+<div class="help">How long the message of the day stays on screen.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:Duration" data-t="i" aria-label="Message of the day duration (seconds) (slider)" min="0" max="300" step="1" value="20">
@@ -6424,6 +6618,7 @@ question:
 <div class="lab">RCON enabled<span class="tag def">default</span>
 </div>
 <div class="key">RCONEnabled · GameUserSettings.ini · default True</div>
+<div class="help">Remote admin console that tools like this manager use to send commands and read the player list.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -6441,7 +6636,7 @@ question:
 <div class="lab">RCON port<span class="tag def">default</span>
 </div>
 <div class="key">RCONPort · GameUserSettings.ini · default 27020</div>
-<div class="help">Set by RCON_PORT in compose.yaml</div>
+<div class="help">Port the remote admin console listens on. Set by RCON_PORT in compose.yaml.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:RCONPort" data-t="i" aria-label="RCON port (slider)" min="1" max="65535" step="1" value="27020">
@@ -6455,6 +6650,7 @@ question:
 <div class="lab">RCON game log buffer (lines)<span class="tag def">default</span>
 </div>
 <div class="key">RCONServerGameLogBuffer · GameUserSettings.ini · default 600</div>
+<div class="help">How many game log lines RCON keeps. Higher = more history.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:RCONServerGameLogBuffer" data-t="i" aria-label="RCON game log buffer (lines) (slider)" min="0" max="10000" step="50" value="600">
@@ -6468,6 +6664,7 @@ question:
 <div class="lab">Send tribe logs to RCON<span class="tag def">default</span>
 </div>
 <div class="key">ServerRCONOutputTribeLogs · GameUserSettings.ini · default False</div>
+<div class="help">Also send tribe log lines to the RCON game log.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -6485,6 +6682,7 @@ question:
 <div class="lab">Log admin commands to chat<span class="tag def">default</span>
 </div>
 <div class="key">AdminLogging · GameUserSettings.ini · default False</div>
+<div class="help">Shows every admin command to all players in chat.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -6502,6 +6700,7 @@ question:
 <div class="lab">Notify admin commands in chat<span class="tag def">default</span>
 </div>
 <div class="key">NotifyAdminCommandsInChat · Game.ini + GameUserSettings.ini · default False</div>
+<div class="help">Shows admin commands in chat to other admins only.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -6519,6 +6718,7 @@ question:
 <div class="lab">Auto-save every (minutes)<span class="tag def">default</span>
 </div>
 <div class="key">AutoSavePeriodMinutes · GameUserSettings.ini · default 15</div>
+<div class="help">Lower = less progress lost after a crash, but more frequent short save stutters.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:AutoSavePeriodMinutes" data-t="n" aria-label="Auto-save every (minutes) (slider)" min="1" max="120" step="1" value="15">
@@ -6532,7 +6732,7 @@ question:
 <div class="lab">Kick idle players after (seconds)<span class="tag def">default</span>
 </div>
 <div class="key">KickIdlePlayersPeriod · GameUserSettings.ini · default 3600</div>
-<div class="help">Only works with the “Kick idle players” launch option turned on</div>
+<div class="help">Idle players are kicked after this long. Only works with the “Kick idle players” launch option turned on.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:KickIdlePlayersPeriod" data-t="i" aria-label="Kick idle players after (seconds) (slider)" min="0" max="86400" step="60" value="3600">
@@ -6546,6 +6746,7 @@ question:
 <div class="lab">Ban list URL<span class="tag def">default</span>
 </div>
 <div class="key">BanListURL · GameUserSettings.ini</div>
+<div class="help">Web address of a shared ban list the server reads.</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:BanListURL" data-t="s" aria-label="Ban list URL" value="">
@@ -6558,6 +6759,7 @@ question:
 <div class="lab">Dynamic config URL<span class="tag def">default</span>
 </div>
 <div class="key">CustomDynamicConfigUrl · GameUserSettings.ini</div>
+<div class="help">Web address of a dynamic config file that changes rates without a restart (needs -UseDynamicConfig).</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:CustomDynamicConfigUrl" data-t="s" aria-label="Dynamic config URL" value="">
@@ -6570,6 +6772,7 @@ question:
 <div class="lab">Live tuning URL<span class="tag def">default</span>
 </div>
 <div class="key">CustomLiveTuningUrl · GameUserSettings.ini</div>
+<div class="help">Web address of a custom live tuning file, used instead of the official one.</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:CustomLiveTuningUrl" data-t="s" aria-label="Live tuning URL" value="">
@@ -6596,6 +6799,7 @@ question:
 <div class="lab">Show anniversary content<span class="tag def">default</span>
 </div>
 <div class="key">ShowAnniversaryContent · GameUserSettings.ini · default True</div>
+<div class="help">Shows the anniversary event content (decorations and items).</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -7002,6 +7206,7 @@ question:
 <div class="lab">Spectator password<span class="tag def">default</span>
 </div>
 <div class="key">SpectatorPassword · GameUserSettings.ini</div>
+<div class="help">Lets someone watch the server as a spectator without admin rights.</div>
 </div>
 <div class="ctl">
 <input type="password" class="unset" data-id="c:SpectatorPassword" data-t="p" aria-label="Spectator password" value="" autocomplete="off">
@@ -7029,6 +7234,7 @@ question:
 <div>
 <div class="lab">Message of the day</div>
 <div class="key">Message · GameUserSettings.ini</div>
+<div class="help">Shown to each player when they join.</div>
 </div>
 <div class="ctl">
 <input type="text" class="" data-id="c:Message" data-t="s" aria-label="Message of the day" value="Welcome">
@@ -7042,6 +7248,7 @@ question:
 <div class="lab">Message of the day duration (seconds)<span class="tag def">default</span>
 </div>
 <div class="key">Duration · GameUserSettings.ini · default 20</div>
+<div class="help">How long the message of the day stays on screen.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:Duration" data-t="i" aria-label="Message of the day duration (seconds) (slider)" min="0" max="300" step="1" value="20">
@@ -7055,6 +7262,7 @@ question:
 <div class="lab">RCON enabled<span class="tag def">default</span>
 </div>
 <div class="key">RCONEnabled · GameUserSettings.ini · default True</div>
+<div class="help">Remote admin console that tools like this manager use to send commands and read the player list.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -7072,7 +7280,7 @@ question:
 <div class="lab">RCON port<span class="tag def">default</span>
 </div>
 <div class="key">RCONPort · GameUserSettings.ini · default 27020</div>
-<div class="help">Set by RCON_PORT in compose.yaml</div>
+<div class="help">Port the remote admin console listens on. Set by RCON_PORT in compose.yaml.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:RCONPort" data-t="i" aria-label="RCON port (slider)" min="1" max="65535" step="1" value="27020">
@@ -7086,6 +7294,7 @@ question:
 <div class="lab">RCON game log buffer (lines)<span class="tag def">default</span>
 </div>
 <div class="key">RCONServerGameLogBuffer · GameUserSettings.ini · default 600</div>
+<div class="help">How many game log lines RCON keeps. Higher = more history.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:RCONServerGameLogBuffer" data-t="i" aria-label="RCON game log buffer (lines) (slider)" min="0" max="10000" step="50" value="600">
@@ -7099,6 +7308,7 @@ question:
 <div class="lab">Send tribe logs to RCON<span class="tag def">default</span>
 </div>
 <div class="key">ServerRCONOutputTribeLogs · GameUserSettings.ini · default False</div>
+<div class="help">Also send tribe log lines to the RCON game log.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -7116,6 +7326,7 @@ question:
 <div class="lab">Log admin commands to chat<span class="tag def">default</span>
 </div>
 <div class="key">AdminLogging · GameUserSettings.ini · default False</div>
+<div class="help">Shows every admin command to all players in chat.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -7133,6 +7344,7 @@ question:
 <div class="lab">Notify admin commands in chat<span class="tag def">default</span>
 </div>
 <div class="key">NotifyAdminCommandsInChat · Game.ini + GameUserSettings.ini · default False</div>
+<div class="help">Shows admin commands in chat to other admins only.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -7150,6 +7362,7 @@ question:
 <div class="lab">Auto-save every (minutes)<span class="tag def">default</span>
 </div>
 <div class="key">AutoSavePeriodMinutes · GameUserSettings.ini · default 15</div>
+<div class="help">Lower = less progress lost after a crash, but more frequent short save stutters.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:AutoSavePeriodMinutes" data-t="n" aria-label="Auto-save every (minutes) (slider)" min="1" max="120" step="1" value="15">
@@ -7163,7 +7376,7 @@ question:
 <div class="lab">Kick idle players after (seconds)<span class="tag def">default</span>
 </div>
 <div class="key">KickIdlePlayersPeriod · GameUserSettings.ini · default 3600</div>
-<div class="help">Only works with the “Kick idle players” launch option turned on</div>
+<div class="help">Idle players are kicked after this long. Only works with the “Kick idle players” launch option turned on.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:KickIdlePlayersPeriod" data-t="i" aria-label="Kick idle players after (seconds) (slider)" min="0" max="86400" step="60" value="3600">
@@ -7177,6 +7390,7 @@ question:
 <div class="lab">Ban list URL<span class="tag def">default</span>
 </div>
 <div class="key">BanListURL · GameUserSettings.ini</div>
+<div class="help">Web address of a shared ban list the server reads.</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:BanListURL" data-t="s" aria-label="Ban list URL" value="">
@@ -7189,6 +7403,7 @@ question:
 <div class="lab">Dynamic config URL<span class="tag def">default</span>
 </div>
 <div class="key">CustomDynamicConfigUrl · GameUserSettings.ini</div>
+<div class="help">Web address of a dynamic config file that changes rates without a restart (needs -UseDynamicConfig).</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:CustomDynamicConfigUrl" data-t="s" aria-label="Dynamic config URL" value="">
@@ -7201,6 +7416,7 @@ question:
 <div class="lab">Live tuning URL<span class="tag def">default</span>
 </div>
 <div class="key">CustomLiveTuningUrl · GameUserSettings.ini</div>
+<div class="help">Web address of a custom live tuning file, used instead of the official one.</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:CustomLiveTuningUrl" data-t="s" aria-label="Live tuning URL" value="">
@@ -7227,6 +7443,7 @@ question:
 <div class="lab">Show anniversary content<span class="tag def">default</span>
 </div>
 <div class="key">ShowAnniversaryContent · GameUserSettings.ini · default True</div>
+<div class="help">Shows the anniversary event content (decorations and items).</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -7633,6 +7850,7 @@ question:
 <div class="lab">Spectator password<span class="tag def">default</span>
 </div>
 <div class="key">SpectatorPassword · GameUserSettings.ini</div>
+<div class="help">Lets someone watch the server as a spectator without admin rights.</div>
 </div>
 <div class="ctl">
 <input type="password" class="unset" data-id="c:SpectatorPassword" data-t="p" aria-label="Spectator password" value="" autocomplete="off">
@@ -7660,6 +7878,7 @@ question:
 <div>
 <div class="lab">Message of the day</div>
 <div class="key">Message · GameUserSettings.ini</div>
+<div class="help">Shown to each player when they join.</div>
 </div>
 <div class="ctl">
 <input type="text" class="" data-id="c:Message" data-t="s" aria-label="Message of the day" value="Welcome">
@@ -7673,6 +7892,7 @@ question:
 <div class="lab">Message of the day duration (seconds)<span class="tag def">default</span>
 </div>
 <div class="key">Duration · GameUserSettings.ini · default 20</div>
+<div class="help">How long the message of the day stays on screen.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:Duration" data-t="i" aria-label="Message of the day duration (seconds) (slider)" min="0" max="300" step="1" value="20">
@@ -7686,6 +7906,7 @@ question:
 <div class="lab">RCON enabled<span class="tag def">default</span>
 </div>
 <div class="key">RCONEnabled · GameUserSettings.ini · default True</div>
+<div class="help">Remote admin console that tools like this manager use to send commands and read the player list.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -7703,7 +7924,7 @@ question:
 <div class="lab">RCON port<span class="tag def">default</span>
 </div>
 <div class="key">RCONPort · GameUserSettings.ini · default 27020</div>
-<div class="help">Set by RCON_PORT in compose.yaml</div>
+<div class="help">Port the remote admin console listens on. Set by RCON_PORT in compose.yaml.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:RCONPort" data-t="i" aria-label="RCON port (slider)" min="1" max="65535" step="1" value="27020">
@@ -7717,6 +7938,7 @@ question:
 <div class="lab">RCON game log buffer (lines)<span class="tag def">default</span>
 </div>
 <div class="key">RCONServerGameLogBuffer · GameUserSettings.ini · default 600</div>
+<div class="help">How many game log lines RCON keeps. Higher = more history.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:RCONServerGameLogBuffer" data-t="i" aria-label="RCON game log buffer (lines) (slider)" min="0" max="10000" step="50" value="600">
@@ -7730,6 +7952,7 @@ question:
 <div class="lab">Send tribe logs to RCON<span class="tag def">default</span>
 </div>
 <div class="key">ServerRCONOutputTribeLogs · GameUserSettings.ini · default False</div>
+<div class="help">Also send tribe log lines to the RCON game log.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -7747,6 +7970,7 @@ question:
 <div class="lab">Log admin commands to chat<span class="tag def">default</span>
 </div>
 <div class="key">AdminLogging · GameUserSettings.ini · default False</div>
+<div class="help">Shows every admin command to all players in chat.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -7764,6 +7988,7 @@ question:
 <div class="lab">Notify admin commands in chat<span class="tag def">default</span>
 </div>
 <div class="key">NotifyAdminCommandsInChat · Game.ini + GameUserSettings.ini · default False</div>
+<div class="help">Shows admin commands in chat to other admins only.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -7781,6 +8006,7 @@ question:
 <div class="lab">Auto-save every (minutes)<span class="tag def">default</span>
 </div>
 <div class="key">AutoSavePeriodMinutes · GameUserSettings.ini · default 15</div>
+<div class="help">Lower = less progress lost after a crash, but more frequent short save stutters.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:AutoSavePeriodMinutes" data-t="n" aria-label="Auto-save every (minutes) (slider)" min="1" max="120" step="1" value="15">
@@ -7794,7 +8020,7 @@ question:
 <div class="lab">Kick idle players after (seconds)<span class="tag def">default</span>
 </div>
 <div class="key">KickIdlePlayersPeriod · GameUserSettings.ini · default 3600</div>
-<div class="help">Only works with the “Kick idle players” launch option turned on</div>
+<div class="help">Idle players are kicked after this long. Only works with the “Kick idle players” launch option turned on.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:KickIdlePlayersPeriod" data-t="i" aria-label="Kick idle players after (seconds) (slider)" min="0" max="86400" step="60" value="3600">
@@ -7808,6 +8034,7 @@ question:
 <div class="lab">Ban list URL<span class="tag def">default</span>
 </div>
 <div class="key">BanListURL · GameUserSettings.ini</div>
+<div class="help">Web address of a shared ban list the server reads.</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:BanListURL" data-t="s" aria-label="Ban list URL" value="">
@@ -7820,6 +8047,7 @@ question:
 <div class="lab">Dynamic config URL<span class="tag def">default</span>
 </div>
 <div class="key">CustomDynamicConfigUrl · GameUserSettings.ini</div>
+<div class="help">Web address of a dynamic config file that changes rates without a restart (needs -UseDynamicConfig).</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:CustomDynamicConfigUrl" data-t="s" aria-label="Dynamic config URL" value="">
@@ -7832,6 +8060,7 @@ question:
 <div class="lab">Live tuning URL<span class="tag def">default</span>
 </div>
 <div class="key">CustomLiveTuningUrl · GameUserSettings.ini</div>
+<div class="help">Web address of a custom live tuning file, used instead of the official one.</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:CustomLiveTuningUrl" data-t="s" aria-label="Live tuning URL" value="">
@@ -7858,6 +8087,7 @@ question:
 <div class="lab">Show anniversary content<span class="tag def">default</span>
 </div>
 <div class="key">ShowAnniversaryContent · GameUserSettings.ini · default True</div>
+<div class="help">Shows the anniversary event content (decorations and items).</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -10017,6 +10247,7 @@ question:
 <div class="lab">Spectator password<span class="tag def">default</span>
 </div>
 <div class="key">SpectatorPassword · GameUserSettings.ini</div>
+<div class="help">Lets someone watch the server as a spectator without admin rights.</div>
 </div>
 <div class="ctl">
 <input type="password" class="unset" data-id="c:SpectatorPassword" data-t="p" aria-label="Spectator password" value="" autocomplete="off">
@@ -10044,6 +10275,7 @@ question:
 <div>
 <div class="lab">Message of the day</div>
 <div class="key">Message · GameUserSettings.ini</div>
+<div class="help">Shown to each player when they join.</div>
 </div>
 <div class="ctl">
 <input type="text" class="" data-id="c:Message" data-t="s" aria-label="Message of the day" value="Welcome">
@@ -10057,6 +10289,7 @@ question:
 <div class="lab">Message of the day duration (seconds)<span class="tag def">default</span>
 </div>
 <div class="key">Duration · GameUserSettings.ini · default 20</div>
+<div class="help">How long the message of the day stays on screen.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:Duration" data-t="i" aria-label="Message of the day duration (seconds) (slider)" min="0" max="300" step="1" value="20">
@@ -10070,6 +10303,7 @@ question:
 <div class="lab">RCON enabled<span class="tag def">default</span>
 </div>
 <div class="key">RCONEnabled · GameUserSettings.ini · default True</div>
+<div class="help">Remote admin console that tools like this manager use to send commands and read the player list.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -10087,7 +10321,7 @@ question:
 <div class="lab">RCON port<span class="tag def">default</span>
 </div>
 <div class="key">RCONPort · GameUserSettings.ini · default 27020</div>
-<div class="help">Set by RCON_PORT in compose.yaml</div>
+<div class="help">Port the remote admin console listens on. Set by RCON_PORT in compose.yaml.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:RCONPort" data-t="i" aria-label="RCON port (slider)" min="1" max="65535" step="1" value="27020">
@@ -10101,6 +10335,7 @@ question:
 <div class="lab">RCON game log buffer (lines)<span class="tag def">default</span>
 </div>
 <div class="key">RCONServerGameLogBuffer · GameUserSettings.ini · default 600</div>
+<div class="help">How many game log lines RCON keeps. Higher = more history.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:RCONServerGameLogBuffer" data-t="i" aria-label="RCON game log buffer (lines) (slider)" min="0" max="10000" step="50" value="600">
@@ -10114,6 +10349,7 @@ question:
 <div class="lab">Send tribe logs to RCON<span class="tag def">default</span>
 </div>
 <div class="key">ServerRCONOutputTribeLogs · GameUserSettings.ini · default False</div>
+<div class="help">Also send tribe log lines to the RCON game log.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -10131,6 +10367,7 @@ question:
 <div class="lab">Log admin commands to chat<span class="tag def">default</span>
 </div>
 <div class="key">AdminLogging · GameUserSettings.ini · default False</div>
+<div class="help">Shows every admin command to all players in chat.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -10148,6 +10385,7 @@ question:
 <div class="lab">Notify admin commands in chat<span class="tag def">default</span>
 </div>
 <div class="key">NotifyAdminCommandsInChat · Game.ini + GameUserSettings.ini · default False</div>
+<div class="help">Shows admin commands in chat to other admins only.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -10165,6 +10403,7 @@ question:
 <div class="lab">Auto-save every (minutes)<span class="tag def">default</span>
 </div>
 <div class="key">AutoSavePeriodMinutes · GameUserSettings.ini · default 15</div>
+<div class="help">Lower = less progress lost after a crash, but more frequent short save stutters.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:AutoSavePeriodMinutes" data-t="n" aria-label="Auto-save every (minutes) (slider)" min="1" max="120" step="1" value="15">
@@ -10178,7 +10417,7 @@ question:
 <div class="lab">Kick idle players after (seconds)<span class="tag def">default</span>
 </div>
 <div class="key">KickIdlePlayersPeriod · GameUserSettings.ini · default 3600</div>
-<div class="help">Only works with the “Kick idle players” launch option turned on</div>
+<div class="help">Idle players are kicked after this long. Only works with the “Kick idle players” launch option turned on.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:KickIdlePlayersPeriod" data-t="i" aria-label="Kick idle players after (seconds) (slider)" min="0" max="86400" step="60" value="3600">
@@ -10192,6 +10431,7 @@ question:
 <div class="lab">Ban list URL<span class="tag def">default</span>
 </div>
 <div class="key">BanListURL · GameUserSettings.ini</div>
+<div class="help">Web address of a shared ban list the server reads.</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:BanListURL" data-t="s" aria-label="Ban list URL" value="">
@@ -10204,6 +10444,7 @@ question:
 <div class="lab">Dynamic config URL<span class="tag def">default</span>
 </div>
 <div class="key">CustomDynamicConfigUrl · GameUserSettings.ini</div>
+<div class="help">Web address of a dynamic config file that changes rates without a restart (needs -UseDynamicConfig).</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:CustomDynamicConfigUrl" data-t="s" aria-label="Dynamic config URL" value="">
@@ -10216,6 +10457,7 @@ question:
 <div class="lab">Live tuning URL<span class="tag def">default</span>
 </div>
 <div class="key">CustomLiveTuningUrl · GameUserSettings.ini</div>
+<div class="help">Web address of a custom live tuning file, used instead of the official one.</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:CustomLiveTuningUrl" data-t="s" aria-label="Live tuning URL" value="">
@@ -10242,6 +10484,7 @@ question:
 <div class="lab">Show anniversary content<span class="tag def">default</span>
 </div>
 <div class="key">ShowAnniversaryContent · GameUserSettings.ini · default True</div>
+<div class="help">Shows the anniversary event content (decorations and items).</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -10648,6 +10891,7 @@ question:
 <div class="lab">Spectator password<span class="tag def">default</span>
 </div>
 <div class="key">SpectatorPassword · GameUserSettings.ini</div>
+<div class="help">Lets someone watch the server as a spectator without admin rights.</div>
 </div>
 <div class="ctl">
 <input type="password" class="unset" data-id="c:SpectatorPassword" data-t="p" aria-label="Spectator password" value="" autocomplete="off">
@@ -10675,6 +10919,7 @@ question:
 <div>
 <div class="lab">Message of the day</div>
 <div class="key">Message · GameUserSettings.ini</div>
+<div class="help">Shown to each player when they join.</div>
 </div>
 <div class="ctl">
 <input type="text" class="" data-id="c:Message" data-t="s" aria-label="Message of the day" value="Welcome">
@@ -10688,6 +10933,7 @@ question:
 <div class="lab">Message of the day duration (seconds)<span class="tag def">default</span>
 </div>
 <div class="key">Duration · GameUserSettings.ini · default 20</div>
+<div class="help">How long the message of the day stays on screen.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:Duration" data-t="i" aria-label="Message of the day duration (seconds) (slider)" min="0" max="300" step="1" value="20">
@@ -10701,6 +10947,7 @@ question:
 <div class="lab">RCON enabled<span class="tag def">default</span>
 </div>
 <div class="key">RCONEnabled · GameUserSettings.ini · default True</div>
+<div class="help">Remote admin console that tools like this manager use to send commands and read the player list.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -10718,7 +10965,7 @@ question:
 <div class="lab">RCON port<span class="tag def">default</span>
 </div>
 <div class="key">RCONPort · GameUserSettings.ini · default 27020</div>
-<div class="help">Set by RCON_PORT in compose.yaml</div>
+<div class="help">Port the remote admin console listens on. Set by RCON_PORT in compose.yaml.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:RCONPort" data-t="i" aria-label="RCON port (slider)" min="1" max="65535" step="1" value="27020">
@@ -10732,6 +10979,7 @@ question:
 <div class="lab">RCON game log buffer (lines)<span class="tag def">default</span>
 </div>
 <div class="key">RCONServerGameLogBuffer · GameUserSettings.ini · default 600</div>
+<div class="help">How many game log lines RCON keeps. Higher = more history.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:RCONServerGameLogBuffer" data-t="i" aria-label="RCON game log buffer (lines) (slider)" min="0" max="10000" step="50" value="600">
@@ -10745,6 +10993,7 @@ question:
 <div class="lab">Send tribe logs to RCON<span class="tag def">default</span>
 </div>
 <div class="key">ServerRCONOutputTribeLogs · GameUserSettings.ini · default False</div>
+<div class="help">Also send tribe log lines to the RCON game log.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -10762,6 +11011,7 @@ question:
 <div class="lab">Log admin commands to chat<span class="tag def">default</span>
 </div>
 <div class="key">AdminLogging · GameUserSettings.ini · default False</div>
+<div class="help">Shows every admin command to all players in chat.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -10779,6 +11029,7 @@ question:
 <div class="lab">Notify admin commands in chat<span class="tag def">default</span>
 </div>
 <div class="key">NotifyAdminCommandsInChat · Game.ini + GameUserSettings.ini · default False</div>
+<div class="help">Shows admin commands in chat to other admins only.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -10796,6 +11047,7 @@ question:
 <div class="lab">Auto-save every (minutes)<span class="tag def">default</span>
 </div>
 <div class="key">AutoSavePeriodMinutes · GameUserSettings.ini · default 15</div>
+<div class="help">Lower = less progress lost after a crash, but more frequent short save stutters.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:AutoSavePeriodMinutes" data-t="n" aria-label="Auto-save every (minutes) (slider)" min="1" max="120" step="1" value="15">
@@ -10809,7 +11061,7 @@ question:
 <div class="lab">Kick idle players after (seconds)<span class="tag def">default</span>
 </div>
 <div class="key">KickIdlePlayersPeriod · GameUserSettings.ini · default 3600</div>
-<div class="help">Only works with the “Kick idle players” launch option turned on</div>
+<div class="help">Idle players are kicked after this long. Only works with the “Kick idle players” launch option turned on.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:KickIdlePlayersPeriod" data-t="i" aria-label="Kick idle players after (seconds) (slider)" min="0" max="86400" step="60" value="3600">
@@ -10823,6 +11075,7 @@ question:
 <div class="lab">Ban list URL<span class="tag def">default</span>
 </div>
 <div class="key">BanListURL · GameUserSettings.ini</div>
+<div class="help">Web address of a shared ban list the server reads.</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:BanListURL" data-t="s" aria-label="Ban list URL" value="">
@@ -10835,6 +11088,7 @@ question:
 <div class="lab">Dynamic config URL<span class="tag def">default</span>
 </div>
 <div class="key">CustomDynamicConfigUrl · GameUserSettings.ini</div>
+<div class="help">Web address of a dynamic config file that changes rates without a restart (needs -UseDynamicConfig).</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:CustomDynamicConfigUrl" data-t="s" aria-label="Dynamic config URL" value="">
@@ -10847,6 +11101,7 @@ question:
 <div class="lab">Live tuning URL<span class="tag def">default</span>
 </div>
 <div class="key">CustomLiveTuningUrl · GameUserSettings.ini</div>
+<div class="help">Web address of a custom live tuning file, used instead of the official one.</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:CustomLiveTuningUrl" data-t="s" aria-label="Live tuning URL" value="">
@@ -10873,6 +11128,7 @@ question:
 <div class="lab">Show anniversary content<span class="tag def">default</span>
 </div>
 <div class="key">ShowAnniversaryContent · GameUserSettings.ini · default True</div>
+<div class="help">Shows the anniversary event content (decorations and items).</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -11274,6 +11530,7 @@ question:
 <div class="lab">Spectator password<span class="tag def">default</span>
 </div>
 <div class="key">SpectatorPassword · GameUserSettings.ini</div>
+<div class="help">Lets someone watch the server as a spectator without admin rights.</div>
 </div>
 <div class="ctl">
 <input type="password" class="unset" data-id="c:SpectatorPassword" data-t="p" aria-label="Spectator password" value="" autocomplete="off">
@@ -11301,6 +11558,7 @@ question:
 <div>
 <div class="lab">Message of the day</div>
 <div class="key">Message · GameUserSettings.ini</div>
+<div class="help">Shown to each player when they join.</div>
 </div>
 <div class="ctl">
 <input type="text" class="" data-id="c:Message" data-t="s" aria-label="Message of the day" value="Welcome">
@@ -11314,6 +11572,7 @@ question:
 <div class="lab">Message of the day duration (seconds)<span class="tag def">default</span>
 </div>
 <div class="key">Duration · GameUserSettings.ini · default 20</div>
+<div class="help">How long the message of the day stays on screen.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:Duration" data-t="i" aria-label="Message of the day duration (seconds) (slider)" min="0" max="300" step="1" value="20">
@@ -11327,6 +11586,7 @@ question:
 <div class="lab">RCON enabled<span class="tag def">default</span>
 </div>
 <div class="key">RCONEnabled · GameUserSettings.ini · default True</div>
+<div class="help">Remote admin console that tools like this manager use to send commands and read the player list.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -11344,7 +11604,7 @@ question:
 <div class="lab">RCON port<span class="tag def">default</span>
 </div>
 <div class="key">RCONPort · GameUserSettings.ini · default 27020</div>
-<div class="help">Set by RCON_PORT in compose.yaml</div>
+<div class="help">Port the remote admin console listens on. Set by RCON_PORT in compose.yaml.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:RCONPort" data-t="i" aria-label="RCON port (slider)" min="1" max="65535" step="1" value="27020">
@@ -11358,6 +11618,7 @@ question:
 <div class="lab">RCON game log buffer (lines)<span class="tag def">default</span>
 </div>
 <div class="key">RCONServerGameLogBuffer · GameUserSettings.ini · default 600</div>
+<div class="help">How many game log lines RCON keeps. Higher = more history.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:RCONServerGameLogBuffer" data-t="i" aria-label="RCON game log buffer (lines) (slider)" min="0" max="10000" step="50" value="600">
@@ -11371,6 +11632,7 @@ question:
 <div class="lab">Send tribe logs to RCON<span class="tag def">default</span>
 </div>
 <div class="key">ServerRCONOutputTribeLogs · GameUserSettings.ini · default False</div>
+<div class="help">Also send tribe log lines to the RCON game log.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -11388,6 +11650,7 @@ question:
 <div class="lab">Log admin commands to chat<span class="tag def">default</span>
 </div>
 <div class="key">AdminLogging · GameUserSettings.ini · default False</div>
+<div class="help">Shows every admin command to all players in chat.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -11405,6 +11668,7 @@ question:
 <div class="lab">Notify admin commands in chat<span class="tag def">default</span>
 </div>
 <div class="key">NotifyAdminCommandsInChat · Game.ini + GameUserSettings.ini · default False</div>
+<div class="help">Shows admin commands in chat to other admins only.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -11422,6 +11686,7 @@ question:
 <div class="lab">Auto-save every (minutes)<span class="tag def">default</span>
 </div>
 <div class="key">AutoSavePeriodMinutes · GameUserSettings.ini · default 15</div>
+<div class="help">Lower = less progress lost after a crash, but more frequent short save stutters.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:AutoSavePeriodMinutes" data-t="n" aria-label="Auto-save every (minutes) (slider)" min="1" max="120" step="1" value="15">
@@ -11435,7 +11700,7 @@ question:
 <div class="lab">Kick idle players after (seconds)<span class="tag def">default</span>
 </div>
 <div class="key">KickIdlePlayersPeriod · GameUserSettings.ini · default 3600</div>
-<div class="help">Only works with the “Kick idle players” launch option turned on</div>
+<div class="help">Idle players are kicked after this long. Only works with the “Kick idle players” launch option turned on.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:KickIdlePlayersPeriod" data-t="i" aria-label="Kick idle players after (seconds) (slider)" min="0" max="86400" step="60" value="3600">
@@ -11449,6 +11714,7 @@ question:
 <div class="lab">Ban list URL<span class="tag def">default</span>
 </div>
 <div class="key">BanListURL · GameUserSettings.ini</div>
+<div class="help">Web address of a shared ban list the server reads.</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:BanListURL" data-t="s" aria-label="Ban list URL" value="">
@@ -11461,6 +11727,7 @@ question:
 <div class="lab">Dynamic config URL<span class="tag def">default</span>
 </div>
 <div class="key">CustomDynamicConfigUrl · GameUserSettings.ini</div>
+<div class="help">Web address of a dynamic config file that changes rates without a restart (needs -UseDynamicConfig).</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:CustomDynamicConfigUrl" data-t="s" aria-label="Dynamic config URL" value="">
@@ -11473,6 +11740,7 @@ question:
 <div class="lab">Live tuning URL<span class="tag def">default</span>
 </div>
 <div class="key">CustomLiveTuningUrl · GameUserSettings.ini</div>
+<div class="help">Web address of a custom live tuning file, used instead of the official one.</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:CustomLiveTuningUrl" data-t="s" aria-label="Live tuning URL" value="">
@@ -11499,6 +11767,7 @@ question:
 <div class="lab">Show anniversary content<span class="tag def">default</span>
 </div>
 <div class="key">ShowAnniversaryContent · GameUserSettings.ini · default True</div>
+<div class="help">Shows the anniversary event content (decorations and items).</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -11900,6 +12169,7 @@ question: Steam Workshop mod ID
 <div class="lab">Spectator password<span class="tag def">default</span>
 </div>
 <div class="key">SpectatorPassword · GameUserSettings.ini</div>
+<div class="help">Lets someone watch the server as a spectator without admin rights.</div>
 </div>
 <div class="ctl">
 <input type="password" class="unset" data-id="c:SpectatorPassword" data-t="p" aria-label="Spectator password" value="" autocomplete="off">
@@ -11927,6 +12197,7 @@ question: Steam Workshop mod ID
 <div>
 <div class="lab">Message of the day</div>
 <div class="key">Message · GameUserSettings.ini</div>
+<div class="help">Shown to each player when they join.</div>
 </div>
 <div class="ctl">
 <input type="text" class="" data-id="c:Message" data-t="s" aria-label="Message of the day" value="Welcome">
@@ -11940,6 +12211,7 @@ question: Steam Workshop mod ID
 <div class="lab">Message of the day duration (seconds)<span class="tag def">default</span>
 </div>
 <div class="key">Duration · GameUserSettings.ini · default 20</div>
+<div class="help">How long the message of the day stays on screen.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:Duration" data-t="i" aria-label="Message of the day duration (seconds) (slider)" min="0" max="300" step="1" value="20">
@@ -11953,6 +12225,7 @@ question: Steam Workshop mod ID
 <div class="lab">RCON enabled<span class="tag def">default</span>
 </div>
 <div class="key">RCONEnabled · GameUserSettings.ini · default True</div>
+<div class="help">Remote admin console that tools like this manager use to send commands and read the player list.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -11970,7 +12243,7 @@ question: Steam Workshop mod ID
 <div class="lab">RCON port<span class="tag def">default</span>
 </div>
 <div class="key">RCONPort · GameUserSettings.ini · default 27020</div>
-<div class="help">Set by RCON_PORT in compose.yaml</div>
+<div class="help">Port the remote admin console listens on. Set by RCON_PORT in compose.yaml.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:RCONPort" data-t="i" aria-label="RCON port (slider)" min="1" max="65535" step="1" value="27020">
@@ -11984,6 +12257,7 @@ question: Steam Workshop mod ID
 <div class="lab">RCON game log buffer (lines)<span class="tag def">default</span>
 </div>
 <div class="key">RCONServerGameLogBuffer · GameUserSettings.ini · default 600</div>
+<div class="help">How many game log lines RCON keeps. Higher = more history.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:RCONServerGameLogBuffer" data-t="i" aria-label="RCON game log buffer (lines) (slider)" min="0" max="10000" step="50" value="600">
@@ -11997,6 +12271,7 @@ question: Steam Workshop mod ID
 <div class="lab">Send tribe logs to RCON<span class="tag def">default</span>
 </div>
 <div class="key">ServerRCONOutputTribeLogs · GameUserSettings.ini · default False</div>
+<div class="help">Also send tribe log lines to the RCON game log.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -12014,6 +12289,7 @@ question: Steam Workshop mod ID
 <div class="lab">Log admin commands to chat<span class="tag def">default</span>
 </div>
 <div class="key">AdminLogging · GameUserSettings.ini · default False</div>
+<div class="help">Shows every admin command to all players in chat.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -12031,6 +12307,7 @@ question: Steam Workshop mod ID
 <div class="lab">Notify admin commands in chat<span class="tag def">default</span>
 </div>
 <div class="key">NotifyAdminCommandsInChat · Game.ini + GameUserSettings.ini · default False</div>
+<div class="help">Shows admin commands in chat to other admins only.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -12048,6 +12325,7 @@ question: Steam Workshop mod ID
 <div class="lab">Auto-save every (minutes)<span class="tag def">default</span>
 </div>
 <div class="key">AutoSavePeriodMinutes · GameUserSettings.ini · default 15</div>
+<div class="help">Lower = less progress lost after a crash, but more frequent short save stutters.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:AutoSavePeriodMinutes" data-t="n" aria-label="Auto-save every (minutes) (slider)" min="1" max="120" step="1" value="15">
@@ -12061,7 +12339,7 @@ question: Steam Workshop mod ID
 <div class="lab">Kick idle players after (seconds)<span class="tag def">default</span>
 </div>
 <div class="key">KickIdlePlayersPeriod · GameUserSettings.ini · default 3600</div>
-<div class="help">Only works with the “Kick idle players” launch option turned on</div>
+<div class="help">Idle players are kicked after this long. Only works with the “Kick idle players” launch option turned on.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:KickIdlePlayersPeriod" data-t="i" aria-label="Kick idle players after (seconds) (slider)" min="0" max="86400" step="60" value="3600">
@@ -12075,6 +12353,7 @@ question: Steam Workshop mod ID
 <div class="lab">Ban list URL<span class="tag def">default</span>
 </div>
 <div class="key">BanListURL · GameUserSettings.ini</div>
+<div class="help">Web address of a shared ban list the server reads.</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:BanListURL" data-t="s" aria-label="Ban list URL" value="">
@@ -12087,6 +12366,7 @@ question: Steam Workshop mod ID
 <div class="lab">Dynamic config URL<span class="tag def">default</span>
 </div>
 <div class="key">CustomDynamicConfigUrl · GameUserSettings.ini</div>
+<div class="help">Web address of a dynamic config file that changes rates without a restart (needs -UseDynamicConfig).</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:CustomDynamicConfigUrl" data-t="s" aria-label="Dynamic config URL" value="">
@@ -12099,6 +12379,7 @@ question: Steam Workshop mod ID
 <div class="lab">Live tuning URL<span class="tag def">default</span>
 </div>
 <div class="key">CustomLiveTuningUrl · GameUserSettings.ini</div>
+<div class="help">Web address of a custom live tuning file, used instead of the official one.</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:CustomLiveTuningUrl" data-t="s" aria-label="Live tuning URL" value="">
@@ -12125,6 +12406,7 @@ question: Steam Workshop mod ID
 <div class="lab">Show anniversary content<span class="tag def">default</span>
 </div>
 <div class="key">ShowAnniversaryContent · GameUserSettings.ini · default True</div>
+<div class="help">Shows the anniversary event content (decorations and items).</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -12531,6 +12813,7 @@ question:
 <div class="lab">Spectator password<span class="tag def">default</span>
 </div>
 <div class="key">SpectatorPassword · GameUserSettings.ini</div>
+<div class="help">Lets someone watch the server as a spectator without admin rights.</div>
 </div>
 <div class="ctl">
 <input type="password" class="unset" data-id="c:SpectatorPassword" data-t="p" aria-label="Spectator password" value="" autocomplete="off">
@@ -12558,6 +12841,7 @@ question:
 <div>
 <div class="lab">Message of the day</div>
 <div class="key">Message · GameUserSettings.ini</div>
+<div class="help">Shown to each player when they join.</div>
 </div>
 <div class="ctl">
 <input type="text" class="" data-id="c:Message" data-t="s" aria-label="Message of the day" value="Welcome">
@@ -12571,6 +12855,7 @@ question:
 <div class="lab">Message of the day duration (seconds)<span class="tag def">default</span>
 </div>
 <div class="key">Duration · GameUserSettings.ini · default 20</div>
+<div class="help">How long the message of the day stays on screen.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:Duration" data-t="i" aria-label="Message of the day duration (seconds) (slider)" min="0" max="300" step="1" value="20">
@@ -12584,6 +12869,7 @@ question:
 <div class="lab">RCON enabled<span class="tag def">default</span>
 </div>
 <div class="key">RCONEnabled · GameUserSettings.ini · default True</div>
+<div class="help">Remote admin console that tools like this manager use to send commands and read the player list.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -12601,7 +12887,7 @@ question:
 <div class="lab">RCON port<span class="tag def">default</span>
 </div>
 <div class="key">RCONPort · GameUserSettings.ini · default 27020</div>
-<div class="help">Set by RCON_PORT in compose.yaml</div>
+<div class="help">Port the remote admin console listens on. Set by RCON_PORT in compose.yaml.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:RCONPort" data-t="i" aria-label="RCON port (slider)" min="1" max="65535" step="1" value="27020">
@@ -12615,6 +12901,7 @@ question:
 <div class="lab">RCON game log buffer (lines)<span class="tag def">default</span>
 </div>
 <div class="key">RCONServerGameLogBuffer · GameUserSettings.ini · default 600</div>
+<div class="help">How many game log lines RCON keeps. Higher = more history.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:RCONServerGameLogBuffer" data-t="i" aria-label="RCON game log buffer (lines) (slider)" min="0" max="10000" step="50" value="600">
@@ -12628,6 +12915,7 @@ question:
 <div class="lab">Send tribe logs to RCON<span class="tag def">default</span>
 </div>
 <div class="key">ServerRCONOutputTribeLogs · GameUserSettings.ini · default False</div>
+<div class="help">Also send tribe log lines to the RCON game log.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -12645,6 +12933,7 @@ question:
 <div class="lab">Log admin commands to chat<span class="tag def">default</span>
 </div>
 <div class="key">AdminLogging · GameUserSettings.ini · default False</div>
+<div class="help">Shows every admin command to all players in chat.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -12662,6 +12951,7 @@ question:
 <div class="lab">Notify admin commands in chat<span class="tag def">default</span>
 </div>
 <div class="key">NotifyAdminCommandsInChat · Game.ini + GameUserSettings.ini · default False</div>
+<div class="help">Shows admin commands in chat to other admins only.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -12679,6 +12969,7 @@ question:
 <div class="lab">Auto-save every (minutes)<span class="tag def">default</span>
 </div>
 <div class="key">AutoSavePeriodMinutes · GameUserSettings.ini · default 15</div>
+<div class="help">Lower = less progress lost after a crash, but more frequent short save stutters.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:AutoSavePeriodMinutes" data-t="n" aria-label="Auto-save every (minutes) (slider)" min="1" max="120" step="1" value="15">
@@ -12692,7 +12983,7 @@ question:
 <div class="lab">Kick idle players after (seconds)<span class="tag def">default</span>
 </div>
 <div class="key">KickIdlePlayersPeriod · GameUserSettings.ini · default 3600</div>
-<div class="help">Only works with the “Kick idle players” launch option turned on</div>
+<div class="help">Idle players are kicked after this long. Only works with the “Kick idle players” launch option turned on.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:KickIdlePlayersPeriod" data-t="i" aria-label="Kick idle players after (seconds) (slider)" min="0" max="86400" step="60" value="3600">
@@ -12706,6 +12997,7 @@ question:
 <div class="lab">Ban list URL<span class="tag def">default</span>
 </div>
 <div class="key">BanListURL · GameUserSettings.ini</div>
+<div class="help">Web address of a shared ban list the server reads.</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:BanListURL" data-t="s" aria-label="Ban list URL" value="">
@@ -12718,6 +13010,7 @@ question:
 <div class="lab">Dynamic config URL<span class="tag def">default</span>
 </div>
 <div class="key">CustomDynamicConfigUrl · GameUserSettings.ini</div>
+<div class="help">Web address of a dynamic config file that changes rates without a restart (needs -UseDynamicConfig).</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:CustomDynamicConfigUrl" data-t="s" aria-label="Dynamic config URL" value="">
@@ -12730,6 +13023,7 @@ question:
 <div class="lab">Live tuning URL<span class="tag def">default</span>
 </div>
 <div class="key">CustomLiveTuningUrl · GameUserSettings.ini</div>
+<div class="help">Web address of a custom live tuning file, used instead of the official one.</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:CustomLiveTuningUrl" data-t="s" aria-label="Live tuning URL" value="">
@@ -12756,6 +13050,7 @@ question:
 <div class="lab">Show anniversary content<span class="tag def">default</span>
 </div>
 <div class="key">ShowAnniversaryContent · GameUserSettings.ini · default True</div>
+<div class="help">Shows the anniversary event content (decorations and items).</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -13162,6 +13457,7 @@ question: Steam Workshop mod ID
 <div class="lab">Spectator password<span class="tag def">default</span>
 </div>
 <div class="key">SpectatorPassword · GameUserSettings.ini</div>
+<div class="help">Lets someone watch the server as a spectator without admin rights.</div>
 </div>
 <div class="ctl">
 <input type="password" class="unset" data-id="c:SpectatorPassword" data-t="p" aria-label="Spectator password" value="" autocomplete="off">
@@ -13189,6 +13485,7 @@ question: Steam Workshop mod ID
 <div>
 <div class="lab">Message of the day</div>
 <div class="key">Message · GameUserSettings.ini</div>
+<div class="help">Shown to each player when they join.</div>
 </div>
 <div class="ctl">
 <input type="text" class="" data-id="c:Message" data-t="s" aria-label="Message of the day" value="Welcome">
@@ -13202,6 +13499,7 @@ question: Steam Workshop mod ID
 <div class="lab">Message of the day duration (seconds)<span class="tag def">default</span>
 </div>
 <div class="key">Duration · GameUserSettings.ini · default 20</div>
+<div class="help">How long the message of the day stays on screen.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:Duration" data-t="i" aria-label="Message of the day duration (seconds) (slider)" min="0" max="300" step="1" value="20">
@@ -13215,6 +13513,7 @@ question: Steam Workshop mod ID
 <div class="lab">RCON enabled<span class="tag def">default</span>
 </div>
 <div class="key">RCONEnabled · GameUserSettings.ini · default True</div>
+<div class="help">Remote admin console that tools like this manager use to send commands and read the player list.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -13232,7 +13531,7 @@ question: Steam Workshop mod ID
 <div class="lab">RCON port<span class="tag def">default</span>
 </div>
 <div class="key">RCONPort · GameUserSettings.ini · default 27020</div>
-<div class="help">Set by RCON_PORT in compose.yaml</div>
+<div class="help">Port the remote admin console listens on. Set by RCON_PORT in compose.yaml.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:RCONPort" data-t="i" aria-label="RCON port (slider)" min="1" max="65535" step="1" value="27020">
@@ -13246,6 +13545,7 @@ question: Steam Workshop mod ID
 <div class="lab">RCON game log buffer (lines)<span class="tag def">default</span>
 </div>
 <div class="key">RCONServerGameLogBuffer · GameUserSettings.ini · default 600</div>
+<div class="help">How many game log lines RCON keeps. Higher = more history.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:RCONServerGameLogBuffer" data-t="i" aria-label="RCON game log buffer (lines) (slider)" min="0" max="10000" step="50" value="600">
@@ -13259,6 +13559,7 @@ question: Steam Workshop mod ID
 <div class="lab">Send tribe logs to RCON<span class="tag def">default</span>
 </div>
 <div class="key">ServerRCONOutputTribeLogs · GameUserSettings.ini · default False</div>
+<div class="help">Also send tribe log lines to the RCON game log.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -13276,6 +13577,7 @@ question: Steam Workshop mod ID
 <div class="lab">Log admin commands to chat<span class="tag def">default</span>
 </div>
 <div class="key">AdminLogging · GameUserSettings.ini · default False</div>
+<div class="help">Shows every admin command to all players in chat.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -13293,6 +13595,7 @@ question: Steam Workshop mod ID
 <div class="lab">Notify admin commands in chat<span class="tag def">default</span>
 </div>
 <div class="key">NotifyAdminCommandsInChat · Game.ini + GameUserSettings.ini · default False</div>
+<div class="help">Shows admin commands in chat to other admins only.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -13310,6 +13613,7 @@ question: Steam Workshop mod ID
 <div class="lab">Auto-save every (minutes)<span class="tag def">default</span>
 </div>
 <div class="key">AutoSavePeriodMinutes · GameUserSettings.ini · default 15</div>
+<div class="help">Lower = less progress lost after a crash, but more frequent short save stutters.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:AutoSavePeriodMinutes" data-t="n" aria-label="Auto-save every (minutes) (slider)" min="1" max="120" step="1" value="15">
@@ -13323,7 +13627,7 @@ question: Steam Workshop mod ID
 <div class="lab">Kick idle players after (seconds)<span class="tag def">default</span>
 </div>
 <div class="key">KickIdlePlayersPeriod · GameUserSettings.ini · default 3600</div>
-<div class="help">Only works with the “Kick idle players” launch option turned on</div>
+<div class="help">Idle players are kicked after this long. Only works with the “Kick idle players” launch option turned on.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:KickIdlePlayersPeriod" data-t="i" aria-label="Kick idle players after (seconds) (slider)" min="0" max="86400" step="60" value="3600">
@@ -13337,6 +13641,7 @@ question: Steam Workshop mod ID
 <div class="lab">Ban list URL<span class="tag def">default</span>
 </div>
 <div class="key">BanListURL · GameUserSettings.ini</div>
+<div class="help">Web address of a shared ban list the server reads.</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:BanListURL" data-t="s" aria-label="Ban list URL" value="">
@@ -13349,6 +13654,7 @@ question: Steam Workshop mod ID
 <div class="lab">Dynamic config URL<span class="tag def">default</span>
 </div>
 <div class="key">CustomDynamicConfigUrl · GameUserSettings.ini</div>
+<div class="help">Web address of a dynamic config file that changes rates without a restart (needs -UseDynamicConfig).</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:CustomDynamicConfigUrl" data-t="s" aria-label="Dynamic config URL" value="">
@@ -13361,6 +13667,7 @@ question: Steam Workshop mod ID
 <div class="lab">Live tuning URL<span class="tag def">default</span>
 </div>
 <div class="key">CustomLiveTuningUrl · GameUserSettings.ini</div>
+<div class="help">Web address of a custom live tuning file, used instead of the official one.</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:CustomLiveTuningUrl" data-t="s" aria-label="Live tuning URL" value="">
@@ -13387,6 +13694,7 @@ question: Steam Workshop mod ID
 <div class="lab">Show anniversary content<span class="tag def">default</span>
 </div>
 <div class="key">ShowAnniversaryContent · GameUserSettings.ini · default True</div>
+<div class="help">Shows the anniversary event content (decorations and items).</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -13793,6 +14101,7 @@ question:
 <div class="lab">Spectator password<span class="tag def">default</span>
 </div>
 <div class="key">SpectatorPassword · GameUserSettings.ini</div>
+<div class="help">Lets someone watch the server as a spectator without admin rights.</div>
 </div>
 <div class="ctl">
 <input type="password" class="unset" data-id="c:SpectatorPassword" data-t="p" aria-label="Spectator password" value="" autocomplete="off">
@@ -13820,6 +14129,7 @@ question:
 <div>
 <div class="lab">Message of the day</div>
 <div class="key">Message · GameUserSettings.ini</div>
+<div class="help">Shown to each player when they join.</div>
 </div>
 <div class="ctl">
 <input type="text" class="" data-id="c:Message" data-t="s" aria-label="Message of the day" value="Welcome">
@@ -13833,6 +14143,7 @@ question:
 <div class="lab">Message of the day duration (seconds)<span class="tag def">default</span>
 </div>
 <div class="key">Duration · GameUserSettings.ini · default 20</div>
+<div class="help">How long the message of the day stays on screen.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:Duration" data-t="i" aria-label="Message of the day duration (seconds) (slider)" min="0" max="300" step="1" value="20">
@@ -13846,6 +14157,7 @@ question:
 <div class="lab">RCON enabled<span class="tag def">default</span>
 </div>
 <div class="key">RCONEnabled · GameUserSettings.ini · default True</div>
+<div class="help">Remote admin console that tools like this manager use to send commands and read the player list.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -13863,7 +14175,7 @@ question:
 <div class="lab">RCON port<span class="tag def">default</span>
 </div>
 <div class="key">RCONPort · GameUserSettings.ini · default 27020</div>
-<div class="help">Set by RCON_PORT in compose.yaml</div>
+<div class="help">Port the remote admin console listens on. Set by RCON_PORT in compose.yaml.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:RCONPort" data-t="i" aria-label="RCON port (slider)" min="1" max="65535" step="1" value="27020">
@@ -13877,6 +14189,7 @@ question:
 <div class="lab">RCON game log buffer (lines)<span class="tag def">default</span>
 </div>
 <div class="key">RCONServerGameLogBuffer · GameUserSettings.ini · default 600</div>
+<div class="help">How many game log lines RCON keeps. Higher = more history.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:RCONServerGameLogBuffer" data-t="i" aria-label="RCON game log buffer (lines) (slider)" min="0" max="10000" step="50" value="600">
@@ -13890,6 +14203,7 @@ question:
 <div class="lab">Send tribe logs to RCON<span class="tag def">default</span>
 </div>
 <div class="key">ServerRCONOutputTribeLogs · GameUserSettings.ini · default False</div>
+<div class="help">Also send tribe log lines to the RCON game log.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -13907,6 +14221,7 @@ question:
 <div class="lab">Log admin commands to chat<span class="tag def">default</span>
 </div>
 <div class="key">AdminLogging · GameUserSettings.ini · default False</div>
+<div class="help">Shows every admin command to all players in chat.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -13924,6 +14239,7 @@ question:
 <div class="lab">Notify admin commands in chat<span class="tag def">default</span>
 </div>
 <div class="key">NotifyAdminCommandsInChat · Game.ini + GameUserSettings.ini · default False</div>
+<div class="help">Shows admin commands in chat to other admins only.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -13941,6 +14257,7 @@ question:
 <div class="lab">Auto-save every (minutes)<span class="tag def">default</span>
 </div>
 <div class="key">AutoSavePeriodMinutes · GameUserSettings.ini · default 15</div>
+<div class="help">Lower = less progress lost after a crash, but more frequent short save stutters.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:AutoSavePeriodMinutes" data-t="n" aria-label="Auto-save every (minutes) (slider)" min="1" max="120" step="1" value="15">
@@ -13954,7 +14271,7 @@ question:
 <div class="lab">Kick idle players after (seconds)<span class="tag def">default</span>
 </div>
 <div class="key">KickIdlePlayersPeriod · GameUserSettings.ini · default 3600</div>
-<div class="help">Only works with the “Kick idle players” launch option turned on</div>
+<div class="help">Idle players are kicked after this long. Only works with the “Kick idle players” launch option turned on.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:KickIdlePlayersPeriod" data-t="i" aria-label="Kick idle players after (seconds) (slider)" min="0" max="86400" step="60" value="3600">
@@ -13968,6 +14285,7 @@ question:
 <div class="lab">Ban list URL<span class="tag def">default</span>
 </div>
 <div class="key">BanListURL · GameUserSettings.ini</div>
+<div class="help">Web address of a shared ban list the server reads.</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:BanListURL" data-t="s" aria-label="Ban list URL" value="">
@@ -13980,6 +14298,7 @@ question:
 <div class="lab">Dynamic config URL<span class="tag def">default</span>
 </div>
 <div class="key">CustomDynamicConfigUrl · GameUserSettings.ini</div>
+<div class="help">Web address of a dynamic config file that changes rates without a restart (needs -UseDynamicConfig).</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:CustomDynamicConfigUrl" data-t="s" aria-label="Dynamic config URL" value="">
@@ -13992,6 +14311,7 @@ question:
 <div class="lab">Live tuning URL<span class="tag def">default</span>
 </div>
 <div class="key">CustomLiveTuningUrl · GameUserSettings.ini</div>
+<div class="help">Web address of a custom live tuning file, used instead of the official one.</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:CustomLiveTuningUrl" data-t="s" aria-label="Live tuning URL" value="">
@@ -14018,6 +14338,7 @@ question:
 <div class="lab">Show anniversary content<span class="tag def">default</span>
 </div>
 <div class="key">ShowAnniversaryContent · GameUserSettings.ini · default True</div>
+<div class="help">Shows the anniversary event content (decorations and items).</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -14048,6 +14369,7 @@ question:
 <div>
 <div class="lab">Server tame limit</div>
 <div class="key">MaxTamedDinos · GameUserSettings.ini · default 5000</div>
+<div class="help">Most tames on the whole server. Higher = more tames, and more lag.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:MaxTamedDinos" data-t="i" aria-label="Server tame limit (slider)" min="0" max="100000" step="100" value="5000">
@@ -14062,6 +14384,7 @@ question:
 <div class="lab">Per-tribe tame limit (0 = off)<span class="tag def">default</span>
 </div>
 <div class="key">MaxPersonalTamedDinos · GameUserSettings.ini · default 0</div>
+<div class="help">Most tames one tribe can own.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:MaxPersonalTamedDinos" data-t="i" aria-label="Per-tribe tame limit (0 = off) (slider)" min="0" max="10000" step="10" value="0">
@@ -14075,7 +14398,7 @@ question:
 <div class="lab">Soft tame limit (server-wide)<span class="tag def">default</span>
 </div>
 <div class="key">MaxTamedDinos_SoftTameLimit · GameUserSettings.ini · default 5000</div>
-<div class="help">Tames over this number are flagged for deletion after the countdown below</div>
+<div class="help">Tames over this number are flagged for deletion after the countdown below.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:MaxTamedDinos_SoftTameLimit" data-t="i" aria-label="Soft tame limit (server-wide) (slider)" min="0" max="100000" step="100" value="5000">
@@ -14089,6 +14412,7 @@ question:
 <div class="lab">Soft tame limit deletion countdown (seconds)<span class="tag def">default</span>
 </div>
 <div class="key">MaxTamedDinos_SoftTameLimit_CountdownForDeletionDuration · GameUserSettings.ini · default 604800</div>
+<div class="help">How long flagged tames have before deletion (604800 = 7 days).</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:MaxTamedDinos_SoftTameLimit_CountdownForDeletionDuration" data-t="i" aria-label="Soft tame limit deletion countdown (seconds) (slider)" min="0" max="2592000" step="3600" value="604800">
@@ -14103,6 +14427,7 @@ question:
 <div class="lab">Tame limit counts structures only<span class="tag def">default</span>
 </div>
 <div class="key">bUseTameLimitForStructuresOnly · Game.ini · default False</div>
+<div class="help">Only platform saddles and rafts with buildings count toward the tame limit.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -14520,6 +14845,7 @@ question:
 <div>
 <div class="lab">Message of the day</div>
 <div class="key">Message · GameUserSettings.ini</div>
+<div class="help">Shown to each player when they join.</div>
 </div>
 <div class="ctl">
 <input type="text" class="" data-id="c:Message" data-t="s" aria-label="Message of the day" value="Welcome">
@@ -14922,6 +15248,7 @@ question:
 <div class="lab">Spectator password<span class="tag def">default</span>
 </div>
 <div class="key">SpectatorPassword · GameUserSettings.ini</div>
+<div class="help">Lets someone watch the server as a spectator without admin rights.</div>
 </div>
 <div class="ctl">
 <input type="password" class="unset" data-id="c:SpectatorPassword" data-t="p" aria-label="Spectator password" value="" autocomplete="off">
@@ -14949,6 +15276,7 @@ question:
 <div>
 <div class="lab">Message of the day</div>
 <div class="key">Message · GameUserSettings.ini</div>
+<div class="help">Shown to each player when they join.</div>
 </div>
 <div class="ctl">
 <input type="text" class="" data-id="c:Message" data-t="s" aria-label="Message of the day" value="Welcome">
@@ -14962,6 +15290,7 @@ question:
 <div class="lab">Message of the day duration (seconds)<span class="tag def">default</span>
 </div>
 <div class="key">Duration · GameUserSettings.ini · default 20</div>
+<div class="help">How long the message of the day stays on screen.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:Duration" data-t="i" aria-label="Message of the day duration (seconds) (slider)" min="0" max="300" step="1" value="20">
@@ -14975,6 +15304,7 @@ question:
 <div class="lab">RCON enabled<span class="tag def">default</span>
 </div>
 <div class="key">RCONEnabled · GameUserSettings.ini · default True</div>
+<div class="help">Remote admin console that tools like this manager use to send commands and read the player list.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -14992,7 +15322,7 @@ question:
 <div class="lab">RCON port<span class="tag def">default</span>
 </div>
 <div class="key">RCONPort · GameUserSettings.ini · default 27020</div>
-<div class="help">Set by RCON_PORT in compose.yaml</div>
+<div class="help">Port the remote admin console listens on. Set by RCON_PORT in compose.yaml.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:RCONPort" data-t="i" aria-label="RCON port (slider)" min="1" max="65535" step="1" value="27020">
@@ -15006,6 +15336,7 @@ question:
 <div class="lab">RCON game log buffer (lines)<span class="tag def">default</span>
 </div>
 <div class="key">RCONServerGameLogBuffer · GameUserSettings.ini · default 600</div>
+<div class="help">How many game log lines RCON keeps. Higher = more history.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:RCONServerGameLogBuffer" data-t="i" aria-label="RCON game log buffer (lines) (slider)" min="0" max="10000" step="50" value="600">
@@ -15019,6 +15350,7 @@ question:
 <div class="lab">Send tribe logs to RCON<span class="tag def">default</span>
 </div>
 <div class="key">ServerRCONOutputTribeLogs · GameUserSettings.ini · default False</div>
+<div class="help">Also send tribe log lines to the RCON game log.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -15036,6 +15368,7 @@ question:
 <div class="lab">Log admin commands to chat<span class="tag def">default</span>
 </div>
 <div class="key">AdminLogging · GameUserSettings.ini · default False</div>
+<div class="help">Shows every admin command to all players in chat.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -15053,6 +15386,7 @@ question:
 <div class="lab">Notify admin commands in chat<span class="tag def">default</span>
 </div>
 <div class="key">NotifyAdminCommandsInChat · Game.ini + GameUserSettings.ini · default False</div>
+<div class="help">Shows admin commands in chat to other admins only.</div>
 </div>
 <div class="ctl">
 <label class="sw">
@@ -15070,6 +15404,7 @@ question:
 <div class="lab">Auto-save every (minutes)<span class="tag def">default</span>
 </div>
 <div class="key">AutoSavePeriodMinutes · GameUserSettings.ini · default 15</div>
+<div class="help">Lower = less progress lost after a crash, but more frequent short save stutters.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:AutoSavePeriodMinutes" data-t="n" aria-label="Auto-save every (minutes) (slider)" min="1" max="120" step="1" value="15">
@@ -15083,7 +15418,7 @@ question:
 <div class="lab">Kick idle players after (seconds)<span class="tag def">default</span>
 </div>
 <div class="key">KickIdlePlayersPeriod · GameUserSettings.ini · default 3600</div>
-<div class="help">Only works with the “Kick idle players” launch option turned on</div>
+<div class="help">Idle players are kicked after this long. Only works with the “Kick idle players” launch option turned on.</div>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:KickIdlePlayersPeriod" data-t="i" aria-label="Kick idle players after (seconds) (slider)" min="0" max="86400" step="60" value="3600">
@@ -15097,6 +15432,7 @@ question:
 <div class="lab">Ban list URL<span class="tag def">default</span>
 </div>
 <div class="key">BanListURL · GameUserSettings.ini</div>
+<div class="help">Web address of a shared ban list the server reads.</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:BanListURL" data-t="s" aria-label="Ban list URL" value="">
@@ -15109,6 +15445,7 @@ question:
 <div class="lab">Dynamic config URL<span class="tag def">default</span>
 </div>
 <div class="key">CustomDynamicConfigUrl · GameUserSettings.ini</div>
+<div class="help">Web address of a dynamic config file that changes rates without a restart (needs -UseDynamicConfig).</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:CustomDynamicConfigUrl" data-t="s" aria-label="Dynamic config URL" value="">
@@ -15121,6 +15458,7 @@ question:
 <div class="lab">Live tuning URL<span class="tag def">default</span>
 </div>
 <div class="key">CustomLiveTuningUrl · GameUserSettings.ini</div>
+<div class="help">Web address of a custom live tuning file, used instead of the official one.</div>
 </div>
 <div class="ctl">
 <input type="text" class="unset" data-id="c:CustomLiveTuningUrl" data-t="s" aria-label="Live tuning URL" value="">
@@ -15147,6 +15485,7 @@ question:
 <div class="lab">Show anniversary content<span class="tag def">default</span>
 </div>
 <div class="key">ShowAnniversaryContent · GameUserSettings.ini · default True</div>
+<div class="help">Shows the anniversary event content (decorations and items).</div>
 </div>
 <div class="ctl">
 <label class="sw">
