@@ -9,6 +9,9 @@ things work; the notes say so when it does.
 
 ### Changed
 
+- Every setting in the settings editor now has a short description of what it does and, for numbers, which way
+  is which (for example "Higher = dinos hit harder"). The descriptions are written for Supply Crate, not copied
+  from the ARK wiki.
 - Starting and stopping a server moved from Bash into Python (`supply_crate/control.py`), with tests for every
   safety rule. `./start.sh` and `./stop.sh` in a server folder work as before, with the same options, messages and
   exit codes. The manager's Start, Stop, Restart and Force stop buttons, scheduled restarts and the crash guard run
