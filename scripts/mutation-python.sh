@@ -5,7 +5,9 @@
 # Usage: scripts/mutation-python.sh                  every module (about 35 minutes on 20 cores)
 #        scripts/mutation-python.sh MODULE.py...     these modules only, e.g. supply_crate/settings.py
 #        scripts/mutation-python.sh --changed [BASE] the modules changed since BASE (the last commit when none is
-#                                                    given or it is unknown)
+#                                                    given or it is unknown); with MAX_MODULES=N set, nothing
+#                                                    when more than N changed (GitHub's pull requests: the nightly
+#                                                    run of every module covers those)
 set -euo pipefail
 
 # The floor for a run of every module, in percent: just under the last measured score (49.3% on 2026-12-12). Raise it
@@ -13,7 +15,7 @@ set -euo pipefail
 MIN_SCORE=49
 
 usage() {
-  sed -n '5,8p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '5,10p' "$0" | sed 's/^# \{0,1\}//'
 }
 if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
   usage
@@ -30,6 +32,12 @@ if [[ "${1:-}" == "--changed" ]]; then
   mapfile -t files < <(git diff --name-only --diff-filter=AM "$base" HEAD -- 'supply_crate/*.py')
   if ((${#files[@]} == 0)); then
     echo "No Python module changed since $base: nothing to mutation test."
+    exit 0
+  fi
+  if [[ -n "${MAX_MODULES:-}" ]] && ((${#files[@]} > MAX_MODULES)); then
+    echo "${#files[@]} Python modules changed since $base (more than $MAX_MODULES): not mutation tested here, as that"
+    echo "takes hours. The nightly run of every module covers them once this is on main; run it now with"
+    echo "scripts/mutation-python.sh, or start the mutation workflow by hand (Actions, mutation, Run workflow)."
     exit 0
   fi
 else

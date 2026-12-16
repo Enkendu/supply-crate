@@ -193,7 +193,10 @@ mutmut results                                       # the survivors; `mutmut sh
 ```
 
 A run of every module fails below `MIN_SCORE` in the script (49% now: 49.3% measured on 2026-12-12); raise it with
-the tests. A run of some modules (GitHub's, on the modules a push or pull request changes) only prints their score.
+the tests. A run of some modules (GitHub's, on the modules a push or pull request changes) only prints their score;
+GitHub skips it when more than 3 Python modules changed (`MAX_MODULES`), as those take hours on its 4 cores.
+Instead it tests every module on main every night, and when the mutation workflow is started by hand (Actions,
+mutation, Run workflow), against the minimum.
 A function the tests only reach through a manager or tool they start as a separate process counts as "no tests"
 (missed): mutmut can only see which test calls what inside the test process. Most request handlers are such
 functions today, so testing them in-process (as `tests/test_app.py` does) raises the score the most.
