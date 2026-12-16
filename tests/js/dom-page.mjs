@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { NOW as FAKE_NOW, startFakeManager } from '../browser/fake-manager.mjs';
 import { pageModules, runEditorCode } from './editor-source.mjs';
+import { lineDiff } from './view-diff.mjs';
 
 const INDEX = new URL('../../editor/index.html', import.meta.url);
 // The page shows times in the test's time zone; with views recorded its clock also stands still (at FAKE_NOW).
@@ -87,6 +88,38 @@ function menuText(doc) {
 }
 // Saved as the text itself, not as a JavaScript string, so the .snapshot file reads like the page.
 const VIEW_SERIALIZER = { serializers: [(text) => text] };
+// How many of the test's latest views a new view is compared with when it is saved as differences.
+const VIEWS_BACK = 8;
+
+/**
+ * A view as it is saved: the whole view, or, when shorter, its differences (view-diff.mjs) from the opening page
+ * (OPENING) or from one of the test's earlier views (EARLIER, oldest first: "view 1" is the test's first), or that
+ * it is the same as one of them. Either way every view is saved exactly, so a change to any of them is noticed.
+ */
+function savedView(view, opening, earlier) {
+  let best = view;
+  const compare = (label, text) => {
+    const diff = lineDiff(text, view);
+    const saved = diff ? `${label}, changed:\n${diff}` : `${label}, unchanged)`;
+    if (saved.length < best.length) best = saved;
+  };
+  if (opening !== undefined) compare('(the opening page', opening);
+  earlier.forEach((text, i) => {
+    if (i >= earlier.length - VIEWS_BACK) compare(`(view ${i + 1}`, text);
+  });
+  return best;
+}
+
+/** The opening page's view (once per test file): what most page tests' views are saved as differences from. */
+let openingView;
+async function theOpeningView() {
+  if (openingView === undefined) {
+    const page = await openEditorPage({ views: true, opening: false });
+    openingView = viewText(page.document);
+    await page.close();
+  }
+  return openingView;
+}
 
 /**
  * Make the page repeatable: its clock (Date.now() and new Date()) always says NOW (milliseconds since 1970), its
@@ -125,9 +158,11 @@ function makeRepeatable(context, now) {
  * a page shows is noticed; the page's clock then stands still, its random numbers repeat, and its repeating timers
  * run only on page.runRepeatingTimers(). page.viewsTo(t) moves the views to another test
  * (VIEWS true: a page shared by several tests, which each call viewsTo). STORAGE (key: value) is in the page's
- * localStorage before it starts, as if saved on an earlier visit.
+ * localStorage before it starts, as if saved on an earlier visit. Views are saved as differences from the opening
+ * page unless OPENING is false (dom-snapshots.test.mjs saves the opening page itself, whole).
  */
-export async function openEditorPage({ api = true, answers = {}, views, storage = {} } = {}) {
+export async function openEditorPage({ api = true, answers = {}, views, storage = {}, opening = true } = {}) {
+  const opened = views && opening ? await theOpeningView() : undefined;
   const fake = await startFakeManager({ api, answers });
   const dom = new JSDOM(readFileSync(INDEX, 'utf8'), {
     url: fake.url,
@@ -154,6 +189,7 @@ export async function openEditorPage({ api = true, answers = {}, views, storage 
   if (views) makeRepeatable(dom.getInternalVMContext(), FAKE_NOW_MS);
   let viewsTest = views === true ? undefined : views;
   let lastView = '';
+  let earlier = []; // the views saved in this test
   try {
     runEditorCode(dom.getInternalVMContext(), pageModules({ withStartup: true }));
   } catch (err) {
@@ -187,7 +223,8 @@ export async function openEditorPage({ api = true, answers = {}, views, storage 
       const view = viewText(w.document);
       if (view === lastView) return;
       lastView = view;
-      viewsTest.assert.snapshot(view, VIEW_SERIALIZER);
+      viewsTest.assert.snapshot(savedView(view, opened, earlier), VIEW_SERIALIZER);
+      earlier.push(view);
     },
     /** With views: the intervals (ms) of the page's repeating timers. */
     repeatingTimers: () => [...w.repeatingTimers.values()].map((r) => r.ms).sort((a, b) => a - b),
@@ -200,6 +237,7 @@ export async function openEditorPage({ api = true, answers = {}, views, storage 
     viewsTo(t) {
       viewsTest = t;
       lastView = '';
+      earlier = [];
     },
     /** Click SELECTOR and settle. */
     async click(selector) {
