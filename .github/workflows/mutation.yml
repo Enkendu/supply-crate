@@ -1,11 +1,12 @@
 name: mutation
 
-# Mutation testing of the editor modules and the Python modules a push or pull request changes. Fails when their
-# score is below the minimum in stryker.config.json or scripts/mutation-python.sh. Each job ends at once when its
-# kind of file is not among the changes. A push or pull request that changes more than 3 Python modules skips the
-# Python run (it would take hours on GitHub's 4 cores); every night, and when started by hand, every Python module
-# on main is tested instead, against the minimum score. The whole editor set takes hours too: run
-# `npm run test:mutation` locally for that.
+# Mutation testing of the editor modules and the Python modules a push or pull request changes. Fails when the
+# editor's score is below the minimum in stryker.config.json, or a Python module's below its floor in
+# scripts/mutation-floors.txt. Each job ends at once when its kind of file is not among the changes. A push or pull
+# request that changes more than 3 Python modules skips the Python run (it would take hours on GitHub's 4 cores);
+# every night, and when started by hand, every Python module on main is tested instead, against the floors and the
+# minimum score in scripts/mutation-python.sh. The whole editor set takes hours too: run `npm run test:mutation`
+# locally for that.
 on:
   push:
     # Branches only: a tag push has no changed modules to test.
@@ -18,6 +19,8 @@ on:
       - 'tests/*.py'
       - 'pyproject.toml'
       - 'scripts/mutation-python.sh'
+      - 'scripts/mutation_scores.py'
+      - 'scripts/mutation-floors.txt'
       - '.github/workflows/mutation.yml'
   pull_request:
     paths:
@@ -28,6 +31,8 @@ on:
       - 'tests/*.py'
       - 'pyproject.toml'
       - 'scripts/mutation-python.sh'
+      - 'scripts/mutation_scores.py'
+      - 'scripts/mutation-floors.txt'
       - '.github/workflows/mutation.yml'
   schedule:
     - cron: '17 3 * * *' # every night: every Python module on main

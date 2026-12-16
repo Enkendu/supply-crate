@@ -73,6 +73,7 @@ allow-magic-value-types = ["int", "str", "bytes"]
 "supply_crate/{backups,control,discordbot,dockercli,gamedata,launchline,newserver,rcon,schedules,workshop,worlds}.py" = ["T201"]
 "editor/build.py" = ["T201"]
 "scripts/find_duplicates.py" = ["T201"]  # a command-line tool: its report is its output
+"scripts/mutation_scores.py" = ["T201"]  # a command-line tool: its report is its output
 "tests/*" = [
     "E501",    # long fixture lines (shell scripts, INI and log samples) must stay exactly as they are
     "D",       # test names say what they check
@@ -92,7 +93,7 @@ allow-magic-value-types = ["int", "str", "bytes"]
 #   mypy                 settings below; also run in .github/workflows/tests.yml
 [tool.mypy]
 python_version = "3.11"
-files = ["ark-manager.py", "supply_crate", "editor/build.py", "scripts/api_docs.py", "scripts/find_duplicates.py", "tests"]
+files = ["ark-manager.py", "supply_crate", "editor/build.py", "scripts/api_docs.py", "scripts/find_duplicates.py", "scripts/mutation_scores.py", "tests"]
 strict = true
 # The code often reuses a short name for a value of another type (e.g. `cls` as text, later as a number).
 allow_redefinition_new = true
@@ -117,7 +118,7 @@ parallel = true
 [tool.coverage.report]
 # The floor: today's figure (86.3% on 2026-12-06). Raise it when tests are added; never lower it to let a
 # change in. The JavaScript tests have their own floor (package.json, "test").
-fail_under = 86
+fail_under = 89
 
 [tool.mutmut]
 source_paths = ["supply_crate/"]
