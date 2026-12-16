@@ -90,8 +90,15 @@ its own branch with its own pull request, marked ✅ here with a short "_Done:_"
    (settings, `Bot` joining the parts, `Runner`, the command line). A command is one method with
    `@slash_command(name, description, options...)`; the definitions sent to Discord are identical to before.
    tests/test_discord.py passes unchanged in what it checks; tests/test_discordcommands.py tests the registry._
-4. **Split the scheduler:** settings, alerts, daily restarts, update checks, the crash guard and job following in
+4. ✅ **Split the scheduler:** settings, alerts, daily restarts, update checks, the crash guard and job following in
    their own classes, with `Scheduler` coordinating them. Checked old against new side by side.
+   _Done: the `Scheduler` class (667 lines in `schedules.py`) is now the package `supply_crate/scheduler/`:
+   `ScheduleStore`, `Alerter`, `RestartLauncher`, `DailyRestarts`, `UpdateChecker`, `CrashGuard`, `JobFollower`
+   and `SchedulerHost`, with `Scheduler` (`core.py`) building them, ticking them in the old order and keeping the
+   methods the page and the manager use. `schedules.py` keeps the rules, data shapes and the restart job. Checked
+   by running the old and new scheduler through 80 random scenarios of 400 steps each (server states, players,
+   jobs ending, crash logs, Docker restarts, mod and game updates, settings, cancels, manual actions), comparing
+   the state, events, Discord posts, jobs started and the page's overview after every step: identical._
 5. **Smaller JavaScript snapshot files:** targeted assertions where a whole-view snapshot adds little, keeping
    coverage and mutation scores at or above their floors.
 6. **Automatic dependency updates** (Dependabot) for the GitHub actions, npm and pip, weekly and grouped.

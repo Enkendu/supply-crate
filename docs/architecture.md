@@ -19,7 +19,7 @@ flowchart LR
         web["Web server<br/>web/base.py, web/handlers/"]
         app["App<br/>web/app.py"]
         jobs["Jobs<br/>web/jobs.py"]
-        sched["Scheduler<br/>schedules.py"]
+        sched["Scheduler<br/>scheduler/"]
         bot["Discord bot<br/>discordbot.py"]
     end
     tools["Command-line tools<br/>backups, rcon, worlds, newserver, ..."]
@@ -53,7 +53,7 @@ flowchart LR
 | Request handlers | `supply_crate/web/handlers/` | The API, one module per area; each lists its routes in `ROUTES`. |
 | App | `supply_crate/web/app.py` | What the handlers share, made once: the servers folder, password, jobs, players, game data, bot, scheduler. |
 | Jobs | `supply_crate/web/jobs.py` | Each server's one background job (start, stop, backup, restore, import, remove): a process and its log. |
-| Scheduler | `supply_crate/schedules.py` | A thread that looks at every server every 30 seconds: daily restarts, update restarts, the crash guard, alerts. |
+| Scheduler | `supply_crate/scheduler/` | A thread that looks at every server every 30 seconds: daily restarts, update restarts, the crash guard, alerts. `Scheduler` (`core.py`) coordinates one part per job: `ScheduleStore` (settings and state), `Alerter`, `RestartLauncher` and `DailyRestarts`, `UpdateChecker`, `CrashGuard`, `JobFollower`. The rules and data shapes they follow, and the restart job, are in `supply_crate/schedules.py`. |
 | Discord bot | `supply_crate/discordbot.py` | `/status`, `/start`, `/stop`, `/restart` and `/save`; it uses the manager's own API like the page does. Its parts: `discordapi.py` (Discord's REST API and WebSocket), `discordgateway.py` (staying connected), `discordcommands.py` (the slash commands, each declared once with `@slash_command`, and following their jobs). |
 | Clusters | `supply_crate/clusters.py` | Puts servers in a cluster: CLUSTER_ID, the shared /cluster volume and the transfer settings, planned first, then written. |
 | Presets | `supply_crate/presets.py` | Saved sets of settings (never passwords, ports or names); the page applies them to a server's files. |

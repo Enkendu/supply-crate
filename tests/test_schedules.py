@@ -20,7 +20,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from supply_crate import discordbot, module_command, schedules
+from supply_crate import discordbot, module_command, scheduler, schedules
 
 from . import fake_rcon
 from .support import REPO, CheckCase, Sandbox, free_port, write_program
@@ -208,7 +208,7 @@ class FakeSteam:
         return mods_reply
 
 
-def fresh(*sids):
+def fresh(*sids, clock=None):
     shutil.rmtree(os.environ["ARK_MANAGER_CONFIG"], ignore_errors=True)
     for sid in sids:
         shutil.rmtree(os.path.join(ROOT, sid), ignore_errors=True)
@@ -216,7 +216,7 @@ def fresh(*sids):
     h = Host()
     for sid in sids:
         h.state[sid] = "running"
-    return h, schedules.Scheduler(h, docker=FakeDocker(), discord=FakeDiscord(), steam=FakeSteam())
+    return h, scheduler.Scheduler(h, docker=FakeDocker(), discord=FakeDiscord(), steam=FakeSteam(), clock=clock)
 
 
 def events(sc):
@@ -235,7 +235,7 @@ class SchedulerTest(CheckCase):
             raise OSError("disk gone")
 
         h.states = broken
-        with self.assertLogs("supply_crate.schedules", "ERROR") as logs:
+        with self.assertLogs("supply_crate.scheduler", "ERROR") as logs:
             sc.run()
         out = logs.output[0]
         self.check("logged with the traceback", "schedule tick failed" in out and "OSError: disk gone" in out, out)
@@ -703,12 +703,29 @@ class FakeRconTest(CheckCase):
         self.check("no answer: chat False", schedules.chat(TMP, "hello", Down()) is False)
 
 
+class PartsTest(CheckCase):
+    """The Scheduler's parts share one store, alerter, clock and container start times."""
+
+    def test_parts_share_their_state(self):
+        clock = FakeClock(5.0)
+        _, sc = fresh("p1", clock=clock)
+        self.check("one store", sc.alerts.store is sc.launcher.store is sc.guard.store is sc.updates.store is sc.store)
+        self.check("one alerter", sc.launcher.alerts is sc.daily.alerts is sc.guard.alerts is sc.jobs.alerts)
+        self.check("the updates restart through the launcher", sc.updates.launcher is sc.daily.launcher is sc.launcher)
+        self.check("the job follower forces stops through the guard", sc.jobs.guard is sc.guard)
+        self.check("one clock", sc.store.clock is sc.alerts.clock is sc.guard.clock is sc.updates.clock is clock)
+        self.check("the update checks see the bases", sc.updates.bases is sc.bases)
+        self.check(
+            "st, checking and loop_since are the parts'",
+            sc.st is sc.store.st and sc.checking is sc.updates.checking and sc.loop_since is sc.guard.loop_since,
+        )
+
+
 class ClockTest(CheckCase):
     """The scheduler takes the time from its clock."""
 
     def test_event_time(self):
-        _, sc = fresh("t1")
-        sc.clock = FakeClock(1234.5)
+        _, sc = fresh("t1", clock=FakeClock(1234.5))
         sc.alert("t1", "info", "", "{name} note")
         self.check("event at the clock's time", sc.st["events"][-1]["t"] == 1234.5, sc.st["events"][-1])
 

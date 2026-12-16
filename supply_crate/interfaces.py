@@ -7,7 +7,7 @@ SystemClock below).
 
 Inside the manager: the web App and its request handlers reach the game-data scanner, the Discord bot and the
 scheduler only through GameDataSource, BotControl and ScheduleControl (the real classes: gamedata.Scanner,
-discordbot.Runner, schedules.Scheduler).
+discordbot.Runner, scheduler.Scheduler).
 
 The tests hand in fakes that have the same methods.
 """
@@ -228,7 +228,7 @@ class BotControl(Protocol):
 
 
 class ScheduleControl(Protocol):
-    """What the page and the job runner use of the scheduler (schedules.Scheduler)."""
+    """What the page and the job runner use of the scheduler (scheduler.Scheduler)."""
 
     bases: dict[str, float | None]
     """When the scheduler last saw each server's container start (for the crash signs)."""
