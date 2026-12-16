@@ -31,7 +31,7 @@ import threading
 import time
 from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
-from typing import Any, NamedTuple, TypeAlias, TypedDict, cast
+from typing import Any, NamedTuple, NotRequired, TypeAlias, TypedDict, cast
 
 from . import StrPath, launchline
 from .settings import load_settings
@@ -251,11 +251,11 @@ class LootSet(_LootSetFields):
     ref: str | None
 
 
-class CrateSet(_LootSetFields, total=False):
+class CrateSet(_LootSetFields):
     """A crate's item set as the page gets it: FILE is the loot-set file it came from; MISSING one not found."""
 
-    file: str
-    missing: str
+    file: NotRequired[str]
+    missing: NotRequired[str]
 
 
 class _Record(TypedDict):
@@ -374,7 +374,9 @@ class EngramSummary(TypedDict):
     manual: bool
 
 
-class _CrateSummaryFields(TypedDict):
+class CrateSummary(TypedDict):
+    """A supply crate's loot with inherited values filled in. MISSING: its loot-set file that wasn't found."""
+
     cls: str
     dlc: str
     folder: str
@@ -387,12 +389,7 @@ class _CrateSummaryFields(TypedDict):
     maxQ: float
     water: bool
     sets: list[CrateSet]
-
-
-class CrateSummary(_CrateSummaryFields, total=False):
-    """A supply crate's loot with inherited values filled in. MISSING: its loot-set file that wasn't found."""
-
-    missing: str
+    missing: NotRequired[str]
 
 
 class DinoSummary(TypedDict):

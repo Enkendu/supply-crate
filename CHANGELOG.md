@@ -27,6 +27,11 @@ things work; the notes say so when it does.
 - The web App and its request handlers know the scheduler, the Discord bot and the game-data scanner only through
   small interfaces (`supply_crate/interfaces.py`), so tests hand in fakes without casts.
 
+### Removed
+
+- Python 3.10 is no longer supported (it reached its end of life in October 2026): Supply Crate needs Python 3.11
+  or newer.
+
 ## [0.2.0] - 2026-12-07
 
 New pages (Presets, Clusters), Discord `/save` and `/restart`, Workshop mods in the game-data editors, the

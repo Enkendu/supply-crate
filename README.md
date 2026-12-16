@@ -32,7 +32,7 @@ are welcome.
 
 - Linux with Docker and the Docker Compose plugin. Your user must be in the `docker` group (`docker ps` works
   without sudo).
-- Python 3.10 or newer.
+- Python 3.11 or newer.
 - About 12 GB of free memory per running server, and about 20 GB of disk per server plus mods.
 
 ## Install and run

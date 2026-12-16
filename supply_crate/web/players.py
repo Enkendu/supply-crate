@@ -4,7 +4,7 @@ import re
 import threading
 import time
 from pathlib import Path
-from typing import TypedDict
+from typing import NotRequired, TypedDict
 
 from .. import StrPath
 from .. import rcon as rconlib
@@ -37,17 +37,14 @@ class Player(TypedDict):
     id: str
 
 
-class _OnlineFields(TypedDict):
-    online: bool
-    players: list[Player]
-
-
-class Online(_OnlineFields, total=False):
+class Online(TypedDict):
     """Who is online, CHECKED at that time. RAW: the server's reply; MESSAGE: why there is no list."""
 
-    raw: str
-    message: str
-    checked: float
+    online: bool
+    players: list[Player]
+    raw: NotRequired[str]
+    message: NotRequired[str]
+    checked: NotRequired[float]
 
 
 def parse_players(text: str) -> list[Player]:

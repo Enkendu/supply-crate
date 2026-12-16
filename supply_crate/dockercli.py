@@ -35,7 +35,7 @@ def container_started(ctr: str) -> tuple[float | None, int]:
     m = re.fullmatch(r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(\.\d+)?Z", parts[0])
     if not m or parts[0].startswith("0001"):
         return None, 0
-    t = datetime.datetime.strptime(m.group(1), "%Y-%m-%dT%H:%M:%S").replace(tzinfo=datetime.timezone.utc).timestamp()
+    t = datetime.datetime.strptime(m.group(1), "%Y-%m-%dT%H:%M:%S").replace(tzinfo=datetime.UTC).timestamp()
     t += float("0" + (m.group(2) or ".0")[:7])
     return t, int(parts[1]) if parts[1].isdigit() else 0
 
