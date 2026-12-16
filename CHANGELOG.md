@@ -24,6 +24,8 @@ things work; the notes say so when it does.
 - Mutation testing of the Python package with mutmut (`scripts/mutation-python.sh`; GitHub runs it on the modules a
   change touches and shows their score). The tests catch 49.3% of the 22,378 small changes it makes, and a run of
   every module fails below 49%.
+- The web App and its request handlers know the scheduler, the Discord bot and the game-data scanner only through
+  small interfaces (`supply_crate/interfaces.py`), so tests hand in fakes without casts.
 
 ## [0.2.0] - 2026-12-07
 

@@ -3,7 +3,7 @@
 Read this before changing anything in Supply Crate. It applies in every new chat or session.
 
 ## Stay on track
-1. Current work: "Current focus: features" in `ROADMAP.md`. Do its items in the order given there, one at a
+1. Current work: "Code quality plan 3" in `ROADMAP.md`. Do its items in the order given there, one at a
    time, and mark each ✅ when done. Code quality plans 1 and 2 are finished; their standards apply to everything
    new (see "Every change" below).
 2. Work on what the maintainer asks for. Do not start new features, redesigns or unrelated clean-ups on your own;

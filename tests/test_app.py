@@ -13,9 +13,11 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
-from supply_crate import discordbot, export_pythonpath, schedules
+from supply_crate import export_pythonpath
+from supply_crate.discordbot import BotConfig
+from supply_crate.schedules import Alerts, ServerSchedule
 from supply_crate.web.app import App, ManagerServer
 from supply_crate.web.handlers import Handler
 from supply_crate.web.host import Host
@@ -24,7 +26,7 @@ from .support import CheckCase, Sandbox, write_program
 
 
 class FakeScheduler:
-    """Records what the handlers and the job runner tell the scheduler."""
+    """Records what the handlers and the job runner tell the scheduler (an interfaces.ScheduleControl)."""
 
     def __init__(self) -> None:
         self.done: list[tuple[str, str, int, str]] = []
@@ -34,24 +36,44 @@ class FakeScheduler:
         """What GET /api/schedules answers."""
         return {"fake": True}
 
-    def action_done(self, sid: str, action: str, rc: int, by: str) -> None:
+    def set_settings(self, sid: str, data: object) -> ServerSchedule:
+        """Not used here."""
+        raise NotImplementedError
+
+    def set_alerts(self, data: object) -> Alerts:
+        """Not used here."""
+        raise NotImplementedError
+
+    def test_alert(self) -> None:
+        """Not used here."""
+        raise NotImplementedError
+
+    def check_now(self, sid: str, auto: bool = False) -> bool:
+        """Not used here."""
+        raise NotImplementedError
+
+    def cancel(self, sid: str) -> str | None:
+        """Not used here."""
+        raise NotImplementedError
+
+    def action_done(self, sid: str, action: str, exit_code: int, by: str = "") -> None:
         """A manual start/stop/restart has ended."""
-        self.done.append((sid, action, rc, by))
+        self.done.append((sid, action, exit_code, by))
 
 
 class FakeBot:
-    """A Discord bot that only reports a status and remembers the settings it was given."""
+    """A Discord bot that only reports a status and remembers the settings it was given (an interfaces.BotControl)."""
 
     def __init__(self) -> None:
-        self.applied: list[dict[str, Any]] = []
+        self.applied: list[BotConfig | None] = []
 
     def info(self) -> dict[str, Any]:
         """The status the Discord page shows."""
         return {"state": "fake", "message": "", "events": []}
 
-    def apply(self, cfg: dict[str, Any] | None = None) -> None:
+    def apply(self, cfg: BotConfig | None = None) -> None:
         """Restart with new settings."""
-        self.applied.append(cfg or {})
+        self.applied.append(cfg)
 
 
 class FakeRcon:
@@ -140,11 +162,7 @@ class AppTest(CheckCase):
         self.check("no scheduler: 503", self.call(bare + "/api/schedules")[0] == 503)
         self.check("no bot: off", self.call(bare + "/api/discord")[1]["status"]["state"] == "off")
         sched, bot = FakeScheduler(), FakeBot()
-        app = App(
-            self.root,
-            scheduler=cast(schedules.Scheduler, sched),
-            bot=cast(discordbot.Runner, bot),
-        )
+        app = App(self.root, scheduler=sched, bot=bot)
         url = self.serve(app)
         self.check("fake scheduler's overview", self.call(url + "/api/schedules") == (200, {"fake": True}))
         self.check("fake bot's status", self.call(url + "/api/discord")[1]["status"]["state"] == "fake")
@@ -168,7 +186,7 @@ class AppTest(CheckCase):
         os.environ["PATH"] = os.path.dirname(bin_) + os.pathsep + os.environ["PATH"]
         export_pythonpath()  # as the manager does: the job runs python3 -m supply_crate.control
         sched = FakeScheduler()
-        app = App(self.root, scheduler=cast(schedules.Scheduler, sched))
+        app = App(self.root, scheduler=sched)
         url = self.serve(app)
         status, res = self.call(url + "/api/servers/alpha/start", {"by": "Tester", "warnMinutes": 0})
         self.check("start: 202", status == 202, res)
@@ -211,7 +229,7 @@ class AppTest(CheckCase):
         self.check("no scheduler: None", App(self.root).container_base("alpha") is None)
         sched = FakeScheduler()
         sched.bases["alpha"] = 123.0
-        app = App(self.root, scheduler=cast(schedules.Scheduler, sched))
+        app = App(self.root, scheduler=sched)
         self.check("scheduler's base", app.container_base("alpha") == 123.0)
 
     def test_players_use_the_apps_rcon(self) -> None:
