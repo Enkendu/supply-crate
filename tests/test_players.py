@@ -1,7 +1,7 @@
 """End-to-end test of the Players & console endpoints against tests/fake_rcon.py.
 
-Makes a throwaway server folder, starts the fake RCON server and ark-manager.py on spare
-ports, then checks the player list, broadcast, console, kick, ban and the safety checks.
+Makes a throwaway server folder, starts the fake RCON server and the manager (in this process) on
+spare ports, then checks the player list, broadcast, console, kick, ban and the safety checks.
 No docker needed (the manager just tries RCON when docker isn't there).
 """
 
@@ -17,11 +17,11 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from .support import REPO, CheckCase, free_port
+from .support import REPO, CheckCase, InProcessManager, free_port
 
 tmp: str
 base: str
-manager: subprocess.Popen[bytes]
+manager: InProcessManager
 
 
 def call(base, path, body=None):
@@ -57,24 +57,12 @@ class PlayersTest(CheckCase):
     def setUpClass(cls):
         global tmp, base, manager
         tmp = tempfile.mkdtemp(prefix="ark-test-")
-        mport = free_port()
-        base = f"http://127.0.0.1:{mport}/"
-        manager = subprocess.Popen(
-            [sys.executable, os.path.join(REPO, "ark-manager.py"), "--root", tmp, "--port", str(mport)],
-            stderr=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-        )
-        for _ in range(100):  # wait up to 20 s for the manager to answer (slow machines, CI)
-            try:
-                urllib.request.urlopen(base, timeout=2).close()
-                break
-            except OSError:
-                time.sleep(0.2)
+        manager = InProcessManager(tmp)
+        base = manager.url + "/"
 
     @classmethod
     def tearDownClass(cls):
-        manager.kill()
-        manager.wait()
+        manager.close()
         shutil.rmtree(tmp, ignore_errors=True)
 
     def start_rcon(self, srv: str, rport: int) -> None:

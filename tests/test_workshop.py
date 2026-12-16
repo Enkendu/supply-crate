@@ -6,8 +6,6 @@ Uses a FAKE Steam Workshop API on this PC; nothing talks to the real Steam.
 import json
 import os
 import shutil
-import subprocess
-import sys
 import tempfile
 import threading
 import time
@@ -16,10 +14,11 @@ import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from unittest import mock
 
 from supply_crate import workshop
 
-from .support import REPO, CheckCase, Sandbox, free_port
+from .support import REPO, CheckCase, InProcessManager, Sandbox, free_port, run_main
 
 NOW = int(time.time())
 MODS = {  # id: (title, app, updated)
@@ -305,13 +304,7 @@ class WorkshopTest(CheckCase):
         )
         r = ws.server_mods(srv, ids=[])
         self.check("empty list from the page", r["mods"] == [] and len(r["extra"]) == 4)
-        p = subprocess.run(
-            [sys.executable, "-m", "supply_crate.workshop", "show", srv],
-            check=False,
-            capture_output=True,
-            text=True,
-            env=os.environ,
-        )
+        p = run_main("workshop", "show", srv)
         self.check(
             "CLI show",
             p.returncode == 0 and "Structures Plus" in p.stdout and "Update available" in p.stdout,
@@ -395,21 +388,9 @@ class WorkshopTest(CheckCase):
         os.makedirs(bin_)
         Path(os.path.join(bin_, "docker")).write_text("#!/bin/bash\nexit 0\n")
         os.chmod(os.path.join(bin_, "docker"), 0o755)
-        env = dict(os.environ, PATH=bin_ + ":" + os.environ["PATH"])
-        mport = free_port()
-        proc = subprocess.Popen(
-            [sys.executable, os.path.join(REPO, "ark-manager.py"), "--root", root, "--port", str(mport)],
-            env=env,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
-        base = f"http://127.0.0.1:{mport}"
-        for _ in range(60):
-            try:
-                urllib.request.urlopen(base + "/api/servers", timeout=1)
-                break
-            except OSError:  # not listening yet
-                time.sleep(0.1)
+        self.enterContext(mock.patch.dict(os.environ, PATH=bin_ + ":" + os.environ["PATH"]))
+        proc = InProcessManager(root)
+        base = proc.url
 
         def get(path):
             try:
@@ -502,5 +483,4 @@ class WorkshopTest(CheckCase):
             st_, j = put("/api/steamkey", {"clear": True})
             self.check("API key: removed", st_ == 200 and not j["hasKey"] and not os.path.exists(workshop.key_path()))
         finally:
-            proc.terminate()
-            proc.wait()
+            proc.close()

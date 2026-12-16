@@ -8,7 +8,6 @@ import base64
 import json
 import os
 import tempfile
-import threading
 import time
 import urllib.error
 import urllib.request
@@ -18,11 +17,10 @@ from typing import Any
 from supply_crate import export_pythonpath
 from supply_crate.discordbot import BotConfig
 from supply_crate.schedules import Alerts, ServerSchedule
-from supply_crate.web.app import App, ManagerServer
-from supply_crate.web.handlers import Handler
+from supply_crate.web.app import App
 from supply_crate.web.host import Host
 
-from .support import CheckCase, Sandbox, write_program
+from .support import CheckCase, InProcessManager, Sandbox, write_program
 
 
 class FakeScheduler:
@@ -99,13 +97,6 @@ class FakeRcon:
         """Nothing to close."""
 
 
-class QuietHandler(Handler):
-    """The manager's handler without the request log on stderr."""
-
-    def log_message(self, fmt: str, *args: Any) -> None:
-        """Log nothing."""
-
-
 def make_server(root: str, sid: str, start_sh: str) -> Path:
     """A server folder the manager lists: compose.yaml, config/ and the given start.sh."""
     d = Path(root, sid)
@@ -126,11 +117,9 @@ class AppTest(CheckCase):
 
     def serve(self, app: App) -> str:
         """Run the manager's web server on app in a thread; returns its address."""
-        httpd = ManagerServer(("127.0.0.1", 0), QuietHandler, app)
-        threading.Thread(target=httpd.serve_forever, daemon=True).start()
-        self.addCleanup(httpd.server_close)
-        self.addCleanup(httpd.shutdown)
-        return f"http://127.0.0.1:{httpd.server_address[1]}"
+        manager = InProcessManager(app=app)
+        self.addCleanup(manager.close)
+        return manager.url
 
     def call(self, url: str, body: object = None, password: str | None = None) -> tuple[int, Any]:
         """GET (or POST body as JSON) and return (status, JSON answer)."""

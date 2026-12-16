@@ -3,17 +3,15 @@
 import json
 import os
 import tempfile
-import threading
 import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Any
 
 from supply_crate import presets
-from supply_crate.web.app import App, ManagerServer
+from supply_crate.web.app import App
 
-from .support import CheckCase, Sandbox
-from .test_app import QuietHandler
+from .support import CheckCase, InProcessManager, Sandbox
 
 
 def setting(file: str, section: str, key: str, *values: str) -> dict[str, Any]:
@@ -130,11 +128,9 @@ class PresetRequestTest(CheckCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         os.environ["ARK_MANAGER_CONFIG"] = tmp.name
-        httpd = ManagerServer(("127.0.0.1", 0), QuietHandler, App(tmp.name))
-        threading.Thread(target=httpd.serve_forever, daemon=True).start()
-        self.addCleanup(httpd.server_close)
-        self.addCleanup(httpd.shutdown)
-        url = f"http://127.0.0.1:{httpd.server_address[1]}/api/presets"
+        manager = InProcessManager(app=App(tmp.name))
+        self.addCleanup(manager.close)
+        url = f"{manager.url}/api/presets"
         status, j = self.call(url)
         self.check("empty list, with the exclusion rule", status == 200 and j["presets"] == [], j)
         self.check("rule names the passwords", "ServerAdminPassword" in j["excluded"]["keys"], j)

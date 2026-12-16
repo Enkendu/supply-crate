@@ -196,14 +196,17 @@ scripts/mutation-python.sh supply_crate/rcon.py      # one module (the first run
 mutmut results                                       # the survivors; `mutmut show <name>` shows one
 ```
 
-A run of every module fails below `MIN_SCORE` in the script (49% now: 49.3% measured on 2026-12-12); raise it with
-the tests. A run of some modules (GitHub's, on the modules a push or pull request changes) only prints their score;
-GitHub skips it when more than 3 Python modules changed (`MAX_MODULES`), as those take hours on its 4 cores.
-Instead it tests every module on main every night, and when the mutation workflow is started by hand (Actions,
-mutation, Run workflow), against the minimum.
+Every run fails when a module it tested is under its floor in `scripts/mutation-floors.txt`, and a run of every
+module also fails below `MIN_SCORE` in the script (60% now: 61.1% measured on 2026-12-16). GitHub tests the
+modules a push or pull request changes (when there are 3 or fewer) and every module each night. After tests that
+raise scores, rewrite the floors from a run of every module with `python3 scripts/mutation_scores.py --floors >
+scripts/mutation-floors.txt` (2 points under each score) and raise `MIN_SCORE`; never lower them to let a change in.
+
 A function the tests only reach through a manager or tool they start as a separate process counts as "no tests"
-(missed): mutmut can only see which test calls what inside the test process. Most request handlers are such
-functions today, so testing them in-process (as `tests/test_app.py` does) raises the score the most.
+(missed): mutmut can only see which test calls what inside the test process. So test request handlers with
+`tests/support.py`'s `InProcessManager` (the App and handlers on a thread in the test process) and the
+command-line tools with `run_main(module, *args)` (their `main()`, output caught), not by starting
+`ark-manager.py` or `python3 -m supply_crate.…`.
 
 ## Don't repeat yourself
 

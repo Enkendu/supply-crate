@@ -35,6 +35,10 @@ things work; the notes say so when it does.
   1.65 MB instead of 7.4 MB, and a change to a page shows up once instead of in every view of it.
 - Dependabot proposes updates to the development tools, the GitHub actions and the manager image's base every
   Monday, grouped to keep the pull requests few.
+- The Python tests run the manager's request handlers and the command-line tools inside the test process, so
+  coverage and mutation testing see them: mutation testing now catches 61.1% of the changes (was 51.1%), the
+  minimum is 60%, and each module has its own floor (`scripts/mutation-floors.txt`) that GitHub checks on every
+  run. The coverage minimum is 89%.
 
 ### Removed
 

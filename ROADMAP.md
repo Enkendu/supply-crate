@@ -112,8 +112,14 @@ its own branch with its own pull request, marked ✅ here with a short "_Done:_"
    version comments), npm and pip (minor and patch grouped per ecosystem, majors on their own, at most 5 open
    each) and the manager image's base (docker/Dockerfile). pip-audit's version in audit.yml stays pinned by
    hand (Dependabot doesn't read a `pip install` line)._
-7. **Python handler tests in-process,** so mutation testing reaches the handlers; then the Python mutation score
+7. ✅ **Python handler tests in-process,** so mutation testing reaches the handlers; then the Python mutation score
    floor goes up and GitHub enforces it.
+   _Done: the tests run the manager's App and request handlers on a thread in the test process
+   (`tests/support.py`: `InProcessManager`) and call the command-line tools' `main()` directly (`run_main`);
+   only the Discord and schedules tests still start the whole manager. New request tests for backups, schedules,
+   game data, the launch line and the terminal. Coverage 88% -> 90% (floor 89); mutants reached by no test
+   5,469 -> 2,503; mutation score 51.1% -> 61.1% (minimum 60). Every module has a floor in
+   `scripts/mutation-floors.txt` (`scripts/mutation_scores.py`), checked on every run, GitHub's included._
 
 ## Code quality plan 2 (done)
 
