@@ -33,6 +33,8 @@ things work; the notes say so when it does.
   jobs) in `supply_crate/scheduler/`. It works as before.
 - The page tests save each view as its differences from an earlier one when that is shorter: the saved views take
   1.65 MB instead of 7.4 MB, and a change to a page shows up once instead of in every view of it.
+- Dependabot proposes updates to the development tools, the GitHub actions and the manager image's base every
+  Monday, grouped to keep the pull requests few.
 
 ### Removed
 

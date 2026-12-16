@@ -107,7 +107,11 @@ its own branch with its own pull request, marked ✅ here with a short "_Done:_"
    opening page included. The 22 files went from 7.4 MB to 1.65 MB (largest 491 KB: dom-snapshots, every page
    once; the rest at most 239 KB). All 863 views rebuild exactly from the new files, so every change that was
    noticed before still is; JS coverage is unchanged._
-6. **Automatic dependency updates** (Dependabot) for the GitHub actions, npm and pip, weekly and grouped.
+6. ✅ **Automatic dependency updates** (Dependabot) for the GitHub actions, npm and pip, weekly and grouped.
+   _Done: `.github/dependabot.yml`: every Monday, the actions (one grouped pull request, SHA pins and their
+   version comments), npm and pip (minor and patch grouped per ecosystem, majors on their own, at most 5 open
+   each) and the manager image's base (docker/Dockerfile). pip-audit's version in audit.yml stays pinned by
+   hand (Dependabot doesn't read a `pip install` line)._
 7. **Python handler tests in-process,** so mutation testing reaches the handlers; then the Python mutation score
    floor goes up and GitHub enforces it.
 
