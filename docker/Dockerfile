@@ -1,6 +1,6 @@
 # Supply Crate's manager in a container: an optional way to run it. Running `python3 ark-manager.py` in a terminal
 # works just the same. Build and run it with docker/manager.sh (see docs/docker.md).
-FROM python:3.13-slim
+FROM python:3.15-slim
 
 # The manager drives the game servers with Bash and the Docker command line (docker and docker compose).
 # Not pinned to exact versions: Debian's stable packages only get fixes, and `docker/manager.sh update` picks them up.
