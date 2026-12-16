@@ -29,6 +29,8 @@ things work; the notes say so when it does.
 - The Discord bot's code is split into its connection to Discord (`discordgateway.py`), its slash commands
   (`discordcommands.py`, where a command is declared once) and Discord's API (`discordapi.py`). The bot works
   as before.
+- The scheduler is split into one part per job (settings, alerts, restarts, update checks, crash guard, following
+  jobs) in `supply_crate/scheduler/`. It works as before.
 
 ### Removed
 

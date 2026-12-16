@@ -28,7 +28,9 @@ ark-server-manager/
         backups.py                  list / create / restore world and settings backups
         launchline.py               launch line view and the save-format check
         newserver.py, worlds.py     new servers, removing servers, importing worlds
-        schedules.py                schedules, update restarts, crash guard, alerts
+        scheduler/                  the scheduler thread and its parts (store, alerts, restarts, updates,
+                                    crash guard, job following)
+        schedules.py                the schedule rules and data, and the restart job
         gamedata.py                 item names, normal recipes and stack sizes from the game files
         workshop.py                 Steam Workshop details and search
         discordbot.py               the Discord bot: settings, Bot and Runner; its parts are discordapi.py

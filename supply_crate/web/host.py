@@ -1,4 +1,4 @@
-"""What the scheduler needs from the manager (see schedules.Scheduler)."""
+"""What the scheduler needs from the manager (see scheduler.SchedulerHost)."""
 
 from pathlib import Path
 
