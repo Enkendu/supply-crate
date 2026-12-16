@@ -18,7 +18,7 @@ async function openEveryPage(page) {
 }
 
 test('every page with the manager', async (t) => {
-  const page = await openEditorPage({ views: t });
+  const page = await openEditorPage({ views: t, opening: false });
   try {
     await openEveryPage(page);
   } finally {
@@ -27,7 +27,7 @@ test('every page with the manager', async (t) => {
 });
 
 test('every page with files opened from disk', async (t) => {
-  const page = await openEditorPage({ api: false, views: t });
+  const page = await openEditorPage({ api: false, views: t, opening: false });
   try {
     await page.openFiles([
       ['GameUserSettings.ini', FIXTURE_FILES.GUS],

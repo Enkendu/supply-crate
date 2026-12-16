@@ -159,8 +159,10 @@ the page's questions with the helpers in `tests/js/dom-page.mjs` (`open`, `click
 and check the files or requests that result. Test a new page or button there. With `openEditorPage({ views: t })`
 every view a test sees (the page, the message at the bottom, an open question) is also compared with the one saved
 in the test's `.snapshot` file, with the page's clock stopped and its random numbers repeating, so any change to
-what a page shows is noticed. When you change a page on purpose, run `npm run test:update-snapshots` and check the
-`.snapshot` diff before committing it. The browser test (`tests/browser/`) serves the built page with a fake manager that answers with made-up
+what a page shows is noticed. A view is saved whole, or, when that is shorter, as its line differences from the
+opening page or from one of the test's earlier views (a heading like `(view 3, changed:`, then `@@` parts with `-`
+and `+` lines; `tests/js/view-diff.mjs`) or as `(view 2, unchanged)`, so each page is saved about once. When you change a page on purpose, run
+`npm run test:update-snapshots` and check the `.snapshot` diff before committing it. The browser test (`tests/browser/`) serves the built page with a fake manager that answers with made-up
 servers and game data, clicks every page in the menu (through the manager, then with files from this PC) and checks
 the server log. On every page it runs [axe-core](https://github.com/dequelabs/axe-core) against the WCAG 2.1 AA
 rules: give each new control a name (`<label>` or `aria-label`), each button `type="button"`, and an icon-only
@@ -225,7 +227,10 @@ are pinned in `package.json`) and ShellCheck (from your package manager). GitHub
 push, and the tests also on the oldest and newest supported Python versions. It also checks the Dockerfile with
 [hadolint](https://github.com/hadolint/hadolint), builds the manager's image and checks `docker/compose.yaml`. The
 workflow may only read the repository, and each action in it is pinned to a commit hash (with its version in a
-comment): to update one, look up the new version's hash. A second workflow (`audit.yml`) looks for known
+comment). Dependabot (`.github/dependabot.yml`) opens pull requests every Monday that update the actions (hash and
+comment), the npm tools, the Python tools and the manager image's base: one per kind for the minor and patch
+updates, and one per major update, which can change a tool's rules. The checks run on them as on any pull
+request; read the tool's changelog before merging a major one. A second workflow (`audit.yml`) looks for known
 vulnerabilities in the development tools with `npm audit` and [pip-audit](https://github.com/pypa/pip-audit): when
 `package.json`, `package-lock.json` or `requirements-dev.txt` change, and every Monday. The Python tools' versions
 are in `requirements-dev.txt`.

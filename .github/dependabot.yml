@@ -1,0 +1,43 @@
+# Weekly pull requests that update the pinned development tools and GitHub actions (none of these are needed to
+# run Supply Crate). Each ecosystem's updates come grouped in one pull request; majors come on their own, since
+# they can change a tool's rules. The checks run on every such pull request like on any other.
+version: 2
+updates:
+  # The actions in .github/workflows, pinned to commit SHAs with the version in a comment: both are updated.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns: ['*']
+
+  # The JavaScript checkers and test tools (package.json, package-lock.json).
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+
+  # The Python checkers (requirements-dev.txt).
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      pip-minor-and-patch:
+        update-types: [minor, patch]
+
+  # The optional manager image's base (docker/Dockerfile).
+  - package-ecosystem: docker
+    directory: /docker
+    schedule:
+      interval: weekly
+      day: monday

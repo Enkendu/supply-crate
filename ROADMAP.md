@@ -99,9 +99,19 @@ its own branch with its own pull request, marked ✅ here with a short "_Done:_"
    by running the old and new scheduler through 80 random scenarios of 400 steps each (server states, players,
    jobs ending, crash logs, Docker restarts, mod and game updates, settings, cancels, manual actions), comparing
    the state, events, Discord posts, jobs started and the page's overview after every step: identical._
-5. **Smaller JavaScript snapshot files:** targeted assertions where a whole-view snapshot adds little, keeping
+5. ✅ **Smaller JavaScript snapshot files:** targeted assertions where a whole-view snapshot adds little, keeping
    coverage and mutation scores at or above their floors.
-6. **Automatic dependency updates** (Dependabot) for the GitHub actions, npm and pip, weekly and grouped.
+   _Done: rather than drop views (each one kills mutants), a view is now saved as its line differences from the
+   opening page or one of the test's last 8 views whenever that is shorter, or as "unchanged" when it is the same
+   as one of them (`tests/js/view-diff.mjs`, with its own tests). dom-snapshots keeps every page whole, the
+   opening page included. The 22 files went from 7.4 MB to 1.65 MB (largest 491 KB: dom-snapshots, every page
+   once; the rest at most 239 KB). All 863 views rebuild exactly from the new files, so every change that was
+   noticed before still is; JS coverage is unchanged._
+6. ✅ **Automatic dependency updates** (Dependabot) for the GitHub actions, npm and pip, weekly and grouped.
+   _Done: `.github/dependabot.yml`: every Monday, the actions (one grouped pull request, SHA pins and their
+   version comments), npm and pip (minor and patch grouped per ecosystem, majors on their own, at most 5 open
+   each) and the manager image's base (docker/Dockerfile). pip-audit's version in audit.yml stays pinned by
+   hand (Dependabot doesn't read a `pip install` line)._
 7. **Python handler tests in-process,** so mutation testing reaches the handlers; then the Python mutation score
    floor goes up and GitHub enforces it.
 
