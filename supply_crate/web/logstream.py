@@ -90,7 +90,7 @@ class LogStream:
             first, last_note = False, None
             if not self.read_docker_logs(ctr, since):
                 return
-            since = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            since = datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
             if not self.stop.is_set():
                 self.put("info", "— server output ended (stopped or restarting) —")
                 self.stop.wait(2)

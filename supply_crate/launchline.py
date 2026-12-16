@@ -24,7 +24,7 @@ import subprocess
 import sys
 from collections.abc import Iterator, Sequence
 from pathlib import Path
-from typing import Literal, TypedDict
+from typing import Literal, NotRequired, TypedDict
 
 from . import StrPath
 from .settings import load_settings
@@ -103,18 +103,15 @@ class SaveFormat(TypedDict):
     format: FormatName
 
 
-class _WorldFile(TypedDict):
-    file: str
-    exists: bool
-
-
-class WorldInfo(_WorldFile, total=False):
+class WorldInfo(TypedDict):
     """The map's .ark save: file name and whether it exists; when it does, its time, size and save format."""
 
-    time: float
-    size: int
-    version: int | None
-    format: FormatName
+    file: str
+    exists: bool
+    time: NotRequired[float]
+    size: NotRequired[int]
+    version: NotRequired[int | None]
+    format: NotRequired[FormatName]
 
 
 class LoggedLine(TypedDict):
@@ -138,10 +135,10 @@ class ParsedLine(TypedDict):
 _ChangeBase = TypedDict("_ChangeBase", {"what": str, "from": str | None, "to": str | None})
 
 
-class Change(_ChangeBase, total=False):
+class Change(_ChangeBase):
     """One difference between the running and the next launch line; SECRET: the values are hidden."""
 
-    secret: bool
+    secret: NotRequired[bool]
 
 
 class Check(TypedDict):
@@ -415,7 +412,7 @@ def logged_line(folder: StrPath, max_files: int = 40) -> LoggedLine | None:
             started = None
             if stamp:
                 parts = map(int, stamp.groups())
-                started = datetime.datetime(*parts, tzinfo=datetime.timezone.utc).timestamp()  # type: ignore[misc, arg-type]
+                started = datetime.datetime(*parts, tzinfo=datetime.UTC).timestamp()  # type: ignore[misc, arg-type]
             return {
                 "args": split_line(m.group(1).decode("utf-8", "replace").strip()),
                 "file": n,

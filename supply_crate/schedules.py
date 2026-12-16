@@ -30,7 +30,7 @@ import threading
 import time
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Protocol, TypedDict
+from typing import Any, NotRequired, Protocol, TypedDict
 
 from . import StrPath, control, discordbot, launchline, module_command, workshop
 from . import rcon as rconlib
@@ -223,20 +223,15 @@ class ServerState(TypedDict, total=False):
     loopHandled: str  # the crash loop already handled (container start time)
 
 
-class _EventFields(TypedDict):
-    """One line of the Schedules page's event list."""
+class Event(TypedDict):
+    """One line of the Schedules page's event list; a crash also has the end of the server log."""
 
     t: float
     sid: str
     name: str
     kind: str
     text: str
-
-
-class Event(_EventFields, total=False):
-    """One line of the Schedules page's event list; a crash also has the end of the server log."""
-
-    log: list[str]
+    log: NotRequired[list[str]]
 
 
 class SchedulerState(TypedDict):

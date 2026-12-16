@@ -78,7 +78,10 @@ its own branch with its own pull request, marked ✅ here with a short "_Done:_"
    _Done: `GameDataSource`, `BotControl` and `ScheduleControl` hold only what the App and the handlers use; mypy
    checks that `gamedata.Scanner`, `discordbot.Runner` and `schedules.Scheduler` fit them, and the fakes in
    `tests/test_app.py` are passed in without casts._
-2. **Drop Python 3.10** (end of life October 2026): 3.11 is the oldest supported version.
+2. ✅ **Drop Python 3.10** (end of life October 2026): 3.11 is the oldest supported version.
+   _Done: requires-python, ruff's target and mypy's version are 3.11, and GitHub tests 3.11 and 3.14. The
+   TypedDicts that needed a `total=False` subclass for their optional keys are one class with `NotRequired`, and
+   ruff's 3.11 upgrades were applied (`datetime.UTC`)._
 3. **Split the Discord bot:** the gateway connection apart from the slash commands, with a command registry so a
    new command is added in one place.
 4. **Split the scheduler:** settings, alerts, daily restarts, update checks, the crash guard and job following in

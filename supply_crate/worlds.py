@@ -26,7 +26,7 @@ import shutil
 import sys
 from collections.abc import Callable
 from pathlib import Path
-from typing import TypedDict, cast
+from typing import NotRequired, TypedDict, cast
 
 from . import StrPath, backups, launchline
 from .settings import load_settings
@@ -132,7 +132,9 @@ class SavedConfig(TypedDict):
     mods: list[str]
 
 
-class _SourceFields(TypedDict):
+class WorldSource(TypedDict):
+    """A world that can be imported, as the page lists it."""
+
     id: str  # server:<folder>, backup:<folder>:<backup id> or folder:<path>:<map>
     kind: str  # server, backup or folder
     group: str
@@ -144,17 +146,12 @@ class _SourceFields(TypedDict):
     full: bool  # with players, tribes and mod data (else the world only)
     label: str
     mods: list[str]
-
-
-class WorldSource(_SourceFields, total=False):
-    """A world that can be imported, as the page lists it."""
-
-    server: str
-    note: str
-    path: str
-    players: int
-    tribes: int
-    saveGames: bool
+    server: NotRequired[str]
+    note: NotRequired[str]
+    path: NotRequired[str]
+    players: NotRequired[int]
+    tribes: NotRequired[int]
+    saveGames: NotRequired[bool]
 
 
 # Copies the world into a staging folder: (target map, staging folder, log).

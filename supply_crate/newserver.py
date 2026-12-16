@@ -29,7 +29,7 @@ import sys
 import tempfile
 from collections.abc import Callable, Iterable
 from pathlib import Path
-from typing import Any, TypedDict
+from typing import Any, NotRequired, TypedDict
 
 from . import REPO_DIR, StrPath, launchline, worlds
 from .settings import load_settings
@@ -76,7 +76,12 @@ PASSWORD_RE = re.compile(r"[A-Za-z0-9_.@%+!:-]{1,64}")
 PW_ALPHABET = string.ascii_letters + string.digits
 
 
-class _PlanFields(TypedDict):
+class Plan(TypedDict):
+    """A checked wizard request: the new server's name, folder, map, world, mods, passwords, ports and names.
+
+    The ports are None only in a plan with problems. NOTES: what create() did differently than asked.
+    """
+
     name: str
     folder: str
     path: str
@@ -94,15 +99,7 @@ class _PlanFields(TypedDict):
     rcon: int | None
     container: str
     project: str
-
-
-class Plan(_PlanFields, total=False):
-    """A checked wizard request: the new server's name, folder, map, world, mods, passwords, ports and names.
-
-    The ports are None only in a plan with problems. NOTES: what create() did differently than asked.
-    """
-
-    notes: list[str]
+    notes: NotRequired[list[str]]
 
 
 class PreflightCheck(TypedDict):

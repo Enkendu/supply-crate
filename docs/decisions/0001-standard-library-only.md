@@ -10,7 +10,7 @@ is a reason for it to break or not be tried at all. The servers themselves alrea
 
 ## Decision
 
-Running Supply Crate needs nothing but Python 3.10 or newer with its standard library, Bash and Docker. No
+Running Supply Crate needs nothing but Python 3.11 or newer with its standard library, Bash and Docker. No
 third-party Python packages, no web framework, no database. Development tools (ruff, mypy, coverage.py, Node.js
 for the page's checks) are fine, because only people changing the code need them.
 

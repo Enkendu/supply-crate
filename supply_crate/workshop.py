@@ -26,7 +26,7 @@ import urllib.request
 from collections.abc import Iterable
 from http import HTTPStatus
 from pathlib import Path
-from typing import Any, TypedDict
+from typing import Any, NotRequired, TypedDict
 
 from . import StrPath, launchline
 from .interfaces import ModRow, ServerMods
@@ -38,22 +38,19 @@ MODS_DIR = Path("data", "server", "ShooterGame", "Content", "Mods")
 _lock = threading.Lock()
 
 
-class _DetailsBase(TypedDict):
-    found: bool
-    fetched: float
-
-
-class ModDetails(_DetailsBase, total=False):
+class ModDetails(TypedDict):
     """A mod's Workshop details as cached (only FOUND and FETCHED when Steam doesn't know it)."""
 
-    title: str | None
-    preview: str | None
-    size: int | None
-    updated: int | None
-    created: int | None
-    app: int | None
-    banned: bool
-    subscriptions: int | None
+    found: bool
+    fetched: float
+    title: NotRequired[str | None]
+    preview: NotRequired[str | None]
+    size: NotRequired[int | None]
+    updated: NotRequired[int | None]
+    created: NotRequired[int | None]
+    app: NotRequired[int | None]
+    banned: NotRequired[bool]
+    subscriptions: NotRequired[int | None]
 
 
 class InstalledMod(TypedDict):

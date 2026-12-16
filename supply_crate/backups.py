@@ -37,7 +37,7 @@ import tempfile
 import time
 from collections.abc import Callable, Iterable
 from pathlib import Path
-from typing import Literal, TypeAlias, TypedDict
+from typing import Literal, NotRequired, TypeAlias, TypedDict
 
 from . import StrPath, launchline
 
@@ -171,18 +171,15 @@ class BackupItem(TypedDict):
     note: str
 
 
-class _CurrentWorldBase(TypedDict):
+class CurrentWorld(TypedDict):
+    """The map's world file: whether it exists, its time and size, and warnings about leftover files."""
+
     map: str
     file: str
     exists: bool
     warnings: list[str]
-
-
-class CurrentWorld(_CurrentWorldBase, total=False):
-    """The map's world file: whether it exists, its time and size, and warnings about leftover files."""
-
-    time: float
-    size: int
+    time: NotRequired[float]
+    size: NotRequired[int]
 
 
 class Deleted(TypedDict):
@@ -192,18 +189,15 @@ class Deleted(TypedDict):
     freed: int
 
 
-class _FormatCheckBase(TypedDict):
-    scope: Scope
-    match: bool
-
-
-class FormatCheck(_FormatCheckBase, total=False):
+class FormatCheck(TypedDict):
     """Whether a backup's world fits the next start's launch options; TEXT explains a mismatch."""
 
-    format: launchline.FormatName
-    version: int | None
-    launchHas: bool
-    text: str
+    scope: Scope
+    match: bool
+    format: NotRequired[launchline.FormatName]
+    version: NotRequired[int | None]
+    launchHas: NotRequired[bool]
+    text: NotRequired[str]
 
 
 class SettingsRestored(TypedDict):
