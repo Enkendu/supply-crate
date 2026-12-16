@@ -1,9 +1,11 @@
 name: mutation
 
-# Mutation testing of the editor modules and the Python modules a push or pull request changes (each whole set takes
-# hours: run `npm run test:mutation` or `scripts/mutation-python.sh` locally for that). Fails when their score is below
-# the minimum in stryker.config.json or scripts/mutation-python.sh. Each job ends at once when its kind of file is not
-# among the changes.
+# Mutation testing of the editor modules and the Python modules a push or pull request changes. Fails when their
+# score is below the minimum in stryker.config.json or scripts/mutation-python.sh. Each job ends at once when its
+# kind of file is not among the changes. A push or pull request that changes more than 3 Python modules skips the
+# Python run (it would take hours on GitHub's 4 cores); every night, and when started by hand, every Python module
+# on main is tested instead, against the minimum score. The whole editor set takes hours too: run
+# `npm run test:mutation` locally for that.
 on:
   push:
     # Branches only: a tag push has no changed modules to test.
@@ -27,18 +29,22 @@ on:
       - 'pyproject.toml'
       - 'scripts/mutation-python.sh'
       - '.github/workflows/mutation.yml'
-  workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * *' # every night: every Python module on main
+  workflow_dispatch: # by hand (Actions, mutation, Run workflow): every Python module on the branch chosen
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # The nightly run has its own group, so a push to main doesn't cancel it.
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 # Actions are pinned to a full commit hash (a tag can be moved); the comment says which version it is.
 jobs:
   changed-modules:
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -70,7 +76,12 @@ jobs:
           python-version: '3.12'
       - name: Install the tools (versions pinned in requirements-dev.txt)
         run: python3 -m pip install --quiet -r requirements-dev.txt
-      - name: Mutation test the changed modules
+      - name: Mutation test the changed modules (none when more than 3 changed)
+        if: github.event_name == 'push' || github.event_name == 'pull_request'
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          MAX_MODULES: 3
         run: scripts/mutation-python.sh --changed "$BASE"
+      - name: Mutation test every module (nightly or by hand)
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: scripts/mutation-python.sh
