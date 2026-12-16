@@ -25,7 +25,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
-from supply_crate import discordbot, newserver
+from supply_crate import discordapi, discordbot, discordcommands, newserver
 from supply_crate.settings import load_settings
 
 from .support import REPO, CheckCase, Sandbox, free_port, write_program
@@ -256,7 +256,7 @@ STATE: str  # the fake docker's container states
 SERVERS: dict[str, dict[str, Any]] = {}
 ALPHA, BETA = "Alpha-Island", "Beta-Center"
 proc: subprocess.Popen[bytes] | None = None
-discord: discordbot.DiscordRest
+discord: discordapi.DiscordRest
 base: str
 
 
@@ -281,7 +281,7 @@ def setUpModule():
     Path(MEM).write_text("MemAvailable:   20000000 kB\n")
     os.environ["ARK_PROC"] = fake_proc
     # the bot and the token checks in this process talk to the fake Discord
-    discord = discordbot.DiscordRest(os.environ["ARK_DISCORD_API"], GW_URL)
+    discord = discordapi.DiscordRest(os.environ["ARK_DISCORD_API"], GW_URL)
     # servers + fake docker + fake start/stop
     root = os.path.join(tmp, "ArkServers", "Servers")
     os.makedirs(root)
@@ -493,10 +493,10 @@ class DiscordBotTest(CheckCase):
             REST.clear()
 
     def test_01_token_invite_and_settings_file(self):
-        self.check("app id from token", discordbot.app_id_from_token(GOOD) == APP)
+        self.check("app id from token", discordapi.app_id_from_token(GOOD) == APP)
         self.check(
             "invite link has bot + slash-command scopes and only view/send permissions",
-            discordbot.invite_url(APP)
+            discordapi.invite_url(APP)
             == f"https://discord.com/oauth2/authorize?client_id={APP}&scope=bot%20applications.commands&permissions=3072",
         )
         r = discordbot.check_token(GOOD, discord)
@@ -504,7 +504,7 @@ class DiscordBotTest(CheckCase):
         try:
             discordbot.check_token(BAD, discord)
             self.check("check_token: bad token refused", False)
-        except discordbot.DiscordError as e:
+        except discordapi.DiscordError as e:
             self.check("check_token: bad token refused", e.status == 401)
         c = discordbot.load_config()
         self.check("no settings -> off", c["enabled"] is False and c["token"] == "")
@@ -901,7 +901,7 @@ class DiscordBotTest(CheckCase):
         discordbot.save_config(
             {"enabled": True, "token": BAD, "access": "list", "allowedUsers": [ME], "allowedRoles": [], "channelId": ""}
         )
-        b = discordbot.Bot(discordbot.load_config(), discordbot.Manager(base), discord=discord)
+        b = discordbot.Bot(discordbot.load_config(), discordcommands.Manager(base), discord=discord)
         t = threading.Thread(target=b.run, daemon=True)
         t.start()
         t.join(10)

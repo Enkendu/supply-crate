@@ -30,7 +30,10 @@ ark-server-manager/
         newserver.py, worlds.py     new servers, removing servers, importing worlds
         schedules.py                schedules, update restarts, crash guard, alerts
         gamedata.py                 item names, normal recipes and stack sizes from the game files
-        workshop.py, discordbot.py  Steam Workshop details and search; the Discord bot
+        workshop.py                 Steam Workshop details and search
+        discordbot.py               the Discord bot: settings, Bot and Runner; its parts are discordapi.py
+                                    (Discord's API), discordgateway.py (the connection), discordcommands.py
+                                    (the slash commands)
     ark-settings-editor.html        the web page (built from editor/)
     editor/                         the page's source: index.html, style.css, js/, catalog.txt, build.py
     scripts/start.sh, stop.sh       wrappers for control.py, called by every server folder's start.sh / stop.sh

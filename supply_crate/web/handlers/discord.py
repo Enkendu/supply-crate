@@ -3,7 +3,7 @@
 import re
 from typing import Any
 
-from ... import discordbot
+from ... import discordapi, discordbot
 from ...interfaces import BotControl
 from ..base import HandlerBase, Route
 from ..errors import BadRequestError, ServerFaultError
@@ -12,7 +12,7 @@ from ..errors import BadRequestError, ServerFaultError
 def discord_info(bot: BotControl | None) -> dict[str, Any]:
     """The Discord bot settings and the running bot's status (if any) for the page (the token is never sent)."""
     cfg = discordbot.load_config()
-    app = discordbot.app_id_from_token(cfg["token"]) if cfg["token"] else ""
+    app = discordapi.app_id_from_token(cfg["token"]) if cfg["token"] else ""
     return {
         "enabled": cfg["enabled"],
         "hasToken": bool(cfg["token"]),
@@ -22,7 +22,7 @@ def discord_info(bot: BotControl | None) -> dict[str, Any]:
         "allowedRoles": cfg["allowedRoles"],
         "channelId": cfg["channelId"],
         "appId": app,
-        "invite": discordbot.invite_url(app),
+        "invite": discordapi.invite_url(app),
         "configFile": str(discordbot.config_path()),
         "status": bot.info() if bot else {"state": "off", "message": "", "events": []},
     }
@@ -39,7 +39,7 @@ def discord_ids(value: object, what: str) -> list[str]:
         x = re.sub(r"[<@&#!>]", "", str(item)).strip()
         if not x:
             continue
-        if not discordbot.SNOWFLAKE.fullmatch(x):
+        if not discordapi.SNOWFLAKE.fullmatch(x):
             raise ValueError(f"“{x}” isn't a Discord ID ({what} IDs are long numbers, 17 to 20 digits).")
         if x not in out:
             out.append(x)
@@ -82,7 +82,7 @@ class DiscordHandlers(HandlerBase):
             raise BadRequestError("Paste the bot token first.")
         try:
             return self.send_json(200, discordbot.check_token(cfg["token"]))
-        except discordbot.DiscordError as e:
+        except discordapi.DiscordError as e:
             raise BadRequestError(str(e)) from e
 
 
@@ -128,7 +128,7 @@ def discord_token_problem(token: str) -> tuple[str | None, str | None]:
         ), None
     try:
         discordbot.check_token(token)
-    except discordbot.DiscordError as e:
+    except discordapi.DiscordError as e:
         if e.status in (401, 403):
             return "Discord says this token is wrong. Copy it again (Bot → Reset Token).", None
         return None, f"Couldn't check the token with Discord right now ({e}). Saved it anyway."

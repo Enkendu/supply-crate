@@ -26,6 +26,9 @@ things work; the notes say so when it does.
   every module fails below 49%.
 - The web App and its request handlers know the scheduler, the Discord bot and the game-data scanner only through
   small interfaces (`supply_crate/interfaces.py`), so tests hand in fakes without casts.
+- The Discord bot's code is split into its connection to Discord (`discordgateway.py`), its slash commands
+  (`discordcommands.py`, where a command is declared once) and Discord's API (`discordapi.py`). The bot works
+  as before.
 
 ### Removed
 

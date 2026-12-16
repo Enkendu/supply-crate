@@ -1,6 +1,6 @@
 """Schedules and crash alerts: overview, saving settings, check now, cancel, test alert."""
 
-from ... import discordbot
+from ... import discordapi
 from ..base import HandlerBase, Route
 from ..discovery import servers
 from ..errors import BadRequestError, ConflictError, NotFoundError, ServerFaultError, UnavailableError
@@ -42,7 +42,7 @@ class ScheduleHandlers(HandlerBase):
                 self.app.scheduler.test_alert()
             except ValueError as e:
                 raise BadRequestError(str(e)) from e
-            except discordbot.DiscordError as e:
+            except discordapi.DiscordError as e:
                 hint = " Give the bot View Channel and Send Messages in that channel." if e.status in (403, 404) else ""
                 raise BadRequestError(f"{e}{hint}") from e
             return self.send_json(200, {"ok": True})

@@ -32,7 +32,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, NotRequired, Protocol, TypedDict
 
-from . import StrPath, control, discordbot, launchline, module_command, workshop
+from . import StrPath, control, discordapi, discordbot, launchline, module_command, workshop
 from . import rcon as rconlib
 from .dockercli import DockerCli, check_game_update
 from .interfaces import Clock, DiscordApi, Docker, Job, JobExtra, Rcon, Steam, SystemClock
@@ -337,7 +337,7 @@ def normalize_alerts(data: object, base: Alerts | None = None) -> Alerts:
     data = data if isinstance(data, dict) else {}
     if "channelId" in data:
         ch = re.sub(r"[<#>]", "", str(data["channelId"] or "")).strip()
-        if ch and not discordbot.SNOWFLAKE.fullmatch(ch):
+        if ch and not discordapi.SNOWFLAKE.fullmatch(ch):
             raise ValueError(
                 "That isn't a Discord channel ID (a long number, 17 to 20 digits). "
                 "Right-click the channel → Copy Channel ID."
@@ -577,7 +577,7 @@ class Scheduler:
     ) -> None:
         self.host = host
         self.docker: Docker = docker or DockerCli()
-        self.discord: DiscordApi = discord or discordbot.DiscordRest()
+        self.discord: DiscordApi = discord or discordapi.DiscordRest()
         self.steam: Steam = steam or workshop.SteamWorkshop()
         self.clock: Clock = clock or SystemClock()
         self._log = log or logger.info
@@ -705,7 +705,7 @@ class Scheduler:
             self.discord.request(
                 token, "POST", f"/channels/{ch}/messages", {"content": msg[:2000], "allowed_mentions": {"parse": []}}
             )
-        except discordbot.DiscordError as e:
+        except discordapi.DiscordError as e:
             with self.lock:
                 self.st["events"].append(
                     {
@@ -719,7 +719,7 @@ class Scheduler:
             self.save_state()
 
     def test_alert(self) -> None:
-        """Post a test message in the alert channel. Raises ValueError or discordbot.DiscordError."""
+        """Post a test message in the alert channel. Raises ValueError or discordapi.DiscordError."""
         token, ch = self.alert_target()
         if not token:
             raise ValueError("Set up the Discord bot first (Discord bot page): alerts are posted by the bot.")

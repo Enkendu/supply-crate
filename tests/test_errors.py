@@ -9,7 +9,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any, ClassVar
 
-from supply_crate import discordbot
+from supply_crate import discordapi
 from supply_crate.web import errors
 from supply_crate.web.app import App, ManagerServer
 from supply_crate.web.base import Route
@@ -105,5 +105,5 @@ class LoggedFailureTest(CheckCase):
         )
 
     def test_a_token_that_is_not_base64_has_no_app_id(self) -> None:
-        self.check("not base64", discordbot.app_id_from_token("!!!.abc.def") == "")
-        self.check("not text", discordbot.app_id_from_token("//79.abc.def") == "")
+        self.check("not base64", discordapi.app_id_from_token("!!!.abc.def") == "")
+        self.check("not text", discordapi.app_id_from_token("//79.abc.def") == "")
