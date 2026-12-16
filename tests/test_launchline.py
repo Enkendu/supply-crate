@@ -7,7 +7,6 @@ import json
 import os
 import shutil
 import subprocess
-import sys
 import tempfile
 import time
 import urllib.error
@@ -16,7 +15,7 @@ from pathlib import Path
 
 from supply_crate import launchline
 
-from .support import REPO, CheckCase, Sandbox, free_port
+from .support import REPO, CheckCase, InProcessManager, Sandbox, free_port, run_main
 
 DOCKER = r"""#!/bin/bash
 echo "$*" >> "$DOCKER_LOG"
@@ -285,9 +284,7 @@ arkopt_StructureDestructionTag=DestroySwampSnowStructures
             "new world, running without flag -> danger",
             levels(new, ["LostIsland?listen", "-NoBattlEye"]).get("newsave-running") == "danger",
         )
-        r = subprocess.run(
-            [sys.executable, "-m", "supply_crate.launchline", "check", new], check=False, capture_output=True, text=True
-        )
+        r = run_main("launchline", "check", new)
         self.check(
             "CLI check exits 3 and says why", r.returncode == 3 and "REFUSING TO START" in r.stdout, r.stdout + r.stderr
         )
@@ -298,9 +295,7 @@ arkopt_StructureDestructionTag=DestroySwampSnowStructures
             levels(old).get("newsave-convert") == "warn",
             levels(old),
         )
-        r = subprocess.run(
-            [sys.executable, "-m", "supply_crate.launchline", "check", old], check=False, capture_output=True, text=True
-        )
+        r = run_main("launchline", "check", old)
         self.check("CLI check: warning doesn't block", r.returncode == 0 and "Note:" in r.stdout, r.stdout)
         self.check("no world yet -> info only", set(levels(none_).values()) == {"info"})
         self.check(
@@ -364,25 +359,8 @@ arkopt_StructureDestructionTag=DestroySwampSnowStructures
         global port
         write_logs(new)
         port = free_port()
-        mgr = subprocess.Popen(
-            [
-                sys.executable,
-                os.path.join(REPO, "ark-manager.py"),
-                "--root",
-                os.path.join(tmp, "root"),
-                "--port",
-                str(port),
-            ],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
+        mgr = InProcessManager(os.path.join(tmp, "root"), port=port)
         try:
-            for _ in range(50):
-                try:
-                    call("/api/servers")
-                    break
-                except OSError:
-                    time.sleep(0.1)
             st, rep = call("/api/servers/New/launch")
             self.check(
                 "API /launch",
@@ -400,24 +378,6 @@ arkopt_StructureDestructionTag=DestroySwampSnowStructures
             os.environ.update(RUNNING="1", GAME_PID="4242")
             os.makedirs(os.path.join(proc, "4242"), exist_ok=True)
             Path(os.path.join(proc, "4242", "cmdline")).write_bytes("\0".join(argv).encode() + b"\0")
-            mgr.terminate()
-            mgr.wait()
-            mgr = subprocess.Popen(
-                [
-                    sys.executable,
-                    "-c",
-                    f"import sys; sys.argv=['ark-manager.py','--root',{os.path.join(tmp, 'root')!r},'--port','{port}']; "
-                    f"sys.path.insert(0,{REPO!r}); import runpy; runpy.run_path({os.path.join(REPO, 'ark-manager.py')!r}, run_name='__main__')",
-                ],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-            )
-            for _ in range(50):
-                try:
-                    call("/api/servers")
-                    break
-                except OSError:
-                    time.sleep(0.1)
             st, rep = call("/api/servers/New/launch")
             self.check(
                 "API /launch: running line + danger (running without the flag)",
@@ -454,8 +414,7 @@ arkopt_StructureDestructionTag=DestroySwampSnowStructures
             st, j = call("/api/servers/Old/files", "PUT", {"files": {"env": "ARK_EXTRA_OPTS=\n"}, "base": {}})
             self.check("API save on a classic world isn't blocked", st == 200, (st, j))
         finally:
-            mgr.terminate()
-            mgr.wait()
+            mgr.close()
 
 
 port: int

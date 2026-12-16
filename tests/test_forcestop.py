@@ -14,8 +14,9 @@ import threading
 import time
 import urllib.request
 from pathlib import Path
+from unittest import mock
 
-from .support import REPO, CheckCase, free_port
+from .support import REPO, CheckCase, InProcessManager, free_port
 
 tmp: str
 bin_: str
@@ -185,23 +186,14 @@ FAILED_LOAD = "LostIsland_FailedAndRestored.bak"  # the game leaves this when th
 
 
 def servers(**extra):
-    e = dict(env, **extra)
-    p = subprocess.Popen(
-        [REAL_PY, os.path.join(REPO, "ark-manager.py"), "--root", os.path.join(tmp, "root"), "--port", str(port)],
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-        env=e,
-    )
-    try:
-        for _ in range(50):
-            try:
-                with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/servers", timeout=5) as r:
-                    return json.loads(r.read())["servers"][0]
-            except OSError:
-                time.sleep(0.1)
-    finally:
-        p.terminate()
-        p.wait()
+    """The first server in /api/servers, from a manager (in this process) whose environment is `env` plus EXTRA."""
+    with mock.patch.dict(os.environ, dict(env, **extra), clear=True):
+        mgr = InProcessManager(os.path.join(tmp, "root"), port=port)
+        try:
+            with urllib.request.urlopen(f"{mgr.url}/api/servers", timeout=5) as r:
+                return json.loads(r.read())["servers"][0]
+        finally:
+            mgr.close()
 
 
 class CrashLoopSignalsTest(CheckCase):

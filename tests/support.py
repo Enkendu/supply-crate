@@ -4,10 +4,21 @@ Every test module runs in the same Python process, so a module that changes `os.
 an attribute of a supply_crate module puts it back in `tearDownModule` (see `Sandbox`).
 """
 
+import contextlib
+import importlib
+import io
 import os
 import socket
+import subprocess
+import sys
+import threading
 import unittest
 from pathlib import Path
+from typing import Any
+
+from supply_crate import export_pythonpath
+from supply_crate.web.app import App, ManagerServer
+from supply_crate.web.handlers import Handler
 
 REPO = str(Path(__file__).resolve().parent.parent)
 
@@ -62,3 +73,51 @@ def write_program(folder: str, name: str, text: str) -> str:
     Path(path).write_text(text)
     os.chmod(path, 0o755)
     return path
+
+
+def run_main(module: str, *args: str) -> subprocess.CompletedProcess[str]:
+    """Run `python3 -m supply_crate.MODULE ARGS...` in this process (so coverage and mutation testing see it):
+    its main(), with stdout and stderr caught. The answer looks like subprocess.run's."""
+    main = importlib.import_module(f"supply_crate.{module}").main
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        try:
+            code = main([f"{module}.py", *args])
+        except SystemExit as e:  # sys.exit(message) prints the message and exits 1, as Python does
+            code = e.code if isinstance(e.code, int) else 0 if e.code is None else 1
+            if isinstance(e.code, str):
+                print(e.code, file=sys.stderr)
+    return subprocess.CompletedProcess([module, *args], code, out.getvalue(), err.getvalue())
+
+
+class QuietHandler(Handler):
+    """The manager's handler without the request log on stderr."""
+
+    def log_message(self, fmt: str, *args: Any) -> None:
+        """Log nothing."""
+
+
+class InProcessManager:
+    """The manager's web server running in this process, on a thread: the App and its request handlers, without the
+    Discord bot and the scheduler (tests of those start the real manager as its own process).
+
+    The handlers run in the test process, so coverage and mutation testing see them. Jobs still run the
+    command-line tools as their own processes, as in the real manager. Call close() (tearDownModule).
+    """
+
+    def __init__(
+        self, root: str | Path = "", password: str | None = None, port: int = 0, app: App | None = None, **app_args: Any
+    ) -> None:
+        """Serve `app`, or a new App on the server folders in ROOT (with PASSWORD and APP_ARGS), on PORT (0: any)."""
+        export_pythonpath()  # as the manager does: jobs run `python3 -m supply_crate.…`
+        self.app = app or App(Path(root).absolute(), password, **app_args)
+        self.server = ManagerServer(("127.0.0.1", port), QuietHandler, self.app)
+        self.port: int = self.server.server_address[1]
+        self.url = f"http://127.0.0.1:{self.port}"
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True, name="test-manager")
+        self.thread.start()
+
+    def close(self) -> None:
+        """Stop serving and close the port."""
+        self.server.shutdown()
+        self.server.server_close()

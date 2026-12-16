@@ -7,7 +7,6 @@ import json
 import os
 import shutil
 import subprocess
-import sys
 import tempfile
 import time
 import urllib.error
@@ -18,7 +17,7 @@ from typing import Any
 from supply_crate import launchline, newserver
 from supply_crate import rcon as rconlib
 
-from .support import REPO, CheckCase, Sandbox, free_port
+from .support import REPO, CheckCase, InProcessManager, Sandbox, free_port, run_main
 
 DOCKER = r"""#!/bin/bash
 echo "$*" >> "$DOCKER_LOG"
@@ -188,20 +187,9 @@ def call(method, path, body=None, headers=None):
         return e.code, json.loads(e.read() or b"{}")
 
 
-def start_manager():
-    """Run the manager on `mport` and wait until it answers."""
-    proc = subprocess.Popen(
-        [sys.executable, os.path.join(REPO, "ark-manager.py"), "--root", root, "--port", str(mport)],
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
-    for _ in range(50):
-        try:
-            urllib.request.urlopen(base_url + "/api/servers", timeout=1)
-            break
-        except OSError:  # not listening yet
-            time.sleep(0.1)
-    return proc
+def start_manager() -> InProcessManager:
+    """Run the manager (in this process) on `mport`."""
+    return InProcessManager(root, port=mport)
 
 
 class NewServerTest(CheckCase):
@@ -444,9 +432,7 @@ class NewServerTest(CheckCase):
             r.returncode == 0 and "not running" in r.stdout,
             r.stdout + r.stderr,
         )
-        r = subprocess.run(
-            [sys.executable, "-m", "supply_crate.launchline", "check", d], check=False, capture_output=True, text=True
-        )
+        r = run_main("launchline", "check", d)
         self.check("launchline check passes on a new server (no world yet)", r.returncode == 0, r.stdout)
 
     def test_05_create_copying_settings(self):
@@ -540,27 +526,10 @@ class NewServerTest(CheckCase):
         Path(meminfo).write_text("MemAvailable:   20000000 kB\n")
 
     def test_08_command_line(self):
-        r = subprocess.run(
-            [sys.executable, "-m", "supply_crate.newserver", "ports", root], check=False, capture_output=True, text=True
-        )
+        r = run_main("newserver", "ports", root)
         self.check("CLI ports", r.returncode == 0 and "Suggested: game" in r.stdout, r.stdout + r.stderr)
-        r = subprocess.run(
-            [
-                sys.executable,
-                "-m",
-                "supply_crate.newserver",
-                "create",
-                root,
-                "--name",
-                "CLI Server",
-                "--map",
-                "Fjordur",
-                "--copy-from",
-                "Lost-Island-Server",
-            ],
-            check=False,
-            capture_output=True,
-            text=True,
+        r = run_main(
+            "newserver", "create", root, "--name", "CLI Server", "--map", "Fjordur", "--copy-from", "Lost-Island-Server"
         )
         self.check(
             "CLI create (ports picked, password generated, mods from the copied server)",
@@ -623,8 +592,7 @@ class NewServerTest(CheckCase):
                 "created this server" in Path(os.path.join(root, "Api-Server", "manager-admin.log")).read_text(),
             )
         finally:
-            proc.terminate()
-            proc.wait()
+            proc.close()
 
     def test_10_api_preflight_refusal_and_start(self):
         """A manager whose docker can't list containers, then one that can."""
@@ -670,6 +638,5 @@ class NewServerTest(CheckCase):
                 "first start" in Path(os.path.join(root, "Started-One", "manager-last-action.log")).read_text(),
             )
         finally:
-            proc.terminate()
-            proc.wait()
+            proc.close()
             os.environ.pop("DOCKER_FAIL_PS", None)

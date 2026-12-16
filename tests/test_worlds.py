@@ -7,8 +7,6 @@ with a fake `docker` on PATH.
 import json
 import os
 import shutil
-import subprocess
-import sys
 import tempfile
 import time
 import urllib.error
@@ -17,7 +15,7 @@ from pathlib import Path
 
 from supply_crate import backups, launchline, newserver, worlds
 
-from .support import REPO, CheckCase, Sandbox, free_port
+from .support import REPO, CheckCase, InProcessManager, Sandbox, run_main
 
 DOCKER = r"""#!/bin/bash
 echo "$*" >> "$DOCKER_LOG"
@@ -301,10 +299,7 @@ class WorldsTest(CheckCase):
         )
         self.check(
             "launch check passes after import",
-            subprocess.run(
-                [sys.executable, "-m", "supply_crate.launchline", "check", beta], check=False, capture_output=True
-            ).returncode
-            == 0,
+            run_main("launchline", "check", beta).returncode == 0,
         )
         self.check("result reports the change", r["format"] == "new" and r["changes"], r)
         undo = [i for i in backups.list_items(beta) if i["kind"] == "aside"]
@@ -443,29 +438,13 @@ class WorldsTest(CheckCase):
             "remove a server that never had a container",
             "Fresh" not in newserver.server_folders(root) and "rm " not in Path(os.environ["DOCKER_LOG"]).read_text(),
         )
-        r = subprocess.run(
-            [sys.executable, "-m", "supply_crate.newserver", "remove", root, "--server", "nope"],
-            check=False,
-            capture_output=True,
-            text=True,
-        )
+        r = run_main("newserver", "remove", root, "--server", "nope")
         self.check("CLI remove: unknown server", r.returncode == 1 and "no server" in r.stdout, r.stdout)
 
     def test_08_manager_api(self):
         global base
-        mport = free_port()
-        proc = subprocess.Popen(
-            [sys.executable, os.path.join(REPO, "ark-manager.py"), "--root", root, "--port", str(mport)],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
-        base = f"http://127.0.0.1:{mport}"
-        for _ in range(50):
-            try:
-                urllib.request.urlopen(base + "/api/servers", timeout=1)
-                break
-            except OSError:  # not listening yet
-                time.sleep(0.1)
+        proc = InProcessManager(root)
+        base = proc.url
         try:
             st, j = call("GET", "/api/worlds?exclude=beta")
             self.check(
@@ -554,5 +533,4 @@ class WorldsTest(CheckCase):
                 "imported from" in Path(os.path.join(nd, "README.md")).read_text(),
             )
         finally:
-            proc.terminate()
-            proc.wait()
+            proc.close()

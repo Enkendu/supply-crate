@@ -5,21 +5,27 @@ Builds a throwaway server folder with a fake `docker` on PATH and an arkmanager-
 
 import hashlib
 import io
+import json
 import os
 import shutil
-import subprocess
-import sys
 import tarfile
 import tempfile
 import time
+import urllib.error
+import urllib.parse
+import urllib.request
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
+from unittest import mock
 
 from supply_crate import backups
 
-from .support import REPO, CheckCase, Sandbox, write_program
+from .support import REPO, CheckCase, InProcessManager, Sandbox, run_main, write_program
 
 WORLD_SIZE = 3_000_000
+REAL_BACKUP = "backup:2026-12-01/main.2026-12-01_21.05.42.tar.bz2"
+TINY_BACKUP = "backup:2026-12-01/main.2026-12-01_09.00.00.tar.bz2"
+SETTINGS_BACKUP = "settings:2026-11-30-10-00-00"
 log: list[str] = []
 L = log.append
 
@@ -73,7 +79,8 @@ def setUpModule():
     write_program(
         bin_,
         "docker",
-        '#!/bin/bash\n[ -n "$DOCKER_FAIL" ] && exit 1\n[ "$1" = ps ] && [ -n "$RUNNING" ] && echo ark-test\nexit 0\n',
+        '#!/bin/bash\n[ -n "$DOCKER_FAIL" ] && exit 1\n[ "$1" = ps ] && [ -n "$RUNNING" ] && echo ark-test\n'
+        '[ "$1" = inspect ] && [ -n "$RUNNING" ] && echo running\nexit 0\n',
     )
     os.environ["PATH"] = bin_ + ":" + os.environ["PATH"]
     srv = os.path.join(tmp, "Srv")
@@ -322,16 +329,9 @@ class RestoreTest(CheckCase):
         )
 
     def test_8_command_line(self):
-        r = subprocess.run(
-            [sys.executable, "-m", "supply_crate.backups", "list", srv], check=False, capture_output=True, text=True
-        )
+        r = run_main("backups", "list", srv)
         self.check("CLI list works", r.returncode == 0 and "Current world" in r.stdout, r.stderr)
-        r = subprocess.run(
-            [sys.executable, "-m", "supply_crate.backups", "restore", srv, "save:nope.ark"],
-            check=False,
-            capture_output=True,
-            text=True,
-        )
+        r = run_main("backups", "restore", srv, "save:nope.ark")
         self.check("CLI error exits 1 with message", r.returncode == 1 and "ERROR" in r.stdout)
 
 
@@ -425,19 +425,7 @@ class SaveFormatTest(CheckCase):
         self.check(
             "restore without match leaves server.env alone", Path(os.path.join(fs, "server.env")).read_text() == before
         )
-        r = subprocess.run(
-            [
-                sys.executable,
-                "-m",
-                "supply_crate.backups",
-                "format",
-                fs,
-                "backup:2026-12-01/main.2026-12-01_12.00.00.tar.bz2",
-            ],
-            check=False,
-            capture_output=True,
-            text=True,
-        )
+        r = run_main("backups", "format", fs, "backup:2026-12-01/main.2026-12-01_12.00.00.tar.bz2")
         self.check("CLI format", r.returncode == 0 and "classic save format" in r.stdout, r.stdout + r.stderr)
 
 
@@ -518,20 +506,13 @@ class DeleteUndoPointsTest(CheckCase):
 
     def test_3_command_line_deletes_several(self):
         os.unlink(os.path.join(ds, backups.ASIDE_DIR, "2026-11-30_10.00.00"))
-        r = subprocess.run(
-            [
-                sys.executable,
-                "-m",
-                "supply_crate.backups",
-                "delete",
-                ds,
-                "aside:2026-12-01_10.00.00",
-                "aside:2026-12-02_10.00.00",
-                "aside:2026-12-03_10.00.00",
-            ],
-            check=False,
-            capture_output=True,
-            text=True,
+        r = run_main(
+            "backups",
+            "delete",
+            ds,
+            "aside:2026-12-01_10.00.00",
+            "aside:2026-12-02_10.00.00",
+            "aside:2026-12-03_10.00.00",
         )
         self.check(
             "CLI delete several",
@@ -540,3 +521,176 @@ class DeleteUndoPointsTest(CheckCase):
             and not [i for i in backups.list_items(ds) if i["kind"] == "aside"],
             r.stdout + r.stderr,
         )
+
+
+class BackupRequestsTest(CheckCase):
+    """The backup requests, answered by the manager's handlers in this process, on a fresh server folder."""
+
+    def setUp(self):
+        fresh_server()
+        self.manager = InProcessManager(tmp)
+        self.addCleanup(self.manager.close)
+
+    def call(self, method: str, path: str, body: object = None) -> tuple[int, bytes, dict[str, str]]:
+        """Send a request to the server folder's backups; returns (status, body, headers)."""
+        data = None if body is None else json.dumps(body).encode()
+        req = urllib.request.Request(f"{self.manager.url}/api/servers/Srv/{path}", data=data, method=method)
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return r.status, r.read(), dict(r.headers)
+        except urllib.error.HTTPError as e:
+            with e:
+                return e.code, e.read(), dict(e.headers)
+
+    def answer(self, method: str, path: str, body: object = None) -> tuple[int, Any]:
+        """The status and JSON answer."""
+        st, raw, _ = self.call(method, path, body)
+        return st, json.loads(raw or b"null")
+
+    def wait_job(self) -> Any:
+        """The server's job once it has finished."""
+        for _ in range(150):
+            _st, j = self.answer("GET", "job")
+            if not j["job"] or not j["job"]["running"]:
+                return j["job"]
+            time.sleep(0.2)
+        return None
+
+    def test_1_list_and_format(self):
+        st, j = self.answer("GET", "backups")
+        ids = [i["id"] for i in j["items"]]
+        self.check("list: 200 with items", st == 200 and REAL_BACKUP in ids and SETTINGS_BACKUP in ids, (st, ids))
+        self.check(
+            "list: current world, container not running, no job",
+            j["current"]["exists"] and j["state"] == "" and j["job"] is None,
+            j,
+        )
+        st, j = self.answer("GET", "backups/format?id=" + urllib.parse.quote(SETTINGS_BACKUP))
+        self.check("format: settings backups fit", st == 200 and j["match"] is True, (st, j))
+        st, j = self.answer("GET", "backups/format?id=backup:nope")
+        self.check("format: unknown backup -> 404", st == 404 and j["error"], (st, j))
+        with (
+            mock.patch.object(backups, "format_check", side_effect=ValueError("broken")),
+            self.assertLogs("supply_crate.web.handlers.backups", "ERROR"),
+        ):
+            st, j = self.answer("GET", "backups/format?id=" + urllib.parse.quote(REAL_BACKUP))
+        self.check(
+            "format: a failing check never blocks (200, fits)",
+            st == 200 and j["match"] is True and j["format"] == "unknown" and "broken" in j["text"],
+            (st, j),
+        )
+
+    def test_2_download(self):
+        st, raw, headers = self.call("GET", "backups/download?id=" + urllib.parse.quote(REAL_BACKUP))
+        archive = Path(srv, backups.BACKUP_DIR, REAL_BACKUP.removeprefix("backup:"))
+        self.check("file: 200, the same bytes", st == 200 and raw == archive.read_bytes(), st)
+        self.check(
+            "file: a safe download name",
+            headers["Content-Disposition"] == 'attachment; filename="Srv_main.2026-12-01_21.05.42.tar.bz2"'
+            and headers["Content-Type"] == "application/octet-stream",
+            headers,
+        )
+        st, raw, headers = self.call("GET", "backups/download?id=" + urllib.parse.quote(SETTINGS_BACKUP))
+        with tarfile.open(fileobj=io.BytesIO(raw), mode="r:gz") as t:
+            names = t.getnames()
+        self.check(
+            "folder: 200, a .tar.gz with its files",
+            st == 200
+            and headers["Content-Type"] == "application/gzip"
+            and headers["Content-Disposition"].endswith('.tar.gz"')
+            and "2026-11-30-10-00-00/GameUserSettings.ini" in names,
+            (st, headers, names),
+        )
+        st, raw, _ = self.call("GET", "backups/download?id=backup:nope")
+        self.check("unknown backup -> 404", st == 404, st)
+
+    def test_3_restore_refusals_and_settings(self):
+        st, j = self.answer("POST", "backups/restore", {"id": "backup:nope"})
+        self.check("unknown backup -> 404", st == 404, (st, j))
+        st, j = self.answer("POST", "backups/restore", {"id": TINY_BACKUP})
+        self.check("not restorable -> 400", st == 400 and "can't be restored" in j["error"], (st, j))
+        st, j = self.answer("POST", "backups/restore", {"id": REAL_BACKUP})
+        self.check("no stop.sh / start.sh -> 400", st == 400 and "stop.sh / start.sh" in j["error"], (st, j))
+        self.check("refusals change nothing", snap(srv) == orig)
+        st, j = self.answer("POST", "backups/restore", {"id": SETTINGS_BACKUP})
+        self.check(
+            "settings: restored at once (200)",
+            st == 200
+            and j["settings"]["previous"]
+            and Path(srv, "config/GameUserSettings.ini").read_text().endswith("XP=5\n"),
+            (st, j),
+        )
+
+    def test_4_world_restore_job(self):
+        for name in ("stop.sh", "start.sh"):
+            Path(srv, name).write_text(f'echo {name} "$@" >> calls.txt\n')
+        st, j = self.answer("POST", "backups/restore", {"id": REAL_BACKUP, "warnMinutes": 2})
+        self.check("restore: a job (202)", st == 202 and j["job"]["action"] == "restore", (st, j))
+        job = self.wait_job()
+        self.check("restore: the job succeeded", job and job["exitCode"] == 0, job)
+        self.check(
+            "restore: stopped with the warning, not started", Path(srv, "calls.txt").read_text() == "stop.sh 2\n"
+        )
+        self.check(
+            "restore: the backup's world is back",
+            h(Path(arks, "LostIsland.ark")) != orig[os.path.join(backups.ARKS, "LostIsland.ark")],
+        )
+        Path(srv, "calls.txt").unlink()
+        st, j = self.answer("POST", "backups/restore", {"id": REAL_BACKUP, "warnMinutes": 0, "startAfter": True})
+        job = self.wait_job()
+        self.check(
+            "restore + start: started after",
+            st == 202 and job["exitCode"] == 0 and Path(srv, "calls.txt").read_text() == "stop.sh 0\nstart.sh\n",
+            (st, job),
+        )
+
+    def test_5_create(self):
+        before = len(backups.list_items(srv))
+        st, j = self.answer("POST", "backups/create", {})
+        self.check("create: a job (202)", st == 202 and j["job"]["action"] == "backup", (st, j))
+        job = self.wait_job()
+        self.check(
+            "create: the job made one more backup",
+            job["exitCode"] == 0 and len(backups.list_items(srv)) == before + 1,
+            job,
+        )
+        with mock.patch.dict(os.environ, RUNNING="1"):  # the fake docker lists the container: save first
+            st, j = self.answer("POST", "backups/create", {})
+            job = self.wait_job()
+        self.check(
+            "create while running: saves first, and stops when the save fails (no RCON here)",
+            st == 202 and job["exitCode"] != 0 and len(backups.list_items(srv)) == before + 1,
+            (st, job),
+        )
+
+    def test_6_delete_undo_points(self):
+        aside = Path(srv, backups.ASIDE_DIR, "2026-12-01_10.00.00")
+        aside.mkdir(parents=True)
+        (aside / "LostIsland.ark").write_bytes(b"x" * 1000)
+        for body, word in (
+            ({}, "Nothing to delete"),
+            ({"ids": "aside:x"}, "Nothing to delete"),
+            ({"ids": ["save:LostIsland.ark"]}, "Only undo points"),
+        ):
+            st, j = self.answer("POST", "backups/delete", body)
+            self.check(f"delete {body} -> 400", st == 400 and word in j["error"], (st, j))
+        with mock.patch.object(backups, "delete_undo_points", side_effect=OSError("disk")):
+            st, j = self.answer("POST", "backups/delete", {"ids": ["aside:2026-12-01_10.00.00"]})
+        self.check("delete: a disk error -> 500", st == 500 and "disk" in j["error"], (st, j))
+        st, j = self.answer("POST", "backups/delete", {"ids": ["aside:2026-12-01_10.00.00"]})
+        self.check(
+            "delete: 200, gone", st == 200 and j["deleted"] == ["2026-12-01_10.00.00"] and not aside.exists(), (st, j)
+        )
+        self.check("delete: in the admin log", "Deleted undo point" in Path(srv, "manager-admin.log").read_text())
+
+    def test_7_refused_while_a_job_runs(self):
+        Path(srv, "stop.sh").write_text("sleep 3\n")
+        Path(srv, "start.sh").write_text("true\n")
+        st, _j = self.answer("POST", "backups/restore", {"id": REAL_BACKUP, "warnMinutes": 0})
+        st2, j = self.answer("POST", "backups/delete", {"ids": ["aside:x"]})
+        self.check(
+            "delete while a restore runs -> 409",
+            st == 202 and st2 == 409 and "Wait until the restore" in j["error"],
+            (st, st2, j),
+        )
+        self.wait_job()

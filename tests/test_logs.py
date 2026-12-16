@@ -9,15 +9,12 @@ import json
 import os
 import shutil
 import socket
-import subprocess
-import sys
 import tempfile
 import threading
 import time
-import urllib.request
 from pathlib import Path
 
-from .support import REPO, CheckCase, Sandbox, free_port, write_program
+from .support import CheckCase, InProcessManager, Sandbox, write_program
 
 DOCKER = r"""#!/bin/bash
 D="$(dirname "$0")"
@@ -39,7 +36,7 @@ bin_: str
 srv: str
 base: str
 port: int
-mgr: subprocess.Popen[bytes]
+mgr: InProcessManager
 
 
 def make_server(name, compose):
@@ -60,28 +57,13 @@ def setUpModule():
     srv = make_server("Alpha", "services:\n  ark:\n    container_name: ark-alpha\n")
     Path(os.path.join(srv, "manager-last-action.log")).write_text("".join(f"old {i}\n" for i in range(25)))
     make_server("NoName", "services:\n  ark:\n    image: x\n")
-    port = free_port()
-    base = f"http://127.0.0.1:{port}"
-    cmd = [
-        sys.executable,
-        os.path.join(REPO, "ark-manager.py"),
-        "--root",
-        os.path.join(tmp, "root"),
-        "--port",
-        str(port),
-    ]
-    mgr = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    for _ in range(50):
-        try:
-            urllib.request.urlopen(base + "/api/servers", timeout=2).close()
-            break
-        except OSError:
-            time.sleep(0.2)
+    mgr = InProcessManager(os.path.join(tmp, "root"))
+    port = mgr.port
+    base = mgr.url
 
 
 def tearDownModule():
-    mgr.terminate()
-    mgr.wait()
+    mgr.close()
     shutil.rmtree(tmp, ignore_errors=True)
     sandbox.restore()
 

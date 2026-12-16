@@ -4,7 +4,6 @@ import json
 import os
 import shutil
 import tempfile
-import threading
 import time
 import urllib.error
 import urllib.request
@@ -12,10 +11,9 @@ from pathlib import Path
 from typing import Any
 
 from supply_crate import clusters, launchline
-from supply_crate.web.app import App, ManagerServer
+from supply_crate.web.app import App
 
-from .support import CheckCase
-from .test_app import QuietHandler
+from .support import CheckCase, InProcessManager
 
 REPO = Path(__file__).absolute().parent.parent
 ALL: clusters.Transfers = {"survivors": True, "items": True, "dinos": True}
@@ -174,11 +172,9 @@ class ClusterRequestTest(CheckCase):
         make_server(root, "alpha")
         make_server(root, "beta")
         app = App(root)
-        httpd = ManagerServer(("127.0.0.1", 0), QuietHandler, app)
-        threading.Thread(target=httpd.serve_forever, daemon=True).start()
-        self.addCleanup(httpd.server_close)
-        self.addCleanup(httpd.shutdown)
-        url = f"http://127.0.0.1:{httpd.server_address[1]}/api/clusters"
+        manager = InProcessManager(app=app)
+        self.addCleanup(manager.close)
+        url = f"{manager.url}/api/clusters"
         status, j = self.call(url)
         self.check("no clusters yet", status == 200 and j["clusters"] == [] and len(j["servers"]) == 2, j)
         body = {"id": "PvE", "members": ["alpha", "beta"], "transfers": ALL}
