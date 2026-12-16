@@ -54,7 +54,7 @@ flowchart LR
 | App | `supply_crate/web/app.py` | What the handlers share, made once: the servers folder, password, jobs, players, game data, bot, scheduler. |
 | Jobs | `supply_crate/web/jobs.py` | Each server's one background job (start, stop, backup, restore, import, remove): a process and its log. |
 | Scheduler | `supply_crate/schedules.py` | A thread that looks at every server every 30 seconds: daily restarts, update restarts, the crash guard, alerts. |
-| Discord bot | `supply_crate/discordbot.py` | `/status`, `/start`, `/stop`, `/restart` and `/save`; it uses the manager's own API like the page does. |
+| Discord bot | `supply_crate/discordbot.py` | `/status`, `/start`, `/stop`, `/restart` and `/save`; it uses the manager's own API like the page does. Its parts: `discordapi.py` (Discord's REST API and WebSocket), `discordgateway.py` (staying connected), `discordcommands.py` (the slash commands, each declared once with `@slash_command`, and following their jobs). |
 | Clusters | `supply_crate/clusters.py` | Puts servers in a cluster: CLUSTER_ID, the shared /cluster volume and the transfer settings, planned first, then written. |
 | Presets | `supply_crate/presets.py` | Saved sets of settings (never passwords, ports or names); the page applies them to a server's files. |
 | Interfaces | `supply_crate/interfaces.py` | Small protocols for Docker, RCON, Discord, Steam and the clock, and for the parts the web App uses (game-data scanner, Discord bot runner, scheduler), so tests can hand in fakes; the real Docker is `dockercli.py`. |
@@ -110,7 +110,10 @@ manager's settings folder.
 
 The Discord bot also runs in a thread, started and restarted by `discordbot.Runner` when its settings change. It
 keeps one outgoing connection to Discord (nothing listens for Discord) and does everything through the manager's own
-HTTP API on `127.0.0.1` for its server work, so the bot can't do anything the page can't.
+HTTP API on `127.0.0.1` for its server work, so the bot can't do anything the page can't. `Bot` joins two
+parts that share the bot's account, status and stop flag: the `Gateway` (log in, heartbeats, reconnect and resume)
+hands each interaction to `SlashCommands`, which answers it and follows the job it starts. A new command is one
+`SlashCommands` method with `@slash_command(name, description, options...)`.
 
 ## The page
 

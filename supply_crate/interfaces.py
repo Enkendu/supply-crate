@@ -2,7 +2,7 @@
 
 Outside world: Docker, RCON, Discord, Steam and the clock. The scheduler, the Discord bot, the manager's player list
 and the server start and stop (control.py) depend only on these. The real classes live next to the code that talks
-to each service (dockercli.DockerCli, rcon.RconConnector, discordbot.DiscordRest, workshop.SteamWorkshop,
+to each service (dockercli.DockerCli, rcon.RconConnector, discordapi.DiscordRest, workshop.SteamWorkshop,
 SystemClock below).
 
 Inside the manager: the web App and its request handlers reach the game-data scanner, the Discord bot and the
@@ -183,7 +183,7 @@ class DiscordApi(Protocol):
     """Discord's REST API and its Gateway."""
 
     def request(self, token: str, method: str, path: str, body: object = None, tries: int = 4) -> Any:
-        """Call the REST API; returns the JSON answer. Raises discordbot.DiscordError."""
+        """Call the REST API; returns the JSON answer. Raises discordapi.DiscordError."""
         ...
 
     def gateway_url(self, token: str) -> str:
@@ -246,7 +246,7 @@ class ScheduleControl(Protocol):
         ...
 
     def test_alert(self) -> None:
-        """Send a test alert. Raises ValueError or discordbot.DiscordError."""
+        """Send a test alert. Raises ValueError or discordapi.DiscordError."""
         ...
 
     def check_now(self, sid: str, auto: bool = False) -> bool:
