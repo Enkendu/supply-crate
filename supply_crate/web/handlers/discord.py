@@ -4,11 +4,12 @@ import re
 from typing import Any
 
 from ... import discordbot
+from ...interfaces import BotControl
 from ..base import HandlerBase, Route
 from ..errors import BadRequestError, ServerFaultError
 
 
-def discord_info(bot: discordbot.Runner | None) -> dict[str, Any]:
+def discord_info(bot: BotControl | None) -> dict[str, Any]:
     """The Discord bot settings and the running bot's status (if any) for the page (the token is never sent)."""
     cfg = discordbot.load_config()
     app = discordbot.app_id_from_token(cfg["token"]) if cfg["token"] else ""

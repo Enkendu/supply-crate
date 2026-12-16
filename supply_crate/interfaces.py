@@ -1,18 +1,28 @@
-"""The small interfaces between Supply Crate and the outside world: Docker, RCON, Discord, Steam and the clock.
+"""The small interfaces between Supply Crate's parts and the outside world.
 
-The scheduler, the Discord bot, the manager's player list and the server start and stop (control.py) depend only on
-these. The real classes live next to the code that talks to each service (dockercli.DockerCli, rcon.RconConnector,
-discordbot.DiscordRest, workshop.SteamWorkshop, SystemClock below); the tests hand in fakes that have the same
-methods.
+Outside world: Docker, RCON, Discord, Steam and the clock. The scheduler, the Discord bot, the manager's player list
+and the server start and stop (control.py) depend only on these. The real classes live next to the code that talks
+to each service (dockercli.DockerCli, rcon.RconConnector, discordbot.DiscordRest, workshop.SteamWorkshop,
+SystemClock below).
+
+Inside the manager: the web App and its request handlers reach the game-data scanner, the Discord bot and the
+scheduler only through GameDataSource, BotControl and ScheduleControl (the real classes: gamedata.Scanner,
+discordbot.Runner, schedules.Scheduler).
+
+The tests hand in fakes that have the same methods.
 """
 
 import enum
 import time
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Any, Protocol, TypedDict
+from typing import TYPE_CHECKING, Any, Protocol, TypedDict
 
 from . import StrPath
+
+if TYPE_CHECKING:  # only for the types: both modules import this one
+    from .discordbot import BotConfig
+    from .schedules import Alerts, ServerSchedule
 
 
 class JobExtra(TypedDict, total=False):
@@ -190,4 +200,63 @@ class Steam(Protocol):
 
     def server_mods(self, folder: StrPath, ids: list[str] | None = None, refresh: bool = False) -> ServerMods:
         """The server's mods with their Workshop details (see workshop.server_mods)."""
+        ...
+
+
+class GameDataSource(Protocol):
+    """The game data read from a server's game files, scanned in the background (gamedata.Scanner)."""
+
+    def get(self, sid: str, folder: StrPath, rescan: bool = False) -> dict[str, Any]:
+        """The saved scan, or the progress of the scan it starts (see gamedata.Scanner.get)."""
+        ...
+
+    def error(self, sid: str) -> str | None:
+        """The last scan error for a server, if any."""
+        ...
+
+
+class BotControl(Protocol):
+    """Starts, restarts and stops the Discord bot, and reports its status (discordbot.Runner)."""
+
+    def apply(self, cfg: "BotConfig | None" = None) -> None:
+        """Restart the bot with CFG (default: the saved settings); stop it when switched off."""
+        ...
+
+    def info(self) -> dict[str, Any]:
+        """The bot's status for the page."""
+        ...
+
+
+class ScheduleControl(Protocol):
+    """What the page and the job runner use of the scheduler (schedules.Scheduler)."""
+
+    bases: dict[str, float | None]
+    """When the scheduler last saw each server's container start (for the crash signs)."""
+
+    def overview(self) -> dict[str, Any]:
+        """Everything the Schedules page shows."""
+        ...
+
+    def set_settings(self, sid: str, data: object) -> "ServerSchedule":
+        """Check and save one server's settings; returns them. Raises ValueError."""
+        ...
+
+    def set_alerts(self, data: object) -> "Alerts":
+        """Check and save the alert settings; returns them. Raises ValueError."""
+        ...
+
+    def test_alert(self) -> None:
+        """Send a test alert. Raises ValueError or discordbot.DiscordError."""
+        ...
+
+    def check_now(self, sid: str, auto: bool = False) -> bool:
+        """Look for game and mod updates in the background; False if a check already runs."""
+        ...
+
+    def cancel(self, sid: str) -> str | None:
+        """Drop a waiting restart or stop a running countdown ("cancelled", "cancelling" or None)."""
+        ...
+
+    def action_done(self, sid: str, action: str, exit_code: int, by: str = "") -> None:
+        """A manual start, stop or restart has ended."""
         ...

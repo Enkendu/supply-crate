@@ -67,6 +67,28 @@ tests, all checks pass, checked on a real server, a CHANGELOG note, and marked �
    path, the terminal manager's settings folder, the PC's /etc/localtime. manager.sh refuses to start while
    something answers on the port, so two managers never run. Running `python3 ark-manager.py` is unchanged._
 
+## Code quality plan 3
+
+Picked by the maintainer on 2026-12-16 after plan 2 and the "cleaner JavaScript" list were finished, worked
+through **in this order**. Same rules as plan 2: no change in behaviour, all tests and checks pass, each item on
+its own branch with its own pull request, marked ✅ here with a short "_Done:_" note.
+
+1. ✅ **The App depends on small interfaces.** `web/app.py` takes the scheduler, the Discord bot runner and the
+   game-data scanner as protocols from `interfaces.py`, not as the concrete classes (dependency inversion).
+   _Done: `GameDataSource`, `BotControl` and `ScheduleControl` hold only what the App and the handlers use; mypy
+   checks that `gamedata.Scanner`, `discordbot.Runner` and `schedules.Scheduler` fit them, and the fakes in
+   `tests/test_app.py` are passed in without casts._
+2. **Drop Python 3.10** (end of life October 2026): 3.11 is the oldest supported version.
+3. **Split the Discord bot:** the gateway connection apart from the slash commands, with a command registry so a
+   new command is added in one place.
+4. **Split the scheduler:** settings, alerts, daily restarts, update checks, the crash guard and job following in
+   their own classes, with `Scheduler` coordinating them. Checked old against new side by side.
+5. **Smaller JavaScript snapshot files:** targeted assertions where a whole-view snapshot adds little, keeping
+   coverage and mutation scores at or above their floors.
+6. **Automatic dependency updates** (Dependabot) for the GitHub actions, npm and pip, weekly and grouped.
+7. **Python handler tests in-process,** so mutation testing reaches the handlers; then the Python mutation score
+   floor goes up and GitHub enforces it.
+
 ## Code quality plan 2 (done)
 
 **All 25 steps are done (2026-12-06).**

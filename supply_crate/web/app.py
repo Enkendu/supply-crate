@@ -4,8 +4,8 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from .. import StrPath, discordbot, gamedata, schedules
-from ..interfaces import Rcon
+from .. import StrPath, gamedata
+from ..interfaces import BotControl, GameDataSource, Rcon, ScheduleControl
 from .jobs import Jobs
 from .players import Players
 
@@ -22,7 +22,8 @@ class App:
         rcon: how RCON connections are opened (the real RCON unless given).
 
     main() sets bot and scheduler once the web server exists (the bot needs its address, the scheduler a Host
-    on this App). Tests build an App with fakes for any of them.
+    on this App). The App and the handlers know them only by their interfaces (supply_crate/interfaces.py), so
+    tests build an App with fakes for any of them.
     """
 
     def __init__(
@@ -30,16 +31,16 @@ class App:
         root: StrPath,
         password: str | None = None,
         *,
-        game_data: gamedata.Scanner | None = None,
-        bot: discordbot.Runner | None = None,
-        scheduler: schedules.Scheduler | None = None,
+        game_data: GameDataSource | None = None,
+        bot: BotControl | None = None,
+        scheduler: ScheduleControl | None = None,
         rcon: Rcon | None = None,
     ) -> None:
         self.root = Path(root)
         self.password = password
-        self.game_data = game_data or gamedata.Scanner()  # item names + normal recipes read from game files
-        self.bot = bot
-        self.scheduler = scheduler
+        self.game_data: GameDataSource = game_data or gamedata.Scanner()  # item names + recipes from game files
+        self.bot: BotControl | None = bot
+        self.scheduler: ScheduleControl | None = scheduler
         self.jobs = Jobs(on_action_done=self.action_done)
         self.players = Players(self.jobs, rcon)
         self.new_server_lock = threading.Lock()  # one server created at a time (ports and names checked, then written)
