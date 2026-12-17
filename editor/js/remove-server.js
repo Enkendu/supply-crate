@@ -204,6 +204,7 @@ function showRemovalLog(sid) {
 export function initRemoveServer() {
   registerPage({
     name: REMOVE_PAGE,
+    icon: 'trash',
     closesOnServer: (id) => removeState.sid !== id,
     group: 'server',
     order: 6,

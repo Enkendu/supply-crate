@@ -739,9 +739,9 @@ function createdMessage(j, started) {
 export function initNewServer() {
   registerPage({
     name: NEW_PAGE,
+    icon: 'plus',
     group: 'manager',
     order: 1,
-    label: '＋ New server',
     available: () => state.mode === 'api',
     html: newServerPageHtml,
     wire: wireNewServerPage,

@@ -26,3 +26,36 @@ test('with the manager, every page opens without an error', async () => {
     await page.close();
   }
 });
+
+/** The title above the page: its group and server line, and its name. */
+function pageHead(page) {
+  const head = page.$('#pageHead');
+  return head.hidden ? null : `${head.querySelector('.crumb').textContent} / ${head.querySelector('h1').textContent}`;
+}
+
+test('the title above each page names its group, the open server and the page', async () => {
+  const page = await openEditorPage();
+  try {
+    assert.equal(pageHead(page), 'Settings · Test Island / Administration');
+    await page.open('Schedules');
+    assert.equal(pageHead(page), 'Server · Test Island / Schedules');
+    await page.open('New server');
+    assert.equal(pageHead(page), 'Servers / New server');
+    await page.open('Loot crates');
+    assert.equal(pageHead(page), 'Advanced · Test Island / Loot crates');
+    assert.ok(page.$('#pageHead .page-icon svg[aria-hidden="true"]'), 'the title has no icon');
+  } finally {
+    await page.close();
+  }
+});
+
+test('without the manager, the welcome page has no title and a settings page has one', async () => {
+  const page = await openEditorPage({ api: false });
+  try {
+    assert.equal(pageHead(page), null);
+    await page.openFiles([['Game.ini', '[/script/shootergame.shootergamemode]\n']]);
+    assert.equal(pageHead(page), 'Settings / Administration');
+  } finally {
+    await page.close();
+  }
+});

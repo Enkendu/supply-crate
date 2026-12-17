@@ -341,6 +341,7 @@ export function initLaunchLine() {
 
   registerPage({
     name: LAUNCH_PAGE,
+    icon: 'term',
     serverOpened: forgetLaunchLineOfOtherServer,
     group: 'server',
     order: 5,

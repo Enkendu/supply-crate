@@ -726,6 +726,7 @@ async function saveSteamKey() {
 export function initMods() {
   registerPage({
     name: MODS_PAGE,
+    icon: 'puzzle',
     group: 'server',
     order: 2,
     available: () => state.mode === 'api' && !!state.server,

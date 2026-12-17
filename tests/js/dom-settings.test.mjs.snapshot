@@ -452,11 +452,11 @@ exports[`launch options: BattlEye, the event, the switches and the other options
 (the opening page, changed:
 @@ -1,2 +1,2 @@
 -header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
--menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+-menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 +header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (2 files)
 +menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 @@ -10,15 +10,1 @@
--<div class="help mt-n4 mb-12">Gold rows differ from the game default. A blue edge marks unsaved edits. Settings take effect after you click <b>Restart</b>.</div>
+-<div class="help mt-n4 mb-12">Rows marked <i>changed</i> differ from the game default. A blue edge marks unsaved edits. Settings take effect after you click <b>Restart</b>.</div>
 -<div id="llAdmin">
 -</div>
 -<div class="row rounded mb-14">
@@ -471,7 +471,7 @@ exports[`launch options: BattlEye, the event, the switches and the other options
 -<div>
 -</div>
 -</div>
-+<div class="help mt-n4 mb-12">Gold rows differ from the game default. A blue edge marks unsaved edits. Settings take effect after <code>./stop.sh</code> then <code>./start.sh</code>.</div>
++<div class="help mt-n4 mb-12">Rows marked <i>changed</i> differ from the game default. A blue edge marks unsaved edits. Settings take effect after <code>./stop.sh</code> then <code>./start.sh</code>.</div>
 @@ -33,1 +19,1 @@
 -<input type="text" class="" data-id="e:SESSION_NAME" data-t="s" aria-label="Server name (shown in server list)" value="Test Island">
 +<input type="text" class="" data-id="e:SESSION_NAME" data-t="s" aria-label="Server name (shown in server list)" value="Renamed">
@@ -564,7 +564,7 @@ question:
 <label>
 <input type="checkbox" id="onlyChanged"> Only changed from default</label>
 </div>
-<div class="help mt-n4 mb-12">Gold rows differ from the game default. A blue edge marks unsaved edits. Settings take effect after <code>./stop.sh</code> then <code>./start.sh</code>.</div>
+<div class="help mt-n4 mb-12">Rows marked <i>changed</i> differ from the game default. A blue edge marks unsaved edits. Settings take effect after <code>./stop.sh</code> then <code>./start.sh</code>.</div>
 <div class="row  ">
 <div>
 <div class="lab">XP multiplier<span class="tag def">default</span>
@@ -895,7 +895,7 @@ question:
 <label>
 <input type="checkbox" id="onlyChanged"> Only changed from default</label>
 </div>
-<div class="help mt-n4 mb-12">Gold rows differ from the game default. A blue edge marks unsaved edits. Settings take effect after <code>./stop.sh</code> then <code>./start.sh</code>.</div>
+<div class="help mt-n4 mb-12">Rows marked <i>changed</i> differ from the game default. A blue edge marks unsaved edits. Settings take effect after <code>./stop.sh</code> then <code>./start.sh</code>.</div>
 <div class="row  ">
 <div>
 <div class="lab">Wild dino count<span class="tag def">default</span>
@@ -1596,11 +1596,11 @@ exports[`number, slider, switch and password controls write the file and mark th
 (the opening page, changed:
 @@ -1,2 +1,2 @@
 -header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
--menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+-menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 +header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (1 file)
 +menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 @@ -10,15 +10,1 @@
--<div class="help mt-n4 mb-12">Gold rows differ from the game default. A blue edge marks unsaved edits. Settings take effect after you click <b>Restart</b>.</div>
+-<div class="help mt-n4 mb-12">Rows marked <i>changed</i> differ from the game default. A blue edge marks unsaved edits. Settings take effect after you click <b>Restart</b>.</div>
 -<div id="llAdmin">
 -</div>
 -<div class="row rounded mb-14">
@@ -1615,7 +1615,7 @@ exports[`number, slider, switch and password controls write the file and mark th
 -<div>
 -</div>
 -</div>
-+<div class="help mt-n4 mb-12">Gold rows differ from the game default. A blue edge marks unsaved edits. Settings take effect after <code>./stop.sh</code> then <code>./start.sh</code>.</div>
++<div class="help mt-n4 mb-12">Rows marked <i>changed</i> differ from the game default. A blue edge marks unsaved edits. Settings take effect after <code>./stop.sh</code> then <code>./start.sh</code>.</div>
 @@ -77,1 +63,1 @@
 -<div class="help">Names, pictures and updates from the Steam Workshop are on the Mods page.</div>
 +<div class="help">First in the list loads first. Find IDs in the Steam Workshop URL.</div>
@@ -2196,11 +2196,11 @@ exports[`the mod list in server.env: change, move up, remove and add 1`] = `
 (the opening page, changed:
 @@ -1,2 +1,2 @@
 -header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
--menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+-menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 +header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (2 files)
 +menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 @@ -10,15 +10,1 @@
--<div class="help mt-n4 mb-12">Gold rows differ from the game default. A blue edge marks unsaved edits. Settings take effect after you click <b>Restart</b>.</div>
+-<div class="help mt-n4 mb-12">Rows marked <i>changed</i> differ from the game default. A blue edge marks unsaved edits. Settings take effect after you click <b>Restart</b>.</div>
 -<div id="llAdmin">
 -</div>
 -<div class="row rounded mb-14">
@@ -2215,7 +2215,7 @@ exports[`the mod list in server.env: change, move up, remove and add 1`] = `
 -<div>
 -</div>
 -</div>
-+<div class="help mt-n4 mb-12">Gold rows differ from the game default. A blue edge marks unsaved edits. Settings take effect after <code>./stop.sh</code> then <code>./start.sh</code>.</div>
++<div class="help mt-n4 mb-12">Rows marked <i>changed</i> differ from the game default. A blue edge marks unsaved edits. Settings take effect after <code>./stop.sh</code> then <code>./start.sh</code>.</div>
 @@ -33,1 +19,1 @@
 -<input type="text" class="" data-id="e:SESSION_NAME" data-t="s" aria-label="Server name (shown in server list)" value="Test Island">
 +<input type="text" class="" data-id="e:SESSION_NAME" data-t="s" aria-label="Server name (shown in server list)" value="Renamed">
@@ -2333,7 +2333,7 @@ question:
 <label>
 <input type="checkbox" id="onlyChanged"> Only changed from default</label>
 </div>
-<div class="help mt-n4 mb-12">Gold rows differ from the game default. A blue edge marks unsaved edits. Settings take effect after <code>./stop.sh</code> then <code>./start.sh</code>.</div>
+<div class="help mt-n4 mb-12">Rows marked <i>changed</i> differ from the game default. A blue edge marks unsaved edits. Settings take effect after <code>./stop.sh</code> then <code>./start.sh</code>.</div>
 <h2>Wild &amp; Tamed Dinos</h2>
 <div class="row  ">
 <div>
@@ -2422,7 +2422,7 @@ question:
 <label>
 <input type="checkbox" id="onlyChanged" checked=""> Only changed from default</label>
 </div>
-<div class="help mt-n4 mb-12">Gold rows differ from the game default. A blue edge marks unsaved edits. Settings take effect after <code>./stop.sh</code> then <code>./start.sh</code>.</div>
+<div class="help mt-n4 mb-12">Rows marked <i>changed</i> differ from the game default. A blue edge marks unsaved edits. Settings take effect after <code>./stop.sh</code> then <code>./start.sh</code>.</div>
 <div class="empty">No settings match.</div>
 `;
 
@@ -2819,11 +2819,11 @@ exports[`the search box finds settings on every page, and the filter shows only 
 (the opening page, changed:
 @@ -1,2 +1,2 @@
 -header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
--menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+-menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 +header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (2 files)
 +menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 @@ -10,15 +10,1 @@
--<div class="help mt-n4 mb-12">Gold rows differ from the game default. A blue edge marks unsaved edits. Settings take effect after you click <b>Restart</b>.</div>
+-<div class="help mt-n4 mb-12">Rows marked <i>changed</i> differ from the game default. A blue edge marks unsaved edits. Settings take effect after you click <b>Restart</b>.</div>
 -<div id="llAdmin">
 -</div>
 -<div class="row rounded mb-14">
@@ -2838,7 +2838,7 @@ exports[`the search box finds settings on every page, and the filter shows only 
 -<div>
 -</div>
 -</div>
-+<div class="help mt-n4 mb-12">Gold rows differ from the game default. A blue edge marks unsaved edits. Settings take effect after <code>./stop.sh</code> then <code>./start.sh</code>.</div>
++<div class="help mt-n4 mb-12">Rows marked <i>changed</i> differ from the game default. A blue edge marks unsaved edits. Settings take effect after <code>./stop.sh</code> then <code>./start.sh</code>.</div>
 @@ -33,1 +19,1 @@
 -<input type="text" class="" data-id="e:SESSION_NAME" data-t="s" aria-label="Server name (shown in server list)" value="Test Island">
 +<input type="text" class="" data-id="e:SESSION_NAME" data-t="s" aria-label="Server name (shown in server list)" value="Renamed">

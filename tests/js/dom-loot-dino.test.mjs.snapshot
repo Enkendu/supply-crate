@@ -1,6 +1,6 @@
 exports[`Dino spawns: in a spawn area, remove and bring back creatures and change added ones 1`] = `
 header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
-menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Dodo is already listed.
 question: 
 <div class="mt-4 mb-8">
@@ -134,7 +134,7 @@ exports[`Dino spawns: in a spawn area, remove and bring back creatures and chang
 
 exports[`Dino spawns: in a spawn area, remove and bring back creatures and change added ones 14`] = `
 header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
-menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Give a percentage from 0 to 100, or leave it empty for no limit.
 question: 
 <h2 class="mt-4">Dino spawns</h2>
@@ -312,7 +312,7 @@ exports[`Dino spawns: in a spawn area, remove and bring back creatures and chang
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 1`] = `
 header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
-menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type an item class name first, like PrimalItemResource_Stone_C.
 question: 
 <h2 class="mt-4">Dino spawns</h2>
@@ -755,7 +755,7 @@ exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures
 
 exports[`Loot crates: add a crate by its class name 1`] = `
 header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
-menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type an item class name first, like PrimalItemResource_Stone_C.
 question: 
 <h2 class="mt-4">Loot crates</h2>
@@ -811,7 +811,7 @@ exports[`Loot crates: add a crate by its class name 4`] = `
 
 exports[`Loot crates: add a crate by its class name 5`] = `
 header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
-menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type an item class name first, like PrimalItemResource_Stone_C.
 question: 
 <div class="mt-4 mb-8">
@@ -943,7 +943,7 @@ exports[`Loot crates: add a crate by its class name 9`] = `
 
 exports[`Loot crates: open a changed crate and edit its sets, entries, items and numbers 1`] = `
 header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
-menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <h2 class="mt-4">Loot crates</h2>
@@ -1187,7 +1187,7 @@ exports[`Loot crates: open a changed crate and edit its sets, entries, items and
 
 exports[`Loot crates: open a changed crate and edit its sets, entries, items and numbers 28`] = `
 header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
-menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type an item class name first, like PrimalItemResource_Stone_C.
 question: 
 <div class="mt-4 mb-8">
@@ -1272,7 +1272,7 @@ exports[`Loot crates: open a changed crate and edit its sets, entries, items and
 
 exports[`Loot crates: open a changed crate and edit its sets, entries, items and numbers 3`] = `
 header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
-menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="mt-4 mb-8">
@@ -1340,7 +1340,7 @@ question:
 
 exports[`Loot crates: open a changed crate and edit its sets, entries, items and numbers 30`] = `
 header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
-menu: Servers | ＋ New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type an item class name first, like PrimalItemResource_Stone_C.
 question: 
 <h2 class="mt-4">Loot crates</h2>

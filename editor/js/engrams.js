@@ -472,6 +472,7 @@ async function removeEngram(cls) {
 export function initEngrams() {
   registerPage({
     name: ENGRAMS_PAGE,
+    icon: 'spark',
     group: 'advanced',
     order: 3,
     link: 'engo',

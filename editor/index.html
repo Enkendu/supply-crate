@@ -34,8 +34,11 @@
   <button type="button" class="btn primary" id="save" disabled>Save</button>
 </header>
 <div class="layout">
-  <nav id="nav"></nav>
-  <main id="main"></main>
+  <nav id="nav" aria-label="Pages"></nav>
+  <div class="content">
+    <div class="page-head" id="pageHead" hidden></div>
+    <main id="main"></main>
+  </div>
 </div>
 <input type="file" id="filePick" multiple accept=".ini,.env" hidden>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>

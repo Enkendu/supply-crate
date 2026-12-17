@@ -12,7 +12,11 @@ things work; the notes say so when it does.
 - A new look for the settings editor (looks only: every button, setting and page works as before). The header
   groups its buttons (the server and its status, the server's pages, starting and stopping) with small icons;
   Save is an outline until there is something to save; sliders fill in amber up to their value; text fields are
-  darker with an amber ring while typing; notes start with an "i" (or "!" for a warning).
+  darker with an amber ring while typing; notes start with an "i" (or "!" for a warning). The menu has an icon
+  per page, counts as small pills and the open page in amber; each page has a title above it (its group, the open
+  server and its name); section headings have an amber mark; settings sit in one rounded card, and a setting
+  that differs from the game default has an amber edge and a "changed" mark instead of a gold background (the
+  "default" tag is gone: it was most rows). "＋ New server" in the menu is "New server" with a plus icon.
 - The Python mutation floors and minimum now come from GitHub's own run, where they are enforced: a few modules
   score a little lower there than on a local run (60.4% in all, against 61.1%), so the minimum is 59%.
 

@@ -817,6 +817,7 @@ function limitChanged(cls, el) {
 export function initDinoSpawns() {
   registerPage({
     name: DINO_PAGE,
+    icon: 'egg',
     group: 'advanced',
     order: 5,
     link: 'dsgo',

@@ -298,6 +298,7 @@ function forgetPlayersOfOtherServer(id) {
 export function initPlayers() {
   registerPage({
     name: PLAYERS_PAGE,
+    icon: 'users',
     serverOpened: forgetPlayersOfOtherServer,
     group: 'server',
     order: 1,

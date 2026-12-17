@@ -8,7 +8,12 @@ import { runEditorCode } from './editor-source.mjs';
 function loadPages(mode, server) {
   const nav = { innerHTML: '' };
   const page = vm.createContext({ state: { mode, server, cat: 'Mods' }, $: () => nav, $must: () => nav, $$: () => [] });
-  runEditorCode(page, ['html.js', 'pages.js', 'this.api = { registerPage, findPage, pagesIn, isPageIn, renderNav };']);
+  runEditorCode(page, [
+    'html.js',
+    'icons.js',
+    'pages.js',
+    'this.api = { registerPage, findPage, pagesIn, isPageIn, renderNav };',
+  ]);
   return { ...page.api, nav };
 }
 
@@ -49,13 +54,18 @@ test('the menu shows the manager groups only with the manager and an open server
   }
 });
 
-test('a menu entry has its label, class, badge and "on" when open', () => {
+test('a menu entry has its icon, label, class, badge and "on" when open', () => {
   const { registerPage, renderNav, nav } = loadPages('api', 's1');
-  registerPage({ name: 'Mods', group: 'server', badge: () => '<3>' });
+  registerPage({ name: 'Mods', group: 'server', icon: 'puzzle', badge: () => '<3>' });
   registerPage({ name: 'Remove', group: 'server', label: 'Remove…', navClass: 'rmnav' });
   renderNav();
+  const withoutIcons = nav.innerHTML.replace(/<svg [^]*?<\/svg>/g, '');
   assert.ok(
-    nav.innerHTML.includes('<a href="#" class="on" data-cat="Mods" aria-current="page"><span>Mods</span>&lt;3&gt;</a>'),
+    withoutIcons.includes('<a href="#" class="on" data-cat="Mods" aria-current="page"><span>Mods</span>&lt;3&gt;</a>'),
   );
-  assert.ok(nav.innerHTML.includes('<a href="#" class="rmnav " data-cat="Remove" ><span>Remove…</span></a>'));
+  assert.ok(withoutIcons.includes('<a href="#" class="rmnav " data-cat="Remove" ><span>Remove…</span></a>'));
+  // each entry starts with its icon (the plain page icon when it has none), hidden from screen readers
+  const icons = nav.innerHTML.match(/<span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"[^]*?<\/svg>/g);
+  assert.equal(icons.length, 2);
+  assert.notEqual(icons[0], icons[1]);
 });

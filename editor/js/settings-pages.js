@@ -298,7 +298,7 @@ function searchResultsHtml(list) {
 }
 /** @returns {Html} the search box and Only changed */
 function settingsToolbarHtml() {
-  return html`<div class="toolbar"><input type="search" id="q" placeholder="Search all settings (name or INI key)…" value="${state.q}"><label><input type="checkbox" id="onlyChanged" ${state.onlyChanged ? 'checked' : ''}> Only changed from default</label></div><div class="help mt-n4 mb-12">Gold rows differ from the game default. A blue edge marks unsaved edits. Settings take effect ${state.mode === 'api' ? html`after you click <b>Restart</b>` : html`after <code>./stop.sh</code> then <code>./start.sh</code>`}.</div>`;
+  return html`<div class="toolbar"><input type="search" id="q" placeholder="Search all settings (name or INI key)…" value="${state.q}"><label><input type="checkbox" id="onlyChanged" ${state.onlyChanged ? 'checked' : ''}> Only changed from default</label></div><div class="help mt-n4 mb-12">Rows marked <i>changed</i> differ from the game default. A blue edge marks unsaved edits. Settings take effect ${state.mode === 'api' ? html`after you click <b>Restart</b>` : html`after <code>./stop.sh</code> then <code>./start.sh</code>`}.</div>`;
 }
 
 /** @returns {Html} */
@@ -797,11 +797,29 @@ export function toast(msg, err) {
 
 /* ---------- the settings pages (one per catalog category) and the advanced pages kept in this file ---------- */
 
+/** The menu icon (icons.js) of each settings page; a category not listed gets the plain page icon. */
+/** @type {Record<string, string>} */
+const CATEGORY_ICONS = {
+  Administration: 'shield',
+  Rules: 'gavel',
+  'Chat & Notifications': 'bell',
+  'HUD & Visuals': 'eye',
+  Players: 'user',
+  'Wild & Tamed Dinos': 'paw',
+  'Taming & Breeding': 'heart',
+  Environment: 'leaf',
+  Structures: 'home',
+  'Engrams & Crafting': 'book',
+  'Transfers (Cross-ARK)': 'swap',
+  'Genesis & Map-specific': 'map',
+};
+
 /** Register the settings pages (one per catalog category) and the advanced pages kept in this file. Called once by startup.js. */
 export function initSettingsPages() {
   for (const cat of CATEGORY_ORDER)
     registerPage({
       name: cat,
+      icon: CATEGORY_ICONS[cat],
       group: 'settings',
       needsFiles: true,
       settingsLinks: true,
@@ -813,13 +831,13 @@ export function initSettingsPages() {
         return html`<span>${ch ? html`<span class="d">${ch}✎</span> ` : ''}<span class="n">${count}</span></span>`;
       },
     });
-  /** @type {[number, string, () => Html][]} */
+  /** @type {[number, string, string, () => Html][]} */
   const advancedPages = [
-    [6, 'Stats multipliers', statsPageHtml],
-    [7, 'Lists & overrides', listsPageHtml],
-    [8, 'Other settings in your files', otherSettingsPageHtml],
-    [9, 'Raw files', rawFilesPageHtml],
+    [6, 'Stats multipliers', 'bars', statsPageHtml],
+    [7, 'Lists & overrides', 'list', listsPageHtml],
+    [8, 'Other settings in your files', 'file', otherSettingsPageHtml],
+    [9, 'Raw files', 'code', rawFilesPageHtml],
   ];
-  for (const [order, name, pageHtml] of advancedPages)
-    registerPage({ name, group: 'advanced', order, needsFiles: true, settingsLinks: true, html: pageHtml });
+  for (const [order, name, icon, pageHtml] of advancedPages)
+    registerPage({ name, icon, group: 'advanced', order, needsFiles: true, settingsLinks: true, html: pageHtml });
 }

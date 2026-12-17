@@ -614,6 +614,7 @@ function forgetBackupsOfOtherServer(id) {
 export function initBackups() {
   registerPage({
     name: BACKUPS_PAGE,
+    icon: 'archive',
     serverOpened: forgetBackupsOfOtherServer,
     group: 'server',
     order: 4,

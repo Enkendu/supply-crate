@@ -270,6 +270,7 @@ function wireClustersPage() {
 export function initClusters() {
   registerPage({
     name: CLUSTERS_PAGE,
+    icon: 'cluster',
     group: 'manager',
     order: 1.5,
     available: () => state.mode === 'api',

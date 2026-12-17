@@ -2,10 +2,10 @@
    and links to pages come from here, so adding a page means adding one file ---------- */
 
 import { html, setHtml } from './html.js';
-import { $$, $must, NEW_PAGE, state } from './state.js';
+import { $$, $must, NEW_PAGE, openServerName, state } from './state.js';
 import { goToPage, rerenderPage } from './components.js';
 import { loadGameData, needsGameData } from './game-data.js';
-import { setButtonText } from './icons.js';
+import { icon, setButtonText } from './icons.js';
 import { settingsPageHtml, updateSaveButton, welcomeHtml, wireSettingsPage } from './settings-pages.js';
 /** @import { Html } from './html.js' */
 
@@ -16,6 +16,7 @@ import { settingsPageHtml, updateSaveButton, welcomeHtml, wireSettingsPage } fro
  * @property {string} group  the menu group (MENU_GROUPS)
  * @property {number} [order]  sorts the pages inside their group (registration order if not given)
  * @property {string} [label]  menu text, if not the name
+ * @property {string} [icon]  the icon (icons.js) in the menu and the page title
  * @property {string} [navClass]  an extra class for its menu entry
  * @property {() => Html} [badge]  HTML after the menu label
  * @property {() => Html} html  the page's HTML
@@ -118,7 +119,7 @@ export function renderNav() {
     h = html`${h}<h3>${heading}</h3>`;
     for (const p of pagesIn(group)) {
       const on = state.cat === p.name ? 'on' : '';
-      h = html`${h}<a href="#" class="${p.navClass ? `${p.navClass} ${on}` : on}" data-cat="${p.name}" ${on ? html`aria-current="page"` : ''}><span>${p.label ?? p.name}</span>${p.badge ? p.badge() : ''}</a>`;
+      h = html`${h}<a href="#" class="${p.navClass ? `${p.navClass} ${on}` : on}" data-cat="${p.name}" ${on ? html`aria-current="page"` : ''}><span>${icon(p.icon)}${p.label ?? p.name}</span>${p.badge ? p.badge() : ''}</a>`;
     }
   }
   setHtml($must('#nav'), h);
@@ -133,10 +134,29 @@ export function renderNav() {
 }
 
 /**
- * Show a page in #main: its HTML, then its handlers, then its data.
- * @param {Pick<Page, 'html' | 'needsGameData' | 'settingsLinks' | 'wire' | 'load'>} page
+ * The title above the open page: its icon, its menu group and the open server, and its name. Hidden for the
+ * welcome page (PAGE null).
+ * @param {Page | null} page
  */
-function showPage(page) {
+function renderPageHead(page) {
+  const head = $must('#pageHead');
+  head.hidden = !page;
+  if (!page) return setHtml(head, html``);
+  const group = MENU_GROUPS.find(([g]) => g === page.group)?.[1] ?? '';
+  const server = page.group !== 'manager' && state.mode === 'api' ? openServerName() : '';
+  setHtml(
+    head,
+    html`<div class="page-icon">${icon(page.icon)}</div><div><div class="crumb">${[group, server].filter(Boolean).join(' · ')}</div><h1 class="page-title">${page.name}</h1></div>`,
+  );
+}
+
+/**
+ * Show a page in #main: its HTML, then its handlers, then its data. TITLE is the page named above it.
+ * @param {Pick<Page, 'html' | 'needsGameData' | 'settingsLinks' | 'wire' | 'load'>} page
+ * @param {Page | null} title
+ */
+function showPage(page, title) {
+  renderPageHead(title);
   if (page.needsGameData && state.mode === 'api' && needsGameData()) loadGameData();
   setHtml($must('#main'), page.html());
   if (page.settingsLinks) wireSettingsPage();
@@ -150,14 +170,15 @@ export function render() {
   renderNav();
   updatePageControls();
   const page = findPage(state.cat);
-  if (page?.available?.()) return showPage(page);
+  if (page?.available?.()) return showPage(page, page);
   if (!(state.G || state.M)) {
+    renderPageHead(null);
     setHtml($must('#main'), welcomeHtml());
     updateSaveButton();
     return;
   }
   // a page that can't show now, or an unknown name, shows as an (empty) settings page
-  showPage(page?.needsFiles ? page : { html: settingsPageHtml, settingsLinks: true });
+  showPage(page?.needsFiles ? page : { html: settingsPageHtml, settingsLinks: true }, page?.needsFiles ? page : null);
 }
 
 /** Tell each page whether it is open (auto-refresh), name the header buttons, pick the open server in the list. */

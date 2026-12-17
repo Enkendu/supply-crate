@@ -426,6 +426,7 @@ function showDiscordSaved(d) {
 export function initDiscord() {
   registerPage({
     name: DISCORD_PAGE,
+    icon: 'chat',
     group: 'manager',
     order: 2,
     available: () => state.mode === 'api',

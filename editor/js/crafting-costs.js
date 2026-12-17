@@ -563,6 +563,7 @@ async function multiplyCraftingCosts() {
 export function initCraftingCosts() {
   registerPage({
     name: CRAFTING_PAGE,
+    icon: 'hammer',
     group: 'advanced',
     order: 1,
     link: 'crgo',

@@ -963,6 +963,7 @@ function wireLootFields(cls) {
 export function initLootCrates() {
   registerPage({
     name: LOOT_PAGE,
+    icon: 'box',
     group: 'advanced',
     order: 4,
     link: 'ltgo',

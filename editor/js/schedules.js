@@ -603,6 +603,7 @@ async function cancelRestart(sid) {
 export function initSchedules() {
   registerPage({
     name: SCHEDULES_PAGE,
+    icon: 'clock',
     group: 'server',
     order: 3,
     available: () => state.mode === 'api' && !!state.server,

@@ -357,6 +357,7 @@ function wirePresetsPage() {
 export function initPresets() {
   registerPage({
     name: PRESETS_PAGE,
+    icon: 'layers',
     group: 'server',
     order: 5.5,
     available: () => state.mode === 'api' && state.server,

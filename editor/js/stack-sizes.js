@@ -359,6 +359,7 @@ async function changeStackSizes(how) {
 export function initStackSizes() {
   registerPage({
     name: STACK_SIZES_PAGE,
+    icon: 'stack',
     group: 'advanced',
     order: 2,
     link: 'stgo',
