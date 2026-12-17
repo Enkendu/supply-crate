@@ -1,9 +1,9 @@
 # The lowest mutation score each module may have, in percent, and its number of mutants in the last run
 # (scripts/mutation_scores.py checks the floors on every run, GitHub's included, and splits a run of every
-# module into groups by the counts). Written by `python3 scripts/mutation_scores.py --floors` after a run
-# of every module, 2 points under each module's score. Raise a floor with the tests; never lower it
-# to let a change in (unless the change removes tested code, and then say so).
-supply_crate/__init__.py 40 26
+# module into groups by the counts). Written by `python3 scripts/mutation_scores.py --floors scores-*.json`
+# from GitHub's weekly run, 2 points under each module's score. Raise a floor with the tests; never
+# lower it to let a change in (unless the change removes tested code, and then say so).
+supply_crate/__init__.py 32 26
 supply_crate/backups.py 69 1866
 supply_crate/clusters.py 73 544
 supply_crate/control.py 80 475
@@ -14,14 +14,14 @@ supply_crate/discordgateway.py 14 393
 supply_crate/dockercli.py 28 263
 supply_crate/gamedata.py 71 2395
 supply_crate/interfaces.py 0 1
-supply_crate/launchline.py 65 1483
+supply_crate/launchline.py 64 1483
 supply_crate/manager.py 0 122
-supply_crate/newserver.py 68 2689
+supply_crate/newserver.py 65 2689
 supply_crate/presets.py 62 281
 supply_crate/rcon.py 54 380
 supply_crate/scheduler/alerts.py 66 219
 supply_crate/scheduler/core.py 51 456
-supply_crate/scheduler/crashguard.py 62 285
+supply_crate/scheduler/crashguard.py 63 285
 supply_crate/scheduler/jobs.py 47 265
 supply_crate/scheduler/protocol.py 14 6
 supply_crate/scheduler/restarts.py 63 393
@@ -30,25 +30,25 @@ supply_crate/scheduler/updates.py 55 307
 supply_crate/schedules.py 52 1123
 supply_crate/settings.py 92 127
 supply_crate/web/app.py 98 31
-supply_crate/web/base.py 65 344
-supply_crate/web/discovery.py 72 145
+supply_crate/web/base.py 64 344
+supply_crate/web/discovery.py 71 145
 supply_crate/web/errors.py 98 5
 supply_crate/web/handlers/backups.py 78 399
 supply_crate/web/handlers/clusters.py 64 166
 supply_crate/web/handlers/discord.py 9 300
 supply_crate/web/handlers/files.py 59 218
 supply_crate/web/handlers/gamedata.py 84 52
-supply_crate/web/handlers/logs.py 41 152
+supply_crate/web/handlers/logs.py 42 152
 supply_crate/web/handlers/mods.py 64 184
 supply_crate/web/handlers/players.py 64 146
 supply_crate/web/handlers/presets.py 77 48
 supply_crate/web/handlers/schedules.py 80 118
-supply_crate/web/handlers/servers.py 64 230
-supply_crate/web/handlers/worlds.py 73 381
+supply_crate/web/handlers/servers.py 61 230
+supply_crate/web/handlers/worlds.py 69 381
 supply_crate/web/host.py 25 65
 supply_crate/web/jobs.py 70 155
 supply_crate/web/logstream.py 65 237
 supply_crate/web/players.py 56 138
 supply_crate/web/security.py 91 49
 supply_crate/workshop.py 56 1156
-supply_crate/worlds.py 67 1291
+supply_crate/worlds.py 64 1291

@@ -197,13 +197,15 @@ mutmut results                                       # the survivors; `mutmut sh
 ```
 
 Every run fails when a module it tested is under its floor in `scripts/mutation-floors.txt`, and a run of every
-module also fails below `MIN_SCORE` in the script (60% now: 61.1% measured on 2026-12-16). GitHub tests the
+module also fails below `MIN_SCORE` in the script (59% now: 60.4% measured on GitHub on 2026-12-17). GitHub tests the
 modules a push or pull request changes (when there are 3 or fewer), and every module each Sunday or when the
 mutation workflow is started by hand. That run is split over 4 machines (`scripts/mutation-python.sh --group K/4`:
 groups of about the same number of mutants, from the counts in the floors file); a last job joins their counts
-(`--combine`) and checks `MIN_SCORE`. After tests that raise scores, rewrite the floors (and counts) from a run of
-every module with `python3 scripts/mutation_scores.py --floors > scripts/mutation-floors.txt` (2 points under each
-score) and raise `MIN_SCORE`; never lower them to let a change in.
+(`--combine`) and checks `MIN_SCORE`. After tests that raise scores, start that run by hand, download its
+`mutation-scores-1` to `4` artifacts and rewrite the floors (and counts) from them with `python3
+scripts/mutation_scores.py --floors scores-*.json > scripts/mutation-floors.txt` (2 points under each score), then
+raise `MIN_SCORE`; never lower them to let a change in. Take them from GitHub's run, not a local one: some modules
+score a little lower there, and GitHub is where they are enforced.
 
 A function the tests only reach through a manager or tool they start as a separate process counts as "no tests"
 (missed): mutmut can only see which test calls what inside the test process. So test request handlers with

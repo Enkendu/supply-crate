@@ -118,7 +118,7 @@ class MutationScoresTest(CheckCase):
 
     def test_floors(self) -> None:
         """--floors writes MARGIN points under each score and the count, and read_floors reads it back."""
-        text = ms.floors_text(self.mutants)
+        text = ms.floors_text(ms.last_run_scores(self.mutants))
         self.check("two floors", text.splitlines()[-2:] == ["pkg/a.py 73 4", "pkg/sub/b.py 23 4"], text)
         path = self.mutants / "floors.txt"
         path.write_text(text + "\n  # a comment\npkg/d.py 5  # why\n")
@@ -129,6 +129,12 @@ class MutationScoresTest(CheckCase):
             ms.read_floors(path),
         )
         self.check("the repo's floors file reads", ms.read_floors()["supply_crate/backups.py"].mutants > 0)
+        saved = self.mutants / "scores.json"
+        ms.save_scores(ms.last_run_scores(self.mutants), saved)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = ms.main(["mutation_scores.py", "--floors", str(saved)])
+        self.check("--floors from saved counts", code == 0 and out.getvalue() == text, out.getvalue())
 
     def test_command_line(self) -> None:
         """Usage on bad arguments."""

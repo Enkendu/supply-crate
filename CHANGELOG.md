@@ -7,6 +7,11 @@ things work; the notes say so when it does.
 
 ## [Unreleased]
 
+### Changed
+
+- The Python mutation floors and minimum now come from GitHub's own run, where they are enforced: a few modules
+  score a little lower there than on a local run (60.4% in all, against 61.1%), so the minimum is 59%.
+
 ## [0.3.0] - 2026-12-17
 
 Short descriptions for every setting, starting and stopping moved from Bash into Python, Python 3.11 or newer,
