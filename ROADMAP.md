@@ -6,7 +6,9 @@ The goal is a complete server manager as a web page you can open from any PC or 
 
 This is a living document: ✅ = done, **bold** = being worked on next.
 
-## Current focus: features
+## Features (done)
+
+**All seven are done (2026-12-06).**
 
 Seven features from the phases below, worked through **in this order**, one at a time. Each: its own commit(s),
 tests, all checks pass, checked on a real server, a CHANGELOG note, and marked ✅ here with a short "_Done:_" note.
@@ -67,7 +69,10 @@ tests, all checks pass, checked on a real server, a CHANGELOG note, and marked �
    path, the terminal manager's settings folder, the PC's /etc/localtime. manager.sh refuses to start while
    something answers on the port, so two managers never run. Running `python3 ark-manager.py` is unchanged._
 
-## Code quality plan 3
+## Code quality plan 3 (done)
+
+**All seven items are done (2026-12-16), released in 0.3.0.** Nothing is being worked on now: the next
+work is whatever the maintainer picks.
 
 Picked by the maintainer on 2026-12-16 after plan 2 and the "cleaner JavaScript" list were finished, worked
 through **in this order**. Same rules as plan 2: no change in behaviour, all tests and checks pass, each item on
