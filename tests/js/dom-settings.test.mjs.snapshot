@@ -2423,7 +2423,15 @@ question:
 <input type="checkbox" id="onlyChanged" checked=""> Only changed from default</label>
 </div>
 <div class="help mt-n4 mb-12">Rows marked <i>changed</i> differ from the game default. A blue edge marks unsaved edits. Settings take effect after <code>./stop.sh</code> then <code>./start.sh</code>.</div>
-<div class="empty">No settings match.</div>
+<div class="empty empty-state">
+<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+<circle cx="11" cy="11" r="6">
+</circle>
+<path d="m16 16 4 4">
+</path>
+</svg>
+<div>No settings match.</div>
+</div>
 `;
 
 exports[`the search box finds settings on every page, and the filter shows only changed ones 3`] = `
@@ -2438,8 +2446,15 @@ exports[`the search box finds settings on every page, and the filter shows only 
 @@ -6,1 +6,1 @@
 -<input type="search" id="q" placeholder="Search all settings (name or INI key)…" value="tame limit">
 +<input type="search" id="q" placeholder="Search all settings (name or INI key)…" value="">
-@@ -11,1 +11,373 @@
--<div class="empty">No settings match.</div>
+@@ -11,8 +11,372 @@
+-<div class="empty empty-state">
+-<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+-<circle cx="11" cy="11" r="6">
+-</circle>
+-<path d="m16 16 4 4">
+-</path>
+-</svg>
+-<div>No settings match.</div>
 +<h2>Launch settings (server.env)</h2>
 +<div class="note">These are passed on the command line and override the same settings in the INI files.</div>
 +<div class="row">
@@ -2811,7 +2826,6 @@ exports[`the search box finds settings on every page, and the filter shows only 
 +</div>
 +<div class="acts">
 +<button type="button" class="btn small" data-reset="Message" title="Remove from file and use the game default">Use default</button>
-+</div>
 +</div>
 `;
 

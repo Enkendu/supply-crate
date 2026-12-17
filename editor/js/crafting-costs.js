@@ -14,6 +14,7 @@ import {
   listedTimesChipHtml,
   listen,
   onEachClick,
+  emptyStateHtml,
 } from './components.js';
 import { registerPage } from './pages.js';
 import {
@@ -277,14 +278,15 @@ function normalResources(nr) {
 }
 /** @returns {Html} */
 function craftingPageHtml() {
-  if (!state.M) return html`<div class="empty">Open a server (or its Game.ini) first.</div>`;
+  if (!state.M) return emptyStateHtml('Open a server (or its Game.ini) first.', 'file');
   const list = craftingOverrides(),
     q = craftingState.q.toLowerCase();
   const { count, dups } = countListedItems(list);
   const usedRes = list.flatMap((e) => (e.it ? e.it.res.map((r) => r.cls) : []));
   const shown = list.filter((e) => matchesCraftingSearch(e, q));
   let h = html`${craftingHeadHtml(list, dups)}<div class="help mb-8">${list.length} item${list.length === 1 ? '' : 's'}${q ? ` · ${shown.length} shown` : ''}</div>`;
-  if (!list.length) h = html`${h}<div class="empty">No crafting cost overrides yet. Click <b>Add an item</b>.</div>`;
+  if (!list.length)
+    h = html`${h}${emptyStateHtml(html`No crafting cost overrides yet. Click <b>Add an item</b>.`, 'hammer')}`;
   h = html`${h}<div class="crl">${shown.map((e) => (isRead(e) ? craftingRowHtml(e, count, usedRes) : unreadCraftingRowHtml(e)))}</div>`;
   const n = shown.filter((e) => e.it).length;
   if (n)

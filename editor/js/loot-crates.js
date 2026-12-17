@@ -12,6 +12,7 @@ import {
   wireSearchBox,
   wordsFromClassName,
   onEachClick,
+  emptyStateHtml,
 } from './components.js';
 import { registerPage } from './pages.js';
 import {
@@ -655,7 +656,7 @@ function crateListHtml() {
   for (const o of bad)
     h = html`${h}<div class="crrow bad"><div class="crmain"><div><b>Couldn’t read this entry</b> <span class="help">It is kept exactly as it is. Edit it on the Lists &amp; overrides page.</span></div><div class="key">${o.raw.slice(0, 300)}${o.raw.length > 300 ? '…' : ''}</div></div></div>`;
   if (!rows.length && !bad.length)
-    h = html`${h}<div class="empty">${state.mode === 'api' ? 'No crates yet.' : 'No crate changes in this Game.ini. Add a crate by its class name.'}</div>`;
+    h = html`${h}${emptyStateHtml(state.mode === 'api' ? 'No crates yet.' : 'No crate changes in this Game.ini. Add a crate by its class name.')}`;
   return html`${h}${crateGroupsHtml(shown)}`;
 }
 /**
@@ -727,7 +728,7 @@ function crateViewHtml(cls) {
   if (ovs.length > 1)
     h = html`${h}<div class="note warn">This crate is listed ${ovs.length} times in Game.ini. ARK uses only one; this page edits the first. Remove the others on the Lists &amp; overrides page.</div>`;
   if (!o) {
-    if (!c) return html`${h}<div class="empty">This crate has no changes, and it isn’t in the game files.</div>`;
+    if (!c) return html`${h}${emptyStateHtml('This crate has no changes, and it isn’t in the game files.')}`;
     return html`${h}<div class="crres mb-10"><button type="button" class="btn primary" data-ltcopy>Change this crate’s loot</button><button type="button" class="btn" data-ltappend>Add extra loot</button></div><div class="help mb-8"><b>Change</b> starts from the normal loot below. <b>Add</b> keeps the normal loot and adds sets of your own.</div><h2>Normal loot</h2>${normalLootHtml(c)}`;
   }
   h = html`${h}${lootEditorHtml(o)}`;
@@ -737,7 +738,7 @@ function crateViewHtml(cls) {
 }
 /** @returns {Html} */
 function lootPageHtml() {
-  if (!state.M) return html`<div class="empty">Open a server (or its Game.ini) first.</div>`;
+  if (!state.M) return emptyStateHtml('Open a server (or its Game.ini) first.', 'file');
   return lootState.open ? crateViewHtml(lootState.open) : crateListHtml();
 }
 function rerenderLootPage() {

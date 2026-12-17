@@ -4,6 +4,7 @@ import { html, raw, setHtml } from './html.js';
 import { $, $$, $must, state } from './state.js';
 import { render } from './pages.js';
 import { toast, wireSettingsPage } from './settings-pages.js';
+import { icon } from './icons.js';
 /** @import { Html } from './html.js' */
 /** @import { PageElement } from './state.js' */
 
@@ -24,6 +25,16 @@ export function rerenderPage(pageHtml, wirePage) {
   wireSettingsPage();
   wirePage();
   m.scrollTop = y;
+}
+
+/**
+ * A framed message under an icon, for a page or list with nothing in it (yet).
+ * @param {string | Html} message
+ * @param {string} [iconName]  the icon (icons.js)
+ * @returns {Html}
+ */
+export function emptyStateHtml(message, iconName = 'box') {
+  return html`<div class="empty empty-state">${icon(iconName)}<div>${message}</div></div>`;
 }
 
 /**

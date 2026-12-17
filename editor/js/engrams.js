@@ -11,6 +11,7 @@ import {
   wireAddPicker,
   wirePageLinks,
   wireSearchBox,
+  emptyStateHtml,
 } from './components.js';
 import { registerPage } from './pages.js';
 import { gameDataList, gameDataStatusHtml, normalEngram, wireRescanLink } from './game-data.js';
@@ -327,7 +328,7 @@ function engramFactsText(n, pairs) {
 }
 /** @returns {Html} */
 function engramsPageHtml() {
-  if (!state.M) return html`<div class="empty">Open a server (or its Game.ini) first.</div>`;
+  if (!state.M) return emptyStateHtml('Open a server (or its Game.ini) first.', 'file');
   const { rows, bad } = engramRows(),
     q = engramsState.q.toLowerCase(),
     shown = rows.filter((r) => matchesEngramSearch(r, q));
@@ -337,7 +338,7 @@ function engramsPageHtml() {
   if (engramsState.adding) h = html`${h}${engramPickerHtml(rows)}`;
   h = html`${h}<div class="help mb-8">${rows.length} engram${rows.length === 1 ? '' : 's'}${q ? ` · ${shown.length} shown` : ''}</div>`;
   if (!rows.length && !bad.length)
-    h = html`${h}<div class="empty">No engram changes yet. Click <b>Add an engram</b>.</div>`;
+    h = html`${h}${emptyStateHtml(html`No engram changes yet. Click <b>Add an engram</b>.`, 'spark')}`;
   h = html`${h}<div class="crl">`;
   for (const x of bad)
     h = html`${h}<div class="crrow bad"><div class="crmain"><div><b>Couldn’t read this entry</b> <span class="help">It is kept exactly as it is. Edit it on the Lists &amp; overrides page.</span></div><div class="key">${x.raw}</div></div></div>`;

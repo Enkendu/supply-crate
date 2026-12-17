@@ -37,7 +37,7 @@ import {
   writeSetting,
   openFile,
 } from './state.js';
-import { goToPage, listen, wirePageLinks } from './components.js';
+import { goToPage, listen, wirePageLinks, emptyStateHtml } from './components.js';
 import { PAGES, registerPage, render, renderNav } from './pages.js';
 import { askForText, askToConfirm } from './dialog.js';
 import { launchLineAdminNotes, launchLineLiveNote } from './launch-line.js';
@@ -267,7 +267,7 @@ export function settingsPageHtml() {
   let h = settingsToolbarHtml();
   if (!state.q) h = html`${h}${pageIntroHtml()}`;
   h = html`${h}${state.q ? searchResultsHtml(list) : list.map(settingRowHtml)}`;
-  if (!list.length) h = html`${h}<div class="empty">No settings match.</div>`;
+  if (!list.length) h = html`${h}${emptyStateHtml('No settings match.', 'search')}`;
   return h;
 }
 /**
@@ -394,7 +394,7 @@ function otherSettingsPageHtml() {
     const t = guessSettingType(e.v);
     h = html`${h}<div class="row"><div><div class="lab">${labelFromKey(e.k)}</div><div class="key">${e.k}</div></div><div class="ctl">${controlHtml('o:' + i, e.v, { t, label: labelFromKey(e.k) })}</div><div class="acts"><button type="button" class="btn small" data-odel="${i}" title="Remove this line">Remove</button></div></div>`;
   });
-  if (!list.length) h = html`${h}<div class="empty">Nothing extra found.</div>`;
+  if (!list.length) h = html`${h}${emptyStateHtml('Nothing extra found.', 'file')}`;
   h = html`${h}<h2>Add a custom setting</h2><div class="fam"><div class="help mb-8">For anything not listed in the editor, such as a mod’s settings or a rare ARK option. Check the exact spelling in the mod’s or ARK’s documentation.</div>\n    <div class="ctl wrap">\n      <select class="btn" id="cfWhere" aria-label="File and section">\n        <option value="G|ServerSettings">GameUserSettings.ini — [ServerSettings]</option>\n        <option value="M|${GAME_SECTION}">Game.ini — [${GAME_SECTION}]</option>\n        <option value="G|">GameUserSettings.ini — other section…</option>\n        <option value="M|">Game.ini — other section…</option>\n      </select>\n      <input class="w-220" type="text" id="cfSec" aria-label="Section name" placeholder="Section name, e.g. StructuresPlus" hidden>\n      <input class="w-240" type="text" id="cfKey" aria-label="Setting name" placeholder="Setting name" spellcheck="false">\n      <input class="w-160" type="text" id="cfVal" aria-label="Value" placeholder="Value" spellcheck="false">\n      <button type="button" class="btn" id="cfAdd">Add</button>\n    </div></div>`;
   return h;
 }

@@ -17,6 +17,8 @@ things work; the notes say so when it does.
   server and its name); section headings have an amber mark; settings sit in one rounded card, and a setting
   that differs from the game default has an amber edge and a "changed" mark instead of a gold background (the
   "default" tag is gone: it was most rows). "＋ New server" in the menu is "New server" with a plus icon.
+  Pages and lists with nothing in them yet ("No backups yet.", "No settings match." and the like) show the
+  message in a dashed frame under an icon, and the empty admin console says what shows there.
 - The Python mutation floors and minimum now come from GitHub's own run, where they are enforced: a few modules
   score a little lower there than on a local run (60.4% in all, against 61.1%), so the minimum is 59%.
 

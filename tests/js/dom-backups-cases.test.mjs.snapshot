@@ -25,7 +25,7 @@ exports[`Backups: a stopped server with nothing saved; a failed load can be trie
 +</span>
 +<span class="chip off">Stopped</span>
 +</div>
-@@ -7,1 +14,20 @@
+@@ -7,1 +14,28 @@
 -<button type="button" class="btn" id="bkReload">Try again</button>
 +<button type="button" class="btn primary" id="bkNow" disabled="">Back up now</button>
 +<span class="help">Writes a backup of the saved world.</span>
@@ -36,7 +36,15 @@ exports[`Backups: a stopped server with nothing saved; a failed load can be trie
 +</div>
 +<h2>Backups <span class="help">World, players, tribes and mod data. arkmanager makes these on a timer and on every stop; “Back up now” adds one.</span>
 +</h2>
-+<div class="empty py-16">No backups yet.</div>
++<div class="empty empty-state">
++<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
++<rect x="3" y="4" width="18" height="5" rx="1">
++</rect>
++<path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4">
++</path>
++</svg>
++<div>No backups yet.</div>
++</div>
 +<h2>Import a world <span class="help">Bring in a world from another server, any server’s backup, or an old install in Archive/.</span>
 +</h2>
 +<div class="toolbar">
@@ -991,7 +999,15 @@ question:
 </div>
 <h2>Backups <span class="help">World, players, tribes and mod data. arkmanager makes these on a timer and on every stop; “Back up now” adds one.</span>
 </h2>
-<div class="empty py-16">No backups yet.</div>
+<div class="empty empty-state">
+<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+<rect x="3" y="4" width="18" height="5" rx="1">
+</rect>
+<path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4">
+</path>
+</svg>
+<div>No backups yet.</div>
+</div>
 <h2>Import a world <span class="help">Bring in a world from another server, any server’s backup, or an old install in Archive/.</span>
 </h2>
 <div class="toolbar">
@@ -1007,9 +1023,9 @@ question:
 
 exports[`Backups: the import section when looking for worlds fails, finds none, or the import is refused 3`] = `
 (view 2, changed:
-@@ -28,0 +28,1 @@
+@@ -36,0 +36,1 @@
 +<div class="note warn">Couldn’t look for worlds: Made-up refusal</div>
-@@ -29,2 +30,1 @@
+@@ -37,2 +38,1 @@
 -<button type="button" class="btn" id="imOpen">Import a world…</button>
 -<span class="help">Only worlds for TheIsland can go into this server.</span>
 +<button type="button" class="btn" id="imRetry">Try again</button>
@@ -1017,7 +1033,7 @@ exports[`Backups: the import section when looking for worlds fails, finds none, 
 
 exports[`Backups: the import section when looking for worlds fails, finds none, or the import is refused 4`] = `
 (view 3, changed:
-@@ -28,1 +28,13 @@
+@@ -36,1 +36,13 @@
 -<div class="note warn">Couldn’t look for worlds: Made-up refusal</div>
 +<div class="row">
 +<div>
@@ -1032,7 +1048,7 @@ exports[`Backups: the import section when looking for worlds fails, finds none, 
 +<div>
 +</div>
 +</div>
-@@ -30,1 +42,3 @@
+@@ -38,1 +50,3 @@
 -<button type="button" class="btn" id="imRetry">Try again</button>
 +<button type="button" class="btn primary" id="imGo" disabled="">Import</button>
 +<button type="button" class="btn" id="imClose">Cancel</button>
@@ -1045,10 +1061,10 @@ exports[`Backups: the import section when looking for worlds fails, finds none, 
 
 exports[`Backups: the import section when looking for worlds fails, finds none, or the import is refused 6`] = `
 (view 4, changed:
-@@ -31,1 +31,1 @@
+@@ -39,1 +39,1 @@
 -<div class="help">No other worlds for TheIsland found.</div>
 +<div class="help">2 worlds for TheIsland found.</div>
-@@ -36,0 +36,4 @@
+@@ -44,0 +44,4 @@
 +<optgroup label="Your servers">
 +<option value="server:test-center">Test Center: current world</option>
 +<option value="server:other">Other: current world</option>
@@ -1057,12 +1073,12 @@ exports[`Backups: the import section when looking for worlds fails, finds none, 
 
 exports[`Backups: the import section when looking for worlds fails, finds none, or the import is refused 7`] = `
 (view 6, changed:
-@@ -38,1 +38,1 @@
+@@ -46,1 +46,1 @@
 -<option value="server:other">Other: current world</option>
 +<option value="server:other" selected="">Other: current world</option>
-@@ -45,0 +45,1 @@
+@@ -53,0 +53,1 @@
 +<div class="note">Map <b>TheIsland</b> · saved Jan 15, 2027, 06:00 AM · 50.0 MB · 0 players, 0 tribes · classic save format · no mods</div>
-@@ -46,1 +47,1 @@
+@@ -54,1 +55,1 @@
 -<button type="button" class="btn primary" id="imGo" disabled="">Import</button>
 +<button type="button" class="btn primary" id="imGo">Import</button>
 `;
@@ -1093,7 +1109,7 @@ exports[`Backups: unsaved changes are asked about before a settings restore or a
 
 exports[`Backups: unsaved changes are asked about before a settings restore or an import 10`] = `
 (view 4, changed:
-@@ -56,0 +56,16 @@
+@@ -64,0 +64,16 @@
 +<div class="row">
 +<div>
 +<div class="lab">World</div>
@@ -1110,7 +1126,7 @@ exports[`Backups: unsaved changes are asked about before a settings restore or a
 +<div>
 +</div>
 +</div>
-@@ -57,2 +73,3 @@
+@@ -65,2 +81,3 @@
 -<button type="button" class="btn" id="imOpen">Import a world…</button>
 -<span class="help">Only worlds for TheIsland can go into this server.</span>
 +<button type="button" class="btn primary" id="imGo" disabled="">Import</button>
@@ -1120,12 +1136,12 @@ exports[`Backups: unsaved changes are asked about before a settings restore or a
 
 exports[`Backups: unsaved changes are asked about before a settings restore or an import 11`] = `
 (view 10, changed:
-@@ -65,1 +65,1 @@
+@@ -73,1 +73,1 @@
 -<option value="server:test-center">Test Center: current world</option>
 +<option value="server:test-center" selected="">Test Center: current world</option>
-@@ -72,0 +72,1 @@
+@@ -80,0 +80,1 @@
 +<div class="note">Map <b>TheIsland</b> · saved Jan 15, 2027, 06:00 AM · 50.0 MB · 0 players, 0 tribes · <b>world only</b>: no players or tribes in it · classic save format · no mods</div>
-@@ -73,1 +74,1 @@
+@@ -81,1 +82,1 @@
 -<button type="button" class="btn primary" id="imGo" disabled="">Import</button>
 +<button type="button" class="btn primary" id="imGo">Import</button>
 `;
@@ -1494,7 +1510,7 @@ exports[`Backups: unsaved changes are asked about before a settings restore or a
 
 exports[`Backups: unsaved changes are asked about before a settings restore or an import 21`] = `
 (view 13, changed:
-@@ -56,17 +56,0 @@
+@@ -64,17 +64,0 @@
 -<div class="row">
 -<div>
 -<div class="lab">World</div>
@@ -1512,7 +1528,7 @@ exports[`Backups: unsaved changes are asked about before a settings restore or a
 -</div>
 -</div>
 -<div class="note">Map <b>TheIsland</b> · saved Jan 15, 2027, 06:00 AM · 50.0 MB · 0 players, 0 tribes · <b>world only</b>: no players or tribes in it · classic save format · no mods</div>
-@@ -74,3 +57,2 @@
+@@ -82,3 +65,2 @@
 -<button type="button" class="btn primary" id="imGo">Import</button>
 -<button type="button" class="btn" id="imClose">Cancel</button>
 -<span class="help">The server warns players, saves and stops first. Your current world is moved to <code>saves-set-aside/</code> first (an undo point), never deleted.</span>
@@ -1560,7 +1576,15 @@ question:
 </div>
 <h2>Backups <span class="help">World, players, tribes and mod data. arkmanager makes these on a timer and on every stop; “Back up now” adds one.</span>
 </h2>
-<div class="empty py-16">No backups yet.</div>
+<div class="empty empty-state">
+<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+<rect x="3" y="4" width="18" height="5" rx="1">
+</rect>
+<path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4">
+</path>
+</svg>
+<div>No backups yet.</div>
+</div>
 <h2>Settings backups <span class="help">Your INI files / server.env from before each Save in the editor. Restoring takes effect on the next start.</span>
 </h2>
 <table class="bk">

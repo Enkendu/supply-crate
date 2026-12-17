@@ -16,6 +16,7 @@ import {
   listen,
   onEachClick,
   focusField,
+  emptyStateHtml,
 } from './components.js';
 import { registerPage } from './pages.js';
 import { gameDataList, gameDataStatusHtml, normalStackSize, wireRescanLink } from './game-data.js';
@@ -142,14 +143,15 @@ function stackItemPickerHtml(list) {
 }
 /** @returns {Html} */
 function stackSizesPageHtml() {
-  if (!state.M) return html`<div class="empty">Open a server (or its Game.ini) first.</div>`;
+  if (!state.M) return emptyStateHtml('Open a server (or its Game.ini) first.', 'file');
   const list = stackOverrides(),
     q = stackSizesState.q.toLowerCase(),
     m = stackSizeMultiplier();
   const { count, dups } = countListedItems(list);
   const shown = list.filter((e) => matchesStackSearch(e, q));
   let h = html`${stackHeadHtml(list, dups, m)}<div class="help mb-8">${list.length} item${list.length === 1 ? '' : 's'}${q ? ` · ${shown.length} shown` : ''}</div>`;
-  if (!list.length) h = html`${h}<div class="empty">No stack size overrides yet. Click <b>Add an item</b>.</div>`;
+  if (!list.length)
+    h = html`${h}${emptyStateHtml(html`No stack size overrides yet. Click <b>Add an item</b>.`, 'stack')}`;
   h = html`${h}<div class="crl">${shown.map((e) => (e.it ? stackRowHtml(e.i, e.it, count, m) : unreadStackRowHtml(e)))}</div>`;
   const nShown = shown.filter((e) => e.it).length;
   if (nShown)

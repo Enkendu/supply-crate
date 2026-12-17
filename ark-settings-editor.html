@@ -25,6 +25,7 @@
   --nav-hover: #1d2128;
   --count-bg: #1f232a;
   --count-text: #868e9a;
+  --empty-icon: #4a515d;
 
   /* Colours by role */
   --header-bg: #101216;
@@ -866,6 +867,23 @@ main h2::before {
   text-align: center;
 }
 
+/* Nothing here yet (emptyStateHtml): a dashed frame with an icon. */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-10);
+  padding: var(--space-40) var(--space-20);
+  border: 1.5px dashed var(--line);
+  border-radius: var(--radius-12);
+}
+
+.empty-state .icon {
+  width: 40px;
+  height: 40px;
+  color: var(--empty-icon);
+}
+
 .welcome {
   max-width: 720px;
   margin: var(--space-40) auto;
@@ -1394,6 +1412,12 @@ table.diff tr.gap td {
   overflow-wrap: anywhere;
   color: var(--console-text);
   margin-bottom: var(--space-10);
+}
+
+/* The admin console before any command has run. */
+.con:empty::before {
+  content: 'Command output shows here. Try ListPlayers.';
+  color: var(--muted);
 }
 
 .con .c {
@@ -3677,7 +3701,7 @@ function playersTableHtml() {
   const d = playersState.data;
   if (!d) return html`<div class="empty">Checking who’s online…</div>`;
   if (!d.online) return html`<div class="note warn">${d.message || 'The server isn’t answering RCON.'}</div>`;
-  if (!d.players.length) return html`<div class="empty">Nobody is online right now.</div>`;
+  if (!d.players.length) return emptyStateHtml('Nobody is online right now.', 'users');
   return html`<table class="pl"><thead><tr><th>#</th><th>Name</th><th>Player ID</th><th></th></tr></thead><tbody>${d.players.map(
     (p, i) =>
       html`<tr><td>${p.n}</td><td>${p.name}</td><td><span class="key">${p.id}</span> <button type="button" class="btn small" data-copy="${i}" title="Copy ID">Copy</button></td>\n      <td class="a"><button type="button" class="btn small" data-kick="${i}">Kick</button> <button type="button" class="btn small danger" data-ban="${i}">Ban</button></td></tr>`,
@@ -4473,7 +4497,7 @@ function modRowHtml(m, i, n, inList) {
 /** @returns {Html} */
 function modsPageHtml() {
   if (!state.env)
-    return html`<div class="empty">This server has no server.env, so its mod list can’t be edited here.</div>`;
+    return emptyStateHtml('This server has no server.env, so its mod list can’t be edited here.', 'puzzle');
   const ids = getModIds();
   let h = html`${modsToolbarHtml()}${modSearchHtml()}`;
   if (modsState.err) h = html`${h}<div class="note warn">${modsState.err}</div>`;
@@ -4558,7 +4582,7 @@ function modListsHtml(data, list, ids) {
   let h = html`<h2>In the list (${list.length})</h2>${
     list.length
       ? html`<div class="mdlist">${list.map((m, i) => modRowHtml(m, i, list.length, true))}</div>`
-      : html`<div class="empty py-14">No mods: the server runs the plain game.</div>`
+      : emptyStateHtml('No mods: the server runs the plain game.', 'puzzle')
   }`;
   const extra = data.extra.filter((m) => !ids.includes(m.id));
   if (extra.length)
@@ -4835,7 +4859,7 @@ function modSearchResultsHtml() {
   let h = html``;
   if (modSearchState.err) h = html`${h}<div class="note warn">${modSearchState.err}</div>`;
   if (modSearchState.searched && !modSearchState.loading && !modSearchState.items.length && !modSearchState.err)
-    h = html`${h}<div class="empty py-14">No mods found. Try other words.</div>`;
+    h = html`${h}${emptyStateHtml('No mods found. Try other words.', 'search')}`;
   if (!modSearchState.items.length) return h;
   const have = new Set(getModIds());
   h = html`${h}<div class="help mb-6">${modSearchState.total.toLocaleString()} found. Showing ${modSearchState.items.length}.</div><div class="mdlist">${modSearchState.items.map((m) => modSearchRowHtml(m, have))}</div>`;
@@ -5506,7 +5530,7 @@ function backupSectionsHtml(items, busy) {
     if (!n && kind !== 'backup') continue;
     h = html`${h}<h2>${title} <span class="help">${help}</span></h2>`;
     if (kind === 'aside' && n > 1) h = html`${h}${deleteOlderHtml(items, busy)}`;
-    h = html`${h}${n ? backupsTableHtml(kind) : html`<div class="empty py-16">No backups yet.</div>`}`;
+    h = html`${h}${n ? backupsTableHtml(kind) : emptyStateHtml('No backups yet.', 'archive')}`;
   }
   return h;
 }
@@ -8372,7 +8396,7 @@ function settingsPageHtml() {
   let h = settingsToolbarHtml();
   if (!state.q) h = html`${h}${pageIntroHtml()}`;
   h = html`${h}${state.q ? searchResultsHtml(list) : list.map(settingRowHtml)}`;
-  if (!list.length) h = html`${h}<div class="empty">No settings match.</div>`;
+  if (!list.length) h = html`${h}${emptyStateHtml('No settings match.', 'search')}`;
   return h;
 }
 /**
@@ -8499,7 +8523,7 @@ function otherSettingsPageHtml() {
     const t = guessSettingType(e.v);
     h = html`${h}<div class="row"><div><div class="lab">${labelFromKey(e.k)}</div><div class="key">${e.k}</div></div><div class="ctl">${controlHtml('o:' + i, e.v, { t, label: labelFromKey(e.k) })}</div><div class="acts"><button type="button" class="btn small" data-odel="${i}" title="Remove this line">Remove</button></div></div>`;
   });
-  if (!list.length) h = html`${h}<div class="empty">Nothing extra found.</div>`;
+  if (!list.length) h = html`${h}${emptyStateHtml('Nothing extra found.', 'file')}`;
   h = html`${h}<h2>Add a custom setting</h2><div class="fam"><div class="help mb-8">For anything not listed in the editor, such as a mod’s settings or a rare ARK option. Check the exact spelling in the mod’s or ARK’s documentation.</div>\n    <div class="ctl wrap">\n      <select class="btn" id="cfWhere" aria-label="File and section">\n        <option value="G|ServerSettings">GameUserSettings.ini — [ServerSettings]</option>\n        <option value="M|${GAME_SECTION}">Game.ini — [${GAME_SECTION}]</option>\n        <option value="G|">GameUserSettings.ini — other section…</option>\n        <option value="M|">Game.ini — other section…</option>\n      </select>\n      <input class="w-220" type="text" id="cfSec" aria-label="Section name" placeholder="Section name, e.g. StructuresPlus" hidden>\n      <input class="w-240" type="text" id="cfKey" aria-label="Setting name" placeholder="Setting name" spellcheck="false">\n      <input class="w-160" type="text" id="cfVal" aria-label="Value" placeholder="Value" spellcheck="false">\n      <button type="button" class="btn" id="cfAdd">Add</button>\n    </div></div>`;
   return h;
 }
@@ -9166,6 +9190,16 @@ function rerenderPage(pageHtml, wirePage) {
 }
 
 /**
+ * A framed message under an icon, for a page or list with nothing in it (yet).
+ * @param {string | Html} message
+ * @param {string} [iconName]  the icon (icons.js)
+ * @returns {Html}
+ */
+function emptyStateHtml(message, iconName = 'box') {
+  return html`<div class="empty empty-state">${icon(iconName)}<div>${message}</div></div>`;
+}
+
+/**
  * One row of a form page (New server, Discord bot): label, help text and the control.
  * @param {string | Html} lab
  * @param {string | Html} help
@@ -9786,14 +9820,15 @@ function normalResources(nr) {
 }
 /** @returns {Html} */
 function craftingPageHtml() {
-  if (!state.M) return html`<div class="empty">Open a server (or its Game.ini) first.</div>`;
+  if (!state.M) return emptyStateHtml('Open a server (or its Game.ini) first.', 'file');
   const list = craftingOverrides(),
     q = craftingState.q.toLowerCase();
   const { count, dups } = countListedItems(list);
   const usedRes = list.flatMap((e) => (e.it ? e.it.res.map((r) => r.cls) : []));
   const shown = list.filter((e) => matchesCraftingSearch(e, q));
   let h = html`${craftingHeadHtml(list, dups)}<div class="help mb-8">${list.length} item${list.length === 1 ? '' : 's'}${q ? ` · ${shown.length} shown` : ''}</div>`;
-  if (!list.length) h = html`${h}<div class="empty">No crafting cost overrides yet. Click <b>Add an item</b>.</div>`;
+  if (!list.length)
+    h = html`${h}${emptyStateHtml(html`No crafting cost overrides yet. Click <b>Add an item</b>.`, 'hammer')}`;
   h = html`${h}<div class="crl">${shown.map((e) => (isRead(e) ? craftingRowHtml(e, count, usedRes) : unreadCraftingRowHtml(e)))}</div>`;
   const n = shown.filter((e) => e.it).length;
   if (n)
@@ -10715,7 +10750,7 @@ function crateListHtml() {
   for (const o of bad)
     h = html`${h}<div class="crrow bad"><div class="crmain"><div><b>Couldn’t read this entry</b> <span class="help">It is kept exactly as it is. Edit it on the Lists &amp; overrides page.</span></div><div class="key">${o.raw.slice(0, 300)}${o.raw.length > 300 ? '…' : ''}</div></div></div>`;
   if (!rows.length && !bad.length)
-    h = html`${h}<div class="empty">${state.mode === 'api' ? 'No crates yet.' : 'No crate changes in this Game.ini. Add a crate by its class name.'}</div>`;
+    h = html`${h}${emptyStateHtml(state.mode === 'api' ? 'No crates yet.' : 'No crate changes in this Game.ini. Add a crate by its class name.')}`;
   return html`${h}${crateGroupsHtml(shown)}`;
 }
 /**
@@ -10787,7 +10822,7 @@ function crateViewHtml(cls) {
   if (ovs.length > 1)
     h = html`${h}<div class="note warn">This crate is listed ${ovs.length} times in Game.ini. ARK uses only one; this page edits the first. Remove the others on the Lists &amp; overrides page.</div>`;
   if (!o) {
-    if (!c) return html`${h}<div class="empty">This crate has no changes, and it isn’t in the game files.</div>`;
+    if (!c) return html`${h}${emptyStateHtml('This crate has no changes, and it isn’t in the game files.')}`;
     return html`${h}<div class="crres mb-10"><button type="button" class="btn primary" data-ltcopy>Change this crate’s loot</button><button type="button" class="btn" data-ltappend>Add extra loot</button></div><div class="help mb-8"><b>Change</b> starts from the normal loot below. <b>Add</b> keeps the normal loot and adds sets of your own.</div><h2>Normal loot</h2>${normalLootHtml(c)}`;
   }
   h = html`${h}${lootEditorHtml(o)}`;
@@ -10797,7 +10832,7 @@ function crateViewHtml(cls) {
 }
 /** @returns {Html} */
 function lootPageHtml() {
-  if (!state.M) return html`<div class="empty">Open a server (or its Game.ini) first.</div>`;
+  if (!state.M) return emptyStateHtml('Open a server (or its Game.ini) first.', 'file');
   return lootState.open ? crateViewHtml(lootState.open) : crateListHtml();
 }
 function rerenderLootPage() {
@@ -11377,7 +11412,7 @@ function areaListHtml() {
   );
   let h = html`<div class="toolbar"><input type="search" id="dsQ" placeholder="Search areas or creatures, e.g. beach, rex, cave…" value="${dsState.q}"></div><div class="help mb-8">${rows.length} spawn area${rows.length === 1 ? '' : 's'}${q ? ` · ${shown.length} shown` : ''}</div>`;
   if (!rows.length)
-    h = html`${h}<div class="empty">${state.mode === 'api' ? 'No spawn areas found yet.' : 'Spawn areas come from the server’s game files: open a server in the manager.'}</div>`;
+    h = html`${h}${emptyStateHtml(state.mode === 'api' ? 'No spawn areas found yet.' : 'Spawn areas come from the server’s game files: open a server in the manager.', 'egg')}`;
   /** @type {string | null} */
   let group = null;
   h = html`${h}<div class="crl">`;
@@ -11504,7 +11539,7 @@ function addedCreatureRowHtml(e, total, limits) {
 }
 /** @returns {Html} */
 function dinoPageHtml() {
-  if (!state.M) return html`<div class="empty">Open a server (or its Game.ini) first.</div>`;
+  if (!state.M) return emptyStateHtml('Open a server (or its Game.ini) first.', 'file');
   return dsState.open ? areaViewHtml(dsState.open) : dinoMainHtml();
 }
 function rerenderDinoPage() {
@@ -12145,7 +12180,7 @@ function engramFactsText(n, pairs) {
 }
 /** @returns {Html} */
 function engramsPageHtml() {
-  if (!state.M) return html`<div class="empty">Open a server (or its Game.ini) first.</div>`;
+  if (!state.M) return emptyStateHtml('Open a server (or its Game.ini) first.', 'file');
   const { rows, bad } = engramRows(),
     q = engramsState.q.toLowerCase(),
     shown = rows.filter((r) => matchesEngramSearch(r, q));
@@ -12155,7 +12190,7 @@ function engramsPageHtml() {
   if (engramsState.adding) h = html`${h}${engramPickerHtml(rows)}`;
   h = html`${h}<div class="help mb-8">${rows.length} engram${rows.length === 1 ? '' : 's'}${q ? ` · ${shown.length} shown` : ''}</div>`;
   if (!rows.length && !bad.length)
-    h = html`${h}<div class="empty">No engram changes yet. Click <b>Add an engram</b>.</div>`;
+    h = html`${h}${emptyStateHtml(html`No engram changes yet. Click <b>Add an engram</b>.`, 'spark')}`;
   h = html`${h}<div class="crl">`;
   for (const x of bad)
     h = html`${h}<div class="crrow bad"><div class="crmain"><div><b>Couldn’t read this entry</b> <span class="help">It is kept exactly as it is. Edit it on the Lists &amp; overrides page.</span></div><div class="key">${x.raw}</div></div></div>`;
@@ -12737,7 +12772,7 @@ const removeState = { busy: false, log: '', done: null, sid: null };
 function removePageHtml() {
   const s = state.servers.find((x) => x.id === state.server);
   forgetOtherRemoval();
-  if (!s && !removeState.sid) return html`<div class="empty">No server selected.</div>`;
+  if (!s && !removeState.sid) return emptyStateHtml('No server selected.', 'trash');
   const intro = removeIntroHtml(s);
   if (removeState.sid === state.server && (removeState.busy || removeState.done))
     return html`${intro}${removeProgressHtml()}`;
@@ -13123,7 +13158,7 @@ function presetListHtml() {
 }
 /** @returns {Html} */
 function presetsPageHtml() {
-  if (!state.G && !state.M) return html`<div class="empty">No server selected.</div>`;
+  if (!state.G && !state.M) return emptyStateHtml('No server selected.', 'layers');
   let h = html`<h2 class="mt-4">Presets and copying settings</h2>\n  <div class="note">Copy settings from another server, or keep this server's settings as a preset to use on any server later. You see every change first, and nothing is written until you click <b>Save</b>.\n  Passwords, ports, the server name, mods, RCON and cluster settings are never copied, and neither is server.env (launch options, the session name).</div>`;
   if (presetState.changes) return html`${h}${changesHtml()}`;
   const others = state.servers.filter((s) => s.id !== state.server);
@@ -13692,14 +13727,15 @@ function stackItemPickerHtml(list) {
 }
 /** @returns {Html} */
 function stackSizesPageHtml() {
-  if (!state.M) return html`<div class="empty">Open a server (or its Game.ini) first.</div>`;
+  if (!state.M) return emptyStateHtml('Open a server (or its Game.ini) first.', 'file');
   const list = stackOverrides(),
     q = stackSizesState.q.toLowerCase(),
     m = stackSizeMultiplier();
   const { count, dups } = countListedItems(list);
   const shown = list.filter((e) => matchesStackSearch(e, q));
   let h = html`${stackHeadHtml(list, dups, m)}<div class="help mb-8">${list.length} item${list.length === 1 ? '' : 's'}${q ? ` · ${shown.length} shown` : ''}</div>`;
-  if (!list.length) h = html`${h}<div class="empty">No stack size overrides yet. Click <b>Add an item</b>.</div>`;
+  if (!list.length)
+    h = html`${h}${emptyStateHtml(html`No stack size overrides yet. Click <b>Add an item</b>.`, 'stack')}`;
   h = html`${h}<div class="crl">${shown.map((e) => (e.it ? stackRowHtml(e.i, e.it, count, m) : unreadStackRowHtml(e)))}</div>`;
   const nShown = shown.filter((e) => e.it).length;
   if (nShown)

@@ -8,6 +8,7 @@ import { registerPage, render } from './pages.js';
 import { apiGet, apiPath, apiPost, apiPut, errorMessage } from './api.js';
 import { askToConfirm } from './dialog.js';
 import { changedFiles, toast, updateSaveButton } from './settings-pages.js';
+import { emptyStateHtml } from './components.js';
 /** @import { Html } from './html.js' */
 
 /**
@@ -198,7 +199,7 @@ function presetListHtml() {
 }
 /** @returns {Html} */
 function presetsPageHtml() {
-  if (!state.G && !state.M) return html`<div class="empty">No server selected.</div>`;
+  if (!state.G && !state.M) return emptyStateHtml('No server selected.', 'layers');
   let h = html`<h2 class="mt-4">Presets and copying settings</h2>\n  <div class="note">Copy settings from another server, or keep this server's settings as a preset to use on any server later. You see every change first, and nothing is written until you click <b>Save</b>.\n  Passwords, ports, the server name, mods, RCON and cluster settings are never copied, and neither is server.env (launch options, the session name).</div>`;
   if (presetState.changes) return html`${h}${changesHtml()}`;
   const others = state.servers.filter((s) => s.id !== state.server);

@@ -9,6 +9,7 @@ import { apiGet, apiPath, apiPost, errorMessage } from './api.js';
 import { askToConfirm } from './dialog.js';
 import { fillServerDropdown, loadServer, refreshServerStatus } from './server-api.js';
 import { changedFiles, toast } from './settings-pages.js';
+import { emptyStateHtml } from './components.js';
 
 /** @import { ServerSummary } from './state.js' */
 
@@ -21,7 +22,7 @@ const removeState = { busy: false, log: '', done: null, sid: null };
 function removePageHtml() {
   const s = state.servers.find((x) => x.id === state.server);
   forgetOtherRemoval();
-  if (!s && !removeState.sid) return html`<div class="empty">No server selected.</div>`;
+  if (!s && !removeState.sid) return emptyStateHtml('No server selected.', 'trash');
   const intro = removeIntroHtml(s);
   if (removeState.sid === state.server && (removeState.busy || removeState.done))
     return html`${intro}${removeProgressHtml()}`;

@@ -18,6 +18,7 @@
   --nav-hover: #1d2128;
   --count-bg: #1f232a;
   --count-text: #868e9a;
+  --empty-icon: #4a515d;
 
   /* Colours by role */
   --header-bg: #101216;
@@ -859,6 +860,23 @@ main h2::before {
   text-align: center;
 }
 
+/* Nothing here yet (emptyStateHtml): a dashed frame with an icon. */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-10);
+  padding: var(--space-40) var(--space-20);
+  border: 1.5px dashed var(--line);
+  border-radius: var(--radius-12);
+}
+
+.empty-state .icon {
+  width: 40px;
+  height: 40px;
+  color: var(--empty-icon);
+}
+
 .welcome {
   max-width: 720px;
   margin: var(--space-40) auto;
@@ -1387,6 +1405,12 @@ table.diff tr.gap td {
   overflow-wrap: anywhere;
   color: var(--console-text);
   margin-bottom: var(--space-10);
+}
+
+/* The admin console before any command has run. */
+.con:empty::before {
+  content: 'Command output shows here. Try ListPlayers.';
+  color: var(--muted);
 }
 
 .con .c {

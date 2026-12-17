@@ -12,6 +12,7 @@ import {
   wireSearchBox,
   wordsFromClassName,
   onEachClick,
+  emptyStateHtml,
 } from './components.js';
 import { registerPage } from './pages.js';
 import { currentGameData, dinoInfo, gameDataStatusHtml, wireRescanLink } from './game-data.js';
@@ -373,7 +374,7 @@ function areaListHtml() {
   );
   let h = html`<div class="toolbar"><input type="search" id="dsQ" placeholder="Search areas or creatures, e.g. beach, rex, cave…" value="${dsState.q}"></div><div class="help mb-8">${rows.length} spawn area${rows.length === 1 ? '' : 's'}${q ? ` · ${shown.length} shown` : ''}</div>`;
   if (!rows.length)
-    h = html`${h}<div class="empty">${state.mode === 'api' ? 'No spawn areas found yet.' : 'Spawn areas come from the server’s game files: open a server in the manager.'}</div>`;
+    h = html`${h}${emptyStateHtml(state.mode === 'api' ? 'No spawn areas found yet.' : 'Spawn areas come from the server’s game files: open a server in the manager.', 'egg')}`;
   /** @type {string | null} */
   let group = null;
   h = html`${h}<div class="crl">`;
@@ -500,7 +501,7 @@ function addedCreatureRowHtml(e, total, limits) {
 }
 /** @returns {Html} */
 function dinoPageHtml() {
-  if (!state.M) return html`<div class="empty">Open a server (or its Game.ini) first.</div>`;
+  if (!state.M) return emptyStateHtml('Open a server (or its Game.ini) first.', 'file');
   return dsState.open ? areaViewHtml(dsState.open) : dinoMainHtml();
 }
 function rerenderDinoPage() {

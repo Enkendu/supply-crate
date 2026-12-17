@@ -6,6 +6,7 @@ import { pageToReturnTo, registerPage, rememberPageToReturnTo, render } from './
 import { apiGet, apiPath, apiPost, errorMessage } from './api.js';
 import { askToConfirm, showTextToCopy } from './dialog.js';
 import { toast } from './settings-pages.js';
+import { emptyStateHtml } from './components.js';
 
 /** @import { Html } from './html.js' */
 
@@ -59,7 +60,7 @@ function playersTableHtml() {
   const d = playersState.data;
   if (!d) return html`<div class="empty">Checking who’s online…</div>`;
   if (!d.online) return html`<div class="note warn">${d.message || 'The server isn’t answering RCON.'}</div>`;
-  if (!d.players.length) return html`<div class="empty">Nobody is online right now.</div>`;
+  if (!d.players.length) return emptyStateHtml('Nobody is online right now.', 'users');
   return html`<table class="pl"><thead><tr><th>#</th><th>Name</th><th>Player ID</th><th></th></tr></thead><tbody>${d.players.map(
     (p, i) =>
       html`<tr><td>${p.n}</td><td>${p.name}</td><td><span class="key">${p.id}</span> <button type="button" class="btn small" data-copy="${i}" title="Copy ID">Copy</button></td>\n      <td class="a"><button type="button" class="btn small" data-kick="${i}">Kick</button> <button type="button" class="btn small danger" data-ban="${i}">Ban</button></td></tr>`,

@@ -7,8 +7,9 @@ import { runEditorCode } from './editor-source.mjs';
 const page = vm.createContext({ state: { mode: 'api' } });
 runEditorCode(page, [
   'html.js',
+  'icons.js',
   'components.js',
-  'this.api = { classNameFromText, pickerHits, pickerHtml, pickerRowHtml, addPickerHtml, html, wordsFromClassName, dropExactCopies, exactCopiesText };',
+  'this.api = { classNameFromText, pickerHits, pickerHtml, pickerRowHtml, addPickerHtml, html, wordsFromClassName, dropExactCopies, exactCopiesText, emptyStateHtml };',
 ]);
 const {
   classNameFromText,
@@ -20,7 +21,19 @@ const {
   wordsFromClassName,
   dropExactCopies,
   exactCopiesText,
+  emptyStateHtml,
 } = page.api;
+
+test('an empty state is a framed message under its icon, with the message escaped unless it is html``', () => {
+  const plain = String(emptyStateHtml('No <crates> yet.', 'box'));
+  assert.match(plain, /^<div class="empty empty-state"><svg class="icon" [^>]*aria-hidden="true"/);
+  assert.ok(plain.endsWith('<div>No &lt;crates&gt; yet.</div></div>'));
+  assert.ok(String(emptyStateHtml(html`Click <b>Add</b>.`)).endsWith('<div>Click <b>Add</b>.</div></div>'));
+  assert.notEqual(
+    String(emptyStateHtml('x', 'box')).match(/<svg[^]*<\/svg>/)[0],
+    String(emptyStateHtml('x', 'search')).match(/<svg[^]*<\/svg>/)[0],
+  );
+});
 
 test('classNameFromText takes class names, quoted names and blueprint paths', () => {
   assert.equal(classNameFromText('PrimalItemResource_Stone_C'), 'PrimalItemResource_Stone_C');

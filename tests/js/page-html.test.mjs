@@ -103,6 +103,7 @@ function loadPages({ gameData = GAME_DATA, mode = 'api', ini = GAME_INI } = {}) 
     'html.js',
     'ini-files.js',
     'state.js',
+    'icons.js',
     'components.js',
     'loot-crates.js',
     'dino-spawns.js',

@@ -2,7 +2,7 @@
 
 import { html, setHtml } from './html.js';
 import { $, $$, $must, MODS_PAGE, openServerName, state, openServerId, openFile } from './state.js';
-import { listen, onEnter } from './components.js';
+import { listen, onEnter, emptyStateHtml } from './components.js';
 import { registerPage, renderNav } from './pages.js';
 import { apiGet, apiPath, apiPut, errorMessage, ApiError } from './api.js';
 import { askToConfirm } from './dialog.js';
@@ -203,7 +203,7 @@ function modRowHtml(m, i, n, inList) {
 /** @returns {Html} */
 function modsPageHtml() {
   if (!state.env)
-    return html`<div class="empty">This server has no server.env, so its mod list can’t be edited here.</div>`;
+    return emptyStateHtml('This server has no server.env, so its mod list can’t be edited here.', 'puzzle');
   const ids = getModIds();
   let h = html`${modsToolbarHtml()}${modSearchHtml()}`;
   if (modsState.err) h = html`${h}<div class="note warn">${modsState.err}</div>`;
@@ -288,7 +288,7 @@ function modListsHtml(data, list, ids) {
   let h = html`<h2>In the list (${list.length})</h2>${
     list.length
       ? html`<div class="mdlist">${list.map((m, i) => modRowHtml(m, i, list.length, true))}</div>`
-      : html`<div class="empty py-14">No mods: the server runs the plain game.</div>`
+      : emptyStateHtml('No mods: the server runs the plain game.', 'puzzle')
   }`;
   const extra = data.extra.filter((m) => !ids.includes(m.id));
   if (extra.length)
@@ -565,7 +565,7 @@ function modSearchResultsHtml() {
   let h = html``;
   if (modSearchState.err) h = html`${h}<div class="note warn">${modSearchState.err}</div>`;
   if (modSearchState.searched && !modSearchState.loading && !modSearchState.items.length && !modSearchState.err)
-    h = html`${h}<div class="empty py-14">No mods found. Try other words.</div>`;
+    h = html`${h}${emptyStateHtml('No mods found. Try other words.', 'search')}`;
   if (!modSearchState.items.length) return h;
   const have = new Set(getModIds());
   h = html`${h}<div class="help mb-6">${modSearchState.total.toLocaleString()} found. Showing ${modSearchState.items.length}.</div><div class="mdlist">${modSearchState.items.map((m) => modSearchRowHtml(m, have))}</div>`;

@@ -2,7 +2,7 @@
 
 import { html, setHtml } from './html.js';
 import { $$, $must, BACKUPS_PAGE, REMOVE_PAGE, formatDateTime, state, openServerId } from './state.js';
-import { goToPage, listen } from './components.js';
+import { goToPage, listen, emptyStateHtml } from './components.js';
 import { registerPage, renderNav } from './pages.js';
 import { apiGet, apiPath, apiPost, errorMessage } from './api.js';
 import { askToConfirm, askWarnMinutes } from './dialog.js';
@@ -215,7 +215,7 @@ function backupSectionsHtml(items, busy) {
     if (!n && kind !== 'backup') continue;
     h = html`${h}<h2>${title} <span class="help">${help}</span></h2>`;
     if (kind === 'aside' && n > 1) h = html`${h}${deleteOlderHtml(items, busy)}`;
-    h = html`${h}${n ? backupsTableHtml(kind) : html`<div class="empty py-16">No backups yet.</div>`}`;
+    h = html`${h}${n ? backupsTableHtml(kind) : emptyStateHtml('No backups yet.', 'archive')}`;
   }
   return h;
 }
