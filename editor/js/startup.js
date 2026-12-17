@@ -31,7 +31,9 @@ import { initServerLog } from './server-log.js';
 import { changedFiles, initSettingsPages } from './settings-pages.js';
 import { initStackSizes } from './stack-sizes.js';
 import './worlds.js';
+import { initIcons } from './icons.js';
 
+initIcons();
 initSettingsPages();
 initLocalFiles();
 initPlayers();

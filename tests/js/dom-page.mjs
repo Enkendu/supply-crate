@@ -65,7 +65,10 @@ function viewText(doc) {
 }
 /** The header as a person sees it: where they are, the server chosen, and each shown control (and if it's off). */
 function headerText(doc) {
-  const shown = [...doc.querySelectorAll('header > :not([hidden])')].filter((el) => el.tagName !== 'H1');
+  // the controls straight in the header and in its button groups, in page order
+  const shown = [...doc.querySelectorAll('header > :not([hidden], .hgroup), header > .hgroup > :not([hidden])')].filter(
+    (el) => el.tagName !== 'H1',
+  );
   return shown
     .map((el) => {
       const text = el.tagName === 'SELECT' ? `[${el.value}]` : el.textContent.trim();

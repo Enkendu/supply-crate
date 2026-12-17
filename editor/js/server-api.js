@@ -11,6 +11,7 @@ import { leaveManagerPage, openDiscordPage } from './discord.js';
 import { loadLaunchLine } from './launch-line.js';
 import { openNewServerPage } from './new-server.js';
 import { followServerLog, openServerLog } from './server-log.js';
+import { setButtonText } from './icons.js';
 import { changedFiles, toast, updateSaveButton } from './settings-pages.js';
 
 /** @import { CrashSigns, FileId, Job, ServerSummary } from './state.js' */
@@ -300,7 +301,7 @@ function updateRescueButtons(s) {
   fb.disabled = busy;
   const sw = $must('#btnSaveWorld');
   sw.disabled = busy || (s.state !== 'unknown' && s.state !== 'running') || s.saveCooldown > 0;
-  sw.textContent = s.saveCooldown > 0 && !busy ? `Save world (${s.saveCooldown}s)` : 'Save world';
+  setButtonText(sw, s.saveCooldown > 0 && !busy ? `Save world (${s.saveCooldown}s)` : 'Save world');
 }
 /**
  * Whether Docker keeps restarting the server or the game keeps crashing.

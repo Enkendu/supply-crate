@@ -2,3 +2,4 @@
 #   <key>  <why it stays repeated>
 # The key is the one find_duplicates.py prints. Prefer moving the code into one shared function; list it here only
 # when the copies are alike by chance and would change for different reasons.
+39bcaf57333a  style.css slider thumb: Chrome's and Firefox's thumb need separate rules (a browser drops a whole rule with the other's pseudo-element)

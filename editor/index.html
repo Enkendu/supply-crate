@@ -8,23 +8,29 @@
 </head>
 <body>
 <header>
-  <h1>Supply Crate</h1>
+  <h1><svg class="brand" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect class="brand-box" x="3" y="7" width="26" height="20" rx="3"/><rect class="brand-lid" x="3" y="7" width="26" height="6" rx="3"/><path class="brand-straps" d="M8 13v14M24 13v14M8 13l16 14"/><rect class="brand-tag" x="13" y="4" width="6" height="5" rx="1"/></svg><span>Supply Crate</span></h1>
   <span class="where" id="where">No server opened</span>
+  <div class="hgroup server-group">
+    <select class="btn" id="serverSel" hidden title="Choose a server"></select>
+    <button type="button" class="btn phone" id="btnDiscord" hidden title="Control your servers from Discord">Discord bot</button>
+    <span class="chip" id="srvState" hidden></span>
+  </div>
   <span class="sp"></span>
-  <select class="btn" id="serverSel" hidden title="Choose a server"></select>
-  <button type="button" class="btn phone" id="btnDiscord" hidden title="Control your servers from Discord">Discord bot</button>
-  <span class="chip" id="srvState" hidden></span>
-  <button type="button" class="btn" id="btnPlayers" hidden title="Who's online, message everyone, admin console, kick and ban">Players</button>
-  <button type="button" class="btn" id="btnBackups" hidden title="World and settings backups: back up now, download, restore">Backups</button>
-  <button type="button" class="btn" id="btnLaunch" hidden title="The full command line the server runs with, and a save-format check">Launch line</button>
-  <button type="button" class="btn" id="btnLog" hidden title="Live server output, like docker logs -f">Server log</button>
-  <button type="button" class="btn" id="btnSaveWorld" hidden title="Save the world now (players keep playing)">Save world</button>
-  <button type="button" class="btn" id="btnStart" hidden>Start</button>
-  <button type="button" class="btn" id="btnStop" hidden>Stop</button>
-  <button type="button" class="btn" id="btnRestart" hidden title="Safe stop, then start (applies saved settings)">Restart</button>
-  <button type="button" class="btn danger" id="btnForce" hidden title="Stop at once without saving: for a server stuck in a crash loop or that can't answer RCON">Force stop</button>
-  <button type="button" class="btn" id="openDir" title="Pick a server folder (e.g. ArkServers/Island-Server)">Open server folder</button>
-  <button type="button" class="btn" id="openFiles" title="Pick INI files without folder access (Firefox)">Open files…</button>
+  <div class="hgroup" id="viewButtons">
+    <button type="button" class="btn" id="btnPlayers" data-icon="users" hidden title="Who's online, message everyone, admin console, kick and ban">Players</button>
+    <button type="button" class="btn" id="btnBackups" data-icon="archive" hidden title="World and settings backups: back up now, download, restore">Backups</button>
+    <button type="button" class="btn" id="btnLaunch" data-icon="term" hidden title="The full command line the server runs with, and a save-format check">Launch line</button>
+    <button type="button" class="btn" id="btnLog" data-icon="list" hidden title="Live server output, like docker logs -f">Server log</button>
+  </div>
+  <div class="hgroup" id="powerButtons">
+    <button type="button" class="btn" id="btnSaveWorld" data-icon="save" hidden title="Save the world now (players keep playing)">Save world</button>
+    <button type="button" class="btn" id="btnStart" data-icon="play" hidden>Start</button>
+    <button type="button" class="btn" id="btnStop" data-icon="stop" hidden>Stop</button>
+    <button type="button" class="btn" id="btnRestart" data-icon="restart" hidden title="Safe stop, then start (applies saved settings)">Restart</button>
+    <button type="button" class="btn danger" id="btnForce" data-icon="bolt" hidden title="Stop at once without saving: for a server stuck in a crash loop or that can't answer RCON">Force stop</button>
+  </div>
+  <button type="button" class="btn" id="openDir" data-icon="folder" title="Pick a server folder (e.g. ArkServers/Island-Server)">Open server folder</button>
+  <button type="button" class="btn" id="openFiles" data-icon="file" title="Pick INI files without folder access (Firefox)">Open files…</button>
   <button type="button" class="btn primary" id="save" disabled>Save</button>
 </header>
 <div class="layout">

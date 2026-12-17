@@ -573,7 +573,7 @@ question:
 <div class="help">Higher = everyone levels up faster.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:XPMultiplier" data-t="n" aria-label="XP multiplier (slider)" min="0" max="20" step="0.1" value="1">
+<input type="range" data-id="c:XPMultiplier" data-t="n" aria-label="XP multiplier (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
 <input type="number" class="unset" data-id="c:XPMultiplier" data-t="n" aria-label="XP multiplier" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -587,7 +587,7 @@ question:
 <div class="help">Caps the XP a player can earn, which caps their level.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:OverrideMaxExperiencePointsPlayer" data-t="i" aria-label="Max player XP (0 = default) (slider)" min="0" max="2147483647" step="1000" value="0">
+<input type="range" data-id="c:OverrideMaxExperiencePointsPlayer" data-t="i" aria-label="Max player XP (0 = default) (slider)" min="0" max="2147483647" step="1000" value="0" style="--fill: 0%;">
 <input type="number" class="unset" data-id="c:OverrideMaxExperiencePointsPlayer" data-t="i" aria-label="Max player XP (0 = default)" step="1" value="0">
 </div>
 <div class="acts">
@@ -601,7 +601,7 @@ question:
 <div class="help">Higher = players hit harder.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:PlayerDamageMultiplier" data-t="n" aria-label="Player damage (slider)" min="0" max="10" step="0.1" value="1">
+<input type="range" data-id="c:PlayerDamageMultiplier" data-t="n" aria-label="Player damage (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
 <input type="number" class="unset" data-id="c:PlayerDamageMultiplier" data-t="n" aria-label="Player damage" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -615,7 +615,7 @@ question:
 <div class="help">Damage players take. Higher = they take more.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:PlayerResistanceMultiplier" data-t="n" aria-label="Player resistance (lower = tougher) (slider)" min="0" max="10" step="0.1" value="1">
+<input type="range" data-id="c:PlayerResistanceMultiplier" data-t="n" aria-label="Player resistance (lower = tougher) (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
 <input type="number" class="unset" data-id="c:PlayerResistanceMultiplier" data-t="n" aria-label="Player resistance (lower = tougher)" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -629,7 +629,7 @@ question:
 <div class="help">Higher = players get hungry faster.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:PlayerCharacterFoodDrainMultiplier" data-t="n" aria-label="Player food drain (slider)" min="0" max="10" step="0.1" value="1">
+<input type="range" data-id="c:PlayerCharacterFoodDrainMultiplier" data-t="n" aria-label="Player food drain (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
 <input type="number" class="unset" data-id="c:PlayerCharacterFoodDrainMultiplier" data-t="n" aria-label="Player food drain" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -643,7 +643,7 @@ question:
 <div class="help">Higher = players get thirsty faster.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:PlayerCharacterWaterDrainMultiplier" data-t="n" aria-label="Player water drain (slider)" min="0" max="10" step="0.1" value="1">
+<input type="range" data-id="c:PlayerCharacterWaterDrainMultiplier" data-t="n" aria-label="Player water drain (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
 <input type="number" class="unset" data-id="c:PlayerCharacterWaterDrainMultiplier" data-t="n" aria-label="Player water drain" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -657,7 +657,7 @@ question:
 <div class="help">Higher = players tire faster.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:PlayerCharacterStaminaDrainMultiplier" data-t="n" aria-label="Player stamina drain (slider)" min="0" max="10" step="0.1" value="1">
+<input type="range" data-id="c:PlayerCharacterStaminaDrainMultiplier" data-t="n" aria-label="Player stamina drain (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
 <input type="number" class="unset" data-id="c:PlayerCharacterStaminaDrainMultiplier" data-t="n" aria-label="Player stamina drain" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -671,7 +671,7 @@ question:
 <div class="help">Higher = players heal faster.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:PlayerCharacterHealthRecoveryMultiplier" data-t="n" aria-label="Player health regen (slider)" min="0" max="10" step="0.1" value="1">
+<input type="range" data-id="c:PlayerCharacterHealthRecoveryMultiplier" data-t="n" aria-label="Player health regen (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
 <input type="number" class="unset" data-id="c:PlayerCharacterHealthRecoveryMultiplier" data-t="n" aria-label="Player health regen" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -703,7 +703,7 @@ question:
 <div class="help">How much each oxygen level adds to swim speed. Higher = faster swimming.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:OxygenSwimSpeedStatMultiplier" data-t="n" aria-label="Oxygen → swim speed bonus (slider)" min="0" max="20" step="0.1" value="1">
+<input type="range" data-id="c:OxygenSwimSpeedStatMultiplier" data-t="n" aria-label="Oxygen → swim speed bonus (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
 <input type="number" class="unset" data-id="c:OxygenSwimSpeedStatMultiplier" data-t="n" aria-label="Oxygen → swim speed bonus" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -717,7 +717,7 @@ question:
 <div class="help">Higher = players break trees and rocks faster.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:PlayerHarvestingDamageMultiplier" data-t="n" aria-label="Player harvesting damage (slider)" min="0" max="20" step="0.1" value="1">
+<input type="range" data-id="c:PlayerHarvestingDamageMultiplier" data-t="n" aria-label="Player harvesting damage (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
 <input type="number" class="unset" data-id="c:PlayerHarvestingDamageMultiplier" data-t="n" aria-label="Player harvesting damage" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -785,7 +785,7 @@ question:
 <div class="help">Higher = players can fall farther before taking damage.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:MaxFallSpeedMultiplier" data-t="n" aria-label="Fall damage speed multiplier (slider)" min="0" max="10" step="0.1" value="1">
+<input type="range" data-id="c:MaxFallSpeedMultiplier" data-t="n" aria-label="Fall damage speed multiplier (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
 <input type="number" class="unset" data-id="c:MaxFallSpeedMultiplier" data-t="n" aria-label="Fall damage speed multiplier" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -799,7 +799,7 @@ question:
 <div class="help">Higher = more XP for kills.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:KillXPMultiplier" data-t="n" aria-label="XP: kills (slider)" min="0" max="20" step="0.1" value="1">
+<input type="range" data-id="c:KillXPMultiplier" data-t="n" aria-label="XP: kills (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
 <input type="number" class="unset" data-id="c:KillXPMultiplier" data-t="n" aria-label="XP: kills" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -813,7 +813,7 @@ question:
 <div class="help">Higher = more XP for gathering.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:HarvestXPMultiplier" data-t="n" aria-label="XP: harvesting (slider)" min="0" max="20" step="0.1" value="1">
+<input type="range" data-id="c:HarvestXPMultiplier" data-t="n" aria-label="XP: harvesting (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
 <input type="number" class="unset" data-id="c:HarvestXPMultiplier" data-t="n" aria-label="XP: harvesting" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -827,7 +827,7 @@ question:
 <div class="help">Higher = more XP for crafting.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:CraftXPMultiplier" data-t="n" aria-label="XP: crafting (slider)" min="0" max="20" step="0.1" value="1">
+<input type="range" data-id="c:CraftXPMultiplier" data-t="n" aria-label="XP: crafting (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
 <input type="number" class="unset" data-id="c:CraftXPMultiplier" data-t="n" aria-label="XP: crafting" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -841,7 +841,7 @@ question:
 <div class="help">Higher = more XP earned slowly over time.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:GenericXPMultiplier" data-t="n" aria-label="XP: generic (slider)" min="0" max="20" step="0.1" value="1">
+<input type="range" data-id="c:GenericXPMultiplier" data-t="n" aria-label="XP: generic (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
 <input type="number" class="unset" data-id="c:GenericXPMultiplier" data-t="n" aria-label="XP: generic" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -855,7 +855,7 @@ question:
 <div class="help">Higher = more XP from special events like bosses and explorer notes.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:SpecialXPMultiplier" data-t="n" aria-label="XP: special (bosses, explorer notes) (slider)" min="0" max="20" step="0.1" value="1">
+<input type="range" data-id="c:SpecialXPMultiplier" data-t="n" aria-label="XP: special (bosses, explorer notes) (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
 <input type="number" class="unset" data-id="c:SpecialXPMultiplier" data-t="n" aria-label="XP: special (bosses, explorer notes)" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -871,12 +871,21 @@ exports[`number, slider, switch and password controls write the file and mark th
 @@ -11,1 +11,1 @@
 -<div class="row  ">
 +<div class="row changed edited">
-@@ -20,1 +20,1 @@
+@@ -19,2 +19,2 @@
+-<input type="range" data-id="c:XPMultiplier" data-t="n" aria-label="XP multiplier (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
 -<input type="number" class="unset" data-id="c:XPMultiplier" data-t="n" aria-label="XP multiplier" step="0.1" value="1">
++<input type="range" data-id="c:XPMultiplier" data-t="n" aria-label="XP multiplier (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 12.5%;">
 +<input type="number" class="" data-id="c:XPMultiplier" data-t="n" aria-label="XP multiplier" step="0.1" value="1">
 `;
 
 exports[`number, slider, switch and password controls write the file and mark the row 3`] = `
+(view 2, changed:
+@@ -19,1 +19,1 @@
+-<input type="range" data-id="c:XPMultiplier" data-t="n" aria-label="XP multiplier (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 12.5%;">
++<input type="range" data-id="c:XPMultiplier" data-t="n" aria-label="XP multiplier (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 15%;">
+`;
+
+exports[`number, slider, switch and password controls write the file and mark the row 4`] = `
 header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (1 file)
 menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | *Wild & Tamed Dinos* | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
@@ -895,7 +904,7 @@ question:
 <div class="help">Higher = more wild dinos, and more server load.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:DinoCountMultiplier" data-t="n" aria-label="Wild dino count (slider)" min="0" max="10" step="0.1" value="1">
+<input type="range" data-id="c:DinoCountMultiplier" data-t="n" aria-label="Wild dino count (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
 <input type="number" class="unset" data-id="c:DinoCountMultiplier" data-t="n" aria-label="Wild dino count" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -909,7 +918,7 @@ question:
 <div class="help">Higher = wild dinos hit harder.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:DinoDamageMultiplier" data-t="n" aria-label="Wild dino damage (slider)" min="0" max="10" step="0.1" value="1">
+<input type="range" data-id="c:DinoDamageMultiplier" data-t="n" aria-label="Wild dino damage (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
 <input type="number" class="unset" data-id="c:DinoDamageMultiplier" data-t="n" aria-label="Wild dino damage" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -923,7 +932,7 @@ question:
 <div class="help">Damage wild dinos take. Higher = they take more.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:DinoResistanceMultiplier" data-t="n" aria-label="Wild dino resistance (lower = tougher) (slider)" min="0" max="10" step="0.1" value="1">
+<input type="range" data-id="c:DinoResistanceMultiplier" data-t="n" aria-label="Wild dino resistance (lower = tougher) (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
 <input type="number" class="unset" data-id="c:DinoResistanceMultiplier" data-t="n" aria-label="Wild dino resistance (lower = tougher)" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -937,7 +946,7 @@ question:
 <div class="help">Higher = tames hit harder.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:TamedDinoDamageMultiplier" data-t="n" aria-label="Tamed dino damage (slider)" min="0" max="10" step="0.1" value="1">
+<input type="range" data-id="c:TamedDinoDamageMultiplier" data-t="n" aria-label="Tamed dino damage (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
 <input type="number" class="unset" data-id="c:TamedDinoDamageMultiplier" data-t="n" aria-label="Tamed dino damage" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -951,7 +960,7 @@ question:
 <div class="help">Damage tames take. Higher = they take more.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:TamedDinoResistanceMultiplier" data-t="n" aria-label="Tamed dino resistance (lower = tougher) (slider)" min="0" max="10" step="0.1" value="1">
+<input type="range" data-id="c:TamedDinoResistanceMultiplier" data-t="n" aria-label="Tamed dino resistance (lower = tougher) (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
 <input type="number" class="unset" data-id="c:TamedDinoResistanceMultiplier" data-t="n" aria-label="Tamed dino resistance (lower = tougher)" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -965,7 +974,7 @@ question:
 <div class="help">Higher = dinos get hungry faster (also speeds up taming).</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:DinoCharacterFoodDrainMultiplier" data-t="n" aria-label="Dino food drain (slider)" min="0" max="10" step="0.1" value="1">
+<input type="range" data-id="c:DinoCharacterFoodDrainMultiplier" data-t="n" aria-label="Dino food drain (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
 <input type="number" class="unset" data-id="c:DinoCharacterFoodDrainMultiplier" data-t="n" aria-label="Dino food drain" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -979,7 +988,7 @@ question:
 <div class="help">Higher = dinos tire faster.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:DinoCharacterStaminaDrainMultiplier" data-t="n" aria-label="Dino stamina drain (slider)" min="0" max="10" step="0.1" value="1">
+<input type="range" data-id="c:DinoCharacterStaminaDrainMultiplier" data-t="n" aria-label="Dino stamina drain (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
 <input type="number" class="unset" data-id="c:DinoCharacterStaminaDrainMultiplier" data-t="n" aria-label="Dino stamina drain" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -993,7 +1002,7 @@ question:
 <div class="help">Higher = dinos heal faster.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:DinoCharacterHealthRecoveryMultiplier" data-t="n" aria-label="Dino health regen (slider)" min="0" max="10" step="0.1" value="1">
+<input type="range" data-id="c:DinoCharacterHealthRecoveryMultiplier" data-t="n" aria-label="Dino health regen (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
 <input type="number" class="unset" data-id="c:DinoCharacterHealthRecoveryMultiplier" data-t="n" aria-label="Dino health regen" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -1007,7 +1016,7 @@ question:
 <div class="help">Higher = tames get hungry faster.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:TamedDinoCharacterFoodDrainMultiplier" data-t="n" aria-label="Tamed dino food drain (slider)" min="0" max="10" step="0.1" value="1">
+<input type="range" data-id="c:TamedDinoCharacterFoodDrainMultiplier" data-t="n" aria-label="Tamed dino food drain (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
 <input type="number" class="unset" data-id="c:TamedDinoCharacterFoodDrainMultiplier" data-t="n" aria-label="Tamed dino food drain" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -1021,7 +1030,7 @@ question:
 <div class="help">Higher = wild dinos get hungry faster, so taming goes quicker.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:WildDinoCharacterFoodDrainMultiplier" data-t="n" aria-label="Wild dino food drain (slider)" min="0" max="10" step="0.1" value="1">
+<input type="range" data-id="c:WildDinoCharacterFoodDrainMultiplier" data-t="n" aria-label="Wild dino food drain (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
 <input type="number" class="unset" data-id="c:WildDinoCharacterFoodDrainMultiplier" data-t="n" aria-label="Wild dino food drain" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -1035,7 +1044,7 @@ question:
 <div class="help">Higher = knocked-out tames wake up sooner.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:TamedDinoTorporDrainMultiplier" data-t="n" aria-label="Tamed dino torpor drain (slider)" min="0" max="10" step="0.1" value="1">
+<input type="range" data-id="c:TamedDinoTorporDrainMultiplier" data-t="n" aria-label="Tamed dino torpor drain (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
 <input type="number" class="unset" data-id="c:TamedDinoTorporDrainMultiplier" data-t="n" aria-label="Tamed dino torpor drain" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -1049,7 +1058,7 @@ question:
 <div class="help">Higher = knocked-out wild dinos wake up sooner, so taming needs more narcotics.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:WildDinoTorporDrainMultiplier" data-t="n" aria-label="Wild dino torpor drain (slider)" min="0" max="10" step="0.1" value="1">
+<input type="range" data-id="c:WildDinoTorporDrainMultiplier" data-t="n" aria-label="Wild dino torpor drain (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
 <input type="number" class="unset" data-id="c:WildDinoTorporDrainMultiplier" data-t="n" aria-label="Wild dino torpor drain" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -1063,7 +1072,7 @@ question:
 <div class="help">Higher = tamed Titanosaurs starve sooner.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:RaidDinoCharacterFoodDrainMultiplier" data-t="n" aria-label="Raid dino food drain (slider)" min="0" max="10" step="0.1" value="1">
+<input type="range" data-id="c:RaidDinoCharacterFoodDrainMultiplier" data-t="n" aria-label="Raid dino food drain (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
 <input type="number" class="unset" data-id="c:RaidDinoCharacterFoodDrainMultiplier" data-t="n" aria-label="Raid dino food drain" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -1077,7 +1086,7 @@ question:
 <div class="help">Higher = dinos gather faster.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:DinoHarvestingDamageMultiplier" data-t="n" aria-label="Dino harvesting damage (slider)" min="0" max="20" step="0.1" value="3.2">
+<input type="range" data-id="c:DinoHarvestingDamageMultiplier" data-t="n" aria-label="Dino harvesting damage (slider)" min="0" max="20" step="0.1" value="3.2" style="--fill: 16%;">
 <input type="number" class="unset" data-id="c:DinoHarvestingDamageMultiplier" data-t="n" aria-label="Dino harvesting damage" step="0.1" value="3.2">
 </div>
 <div class="acts">
@@ -1091,7 +1100,7 @@ question:
 <div class="help">Damage turrets do to dinos. Higher = turrets are deadlier to dinos.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:DinoTurretDamageMultiplier" data-t="n" aria-label="Turret damage to dinos (slider)" min="0" max="20" step="0.1" value="1">
+<input type="range" data-id="c:DinoTurretDamageMultiplier" data-t="n" aria-label="Turret damage to dinos (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
 <input type="number" class="unset" data-id="c:DinoTurretDamageMultiplier" data-t="n" aria-label="Turret damage to dinos" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -1105,7 +1114,7 @@ question:
 <div class="help">Clears and respawns all wild dinos this often.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:ServerAutoForceRespawnWildDinosInterval" data-t="i" aria-label="Auto wild dino wipe (seconds, 0 = off) (slider)" min="0" max="604800" step="3600" value="0">
+<input type="range" data-id="c:ServerAutoForceRespawnWildDinosInterval" data-t="i" aria-label="Auto wild dino wipe (seconds, 0 = off) (slider)" min="0" max="604800" step="3600" value="0" style="--fill: 0%;">
 <input type="number" class="unset" data-id="c:ServerAutoForceRespawnWildDinosInterval" data-t="i" aria-label="Auto wild dino wipe (seconds, 0 = off)" step="1" value="0">
 </div>
 <div class="acts">
@@ -1119,7 +1128,7 @@ question:
 <div class="help">Caps the XP a tame can earn, which caps its levels.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:OverrideMaxExperiencePointsDino" data-t="i" aria-label="Max dino XP (0 = default) (slider)" min="0" max="2147483647" step="1000" value="0">
+<input type="range" data-id="c:OverrideMaxExperiencePointsDino" data-t="i" aria-label="Max dino XP (0 = default) (slider)" min="0" max="2147483647" step="1000" value="0" style="--fill: 0%;">
 <input type="number" class="unset" data-id="c:OverrideMaxExperiencePointsDino" data-t="i" aria-label="Max dino XP (0 = default)" step="1" value="0">
 </div>
 <div class="acts">
@@ -1132,7 +1141,7 @@ question:
 <div class="help">Most tames on the whole server. Higher = more tames, and more lag.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:MaxTamedDinos" data-t="i" aria-label="Server tame limit (slider)" min="0" max="100000" step="100" value="5000">
+<input type="range" data-id="c:MaxTamedDinos" data-t="i" aria-label="Server tame limit (slider)" min="0" max="100000" step="100" value="5000" style="--fill: 5%;">
 <input type="number" class="" data-id="c:MaxTamedDinos" data-t="i" aria-label="Server tame limit" step="1" value="5000">
 </div>
 <div class="acts">
@@ -1147,7 +1156,7 @@ question:
 <div class="help">Most tames one tribe can own.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:MaxPersonalTamedDinos" data-t="i" aria-label="Per-tribe tame limit (0 = off) (slider)" min="0" max="10000" step="10" value="0">
+<input type="range" data-id="c:MaxPersonalTamedDinos" data-t="i" aria-label="Per-tribe tame limit (0 = off) (slider)" min="0" max="10000" step="10" value="0" style="--fill: 0%;">
 <input type="number" class="unset" data-id="c:MaxPersonalTamedDinos" data-t="i" aria-label="Per-tribe tame limit (0 = off)" step="1" value="0">
 </div>
 <div class="acts">
@@ -1161,7 +1170,7 @@ question:
 <div class="help">Tames over this number are flagged for deletion after the countdown below.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:MaxTamedDinos_SoftTameLimit" data-t="i" aria-label="Soft tame limit (server-wide) (slider)" min="0" max="100000" step="100" value="5000">
+<input type="range" data-id="c:MaxTamedDinos_SoftTameLimit" data-t="i" aria-label="Soft tame limit (server-wide) (slider)" min="0" max="100000" step="100" value="5000" style="--fill: 5%;">
 <input type="number" class="unset" data-id="c:MaxTamedDinos_SoftTameLimit" data-t="i" aria-label="Soft tame limit (server-wide)" step="1" value="5000">
 </div>
 <div class="acts">
@@ -1175,7 +1184,7 @@ question:
 <div class="help">How long flagged tames have before deletion (604800 = 7 days).</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:MaxTamedDinos_SoftTameLimit_CountdownForDeletionDuration" data-t="i" aria-label="Soft tame limit deletion countdown (seconds) (slider)" min="0" max="2592000" step="3600" value="604800">
+<input type="range" data-id="c:MaxTamedDinos_SoftTameLimit_CountdownForDeletionDuration" data-t="i" aria-label="Soft tame limit deletion countdown (seconds) (slider)" min="0" max="2592000" step="3600" value="604800" style="--fill: 23.3%;">
 <input type="number" class="unset" data-id="c:MaxTamedDinos_SoftTameLimit_CountdownForDeletionDuration" data-t="i" aria-label="Soft tame limit deletion countdown (seconds)" step="1" value="604800">
 </div>
 <div class="acts">
@@ -1189,7 +1198,7 @@ question:
 <div class="help">A dino with a platform saddle counts as this many tames toward the tribe limit.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:PersonalTamedDinosSaddleStructureCost" data-t="i" aria-label="Platform saddle counts as N tames (slider)" min="0" max="100" step="1" value="0">
+<input type="range" data-id="c:PersonalTamedDinosSaddleStructureCost" data-t="i" aria-label="Platform saddle counts as N tames (slider)" min="0" max="100" step="1" value="0" style="--fill: 0%;">
 <input type="number" class="unset" data-id="c:PersonalTamedDinosSaddleStructureCost" data-t="i" aria-label="Platform saddle counts as N tames" step="1" value="0">
 </div>
 <div class="acts">
@@ -1221,7 +1230,7 @@ question:
 <div class="help">Tames above this level are deleted when the server starts.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:DestroyTamesOverLevelClamp" data-t="i" aria-label="Destroy tames above level (0 = off) (slider)" min="0" max="10000" step="1" value="0">
+<input type="range" data-id="c:DestroyTamesOverLevelClamp" data-t="i" aria-label="Destroy tames above level (0 = off) (slider)" min="0" max="10000" step="1" value="0" style="--fill: 0%;">
 <input type="number" class="unset" data-id="c:DestroyTamesOverLevelClamp" data-t="i" aria-label="Destroy tames above level (0 = off)" step="1" value="0">
 </div>
 <div class="acts">
@@ -1433,7 +1442,7 @@ question:
 <div class="help">Higher = longer before an absent player's tames decay.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:PvEDinoDecayPeriodMultiplier" data-t="n" aria-label="Dino decay period (PvE) (slider)" min="0" max="100" step="0.1" value="1">
+<input type="range" data-id="c:PvEDinoDecayPeriodMultiplier" data-t="n" aria-label="Dino decay period (PvE) (slider)" min="0" max="100" step="0.1" value="1" style="--fill: 1%;">
 <input type="number" class="unset" data-id="c:PvEDinoDecayPeriodMultiplier" data-t="n" aria-label="Dino decay period (PvE)" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -1483,7 +1492,7 @@ question:
 <div class="help">How long the cryopod nerf lasts. Higher = longer.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:CryopodNerfDuration" data-t="n" aria-label="Cryopod nerf duration (seconds) (slider)" min="0" max="600" step="1" value="0">
+<input type="range" data-id="c:CryopodNerfDuration" data-t="n" aria-label="Cryopod nerf duration (seconds) (slider)" min="0" max="600" step="1" value="0" style="--fill: 0%;">
 <input type="number" class="unset" data-id="c:CryopodNerfDuration" data-t="n" aria-label="Cryopod nerf duration (seconds)" step="0.1" value="0">
 </div>
 <div class="acts">
@@ -1497,7 +1506,7 @@ question:
 <div class="help">Damage a nerfed dino deals (0.01 = 1%). Lower = weaker.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:CryopodNerfDamageMult" data-t="n" aria-label="Cryopod nerf damage multiplier (slider)" min="0" max="1" step="0.1" value="0.01">
+<input type="range" data-id="c:CryopodNerfDamageMult" data-t="n" aria-label="Cryopod nerf damage multiplier (slider)" min="0" max="1" step="0.1" value="0.01" style="--fill: 1%;">
 <input type="number" class="unset" data-id="c:CryopodNerfDamageMult" data-t="n" aria-label="Cryopod nerf damage multiplier" step="0.1" value="0.01">
 </div>
 <div class="acts">
@@ -1511,7 +1520,7 @@ question:
 <div class="help">Extra damage a nerfed dino takes (0.25 = 25% more). Higher = harsher.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:CryopodNerfIncomingDamageMultPercent" data-t="n" aria-label="Cryopod nerf incoming damage (slider)" min="0" max="1" step="0.1" value="0">
+<input type="range" data-id="c:CryopodNerfIncomingDamageMultPercent" data-t="n" aria-label="Cryopod nerf incoming damage (slider)" min="0" max="1" step="0.1" value="0" style="--fill: 0%;">
 <input type="number" class="unset" data-id="c:CryopodNerfIncomingDamageMultPercent" data-t="n" aria-label="Cryopod nerf incoming damage" step="0.1" value="0">
 </div>
 <div class="acts">
@@ -1573,8 +1582,8 @@ question:
 </div>
 `;
 
-exports[`number, slider, switch and password controls write the file and mark the row 4`] = `
-(view 3, changed:
+exports[`number, slider, switch and password controls write the file and mark the row 5`] = `
+(view 4, changed:
 @@ -369,1 +369,1 @@
 -<div class="row changed ">
 +<div class="row edited">
@@ -1583,7 +1592,7 @@ exports[`number, slider, switch and password controls write the file and mark th
 +<span class="help">Off</span>
 `;
 
-exports[`number, slider, switch and password controls write the file and mark the row 5`] = `
+exports[`number, slider, switch and password controls write the file and mark the row 6`] = `
 (the opening page, changed:
 @@ -1,2 +1,2 @@
 -header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
@@ -1639,8 +1648,8 @@ exports[`number, slider, switch and password controls write the file and mark th
 +<div class="note">Switches passed to the server when it starts. They apply after a Restart.</div>
 `;
 
-exports[`number, slider, switch and password controls write the file and mark the row 6`] = `
-(view 5, changed:
+exports[`number, slider, switch and password controls write the file and mark the row 7`] = `
+(view 6, changed:
 @@ -379,2 +379,2 @@
 -<input type="password" class="" data-id="c:ServerAdminPassword" data-t="p" aria-label="Admin / RCON password" value="adminpass" autocomplete="off">
 -<button type="button" class="btn small" data-peek="c:ServerAdminPassword">Show</button>
@@ -1648,8 +1657,8 @@ exports[`number, slider, switch and password controls write the file and mark th
 +<button type="button" class="btn small" data-peek="c:ServerAdminPassword">Hide</button>
 `;
 
-exports[`number, slider, switch and password controls write the file and mark the row 7`] = `
-(view 5, changed:
+exports[`number, slider, switch and password controls write the file and mark the row 8`] = `
+(view 6, changed:
 @@ -371,1 +371,1 @@
 -<div class="row changed ">
 +<div class="row  edited">
@@ -1665,8 +1674,8 @@ exports[`number, slider, switch and password controls write the file and mark th
 -<button type="button" class="btn small" data-reset="ServerAdminPassword" title="Remove from file and use the game default">Use default</button>
 `;
 
-exports[`number, slider, switch and password controls write the file and mark the row 8`] = `
-(view 7, changed:
+exports[`number, slider, switch and password controls write the file and mark the row 9`] = `
+(view 8, changed:
 @@ -1,1 +1,1 @@
 -header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (1 file)
 +header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (2 files)
@@ -2333,7 +2342,7 @@ question:
 <div class="help">Most tames on the whole server. Higher = more tames, and more lag.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:MaxTamedDinos" data-t="i" aria-label="Server tame limit (slider)" min="0" max="100000" step="100" value="5000">
+<input type="range" data-id="c:MaxTamedDinos" data-t="i" aria-label="Server tame limit (slider)" min="0" max="100000" step="100" value="5000" style="--fill: 5%;">
 <input type="number" class="" data-id="c:MaxTamedDinos" data-t="i" aria-label="Server tame limit" step="1" value="5000">
 </div>
 <div class="acts">
@@ -2348,7 +2357,7 @@ question:
 <div class="help">Most tames one tribe can own.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:MaxPersonalTamedDinos" data-t="i" aria-label="Per-tribe tame limit (0 = off) (slider)" min="0" max="10000" step="10" value="0">
+<input type="range" data-id="c:MaxPersonalTamedDinos" data-t="i" aria-label="Per-tribe tame limit (0 = off) (slider)" min="0" max="10000" step="10" value="0" style="--fill: 0%;">
 <input type="number" class="unset" data-id="c:MaxPersonalTamedDinos" data-t="i" aria-label="Per-tribe tame limit (0 = off)" step="1" value="0">
 </div>
 <div class="acts">
@@ -2362,7 +2371,7 @@ question:
 <div class="help">Tames over this number are flagged for deletion after the countdown below.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:MaxTamedDinos_SoftTameLimit" data-t="i" aria-label="Soft tame limit (server-wide) (slider)" min="0" max="100000" step="100" value="5000">
+<input type="range" data-id="c:MaxTamedDinos_SoftTameLimit" data-t="i" aria-label="Soft tame limit (server-wide) (slider)" min="0" max="100000" step="100" value="5000" style="--fill: 5%;">
 <input type="number" class="unset" data-id="c:MaxTamedDinos_SoftTameLimit" data-t="i" aria-label="Soft tame limit (server-wide)" step="1" value="5000">
 </div>
 <div class="acts">
@@ -2376,7 +2385,7 @@ question:
 <div class="help">How long flagged tames have before deletion (604800 = 7 days).</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:MaxTamedDinos_SoftTameLimit_CountdownForDeletionDuration" data-t="i" aria-label="Soft tame limit deletion countdown (seconds) (slider)" min="0" max="2592000" step="3600" value="604800">
+<input type="range" data-id="c:MaxTamedDinos_SoftTameLimit_CountdownForDeletionDuration" data-t="i" aria-label="Soft tame limit deletion countdown (seconds) (slider)" min="0" max="2592000" step="3600" value="604800" style="--fill: 23.3%;">
 <input type="number" class="unset" data-id="c:MaxTamedDinos_SoftTameLimit_CountdownForDeletionDuration" data-t="i" aria-label="Soft tame limit deletion countdown (seconds)" step="1" value="604800">
 </div>
 <div class="acts">

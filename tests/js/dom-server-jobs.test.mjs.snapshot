@@ -96,7 +96,7 @@ question:
 <div class="help">Higher = everyone levels up faster.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:XPMultiplier" data-t="n" aria-label="XP multiplier (slider)" min="0" max="20" step="0.1" value="1">
+<input type="range" data-id="c:XPMultiplier" data-t="n" aria-label="XP multiplier (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
 <input type="number" class="unset" data-id="c:XPMultiplier" data-t="n" aria-label="XP multiplier" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -110,7 +110,7 @@ question:
 <div class="help">Caps the XP a player can earn, which caps their level.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:OverrideMaxExperiencePointsPlayer" data-t="i" aria-label="Max player XP (0 = default) (slider)" min="0" max="2147483647" step="1000" value="0">
+<input type="range" data-id="c:OverrideMaxExperiencePointsPlayer" data-t="i" aria-label="Max player XP (0 = default) (slider)" min="0" max="2147483647" step="1000" value="0" style="--fill: 0%;">
 <input type="number" class="unset" data-id="c:OverrideMaxExperiencePointsPlayer" data-t="i" aria-label="Max player XP (0 = default)" step="1" value="0">
 </div>
 <div class="acts">
@@ -124,7 +124,7 @@ question:
 <div class="help">Higher = players hit harder.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:PlayerDamageMultiplier" data-t="n" aria-label="Player damage (slider)" min="0" max="10" step="0.1" value="1">
+<input type="range" data-id="c:PlayerDamageMultiplier" data-t="n" aria-label="Player damage (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
 <input type="number" class="unset" data-id="c:PlayerDamageMultiplier" data-t="n" aria-label="Player damage" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -138,7 +138,7 @@ question:
 <div class="help">Damage players take. Higher = they take more.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:PlayerResistanceMultiplier" data-t="n" aria-label="Player resistance (lower = tougher) (slider)" min="0" max="10" step="0.1" value="1">
+<input type="range" data-id="c:PlayerResistanceMultiplier" data-t="n" aria-label="Player resistance (lower = tougher) (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
 <input type="number" class="unset" data-id="c:PlayerResistanceMultiplier" data-t="n" aria-label="Player resistance (lower = tougher)" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -152,7 +152,7 @@ question:
 <div class="help">Higher = players get hungry faster.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:PlayerCharacterFoodDrainMultiplier" data-t="n" aria-label="Player food drain (slider)" min="0" max="10" step="0.1" value="1">
+<input type="range" data-id="c:PlayerCharacterFoodDrainMultiplier" data-t="n" aria-label="Player food drain (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
 <input type="number" class="unset" data-id="c:PlayerCharacterFoodDrainMultiplier" data-t="n" aria-label="Player food drain" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -166,7 +166,7 @@ question:
 <div class="help">Higher = players get thirsty faster.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:PlayerCharacterWaterDrainMultiplier" data-t="n" aria-label="Player water drain (slider)" min="0" max="10" step="0.1" value="1">
+<input type="range" data-id="c:PlayerCharacterWaterDrainMultiplier" data-t="n" aria-label="Player water drain (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
 <input type="number" class="unset" data-id="c:PlayerCharacterWaterDrainMultiplier" data-t="n" aria-label="Player water drain" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -180,7 +180,7 @@ question:
 <div class="help">Higher = players tire faster.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:PlayerCharacterStaminaDrainMultiplier" data-t="n" aria-label="Player stamina drain (slider)" min="0" max="10" step="0.1" value="1">
+<input type="range" data-id="c:PlayerCharacterStaminaDrainMultiplier" data-t="n" aria-label="Player stamina drain (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
 <input type="number" class="unset" data-id="c:PlayerCharacterStaminaDrainMultiplier" data-t="n" aria-label="Player stamina drain" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -194,7 +194,7 @@ question:
 <div class="help">Higher = players heal faster.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:PlayerCharacterHealthRecoveryMultiplier" data-t="n" aria-label="Player health regen (slider)" min="0" max="10" step="0.1" value="1">
+<input type="range" data-id="c:PlayerCharacterHealthRecoveryMultiplier" data-t="n" aria-label="Player health regen (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
 <input type="number" class="unset" data-id="c:PlayerCharacterHealthRecoveryMultiplier" data-t="n" aria-label="Player health regen" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -226,7 +226,7 @@ question:
 <div class="help">How much each oxygen level adds to swim speed. Higher = faster swimming.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:OxygenSwimSpeedStatMultiplier" data-t="n" aria-label="Oxygen → swim speed bonus (slider)" min="0" max="20" step="0.1" value="1">
+<input type="range" data-id="c:OxygenSwimSpeedStatMultiplier" data-t="n" aria-label="Oxygen → swim speed bonus (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
 <input type="number" class="unset" data-id="c:OxygenSwimSpeedStatMultiplier" data-t="n" aria-label="Oxygen → swim speed bonus" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -240,7 +240,7 @@ question:
 <div class="help">Higher = players break trees and rocks faster.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:PlayerHarvestingDamageMultiplier" data-t="n" aria-label="Player harvesting damage (slider)" min="0" max="20" step="0.1" value="1">
+<input type="range" data-id="c:PlayerHarvestingDamageMultiplier" data-t="n" aria-label="Player harvesting damage (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
 <input type="number" class="unset" data-id="c:PlayerHarvestingDamageMultiplier" data-t="n" aria-label="Player harvesting damage" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -308,7 +308,7 @@ question:
 <div class="help">Higher = players can fall farther before taking damage.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:MaxFallSpeedMultiplier" data-t="n" aria-label="Fall damage speed multiplier (slider)" min="0" max="10" step="0.1" value="1">
+<input type="range" data-id="c:MaxFallSpeedMultiplier" data-t="n" aria-label="Fall damage speed multiplier (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
 <input type="number" class="unset" data-id="c:MaxFallSpeedMultiplier" data-t="n" aria-label="Fall damage speed multiplier" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -322,7 +322,7 @@ question:
 <div class="help">Higher = more XP for kills.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:KillXPMultiplier" data-t="n" aria-label="XP: kills (slider)" min="0" max="20" step="0.1" value="1">
+<input type="range" data-id="c:KillXPMultiplier" data-t="n" aria-label="XP: kills (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
 <input type="number" class="unset" data-id="c:KillXPMultiplier" data-t="n" aria-label="XP: kills" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -336,7 +336,7 @@ question:
 <div class="help">Higher = more XP for gathering.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:HarvestXPMultiplier" data-t="n" aria-label="XP: harvesting (slider)" min="0" max="20" step="0.1" value="1">
+<input type="range" data-id="c:HarvestXPMultiplier" data-t="n" aria-label="XP: harvesting (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
 <input type="number" class="unset" data-id="c:HarvestXPMultiplier" data-t="n" aria-label="XP: harvesting" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -350,7 +350,7 @@ question:
 <div class="help">Higher = more XP for crafting.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:CraftXPMultiplier" data-t="n" aria-label="XP: crafting (slider)" min="0" max="20" step="0.1" value="1">
+<input type="range" data-id="c:CraftXPMultiplier" data-t="n" aria-label="XP: crafting (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
 <input type="number" class="unset" data-id="c:CraftXPMultiplier" data-t="n" aria-label="XP: crafting" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -364,7 +364,7 @@ question:
 <div class="help">Higher = more XP earned slowly over time.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:GenericXPMultiplier" data-t="n" aria-label="XP: generic (slider)" min="0" max="20" step="0.1" value="1">
+<input type="range" data-id="c:GenericXPMultiplier" data-t="n" aria-label="XP: generic (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
 <input type="number" class="unset" data-id="c:GenericXPMultiplier" data-t="n" aria-label="XP: generic" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -378,7 +378,7 @@ question:
 <div class="help">Higher = more XP from special events like bosses and explorer notes.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:SpecialXPMultiplier" data-t="n" aria-label="XP: special (bosses, explorer notes) (slider)" min="0" max="20" step="0.1" value="1">
+<input type="range" data-id="c:SpecialXPMultiplier" data-t="n" aria-label="XP: special (bosses, explorer notes) (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
 <input type="number" class="unset" data-id="c:SpecialXPMultiplier" data-t="n" aria-label="XP: special (bosses, explorer notes)" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -394,8 +394,10 @@ exports[`Start offers to save unsaved changes first; Save world doesn’t 3`] = 
 @@ -11,1 +11,1 @@
 -<div class="row  ">
 +<div class="row changed edited">
-@@ -20,1 +20,1 @@
+@@ -19,2 +19,2 @@
+-<input type="range" data-id="c:XPMultiplier" data-t="n" aria-label="XP multiplier (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
 -<input type="number" class="unset" data-id="c:XPMultiplier" data-t="n" aria-label="XP multiplier" step="0.1" value="1">
++<input type="range" data-id="c:XPMultiplier" data-t="n" aria-label="XP multiplier (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 15%;">
 +<input type="number" class="" data-id="c:XPMultiplier" data-t="n" aria-label="XP multiplier" step="0.1" value="1">
 `;
 
@@ -436,9 +438,9 @@ exports[`Start offers to save unsaved changes first; Save world doesn’t 7`] = 
 -</div>
 +<div class="lab">XP multiplier</div>
 @@ -19,2 +18,2 @@
--<input type="range" data-id="c:XPMultiplier" data-t="n" aria-label="XP multiplier (slider)" min="0" max="20" step="0.1" value="1">
+-<input type="range" data-id="c:XPMultiplier" data-t="n" aria-label="XP multiplier (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 15%;">
 -<input type="number" class="" data-id="c:XPMultiplier" data-t="n" aria-label="XP multiplier" step="0.1" value="1">
-+<input type="range" data-id="c:XPMultiplier" data-t="n" aria-label="XP multiplier (slider)" min="0" max="20" step="0.1" value="3">
++<input type="range" data-id="c:XPMultiplier" data-t="n" aria-label="XP multiplier (slider)" min="0" max="20" step="0.1" value="3" style="--fill: 15%;">
 +<input type="number" class="" data-id="c:XPMultiplier" data-t="n" aria-label="XP multiplier" step="0.1" value="3">
 @@ -23,0 +22,1 @@
 +<button type="button" class="btn small" data-reset="XPMultiplier" title="Remove from file and use the game default">Use default</button>
@@ -452,6 +454,9 @@ exports[`Start offers to save unsaved changes first; Save world doesn’t 8`] = 
 @@ -11,1 +11,1 @@
 -<div class="row changed ">
 +<div class="row changed edited">
+@@ -18,1 +18,1 @@
+-<input type="range" data-id="c:XPMultiplier" data-t="n" aria-label="XP multiplier (slider)" min="0" max="20" step="0.1" value="3" style="--fill: 15%;">
++<input type="range" data-id="c:XPMultiplier" data-t="n" aria-label="XP multiplier (slider)" min="0" max="20" step="0.1" value="3" style="--fill: 20%;">
 `;
 
 exports[`Start offers to save unsaved changes first; Save world doesn’t 9`] = `
@@ -505,7 +510,7 @@ question:
 <div class="help">Higher = everyone levels up faster.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:XPMultiplier" data-t="n" aria-label="XP multiplier (slider)" min="0" max="20" step="0.1" value="1">
+<input type="range" data-id="c:XPMultiplier" data-t="n" aria-label="XP multiplier (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
 <input type="number" class="unset" data-id="c:XPMultiplier" data-t="n" aria-label="XP multiplier" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -519,7 +524,7 @@ question:
 <div class="help">Caps the XP a player can earn, which caps their level.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:OverrideMaxExperiencePointsPlayer" data-t="i" aria-label="Max player XP (0 = default) (slider)" min="0" max="2147483647" step="1000" value="0">
+<input type="range" data-id="c:OverrideMaxExperiencePointsPlayer" data-t="i" aria-label="Max player XP (0 = default) (slider)" min="0" max="2147483647" step="1000" value="0" style="--fill: 0%;">
 <input type="number" class="unset" data-id="c:OverrideMaxExperiencePointsPlayer" data-t="i" aria-label="Max player XP (0 = default)" step="1" value="0">
 </div>
 <div class="acts">
@@ -533,7 +538,7 @@ question:
 <div class="help">Higher = players hit harder.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:PlayerDamageMultiplier" data-t="n" aria-label="Player damage (slider)" min="0" max="10" step="0.1" value="1">
+<input type="range" data-id="c:PlayerDamageMultiplier" data-t="n" aria-label="Player damage (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
 <input type="number" class="unset" data-id="c:PlayerDamageMultiplier" data-t="n" aria-label="Player damage" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -547,7 +552,7 @@ question:
 <div class="help">Damage players take. Higher = they take more.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:PlayerResistanceMultiplier" data-t="n" aria-label="Player resistance (lower = tougher) (slider)" min="0" max="10" step="0.1" value="1">
+<input type="range" data-id="c:PlayerResistanceMultiplier" data-t="n" aria-label="Player resistance (lower = tougher) (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
 <input type="number" class="unset" data-id="c:PlayerResistanceMultiplier" data-t="n" aria-label="Player resistance (lower = tougher)" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -561,7 +566,7 @@ question:
 <div class="help">Higher = players get hungry faster.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:PlayerCharacterFoodDrainMultiplier" data-t="n" aria-label="Player food drain (slider)" min="0" max="10" step="0.1" value="1">
+<input type="range" data-id="c:PlayerCharacterFoodDrainMultiplier" data-t="n" aria-label="Player food drain (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
 <input type="number" class="unset" data-id="c:PlayerCharacterFoodDrainMultiplier" data-t="n" aria-label="Player food drain" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -575,7 +580,7 @@ question:
 <div class="help">Higher = players get thirsty faster.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:PlayerCharacterWaterDrainMultiplier" data-t="n" aria-label="Player water drain (slider)" min="0" max="10" step="0.1" value="1">
+<input type="range" data-id="c:PlayerCharacterWaterDrainMultiplier" data-t="n" aria-label="Player water drain (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
 <input type="number" class="unset" data-id="c:PlayerCharacterWaterDrainMultiplier" data-t="n" aria-label="Player water drain" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -589,7 +594,7 @@ question:
 <div class="help">Higher = players tire faster.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:PlayerCharacterStaminaDrainMultiplier" data-t="n" aria-label="Player stamina drain (slider)" min="0" max="10" step="0.1" value="1">
+<input type="range" data-id="c:PlayerCharacterStaminaDrainMultiplier" data-t="n" aria-label="Player stamina drain (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
 <input type="number" class="unset" data-id="c:PlayerCharacterStaminaDrainMultiplier" data-t="n" aria-label="Player stamina drain" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -603,7 +608,7 @@ question:
 <div class="help">Higher = players heal faster.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:PlayerCharacterHealthRecoveryMultiplier" data-t="n" aria-label="Player health regen (slider)" min="0" max="10" step="0.1" value="1">
+<input type="range" data-id="c:PlayerCharacterHealthRecoveryMultiplier" data-t="n" aria-label="Player health regen (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
 <input type="number" class="unset" data-id="c:PlayerCharacterHealthRecoveryMultiplier" data-t="n" aria-label="Player health regen" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -635,7 +640,7 @@ question:
 <div class="help">How much each oxygen level adds to swim speed. Higher = faster swimming.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:OxygenSwimSpeedStatMultiplier" data-t="n" aria-label="Oxygen → swim speed bonus (slider)" min="0" max="20" step="0.1" value="1">
+<input type="range" data-id="c:OxygenSwimSpeedStatMultiplier" data-t="n" aria-label="Oxygen → swim speed bonus (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
 <input type="number" class="unset" data-id="c:OxygenSwimSpeedStatMultiplier" data-t="n" aria-label="Oxygen → swim speed bonus" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -649,7 +654,7 @@ question:
 <div class="help">Higher = players break trees and rocks faster.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:PlayerHarvestingDamageMultiplier" data-t="n" aria-label="Player harvesting damage (slider)" min="0" max="20" step="0.1" value="1">
+<input type="range" data-id="c:PlayerHarvestingDamageMultiplier" data-t="n" aria-label="Player harvesting damage (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
 <input type="number" class="unset" data-id="c:PlayerHarvestingDamageMultiplier" data-t="n" aria-label="Player harvesting damage" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -717,7 +722,7 @@ question:
 <div class="help">Higher = players can fall farther before taking damage.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:MaxFallSpeedMultiplier" data-t="n" aria-label="Fall damage speed multiplier (slider)" min="0" max="10" step="0.1" value="1">
+<input type="range" data-id="c:MaxFallSpeedMultiplier" data-t="n" aria-label="Fall damage speed multiplier (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
 <input type="number" class="unset" data-id="c:MaxFallSpeedMultiplier" data-t="n" aria-label="Fall damage speed multiplier" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -731,7 +736,7 @@ question:
 <div class="help">Higher = more XP for kills.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:KillXPMultiplier" data-t="n" aria-label="XP: kills (slider)" min="0" max="20" step="0.1" value="1">
+<input type="range" data-id="c:KillXPMultiplier" data-t="n" aria-label="XP: kills (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
 <input type="number" class="unset" data-id="c:KillXPMultiplier" data-t="n" aria-label="XP: kills" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -745,7 +750,7 @@ question:
 <div class="help">Higher = more XP for gathering.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:HarvestXPMultiplier" data-t="n" aria-label="XP: harvesting (slider)" min="0" max="20" step="0.1" value="1">
+<input type="range" data-id="c:HarvestXPMultiplier" data-t="n" aria-label="XP: harvesting (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
 <input type="number" class="unset" data-id="c:HarvestXPMultiplier" data-t="n" aria-label="XP: harvesting" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -759,7 +764,7 @@ question:
 <div class="help">Higher = more XP for crafting.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:CraftXPMultiplier" data-t="n" aria-label="XP: crafting (slider)" min="0" max="20" step="0.1" value="1">
+<input type="range" data-id="c:CraftXPMultiplier" data-t="n" aria-label="XP: crafting (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
 <input type="number" class="unset" data-id="c:CraftXPMultiplier" data-t="n" aria-label="XP: crafting" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -773,7 +778,7 @@ question:
 <div class="help">Higher = more XP earned slowly over time.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:GenericXPMultiplier" data-t="n" aria-label="XP: generic (slider)" min="0" max="20" step="0.1" value="1">
+<input type="range" data-id="c:GenericXPMultiplier" data-t="n" aria-label="XP: generic (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
 <input type="number" class="unset" data-id="c:GenericXPMultiplier" data-t="n" aria-label="XP: generic" step="0.1" value="1">
 </div>
 <div class="acts">
@@ -787,7 +792,7 @@ question:
 <div class="help">Higher = more XP from special events like bosses and explorer notes.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:SpecialXPMultiplier" data-t="n" aria-label="XP: special (bosses, explorer notes) (slider)" min="0" max="20" step="0.1" value="1">
+<input type="range" data-id="c:SpecialXPMultiplier" data-t="n" aria-label="XP: special (bosses, explorer notes) (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
 <input type="number" class="unset" data-id="c:SpecialXPMultiplier" data-t="n" aria-label="XP: special (bosses, explorer notes)" step="0.1" value="1">
 </div>
 <div class="acts">

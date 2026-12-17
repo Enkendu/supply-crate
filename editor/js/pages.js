@@ -5,6 +5,7 @@ import { html, setHtml } from './html.js';
 import { $$, $must, NEW_PAGE, state } from './state.js';
 import { goToPage, rerenderPage } from './components.js';
 import { loadGameData, needsGameData } from './game-data.js';
+import { setButtonText } from './icons.js';
 import { settingsPageHtml, updateSaveButton, welcomeHtml, wireSettingsPage } from './settings-pages.js';
 /** @import { Html } from './html.js' */
 
@@ -163,7 +164,7 @@ export function render() {
 function updatePageControls() {
   for (const p of PAGES) p.autoRefresh?.(state.cat === p.name);
   for (const p of PAGES)
-    if (p.headerButton) $must(p.headerButton[0]).textContent = state.cat === p.name ? 'Settings' : p.headerButton[1];
+    if (p.headerButton) setButtonText($must(p.headerButton[0]), state.cat === p.name ? 'Settings' : p.headerButton[1]);
   if (state.mode === 'api') showOpenServerInList();
 }
 /** Pick the open server (or "New server") in the server dropdown. */

@@ -486,6 +486,7 @@ function wireSettingControl(el) {
   const id = el.dataset.id ?? '',
     t = el.dataset.t ?? '';
   const ev = ['range', 'number', 'text', 'password'].includes(el.type) ? 'input' : 'change';
+  if (el.type === 'range') paintSlider(el);
   el.addEventListener(ev, () => {
     const val = el.type === 'checkbox' ? el.checked : el.value;
     showControlValue(el, val);
@@ -502,6 +503,16 @@ function wireSettingControl(el) {
   });
 }
 /**
+ * Colour a slider's track up to its value (style.css reads --fill).
+ * @param {PageElement} slider
+ */
+function paintSlider(slider) {
+  const min = Number(slider.min),
+    span = Number(slider.max) - min;
+  const part = span > 0 ? (Number(slider.value) - min) / span : 0;
+  slider.style.setProperty('--fill', `${Math.round(part * 1000) / 10}%`);
+}
+/**
  * Keep a slider and its number box together, and a switch's On/Off text, after a change.
  * @param {PageElement} el
  * @param {string | boolean} val
@@ -509,6 +520,7 @@ function wireSettingControl(el) {
 function showControlValue(el, val) {
   const parent = /** @type {HTMLElement} */ (el.parentElement);
   if (el.type === 'range') {
+    paintSlider(el);
     const n = $('input[type=number]', parent);
     if (n) {
       n.value = formatNumber(val);
@@ -517,7 +529,10 @@ function showControlValue(el, val) {
   }
   if (el.type === 'number') {
     const r = $('input[type=range]', parent);
-    if (r && el.value !== '') r.value = el.value;
+    if (r && el.value !== '') {
+      r.value = el.value;
+      paintSlider(r);
+    }
     el.classList.remove('unset');
   }
   if (el.type === 'checkbox') {

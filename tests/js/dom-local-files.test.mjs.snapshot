@@ -96,7 +96,7 @@ question:
 <div class="help">Most players online at once. Higher = more server load. Overridden by MAX_PLAYERS in server.env.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:MaxPlayers" data-t="i" aria-label="Max players (slider)" min="1" max="200" step="1" value="70">
+<input type="range" data-id="c:MaxPlayers" data-t="i" aria-label="Max players (slider)" min="1" max="200" step="1" value="70" style="--fill: 34.7%;">
 <input type="number" class="unset" data-id="c:MaxPlayers" data-t="i" aria-label="Max players" step="1" value="70">
 </div>
 <div class="acts">
@@ -123,7 +123,7 @@ question:
 <div class="help">How long the message of the day stays on screen.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:Duration" data-t="i" aria-label="Message of the day duration (seconds) (slider)" min="0" max="300" step="1" value="20">
+<input type="range" data-id="c:Duration" data-t="i" aria-label="Message of the day duration (seconds) (slider)" min="0" max="300" step="1" value="20" style="--fill: 6.7%;">
 <input type="number" class="unset" data-id="c:Duration" data-t="i" aria-label="Message of the day duration (seconds)" step="1" value="20">
 </div>
 <div class="acts">
@@ -155,7 +155,7 @@ question:
 <div class="help">Port the remote admin console listens on. Set by RCON_PORT in compose.yaml.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:RCONPort" data-t="i" aria-label="RCON port (slider)" min="1" max="65535" step="1" value="27020">
+<input type="range" data-id="c:RCONPort" data-t="i" aria-label="RCON port (slider)" min="1" max="65535" step="1" value="27020" style="--fill: 41.2%;">
 <input type="number" class="unset" data-id="c:RCONPort" data-t="i" aria-label="RCON port" step="1" value="27020">
 </div>
 <div class="acts">
@@ -169,7 +169,7 @@ question:
 <div class="help">How many game log lines RCON keeps. Higher = more history.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:RCONServerGameLogBuffer" data-t="i" aria-label="RCON game log buffer (lines) (slider)" min="0" max="10000" step="50" value="600">
+<input type="range" data-id="c:RCONServerGameLogBuffer" data-t="i" aria-label="RCON game log buffer (lines) (slider)" min="0" max="10000" step="50" value="600" style="--fill: 6%;">
 <input type="number" class="unset" data-id="c:RCONServerGameLogBuffer" data-t="i" aria-label="RCON game log buffer (lines)" step="1" value="600">
 </div>
 <div class="acts">
@@ -237,7 +237,7 @@ question:
 <div class="help">Lower = less progress lost after a crash, but more frequent short save stutters.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:AutoSavePeriodMinutes" data-t="n" aria-label="Auto-save every (minutes) (slider)" min="1" max="120" step="1" value="15">
+<input type="range" data-id="c:AutoSavePeriodMinutes" data-t="n" aria-label="Auto-save every (minutes) (slider)" min="1" max="120" step="1" value="15" style="--fill: 11.8%;">
 <input type="number" class="unset" data-id="c:AutoSavePeriodMinutes" data-t="n" aria-label="Auto-save every (minutes)" step="0.1" value="15">
 </div>
 <div class="acts">
@@ -251,7 +251,7 @@ question:
 <div class="help">Idle players are kicked after this long. Only works with the “Kick idle players” launch option turned on.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:KickIdlePlayersPeriod" data-t="i" aria-label="Kick idle players after (seconds) (slider)" min="0" max="86400" step="60" value="3600">
+<input type="range" data-id="c:KickIdlePlayersPeriod" data-t="i" aria-label="Kick idle players after (seconds) (slider)" min="0" max="86400" step="60" value="3600" style="--fill: 4.2%;">
 <input type="number" class="unset" data-id="c:KickIdlePlayersPeriod" data-t="i" aria-label="Kick idle players after (seconds)" step="1" value="3600">
 </div>
 <div class="acts">
@@ -490,7 +490,7 @@ question:
 <div class="help">Most players online at once. Higher = more server load. Overridden by MAX_PLAYERS in server.env.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:MaxPlayers" data-t="i" aria-label="Max players (slider)" min="1" max="200" step="1" value="70">
+<input type="range" data-id="c:MaxPlayers" data-t="i" aria-label="Max players (slider)" min="1" max="200" step="1" value="70" style="--fill: 34.7%;">
 <input type="number" class="unset" data-id="c:MaxPlayers" data-t="i" aria-label="Max players" step="1" value="70">
 </div>
 <div class="acts">
@@ -517,7 +517,7 @@ question:
 <div class="help">How long the message of the day stays on screen.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:Duration" data-t="i" aria-label="Message of the day duration (seconds) (slider)" min="0" max="300" step="1" value="20">
+<input type="range" data-id="c:Duration" data-t="i" aria-label="Message of the day duration (seconds) (slider)" min="0" max="300" step="1" value="20" style="--fill: 6.7%;">
 <input type="number" class="unset" data-id="c:Duration" data-t="i" aria-label="Message of the day duration (seconds)" step="1" value="20">
 </div>
 <div class="acts">
@@ -549,7 +549,7 @@ question:
 <div class="help">Port the remote admin console listens on. Set by RCON_PORT in compose.yaml.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:RCONPort" data-t="i" aria-label="RCON port (slider)" min="1" max="65535" step="1" value="27020">
+<input type="range" data-id="c:RCONPort" data-t="i" aria-label="RCON port (slider)" min="1" max="65535" step="1" value="27020" style="--fill: 41.2%;">
 <input type="number" class="unset" data-id="c:RCONPort" data-t="i" aria-label="RCON port" step="1" value="27020">
 </div>
 <div class="acts">
@@ -563,7 +563,7 @@ question:
 <div class="help">How many game log lines RCON keeps. Higher = more history.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:RCONServerGameLogBuffer" data-t="i" aria-label="RCON game log buffer (lines) (slider)" min="0" max="10000" step="50" value="600">
+<input type="range" data-id="c:RCONServerGameLogBuffer" data-t="i" aria-label="RCON game log buffer (lines) (slider)" min="0" max="10000" step="50" value="600" style="--fill: 6%;">
 <input type="number" class="unset" data-id="c:RCONServerGameLogBuffer" data-t="i" aria-label="RCON game log buffer (lines)" step="1" value="600">
 </div>
 <div class="acts">
@@ -631,7 +631,7 @@ question:
 <div class="help">Lower = less progress lost after a crash, but more frequent short save stutters.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:AutoSavePeriodMinutes" data-t="n" aria-label="Auto-save every (minutes) (slider)" min="1" max="120" step="1" value="15">
+<input type="range" data-id="c:AutoSavePeriodMinutes" data-t="n" aria-label="Auto-save every (minutes) (slider)" min="1" max="120" step="1" value="15" style="--fill: 11.8%;">
 <input type="number" class="unset" data-id="c:AutoSavePeriodMinutes" data-t="n" aria-label="Auto-save every (minutes)" step="0.1" value="15">
 </div>
 <div class="acts">
@@ -645,7 +645,7 @@ question:
 <div class="help">Idle players are kicked after this long. Only works with the “Kick idle players” launch option turned on.</div>
 </div>
 <div class="ctl">
-<input type="range" data-id="c:KickIdlePlayersPeriod" data-t="i" aria-label="Kick idle players after (seconds) (slider)" min="0" max="86400" step="60" value="3600">
+<input type="range" data-id="c:KickIdlePlayersPeriod" data-t="i" aria-label="Kick idle players after (seconds) (slider)" min="0" max="86400" step="60" value="3600" style="--fill: 4.2%;">
 <input type="number" class="unset" data-id="c:KickIdlePlayersPeriod" data-t="i" aria-label="Kick idle players after (seconds)" step="1" value="3600">
 </div>
 <div class="acts">

@@ -9,6 +9,10 @@ things work; the notes say so when it does.
 
 ### Changed
 
+- A new look for the settings editor (looks only: every button, setting and page works as before). The header
+  groups its buttons (the server and its status, the server's pages, starting and stopping) with small icons;
+  Save is an outline until there is something to save; sliders fill in amber up to their value; text fields are
+  darker with an amber ring while typing; notes start with an "i" (or "!" for a warning).
 - The Python mutation floors and minimum now come from GitHub's own run, where they are enforced: a few modules
   score a little lower there than on a local run (60.4% in all, against 61.1%), so the minimum is 59%.
 
