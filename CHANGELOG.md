@@ -7,6 +7,11 @@ things work; the notes say so when it does.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-17
+
+Short descriptions for every setting, starting and stopping moved from Bash into Python, Python 3.11 or newer,
+and a code base split into smaller parts with stronger tests (Python mutation score 49% to 61%).
+
 ### Changed
 
 - Every setting in the settings editor now has a short description of what it does and, for numbers, which way
@@ -161,6 +166,7 @@ The first numbered release: everything Supply Crate does today.
 - Project files: GPL-3.0-or-later license, README, contributing guide, this changelog, a security policy,
   `.editorconfig`, and issue and pull-request templates.
 
-[Unreleased]: https://github.com/Enkendu/supply-crate/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/Enkendu/supply-crate/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/Enkendu/supply-crate/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Enkendu/supply-crate/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Enkendu/supply-crate/releases/tag/v0.1.0
