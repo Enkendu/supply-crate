@@ -119,7 +119,8 @@ its own branch with its own pull request, marked ✅ here with a short "_Done:_"
    only the Discord and schedules tests still start the whole manager. New request tests for backups, schedules,
    game data, the launch line and the terminal. Coverage 88% -> 90% (floor 89); mutants reached by no test
    5,469 -> 2,503; mutation score 51.1% -> 61.1% (minimum 60). Every module has a floor in
-   `scripts/mutation-floors.txt` (`scripts/mutation_scores.py`), checked on every run, GitHub's included._
+   `scripts/mutation-floors.txt` (`scripts/mutation_scores.py`), checked on every run, GitHub's included. GitHub's
+   run of every module is weekly, split over 4 machines (`--group K/4`, joined with `--combine`)._
 
 ## Code quality plan 2 (done)
 
