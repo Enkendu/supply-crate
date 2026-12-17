@@ -11,8 +11,11 @@ Usage (from the repo folder):
     python3 scripts/mutation_scores.py --group K/N
         print the modules of group K of N: every module, split into N groups of about the same number of mutants
         (the counts in the floors file), so N machines can share a run of every module
-    python3 scripts/mutation_scores.py --floors
-        after a run of every module: print a new floors file (2 points under each module's score)
+    python3 scripts/mutation_scores.py --floors [FILE...]
+        print a new floors file, 2 points under each module's score: from the counts saved in FILEs (GitHub's
+        groups of its weekly run: its artifacts mutation-scores-1 to 4), or else from a local run of every module.
+        GitHub's scores are a little lower than a local run's on some modules, and it is GitHub that enforces
+        the floors, so take them from GitHub's run.
 
 A module's score is the share of its mutants the tests catch (killed or timed out). Missed: survived, reached by
 no test in the test process ("no tests"), suspicious or crashed. Mutants mutmut skipped or didn't check don't count.
@@ -157,19 +160,24 @@ def groups(modules: list[str], weights: dict[str, int], count: int) -> list[list
     return [sorted(group) for group in split]
 
 
-def floors_text(mutants: Path = MUTANTS) -> str:
-    """A floors file for every module of the last run: MARGIN points under each score, rounded down, and the count."""
+def last_run_scores(mutants: Path = MUTANTS) -> dict[str, Score]:
+    """The scores of every module mutated in the last local run."""
+    modules = sorted(str(meta.relative_to(mutants))[: -len(".meta")] for meta in mutants.rglob("*.py.meta"))
+    return run_scores(modules, mutants)
+
+
+def floors_text(scores: dict[str, Score]) -> str:
+    """A floors file for SCORES: MARGIN points under each score, rounded down, and the number of mutants."""
     lines = [
         "# The lowest mutation score each module may have, in percent, and its number of mutants in the last run",
         "# (scripts/mutation_scores.py checks the floors on every run, GitHub's included, and splits a run of every",
-        "# module into groups by the counts). Written by `python3 scripts/mutation_scores.py --floors` after a run",
-        f"# of every module, {MARGIN} points under each module's score. Raise a floor with the tests; never lower it",
-        "# to let a change in (unless the change removes tested code, and then say so).",
+        "# module into groups by the counts). Written by `python3 scripts/mutation_scores.py --floors scores-*.json`",
+        f"# from GitHub's weekly run, {MARGIN} points under each module's score. Raise a floor with the tests; never",
+        "# lower it to let a change in (unless the change removes tested code, and then say so).",
     ]
-    for meta in sorted(mutants.rglob("*.py.meta")):
-        module = str(meta.relative_to(mutants))[: -len(".meta")]
-        score = module_score(module, mutants)
-        if score and score.total:
+    for module in sorted(scores):
+        score = scores[module]
+        if score.total:
             lines.append(f"{module} {max(0, math.floor(score.percent) - MARGIN)} {score.total}")
     return "\n".join(lines) + "\n"
 
@@ -205,7 +213,7 @@ def main(argv: list[str]) -> int:
     except SystemExit:
         return 2
     if a.floors:
-        print(floors_text(), end="")
+        print(floors_text(load_scores([Path(n) for n in a.names]) if a.names else last_run_scores()), end="")
         return 0
     floors = read_floors()
     if a.group:
