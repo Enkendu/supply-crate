@@ -353,3 +353,89 @@ test('every page opens without errors with files from this PC', { skip }, async 
   );
   assert.deepEqual(firstOfEach(problems), []);
 });
+
+/** Whether the element (CSS selector) takes up room on the page. */
+async function isShown(page, selector) {
+  return page.evaluate((sel) => {
+    const el = document.querySelector(sel);
+    return Boolean(el) && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+  }, selector);
+}
+
+/** The page whose menu entry is marked open. */
+async function openPageName(page) {
+  return page.evaluate(() => document.querySelector('#nav a[aria-current]')?.dataset.cat);
+}
+
+/** On a phone: the menu row reaches a settings page, and Menu opens the whole menu and closes when a page is picked. */
+async function checkPhoneMenu(page, fake) {
+  assert.ok(await isShown(page, '#nav'), 'the menu is hidden on a phone');
+  const headerHeight = await page.evaluate(() => document.querySelector('header').getBoundingClientRect().height);
+  assert.ok(headerHeight < 60, `the header is ${headerHeight}px high: more than one row`);
+  await page.click('#nav a[data-cat="Taming & Breeding"]');
+  await settle(fake, page);
+  assert.equal(await openPageName(page), 'Taming & Breeding');
+  assert.ok(await isShown(page, '#main .row'), 'the settings page shows no settings');
+  await page.click('#phoneMenu');
+  assert.ok(await isShown(page, '#nav h3'), 'Menu does not show the whole menu');
+  assert.equal(await page.evaluate(() => document.querySelector('#phoneMenu').getAttribute('aria-expanded')), 'true');
+  await page.click('#nav a[data-cat="Structures"]');
+  await settle(fake, page);
+  assert.equal(await openPageName(page), 'Structures');
+  assert.ok(!(await isShown(page, '#nav h3')), 'the whole menu stayed open after picking a page');
+}
+
+/** On a phone: each bottom-bar button is shown, on and clicked like the header button it copies. */
+async function checkPhoneBar(page, fake) {
+  const states = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('#phoneBar [data-same-as]')].map((b) => {
+        const source = document.getElementById(b.dataset.sameAs);
+        return [b.dataset.sameAs, b.hidden === source.hidden && b.disabled === source.disabled];
+      }),
+    );
+  for (const [id, same] of await states()) assert.ok(same, `the bottom bar's copy of #${id} is not like it`);
+  await page.click('#phoneBar [data-same-as="btnPlayers"]');
+  await settle(fake, page);
+  assert.equal(await openPageName(page), 'Players & console');
+  await page.click('#phoneBar [data-same-as="btnLog"]');
+  await page.waitForFunction(() => !document.querySelector('#logPanel').hidden);
+  await page.evaluate(() => document.querySelector('#logClose').click());
+  await page.click('#phoneBar [data-same-as="btnRestart"]');
+  await page.waitForFunction(() => document.querySelector('#ask').open);
+  await page.keyboard.press('Escape');
+  await dialogClosed(page);
+  // a change turns Save on in the header and in the bottom bar; it saves like the header's Save
+  await page.click('#nav a[data-cat="Taming & Breeding"]');
+  await settle(fake, page);
+  await page.evaluate(() => {
+    const n = document.querySelector('#main input[type=number]');
+    n.value = '3';
+    n.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await page.waitForFunction(() => !document.querySelector('#phoneBar [data-same-as="save"]').disabled);
+  for (const [id, same] of await states()) assert.ok(same, `the bottom bar's copy of #${id} is not like it`);
+}
+
+test('on a phone: one header row, the menu as a row and in full, and the bottom bar', { skip }, async () => {
+  const fake = await startFakeManager();
+  const errors = [],
+    problems = [];
+  try {
+    const page = await openPage(fake.url, errors);
+    await page.setViewport({ width: 390, height: 844 });
+    await page.waitForSelector('#nav a[data-cat="Players & console"]');
+    await settle(fake, page);
+    for (const id of ['#viewButtons', '#powerButtons']) assert.ok(!(await isShown(page, id)), `${id} shows`);
+    assert.ok(await isShown(page, '#phoneBar'), 'no bottom bar');
+    await checkPhoneMenu(page, fake);
+    await checkPhoneBar(page, fake);
+    const shown = await visitEveryPage(page, fake, problems);
+    assert.ok(shown.length >= 25, `only ${shown.length} pages`);
+    await page.close();
+  } finally {
+    await fake.close();
+  }
+  assert.deepEqual(errors, []);
+  assert.deepEqual(firstOfEach(problems), []);
+});

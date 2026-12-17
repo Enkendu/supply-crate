@@ -16,13 +16,13 @@
     <span class="chip" id="srvState" hidden></span>
   </div>
   <span class="sp"></span>
-  <div class="hgroup" id="viewButtons">
+  <div class="hgroup page-buttons" id="viewButtons">
     <button type="button" class="btn" id="btnPlayers" data-icon="users" hidden title="Who's online, message everyone, admin console, kick and ban">Players</button>
     <button type="button" class="btn" id="btnBackups" data-icon="archive" hidden title="World and settings backups: back up now, download, restore">Backups</button>
     <button type="button" class="btn" id="btnLaunch" data-icon="term" hidden title="The full command line the server runs with, and a save-format check">Launch line</button>
     <button type="button" class="btn" id="btnLog" data-icon="list" hidden title="Live server output, like docker logs -f">Server log</button>
   </div>
-  <div class="hgroup" id="powerButtons">
+  <div class="hgroup power-buttons" id="powerButtons">
     <button type="button" class="btn" id="btnSaveWorld" data-icon="save" hidden title="Save the world now (players keep playing)">Save world</button>
     <button type="button" class="btn" id="btnStart" data-icon="play" hidden>Start</button>
     <button type="button" class="btn" id="btnStop" data-icon="stop" hidden>Stop</button>
@@ -39,6 +39,13 @@
     <div class="page-head" id="pageHead" hidden></div>
     <main id="main"></main>
   </div>
+</div>
+<div class="phone-bar" id="phoneBar" role="group" aria-label="Quick actions">
+  <button type="button" id="phoneMenu" data-icon="menu" aria-controls="nav" aria-expanded="false">Menu</button>
+  <button type="button" data-same-as="btnPlayers" data-icon="users" hidden>Players</button>
+  <button type="button" data-same-as="btnRestart" data-icon="restart" hidden>Restart</button>
+  <button type="button" data-same-as="btnLog" data-icon="list" hidden>Log</button>
+  <button type="button" class="phone-save" data-same-as="save" data-icon="save" disabled>Save</button>
 </div>
 <input type="file" id="filePick" multiple accept=".ini,.env" hidden>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>

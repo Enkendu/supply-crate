@@ -19,6 +19,10 @@ things work; the notes say so when it does.
   "default" tag is gone: it was most rows). "＋ New server" in the menu is "New server" with a plus icon.
   Pages and lists with nothing in them yet ("No backups yet.", "No settings match." and the like) show the
   message in a dashed frame under an icon, and the empty admin console says what shows there.
+- On a phone (820 px wide or less) the editor has a one-row header (the server, its status and Save), the menu
+  as a row of pages to swipe through (it was hidden, so settings pages couldn't be reached on a phone), and a bar
+  at the bottom with Menu (every page, under its group), Players, Restart, Log and Save, which work exactly like
+  the header's buttons. The header's separate "Discord bot" button for phones is gone: the menu row has it.
 - The Python mutation floors and minimum now come from GitHub's own run, where they are enforced: a few modules
   score a little lower there than on a local run (60.4% in all, against 61.1%), so the minimum is 59%.
 

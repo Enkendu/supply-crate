@@ -32,6 +32,7 @@ import { changedFiles, initSettingsPages } from './settings-pages.js';
 import { initStackSizes } from './stack-sizes.js';
 import './worlds.js';
 import { initIcons } from './icons.js';
+import { initPhoneBar } from './phone-bar.js';
 
 initIcons();
 initSettingsPages();
@@ -52,6 +53,7 @@ initEngrams();
 initLootCrates();
 initDinoSpawns();
 initServerLog();
+initPhoneBar();
 $must('#btnPlayers').onclick = () => togglePage(PLAYERS_PAGE);
 $must('#btnBackups').onclick = () => togglePage(BACKUPS_PAGE);
 $must('#btnLaunch').onclick = () => togglePage(LAUNCH_PAGE);
