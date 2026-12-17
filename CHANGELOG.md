@@ -39,6 +39,8 @@ things work; the notes say so when it does.
   coverage and mutation testing see them: mutation testing now catches 61.1% of the changes (was 51.1%), the
   minimum is 60%, and each module has its own floor (`scripts/mutation-floors.txt`) that GitHub checks on every
   run. The coverage minimum is 89%.
+- GitHub tests every Python module once a week (Sundays) instead of every night, split over 4 machines that run
+  side by side, so a full run takes about a quarter of the time.
 
 ### Removed
 
