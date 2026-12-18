@@ -216,7 +216,7 @@ function newServerPageHtml() {
  * @returns {Html}
  */
 function nwNameAndMapHtml(f, d) {
-  let h = html`<h2 class="mt-4">New server</h2>\n  <div class="note nwnote">Creates a normal server folder in <code>${d.root}</code>: <code>compose.yaml</code>, <code>server.env</code>, <code>config/</code>, <code>start.sh</code>, <code>stop.sh</code> and a README. It works on its own with <code>./start.sh</code> and <code>./stop.sh</code>, with or without the manager.</div>\n  <h2>Name and map</h2>`;
+  let h = html`<div class="note nwnote">Creates a normal server folder in <code>${d.root}</code>: <code>compose.yaml</code>, <code>server.env</code>, <code>config/</code>, <code>start.sh</code>, <code>stop.sh</code> and a README. It works on its own with <code>./start.sh</code> and <code>./stop.sh</code>, with or without the manager.</div>\n  <h2>Name and map</h2>`;
   h = html`${h}${formRowHtml(
     'Server name',
     'Shown in the in-game server list.',

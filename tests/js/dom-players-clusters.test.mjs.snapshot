@@ -7,9 +7,9 @@ exports[`Clusters: make a cluster after checking the name and servers, then chan
 @@ -3,1 +3,1 @@
 -toast: 
 +toast: Saved. Restart Test Island to apply it; the others pick it up at their next start.
-@@ -29,0 +29,1 @@
+@@ -28,0 +28,1 @@
 +<span class="help">(now in MadeUp)</span>
-@@ -32,0 +33,1 @@
+@@ -31,0 +32,1 @@
 +<span class="help">(now in MadeUp)</span>
 `;
 
@@ -32,7 +32,7 @@ exports[`Clusters: make a cluster after checking the name and servers, then chan
 @@ -3,1 +3,1 @@
 -toast: Tick the servers to put in the cluster.
 +toast: There's already a cluster called madeup. Change that one instead.
-@@ -9,12 +9,1 @@
+@@ -8,12 +8,1 @@
 -<h2>New cluster</h2>
 -<div class="row">
 -<div>
@@ -46,10 +46,10 @@ exports[`Clusters: make a cluster after checking the name and servers, then chan
 -</div>
 -</div>
 +<h2>Change MadeUp</h2>
-@@ -48,1 +37,1 @@
+@@ -47,1 +36,1 @@
 -<input type="checkbox" data-clkind="dinos"> Dinos</label>
 +<input type="checkbox" data-clkind="dinos" checked=""> Dinos</label>
-@@ -55,0 +44,1 @@
+@@ -54,0 +43,1 @@
 +<button type="button" class="btn danger" id="clRemove">Remove the cluster</button>
 `;
 
@@ -79,18 +79,18 @@ exports[`Clusters: make a cluster after checking the name and servers, then chan
 
 exports[`Clusters: make a cluster after checking the name and servers, then change and remove it 18`] = `
 (view 14, changed:
-@@ -17,1 +17,1 @@
+@@ -16,1 +16,1 @@
 -<input type="checkbox" data-clmember="test-island" checked=""> Test Island <span class="help">TheIsland</span>
 +<input type="checkbox" data-clmember="test-island"> Test Island <span class="help">TheIsland</span>
-@@ -20,1 +20,1 @@
+@@ -19,1 +19,1 @@
 -<input type="checkbox" data-clmember="test-center" checked=""> Test Center <span class="help">TheCenter</span>
 +<input type="checkbox" data-clmember="test-center"> Test Center <span class="help">TheCenter</span>
-@@ -43,2 +43,2 @@
+@@ -42,2 +42,2 @@
 -<button type="button" class="btn primary" id="clShow">Show the changes</button>
 -<button type="button" class="btn danger" id="clRemove">Remove the cluster</button>
 +<button type="button" class="btn primary" id="clShow" disabled="">Show the changes</button>
 +<button type="button" class="btn danger" id="clRemove" disabled="">Remove the cluster</button>
-@@ -47,0 +47,41 @@
+@@ -46,0 +46,41 @@
 +review:
 +<h3>Test Island: server.env <span class="help">0 lines removed, 1 added</span>
 +</h3>
@@ -139,7 +139,6 @@ header: test-island | [test-island] | Discord bot | Running | Players | Backups 
 menu: Servers | New server | *Clusters* | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
-<h2 class="mt-4">Clusters</h2>
 <div class="note">Servers in a cluster share a cluster folder, so players can take their character, items and dinos from one map to another.
   The wizard changes three files of each server (server.env, compose.yaml and GameUserSettings.ini); you see every change first and the old files are backed up.
   It never starts or stops a server: changes apply at each server's next start. The cluster folder, which holds what players have uploaded, is never deleted.</div>
@@ -151,7 +150,7 @@ question:
 
 exports[`Clusters: make a cluster after checking the name and servers, then change and remove it 3`] = `
 (view 2, changed:
-@@ -9,1 +9,44 @@
+@@ -8,1 +8,44 @@
 -<div class="help">No clusters yet.</div>
 +<h2>New cluster</h2>
 +<div class="row">
@@ -197,7 +196,7 @@ exports[`Clusters: make a cluster after checking the name and servers, then chan
 +<div>
 +</div>
 +</div>
-@@ -11,1 +54,2 @@
+@@ -10,1 +53,2 @@
 -<button type="button" class="btn" id="clNew">New cluster</button>
 +<button type="button" class="btn primary" id="clShow">Show the changes</button>
 +<button type="button" class="btn" id="clCancel">Cancel</button>
@@ -219,22 +218,22 @@ exports[`Clusters: make a cluster after checking the name and servers, then chan
 
 exports[`Clusters: make a cluster after checking the name and servers, then change and remove it 6`] = `
 (view 5, changed:
-@@ -16,1 +16,1 @@
+@@ -15,1 +15,1 @@
 -<input type="text" id="clName" aria-label="Cluster name" maxlength="40" autocomplete="off" spellcheck="false" value="" placeholder="e.g. MyCluster">
 +<input type="text" id="clName" aria-label="Cluster name" maxlength="40" autocomplete="off" spellcheck="false" value="MadeUp" placeholder="e.g. MyCluster">
-@@ -28,1 +28,1 @@
+@@ -27,1 +27,1 @@
 -<input type="checkbox" data-clmember="test-island"> Test Island <span class="help">TheIsland</span>
 +<input type="checkbox" data-clmember="test-island" checked=""> Test Island <span class="help">TheIsland</span>
-@@ -31,1 +31,1 @@
+@@ -30,1 +30,1 @@
 -<input type="checkbox" data-clmember="test-center"> Test Center <span class="help">TheCenter</span>
 +<input type="checkbox" data-clmember="test-center" checked=""> Test Center <span class="help">TheCenter</span>
-@@ -48,1 +48,1 @@
+@@ -47,1 +47,1 @@
 -<input type="checkbox" data-clkind="dinos" checked=""> Dinos</label>
 +<input type="checkbox" data-clkind="dinos"> Dinos</label>
-@@ -54,1 +54,1 @@
+@@ -53,1 +53,1 @@
 -<button type="button" class="btn primary" id="clShow">Show the changes</button>
 +<button type="button" class="btn primary" id="clShow" disabled="">Show the changes</button>
-@@ -57,0 +57,41 @@
+@@ -56,0 +56,41 @@
 +review:
 +<h3>Test Island: server.env <span class="help">0 lines removed, 1 added</span>
 +</h3>
@@ -280,16 +279,16 @@ exports[`Clusters: make a cluster after checking the name and servers, then chan
 
 exports[`Clusters: make a cluster after checking the name and servers, then change and remove it 7`] = `
 (view 5, changed:
-@@ -16,1 +16,1 @@
+@@ -15,1 +15,1 @@
 -<input type="text" id="clName" aria-label="Cluster name" maxlength="40" autocomplete="off" spellcheck="false" value="" placeholder="e.g. MyCluster">
 +<input type="text" id="clName" aria-label="Cluster name" maxlength="40" autocomplete="off" spellcheck="false" value="MadeUp" placeholder="e.g. MyCluster">
-@@ -28,1 +28,1 @@
+@@ -27,1 +27,1 @@
 -<input type="checkbox" data-clmember="test-island"> Test Island <span class="help">TheIsland</span>
 +<input type="checkbox" data-clmember="test-island" checked=""> Test Island <span class="help">TheIsland</span>
-@@ -31,1 +31,1 @@
+@@ -30,1 +30,1 @@
 -<input type="checkbox" data-clmember="test-center"> Test Center <span class="help">TheCenter</span>
 +<input type="checkbox" data-clmember="test-center" checked=""> Test Center <span class="help">TheCenter</span>
-@@ -48,1 +48,1 @@
+@@ -47,1 +47,1 @@
 -<input type="checkbox" data-clkind="dinos" checked=""> Dinos</label>
 +<input type="checkbox" data-clkind="dinos"> Dinos</label>
 `;
@@ -303,7 +302,7 @@ exports[`Clusters: make a cluster after checking the name and servers, then chan
 @@ -3,1 +3,1 @@
 -toast: 
 +toast: Saved. Restart Test Island to apply it; the others pick it up at their next start.
-@@ -9,1 +9,21 @@
+@@ -8,1 +8,21 @@
 -<div class="help">No clusters yet.</div>
 +<table class="bk">
 +<thead>

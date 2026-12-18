@@ -23,6 +23,8 @@ things work; the notes say so when it does.
   as a row of pages to swipe through (it was hidden, so settings pages couldn't be reached on a phone), and a bar
   at the bottom with Menu (every page, under its group), Players, Restart, Log and Save, which work exactly like
   the header's buttons. The header's separate "Discord bot" button for phones is gone: the menu row has it.
+- Clusters, Crafting costs, Dino spawns, Engrams, Loot crates, New server, Stack sizes and Discord bot no longer
+  repeat their name in a heading under the page title.
 - The Python mutation floors and minimum now come from GitHub's own run, where they are enforced: a few modules
   score a little lower there than on a local run (60.4% in all, against 61.1%), so the minimum is 59%.
 

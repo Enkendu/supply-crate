@@ -675,7 +675,6 @@ header: test-center | [__new] | Discord bot | Running | Players | Backups | Laun
 menu: Servers | *New server* | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Saved server.env. Previous versions: config-backups/x. Click Restart to apply them.
 question: 
-<h2 class="mt-4">New server</h2>
 <div class="note nwnote">Creates a normal server folder in <code>/servers</code>: <code>compose.yaml</code>, <code>server.env</code>, <code>config/</code>, <code>start.sh</code>, <code>stop.sh</code> and a README. It works on its own with <code>./start.sh</code> and <code>./stop.sh</code>, with or without the manager.</div>
 <h2>Name and map</h2>
 <div class="row">

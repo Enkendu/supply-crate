@@ -121,7 +121,7 @@ function clusterFormHtml(f, d) {
 }
 /** @returns {Html} */
 function clustersPageHtml() {
-  let h = html`<h2 class="mt-4">Clusters</h2>\n  <div class="note">Servers in a cluster share a cluster folder, so players can take their character, items and dinos from one map to another.
+  let h = html`<div class="note">Servers in a cluster share a cluster folder, so players can take their character, items and dinos from one map to another.
   The wizard changes three files of each server (server.env, compose.yaml and GameUserSettings.ini); you see every change first and the old files are backed up.
   It never starts or stops a server: changes apply at each server's next start. The cluster folder, which holds what players have uploaded, is never deleted.</div>`;
   if (clusterState.error) return html`${h}<div class="note warn">${clusterState.error}</div>`;

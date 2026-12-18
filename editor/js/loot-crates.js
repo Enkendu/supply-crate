@@ -664,7 +664,7 @@ function crateListHtml() {
  * @returns {Html}
  */
 function crateListHeadHtml() {
-  let h = html`<h2 class="mt-4">Loot crates</h2>\n  <div class="note">Change what supply drops (beacons), cave crates and ocean crates give. Open a crate to see its normal loot, read from this server’s game files, then change it or add to it. Changes take effect after <b>Save</b> and ${state.mode === 'api' ? html`a <b>Restart</b>` : 'a restart'}. Stored in Game.ini as <code>${LOOT_KEY}</code>.</div>`;
+  let h = html`<div class="note">Change what supply drops (beacons), cave crates and ocean crates give. Open a crate to see its normal loot, read from this server’s game files, then change it or add to it. Changes take effect after <b>Save</b> and ${state.mode === 'api' ? html`a <b>Restart</b>` : 'a restart'}. Stored in Game.ini as <code>${LOOT_KEY}</code>.</div>`;
   h = html`${h}${gameDataStatusHtml()}`;
   h = html`${h}<div class="toolbar"><input type="search" id="ltQ" placeholder="Search crates, e.g. level 45, cave, ocean…" value="${lootState.q}"><button type="button" class="btn" id="ltAdd">＋ Crate by class name</button></div>`;
   if (lootState.adding)

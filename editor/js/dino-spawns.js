@@ -406,7 +406,7 @@ function areaChipsHtml(r, d) {
 }
 /** @returns {Html} the main page */
 function dinoMainHtml() {
-  let h = html`<h2 class="mt-4">Dino spawns</h2>\n  <div class="note">Change which creatures spawn and how often. Changes take effect after <b>Save</b> and ${state.mode === 'api' ? html`a <b>Restart</b>` : 'a restart'}. Creatures already in the world stay until they die or the wild creatures are wiped (the console command <code>DestroyWildDinos</code>).</div>`;
+  let h = html`<div class="note">Change which creatures spawn and how often. Changes take effect after <b>Save</b> and ${state.mode === 'api' ? html`a <b>Restart</b>` : 'a restart'}. Creatures already in the world stay until they die or the wild creatures are wiped (the console command <code>DestroyWildDinos</code>).</div>`;
   h = html`${h}${gameDataStatusHtml()}`;
   h = html`${h}<h2>Spawn more or less</h2><div class="help mb-8">Everywhere on the map. A creature and its kinds (Aberrant, Tek…) change together. Stored as <code>${MULT_KEY}</code>.</div><div class="crl">${multRowsHtml()}</div><div class="my-8"><button type="button" class="btn" data-dsadd="mult">＋ Add a creature</button></div>${dsState.pick === 'mult' ? dsPickerHtml('mult') : ''}`;
   h = html`${h}<h2>Replace or remove everywhere</h2><div class="help mb-8">Wherever this creature would spawn, another one spawns instead, or nothing. Stored as <code>${REPL_KEY}</code>.</div><div class="crl">${replRowsHtml()}</div><div class="my-8"><button type="button" class="btn" data-dsadd="repl">＋ Add a creature</button></div>${dsState.pick === 'repl' ? dsPickerHtml('repl') : ''}`;

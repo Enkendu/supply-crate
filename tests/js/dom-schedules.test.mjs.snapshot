@@ -308,8 +308,7 @@ header: test-island | [test-island] | Discord bot | Running | Players | Backups 
 menu: Servers | New server | Clusters | *Discord bot* | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Checking for updates… This can take a minute.
 question: 
-<div class="title-row">
-<h2 class="m-0">Discord bot</h2>
+<div class="title-row mb-8">
 <span class="grow">
 </span>
 <button type="button" class="btn small" id="dcBackBtn">← Back to Test Island</button>

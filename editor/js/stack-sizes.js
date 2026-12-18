@@ -166,7 +166,7 @@ function stackSizesPageHtml() {
  * @returns {Html}
  */
 function stackHeadHtml(list, dups, m) {
-  let h = html`<h2 class="mt-4">Stack sizes</h2>\n  <div class="note">Change how many of an item fit in one inventory slot. Works for mod items too. Changes take effect after <b>Save</b> and ${state.mode === 'api' ? html`a <b>Restart</b>` : 'a restart'}. Stored in Game.ini as <code>${STACK_SIZE_KEY}</code>.\n  <div class="mt-6">This server’s <b>Item stack size</b> multiplier is <b>×${formatNumber(m)}</b> (<a href="#" data-stgomult>Engrams &amp; Crafting</a>). It multiplies every normal stack size, and your numbers here too unless <b>Ignore the multiplier</b> is on.</div></div>`;
+  let h = html`<div class="note">Change how many of an item fit in one inventory slot. Works for mod items too. Changes take effect after <b>Save</b> and ${state.mode === 'api' ? html`a <b>Restart</b>` : 'a restart'}. Stored in Game.ini as <code>${STACK_SIZE_KEY}</code>.\n  <div class="mt-6">This server’s <b>Item stack size</b> multiplier is <b>×${formatNumber(m)}</b> (<a href="#" data-stgomult>Engrams &amp; Crafting</a>). It multiplies every normal stack size, and your numbers here too unless <b>Ignore the multiplier</b> is on.</div></div>`;
   h = html`${h}${gameDataStatusHtml()}`;
   const copies = dropExactCopies(list).gone;
   if (dups)

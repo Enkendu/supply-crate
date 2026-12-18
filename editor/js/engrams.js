@@ -332,7 +332,7 @@ function engramsPageHtml() {
   const { rows, bad } = engramRows(),
     q = engramsState.q.toLowerCase(),
     shown = rows.filter((r) => matchesEngramSearch(r, q));
-  let h = html`<h2 class="mt-4">Engrams</h2>\n  <div class="note">Change the level and engram points an engram needs, hide it, or give it to every player for free at a level. Works for mod engrams too. Changes take effect after <b>Save</b> and ${state.mode === 'api' ? html`a <b>Restart</b>` : 'a restart'}. Stored in Game.ini as <code>${ENGRAM_KEY}</code> and <code>${AUTO_UNLOCK_KEY}</code>.</div>`;
+  let h = html`<div class="note">Change the level and engram points an engram needs, hide it, or give it to every player for free at a level. Works for mod engrams too. Changes take effect after <b>Save</b> and ${state.mode === 'api' ? html`a <b>Restart</b>` : 'a restart'}. Stored in Game.ini as <code>${ENGRAM_KEY}</code> and <code>${AUTO_UNLOCK_KEY}</code>.</div>`;
   h = html`${h}${html`${gameDataStatusHtml()}${engramNotesHtml()}`}`;
   h = html`${h}<div class="toolbar"><input type="search" id="enQ" placeholder="Search engrams…" value="${engramsState.q}"><button type="button" class="btn primary" id="enAdd">＋ Add an engram</button></div>`;
   if (engramsState.adding) h = html`${h}${engramPickerHtml(rows)}`;

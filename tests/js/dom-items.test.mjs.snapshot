@@ -3,7 +3,6 @@ header: test-island | [test-island] | Discord bot | Running | Players | Backups 
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | *Crafting costs* | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Normal recipe filled in. Click Save to keep it.
 question: 
-<h2 class="mt-4">Crafting costs</h2>
 <div class="note">Change what an item costs to craft. Each entry replaces the item’s whole recipe, so list every resource it should need. Works for mod items too.
   Changes take effect after <b>Save</b> and a <b>Restart</b>. Stored in Game.ini as <code>ConfigOverrideItemCraftingCosts</code>.</div>
 <div class="toolbar">
@@ -72,7 +71,7 @@ exports[`Crafting costs: add from the list or by class name, search, multiply an
 
 exports[`Crafting costs: add from the list or by class name, search, multiply and remove 11`] = `
 (view 8, changed:
-@@ -9,1 +9,1 @@
+@@ -8,1 +8,1 @@
 -<input type="search" id="crQ" placeholder="Search items or resources…" value="Stone Arrow">
 +<input type="search" id="crQ" placeholder="Search items or resources…" value="arrow">
 `;
@@ -96,7 +95,7 @@ exports[`Crafting costs: add from the list or by class name, search, multiply an
 @@ -3,1 +3,1 @@
 -toast: Give a number like 0.5 or 2.
 +toast: Changed 1 item. Click Save to keep it.
-@@ -21,1 +21,1 @@
+@@ -20,1 +20,1 @@
 -<div class="crcost">1 Stone</div>
 +<div class="crcost">3 Stone</div>
 `;
@@ -106,7 +105,7 @@ exports[`Crafting costs: add from the list or by class name, search, multiply an
 @@ -3,1 +3,1 @@
 -toast: Added From A Mod. Set its resources, then click Save.
 +toast: Changed 1 item. Click Save to keep it.
-@@ -13,16 +13,0 @@
+@@ -12,16 +12,0 @@
 -<div class="mssec">
 -<b>Add an item</b>
 -<div class="toolbar mt-6 mb-8">
@@ -123,7 +122,7 @@ exports[`Crafting costs: add from the list or by class name, search, multiply an
 -</div>
 -</details>
 -</div>
-@@ -63,1 +47,1 @@
+@@ -62,1 +46,1 @@
 -<div class="crcost">1 Stone</div>
 +<div class="crcost">3 Stone</div>
 `;
@@ -147,13 +146,13 @@ exports[`Crafting costs: add from the list or by class name, search, multiply an
 
 exports[`Crafting costs: add from the list or by class name, search, multiply and remove 19`] = `
 (view 14, changed:
-@@ -9,1 +9,1 @@
+@@ -8,1 +8,1 @@
 -<input type="search" id="crQ" placeholder="Search items or resources…" value="arrow">
 +<input type="search" id="crQ" placeholder="Search items or resources…" value="">
-@@ -13,1 +13,1 @@
+@@ -12,1 +12,1 @@
 -<div class="help mb-8">4 items · 1 shown</div>
 +<div class="help mb-8">3 items</div>
-@@ -18,0 +18,26 @@
+@@ -17,0 +17,26 @@
 +<b>Stone Wall</b>
 +<span class="chip">Structure</span>
 +</div>
@@ -180,17 +179,17 @@ exports[`Crafting costs: add from the list or by class name, search, multiply an
 +<div class="crrow ">
 +<div class="crmain">
 +<div class="crname">
-@@ -32,1 +58,1 @@
+@@ -31,1 +57,1 @@
 -<div class="toolbar m-0 wrap">Multiply the costs of the 1 item shown (matching your search) by
 +<div class="toolbar m-0 wrap">Multiply the costs of the 2 items shown by
 `;
 
 exports[`Crafting costs: add from the list or by class name, search, multiply and remove 2`] = `
 (view 1, changed:
-@@ -16,1 +16,1 @@
+@@ -15,1 +15,1 @@
 -<input type="search" id="crPick" placeholder="Search the game’s and mods’ items, e.g. stone wall, tranq, generator…" value="" spellcheck="false">
 +<input type="search" id="crPick" placeholder="Search the game’s and mods’ items, e.g. stone wall, tranq, generator…" value="arrow" spellcheck="false">
-@@ -19,1 +19,14 @@
+@@ -18,1 +18,14 @@
 -<div class="help">Type part of the item’s name. It’s added with its normal recipe, ready to change.</div>
 +<div class="crpick">
 +<div class="crprow">
@@ -213,7 +212,7 @@ exports[`Crafting costs: add from the list or by class name, search, multiply an
 @@ -3,1 +3,1 @@
 -toast: Normal recipe filled in. Click Save to keep it.
 +toast: Added Stone Arrow with its normal recipe. Change it, then click Save.
-@@ -13,17 +13,1 @@
+@@ -12,17 +12,1 @@
 -<div class="mssec">
 -<b>Add an item</b>
 -<div class="toolbar mt-6 mb-8">
@@ -232,13 +231,13 @@ exports[`Crafting costs: add from the list or by class name, search, multiply an
 -</div>
 -<div class="help mb-8">2 items</div>
 +<div class="help mb-8">3 items</div>
-@@ -57,0 +41,5 @@
+@@ -56,0 +40,5 @@
 +<div class="crrow open">
 +<div class="crmain">
 +<div class="crname">
 +<b>Stone Arrow</b>
 +<span class="chip">Ammo</span>
-@@ -58,0 +47,58 @@
+@@ -57,0 +46,58 @@
 +<div class="crcost">1 Stone</div>
 +<div class="key">PrimalItemAmmo_ArrowStone_C</div>
 +</div>
@@ -297,14 +296,14 @@ exports[`Crafting costs: add from the list or by class name, search, multiply an
 +</div>
 +</div>
 +</div>
-@@ -60,1 +107,1 @@
+@@ -59,1 +106,1 @@
 -<div class="toolbar m-0 wrap">Multiply the costs of the 1 item shown by
 +<div class="toolbar m-0 wrap">Multiply the costs of the 2 items shown by
 `;
 
 exports[`Crafting costs: add from the list or by class name, search, multiply and remove 4`] = `
 (view 3, changed:
-@@ -13,0 +13,16 @@
+@@ -12,0 +12,16 @@
 +<div class="mssec">
 +<b>Add an item</b>
 +<div class="toolbar mt-6 mb-8">
@@ -335,16 +334,16 @@ exports[`Crafting costs: add from the list or by class name, search, multiply an
 @@ -3,1 +3,1 @@
 -toast: Added Stone Arrow with its normal recipe. Change it, then click Save.
 +toast: Added From A Mod. Set its resources, then click Save.
-@@ -13,1 +13,1 @@
+@@ -12,1 +12,1 @@
 -<div class="help mb-8">3 items</div>
 +<div class="help mb-8">4 items</div>
-@@ -41,1 +41,1 @@
+@@ -40,1 +40,1 @@
 -<div class="crrow open">
 +<div class="crrow ">
-@@ -51,1 +51,1 @@
+@@ -50,1 +50,1 @@
 -<button type="button" class="btn small primary" data-cropen="2">Done</button>
 +<button type="button" class="btn small " data-cropen="2">Edit</button>
-@@ -54,0 +54,14 @@
+@@ -53,0 +53,14 @@
 +</div>
 +<div class="crrow open">
 +<div class="crmain">
@@ -359,33 +358,33 @@ exports[`Crafting costs: add from the list or by class name, search, multiply an
 +<button type="button" class="btn small primary" data-cropen="3">Done</button>
 +<button type="button" class="btn small" data-crdel="3">Remove</button>
 +</div>
-@@ -56,1 +70,1 @@
+@@ -55,1 +69,1 @@
 -<select class="btn" data-crres="2:0">
 +<select class="btn" data-crres="3:0">
-@@ -92,1 +106,1 @@
+@@ -91,1 +105,1 @@
 -<input type="number" min="0" step="1" value="1" data-cramt="2:0" title="How many">
 +<input type="number" min="0" step="1" value="1" data-cramt="3:0" title="How many">
-@@ -94,4 +108,2 @@
+@@ -93,4 +107,2 @@
 -<input type="checkbox" data-crex="2:0"> Exact type only</label>
 -<button type="button" class="btn small" data-crrdel="2:0" title="Remove this resource" aria-label="Remove this resource">✕</button>
 -</div>
 -<div class="help">Normal recipe: 1 Stone <span class="chip">Same as yours</span>
 +<input type="checkbox" data-crex="3:0"> Exact type only</label>
 +<button type="button" class="btn small" data-crrdel="3:0" title="Remove this resource" aria-label="Remove this resource">✕</button>
-@@ -99,0 +111,1 @@
+@@ -98,0 +110,1 @@
 +<div class="help">Normal recipe: not found in the game or mod files (not craftable, or from a mod the server doesn’t load).</div>
-@@ -100,1 +113,2 @@
+@@ -99,1 +112,2 @@
 -<button type="button" class="btn small" data-crradd="2">＋ Add a resource</button>
 +<button type="button" class="btn small" data-crradd="3">＋ Add a resource</button>
 +<a class="btn small" href="https://ark.wiki.gg/index.php?search=From%20A%20Mod" target="_blank" rel="noopener" title="Look up the item on the ARK wiki">Look it up on the wiki ↗</a>
-@@ -107,1 +121,1 @@
+@@ -106,1 +120,1 @@
 -<div class="toolbar m-0 wrap">Multiply the costs of the 2 items shown by
 +<div class="toolbar m-0 wrap">Multiply the costs of the 3 items shown by
 `;
 
 exports[`Crafting costs: add from the list or by class name, search, multiply and remove 7`] = `
 (view 6, changed:
-@@ -13,0 +13,16 @@
+@@ -12,0 +12,16 @@
 +<div class="mssec">
 +<b>Add an item</b>
 +<div class="toolbar mt-6 mb-8">
@@ -409,10 +408,10 @@ exports[`Crafting costs: add from the list or by class name, search, multiply an
 @@ -3,1 +3,1 @@
 -toast: Normal recipe filled in. Click Save to keep it.
 +toast: Stone Arrow already has an entry: edit that one.
-@@ -9,1 +9,1 @@
+@@ -8,1 +8,1 @@
 -<input type="search" id="crQ" placeholder="Search items or resources…" value="">
 +<input type="search" id="crQ" placeholder="Search items or resources…" value="Stone Arrow">
-@@ -13,17 +13,1 @@
+@@ -12,17 +12,1 @@
 -<div class="mssec">
 -<b>Add an item</b>
 -<div class="toolbar mt-6 mb-8">
@@ -431,7 +430,7 @@ exports[`Crafting costs: add from the list or by class name, search, multiply an
 -</div>
 -<div class="help mb-8">2 items</div>
 +<div class="help mb-8">4 items · 1 shown</div>
-@@ -34,16 +18,2 @@
+@@ -33,16 +17,2 @@
 -<b>Stone Wall</b>
 -<span class="chip">Structure</span>
 -</div>
@@ -450,22 +449,22 @@ exports[`Crafting costs: add from the list or by class name, search, multiply an
 -<span class="help">It is kept exactly as it is. Edit it on the Lists &amp; overrides page.</span>
 +<b>Stone Arrow</b>
 +<span class="chip">Ammo</span>
-@@ -51,1 +21,2 @@
+@@ -50,1 +20,2 @@
 -<div class="key break-all">(broken</div>
 +<div class="crcost">1 Stone</div>
 +<div class="key">PrimalItemAmmo_ArrowStone_C</div>
-@@ -54,1 +25,2 @@
+@@ -53,1 +24,2 @@
 -<button type="button" class="btn small" data-crdel="1">Remove</button>
 +<button type="button" class="btn small " data-cropen="2">Edit</button>
 +<button type="button" class="btn small" data-crdel="2">Remove</button>
-@@ -60,1 +32,1 @@
+@@ -59,1 +31,1 @@
 -<div class="toolbar m-0 wrap">Multiply the costs of the 1 item shown by
 +<div class="toolbar m-0 wrap">Multiply the costs of the 1 item shown (matching your search) by
 `;
 
 exports[`Crafting costs: add from the list or by class name, search, multiply and remove 9`] = `
 (view 8, changed:
-@@ -13,0 +13,16 @@
+@@ -12,0 +12,16 @@
 +<div class="mssec">
 +<b>Add an item</b>
 +<div class="toolbar mt-6 mb-8">
@@ -489,7 +488,6 @@ header: test-island | [test-island] | Discord bot | Running | Players | Backups 
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | *Crafting costs* | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
-<h2 class="mt-4">Crafting costs</h2>
 <div class="note">Change what an item costs to craft. Each entry replaces the item’s whole recipe, so list every resource it should need. Works for mod items too.
   Changes take effect after <b>Save</b> and a <b>Restart</b>. Stored in Game.ini as <code>ConfigOverrideItemCraftingCosts</code>.</div>
 <div class="note warn">1 item is listed more than once. ARK uses only one recipe per item, so keep one entry and remove the others to be sure which one counts. They’re marked in red below.<div class="mt-8">
@@ -583,13 +581,13 @@ exports[`Crafting costs: copies, unreadable lines, editing resources and the nor
 @@ -3,1 +3,1 @@
 -toast: The amount must be 0 or more.
 +toast: Normal recipe filled in. Click Save to keep it.
-@@ -21,1 +21,1 @@
+@@ -20,1 +20,1 @@
 -<div class="crcost">12 Stone</div>
 +<div class="crcost">20 Stone</div>
-@@ -66,1 +66,1 @@
+@@ -65,1 +65,1 @@
 -<input type="number" min="0" step="1" value="12" data-cramt="0:0" title="How many">
 +<input type="number" min="0" step="1" value="20" data-cramt="0:0" title="How many">
-@@ -71,1 +71,1 @@
+@@ -70,1 +70,1 @@
 -<div class="help">Normal recipe: 20 Stone <button type="button" class="btn small" data-crnormal="0">Use the normal recipe</button>
 +<div class="help">Normal recipe: 20 Stone <span class="chip">Same as yours</span>
 `;
@@ -599,7 +597,6 @@ header: test-island | [test-island] | Discord bot | Running | Players | Backups 
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | *Crafting costs* | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Normal recipe filled in. Click Save to keep it.
 question: 
-<h2 class="mt-4">Crafting costs</h2>
 <div class="note">Change what an item costs to craft. Each entry replaces the item’s whole recipe, so list every resource it should need. Works for mod items too.
   Changes take effect after <b>Save</b> and a <b>Restart</b>. Stored in Game.ini as <code>ConfigOverrideItemCraftingCosts</code>.</div>
 <div class="toolbar">
@@ -654,18 +651,18 @@ exports[`Crafting costs: copies, unreadable lines, editing resources and the nor
 @@ -3,1 +3,1 @@
 -toast: 
 +toast: Removed 1 exact copy. Click Save to keep it.
-@@ -8,5 +8,0 @@
+@@ -7,5 +7,0 @@
 -<div class="note warn">1 item is listed more than once. ARK uses only one recipe per item, so keep one entry and remove the others to be sure which one counts. They’re marked in red below.<div class="mt-8">
 -<button type="button" class="btn small" id="crDedupe">Remove the 1 exact copy</button>
 -<span class="help">Identical lines: one of each is kept, so nothing changes in game.</span>
 -</div>
 -</div>
-@@ -18,1 +13,1 @@
+@@ -17,1 +12,1 @@
 -<div class="help mb-8">3 items</div>
 +<div class="help mb-8">2 items</div>
-@@ -25,1 +20,0 @@
+@@ -24,1 +19,0 @@
 -<span class="chip bad">Listed twice</span>
-@@ -35,15 +29,0 @@
+@@ -34,15 +28,0 @@
 -<div class="crrow ">
 -<div class="crmain">
 -<div class="crname">
@@ -681,23 +678,23 @@ exports[`Crafting costs: copies, unreadable lines, editing resources and the nor
 -<button type="button" class="btn small" data-crdel="1">Remove</button>
 -</div>
 -</div>
-@@ -59,1 +38,1 @@
+@@ -58,1 +37,1 @@
 -<button type="button" class="btn small" data-crdel="2">Remove</button>
 +<button type="button" class="btn small" data-crdel="1">Remove</button>
-@@ -65,1 +44,1 @@
+@@ -64,1 +43,1 @@
 -<div class="toolbar m-0 wrap">Multiply the costs of the 2 items shown by
 +<div class="toolbar m-0 wrap">Multiply the costs of the 1 item shown by
 `;
 
 exports[`Crafting costs: copies, unreadable lines, editing resources and the normal recipe 3`] = `
 (view 2, changed:
-@@ -15,1 +15,1 @@
+@@ -14,1 +14,1 @@
 -<div class="crrow ">
 +<div class="crrow open">
-@@ -25,1 +25,1 @@
+@@ -24,1 +24,1 @@
 -<button type="button" class="btn small " data-cropen="0">Edit</button>
 +<button type="button" class="btn small primary" data-cropen="0">Done</button>
-@@ -27,0 +27,49 @@
+@@ -26,0 +26,49 @@
 +</div>
 +<div class="cred">
 +<div class="crres">
@@ -758,27 +755,27 @@ exports[`Crafting costs: copies, unreadable lines, editing resources and the nor
 
 exports[`Crafting costs: copies, unreadable lines, editing resources and the normal recipe 5`] = `
 (view 4, changed:
-@@ -21,1 +21,1 @@
+@@ -20,1 +20,1 @@
 -<div class="crcost">10 Stone</div>
 +<div class="crcost">12 Stone</div>
-@@ -66,1 +66,1 @@
+@@ -65,1 +65,1 @@
 -<input type="number" min="0" step="1" value="10" data-cramt="0:0" title="How many">
 +<input type="number" min="0" step="1" value="12" data-cramt="0:0" title="How many">
 `;
 
 exports[`Crafting costs: copies, unreadable lines, editing resources and the normal recipe 6`] = `
 (view 5, changed:
-@@ -68,1 +68,1 @@
+@@ -67,1 +67,1 @@
 -<input type="checkbox" data-crex="0:0"> Exact type only</label>
 +<input type="checkbox" data-crex="0:0" checked=""> Exact type only</label>
 `;
 
 exports[`Crafting costs: copies, unreadable lines, editing resources and the normal recipe 7`] = `
 (view 6, changed:
-@@ -21,1 +21,1 @@
+@@ -20,1 +20,1 @@
 -<div class="crcost">12 Stone</div>
 +<div class="crcost">12 Stone + 1 Angler Gel</div>
-@@ -70,0 +70,42 @@
+@@ -69,0 +69,42 @@
 +</div>
 +<div class="crres">
 +<select class="btn" data-crres="0:1">
@@ -832,17 +829,17 @@ exports[`Crafting costs: copies, unreadable lines, editing resources and the nor
 
 exports[`Crafting costs: copies, unreadable lines, editing resources and the normal recipe 9`] = `
 (view 7, changed:
-@@ -21,1 +21,1 @@
+@@ -20,1 +20,1 @@
 -<div class="crcost">12 Stone + 1 Angler Gel</div>
 +<div class="crcost">12 Stone + 1 Mod Ore</div>
-@@ -64,0 +64,3 @@
+@@ -63,0 +63,3 @@
 +<optgroup label="Also used in this file">
 +<option value="PrimalItemResource_ModOre_C">Mod Ore</option>
 +</optgroup>
-@@ -73,1 +76,1 @@
+@@ -72,1 +75,1 @@
 -<option value="PrimalItemResource_AnglerGel_C" selected="">Angler Gel</option>
 +<option value="PrimalItemResource_AnglerGel_C">Angler Gel</option>
-@@ -106,0 +109,3 @@
+@@ -105,0 +108,3 @@
 +<optgroup label="Also used in this file">
 +<option value="PrimalItemResource_ModOre_C" selected="">Mod Ore</option>
 +</optgroup>
@@ -853,7 +850,6 @@ header: test-island | [test-island] | Discord bot | Running | Players | Backups 
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | *Engrams* | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Changed 2 items. Click Save to keep it.
 question: 
-<h2 class="mt-4">Engrams</h2>
 <div class="note">Change the level and engram points an engram needs, hide it, or give it to every player for free at a level. Works for mod engrams too. Changes take effect after <b>Save</b> and a <b>Restart</b>. Stored in Game.ini as <code>OverrideNamedEngramEntries</code> and <code>EngramEntryAutoUnlocks</code>.</div>
 <div class="help mb-10">Item names, normal recipes and stack sizes come from this server’s game files and its mod (2 items, 3 craftable). <a href="#" id="gdRescan">Read them again</a> after a game or mod update. Mods read: TestMod. Not read yet, because the server hasn’t downloaded them: Mod 222222. They are read once it has.</div>
 <div class="toolbar">
@@ -892,18 +888,18 @@ question:
 
 exports[`Engrams: level, points, hidden, prerequisites, free at a level, normal, add and remove 10`] = `
 (view 9, changed:
-@@ -20,2 +20,2 @@
+@@ -19,2 +19,2 @@
 -<div class="crres mt-6 mb-2">Level <input class="w-90" type="number" min="0" step="1" value="20" placeholder="16" data-enlevel="EngramEntry_StoneWall_C" title="Player level needed to learn it">
 -        Points <input class="w-90" type="number" min="0" step="1" value="9" placeholder="6" data-enpoints="EngramEntry_StoneWall_C" title="Engram points it costs">
 +<div class="crres mt-6 mb-2">Level <input class="w-90" type="number" min="0" step="1" value="16" placeholder="16" data-enlevel="EngramEntry_StoneWall_C" title="Player level needed to learn it">
 +        Points <input class="w-90" type="number" min="0" step="1" value="6" placeholder="6" data-enpoints="EngramEntry_StoneWall_C" title="Engram points it costs">
-@@ -36,1 +36,0 @@
+@@ -35,1 +35,0 @@
 -<button type="button" class="btn small" data-ennormal="EngramEntry_StoneWall_C" title="Level 16, 6 points">Normal</button>
 `;
 
 exports[`Engrams: level, points, hidden, prerequisites, free at a level, normal, add and remove 11`] = `
 (view 10, changed:
-@@ -12,0 +12,16 @@
+@@ -11,0 +11,16 @@
 +<div class="mssec">
 +<b>Add an engram</b>
 +<div class="toolbar mt-6 mb-8">
@@ -927,10 +923,10 @@ exports[`Engrams: level, points, hidden, prerequisites, free at a level, normal,
 @@ -3,1 +3,1 @@
 -toast: The level must be a whole number of 0 or more.
 +toast: Stone Wall is already listed: change that one.
-@@ -9,1 +9,1 @@
+@@ -8,1 +8,1 @@
 -<input type="search" id="enQ" placeholder="Search engrams…" value="">
 +<input type="search" id="enQ" placeholder="Search engrams…" value="Stone Wall">
-@@ -12,1 +12,1 @@
+@@ -11,1 +11,1 @@
 -<div class="help mb-8">1 engram</div>
 +<div class="help mb-8">1 engram · 1 shown</div>
 `;
@@ -940,10 +936,10 @@ exports[`Engrams: level, points, hidden, prerequisites, free at a level, normal,
 @@ -3,1 +3,1 @@
 -toast: The level must be a whole number of 0 or more.
 +toast: Stone Wall is already listed: change that one.
-@@ -9,1 +9,1 @@
+@@ -8,1 +8,1 @@
 -<input type="search" id="enQ" placeholder="Search engrams…" value="">
 +<input type="search" id="enQ" placeholder="Search engrams…" value="Stone Wall">
-@@ -28,1 +28,1 @@
+@@ -27,1 +27,1 @@
 -<div class="help mb-8">1 engram</div>
 +<div class="help mb-8">1 engram · 1 shown</div>
 `;
@@ -953,10 +949,10 @@ exports[`Engrams: level, points, hidden, prerequisites, free at a level, normal,
 @@ -3,1 +3,1 @@
 -toast: The level must be a whole number of 0 or more.
 +toast: Added From AMod. Change it, then click Save.
-@@ -12,1 +12,1 @@
+@@ -11,1 +11,1 @@
 -<div class="help mb-8">1 engram</div>
 +<div class="help mb-8">2 engrams</div>
-@@ -37,0 +37,24 @@
+@@ -36,0 +36,24 @@
 +</div>
 +</div>
 +<div class="crrow">
@@ -985,13 +981,13 @@ exports[`Engrams: level, points, hidden, prerequisites, free at a level, normal,
 
 exports[`Engrams: level, points, hidden, prerequisites, free at a level, normal, add and remove 15`] = `
 (view 14, changed:
-@@ -9,1 +9,1 @@
+@@ -8,1 +8,1 @@
 -<input type="search" id="enQ" placeholder="Search engrams…" value="">
 +<input type="search" id="enQ" placeholder="Search engrams…" value="FromAMod">
-@@ -12,1 +12,1 @@
+@@ -11,1 +11,1 @@
 -<div class="help mb-8">2 engrams</div>
 +<div class="help mb-8">2 engrams · 1 shown</div>
-@@ -14,25 +14,0 @@
+@@ -13,25 +13,0 @@
 -<div class="crrow">
 -<div class="crmain">
 -<div class="crname">
@@ -1034,10 +1030,10 @@ exports[`Engrams: level, points, hidden, prerequisites, free at a level, normal,
 
 exports[`Engrams: level, points, hidden, prerequisites, free at a level, normal, add and remove 18`] = `
 (view 15, changed:
-@@ -9,1 +9,1 @@
+@@ -8,1 +8,1 @@
 -<input type="search" id="enQ" placeholder="Search engrams…" value="FromAMod">
 +<input type="search" id="enQ" placeholder="Search engrams…" value="">
-@@ -12,1 +12,1 @@
+@@ -11,1 +11,1 @@
 -<div class="help mb-8">2 engrams · 1 shown</div>
 +<div class="help mb-8">1 engram</div>
 `;
@@ -1051,44 +1047,44 @@ exports[`Engrams: level, points, hidden, prerequisites, free at a level, normal,
 
 exports[`Engrams: level, points, hidden, prerequisites, free at a level, normal, add and remove 3`] = `
 (view 2, changed:
-@@ -19,1 +19,1 @@
+@@ -18,1 +18,1 @@
 -<div class="crres mt-6 mb-2">Level <input class="w-90" type="number" min="0" step="1" value="5" placeholder="16" data-enlevel="EngramEntry_StoneWall_C" title="Player level needed to learn it">
 +<div class="crres mt-6 mb-2">Level <input class="w-90" type="number" min="0" step="1" value="20" placeholder="16" data-enlevel="EngramEntry_StoneWall_C" title="Player level needed to learn it">
 `;
 
 exports[`Engrams: level, points, hidden, prerequisites, free at a level, normal, add and remove 4`] = `
 (view 3, changed:
-@@ -20,1 +20,1 @@
+@@ -19,1 +19,1 @@
 -        Points <input class="w-90" type="number" min="0" step="1" value="3" placeholder="6" data-enpoints="EngramEntry_StoneWall_C" title="Engram points it costs">
 +        Points <input class="w-90" type="number" min="0" step="1" value="9" placeholder="6" data-enpoints="EngramEntry_StoneWall_C" title="Engram points it costs">
 `;
 
 exports[`Engrams: level, points, hidden, prerequisites, free at a level, normal, add and remove 5`] = `
 (view 4, changed:
-@@ -18,0 +18,1 @@
+@@ -17,0 +17,1 @@
 +<span class="chip bad">Hidden</span>
-@@ -22,1 +23,1 @@
+@@ -21,1 +22,1 @@
 -<input type="checkbox" data-enhide="EngramEntry_StoneWall_C"> Hidden</label>
 +<input type="checkbox" data-enhide="EngramEntry_StoneWall_C" checked=""> Hidden</label>
 `;
 
 exports[`Engrams: level, points, hidden, prerequisites, free at a level, normal, add and remove 6`] = `
 (view 5, changed:
-@@ -25,1 +25,1 @@
+@@ -24,1 +24,1 @@
 -<input type="checkbox" data-enprereq="EngramEntry_StoneWall_C"> No prerequisites</label>
 +<input type="checkbox" data-enprereq="EngramEntry_StoneWall_C" checked=""> No prerequisites</label>
 `;
 
 exports[`Engrams: level, points, hidden, prerequisites, free at a level, normal, add and remove 7`] = `
 (view 6, changed:
-@@ -30,1 +30,1 @@
+@@ -29,1 +29,1 @@
 -<input class="w-90" type="number" min="0" step="1" value="10" placeholder="" data-enautolevel="EngramEntry_StoneWall_C" title="Level at which every player gets it">
 +<input class="w-90" type="number" min="0" step="1" value="30" placeholder="" data-enautolevel="EngramEntry_StoneWall_C" title="Level at which every player gets it">
 `;
 
 exports[`Engrams: level, points, hidden, prerequisites, free at a level, normal, add and remove 8`] = `
 (view 6, changed:
-@@ -29,2 +29,1 @@
+@@ -28,2 +28,1 @@
 -<input type="checkbox" data-enauto="EngramEntry_StoneWall_C" checked=""> Give it for free at level</label>
 -<input class="w-90" type="number" min="0" step="1" value="10" placeholder="" data-enautolevel="EngramEntry_StoneWall_C" title="Level at which every player gets it">
 +<input type="checkbox" data-enauto="EngramEntry_StoneWall_C"> Give it for free at level</label>
@@ -1096,7 +1092,7 @@ exports[`Engrams: level, points, hidden, prerequisites, free at a level, normal,
 
 exports[`Engrams: level, points, hidden, prerequisites, free at a level, normal, add and remove 9`] = `
 (view 6, changed:
-@@ -30,1 +30,1 @@
+@@ -29,1 +29,1 @@
 -<input class="w-90" type="number" min="0" step="1" value="10" placeholder="" data-enautolevel="EngramEntry_StoneWall_C" title="Level at which every player gets it">
 +<input class="w-90" type="number" min="0" step="1" value="16" placeholder="" data-enautolevel="EngramEntry_StoneWall_C" title="Level at which every player gets it">
 `;
@@ -1106,7 +1102,6 @@ header: test-island | [test-island] | Discord bot | Running | Players | Backups 
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | *Stack sizes* | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Changed 1 item. Click Save to keep it.
 question: 
-<h2 class="mt-4">Stack sizes</h2>
 <div class="note">Change how many of an item fit in one inventory slot. Works for mod items too. Changes take effect after <b>Save</b> and a <b>Restart</b>. Stored in Game.ini as <code>ConfigOverrideItemMaxQuantity</code>.
   <div class="mt-6">This server’s <b>Item stack size</b> multiplier is <b>×1</b> (<a href="#" data-stgomult="">Engrams &amp; Crafting</a>). It multiplies every normal stack size, and your numbers here too unless <b>Ignore the multiplier</b> is on.</div>
 </div>
@@ -1185,7 +1180,7 @@ question:
 
 exports[`Stack sizes: copies, change, normal, ignore the multiplier, add, set many and remove 10`] = `
 (view 9, changed:
-@@ -14,0 +14,16 @@
+@@ -13,0 +13,16 @@
 +<div class="mssec">
 +<b>Add an item</b>
 +<div class="toolbar mt-6 mb-8">
@@ -1209,13 +1204,13 @@ exports[`Stack sizes: copies, change, normal, ignore the multiplier, add, set ma
 @@ -3,1 +3,1 @@
 -toast: Added Stone Arrow. Set its stack size, then click Save.
 +toast: Stone already has an entry: change that one.
-@@ -11,1 +11,1 @@
+@@ -10,1 +10,1 @@
 -<input type="search" id="stQ" placeholder="Search items…" value="">
 +<input type="search" id="stQ" placeholder="Search items…" value="Stone">
-@@ -14,1 +14,1 @@
+@@ -13,1 +13,1 @@
 -<div class="help mb-8">3 items</div>
 +<div class="help mb-8">3 items · 2 shown</div>
-@@ -33,12 +33,0 @@
+@@ -32,12 +32,0 @@
 -<div class="crrow bad">
 -<div class="crmain">
 -<div>
@@ -1228,7 +1223,7 @@ exports[`Stack sizes: copies, change, normal, ignore the multiplier, add, set ma
 -<button type="button" class="btn small" data-stdel="1">Remove</button>
 -</div>
 -</div>
-@@ -65,1 +53,1 @@
+@@ -64,1 +52,1 @@
 -<div class="toolbar m-0 wrap">For the 2 items shown:
 +<div class="toolbar m-0 wrap">For the 2 items shown (matching your search):
 `;
@@ -1252,21 +1247,21 @@ exports[`Stack sizes: copies, change, normal, ignore the multiplier, add, set ma
 @@ -3,1 +3,1 @@
 -toast: Give a number greater than 0.
 +toast: Changed 2 items. Click Save to keep it.
-@@ -22,1 +22,1 @@
+@@ -21,1 +21,1 @@
 -<div class="crres mt-6 mb-2">Stack <input type="number" min="1" step="1" value="100" data-stmax="0" title="How many fit in one slot">
 +<div class="crres mt-6 mb-2">Stack <input type="number" min="1" step="1" value="250" data-stmax="0" title="How many fit in one slot">
-@@ -25,1 +25,1 @@
+@@ -24,1 +24,1 @@
 -<span class="help">In game: 100 · normal 100</span>
 +<span class="help">In game: 250 · normal 100</span>
-@@ -30,0 +30,1 @@
+@@ -29,0 +29,1 @@
 +<button type="button" class="btn small" data-stnormal="0" title="Set it back to 100">Normal</button>
-@@ -39,1 +40,1 @@
+@@ -38,1 +39,1 @@
 -<div class="crres mt-6 mb-2">Stack <input type="number" min="1" step="1" value="100" data-stmax="2" title="How many fit in one slot">
 +<div class="crres mt-6 mb-2">Stack <input type="number" min="1" step="1" value="250" data-stmax="2" title="How many fit in one slot">
-@@ -42,1 +43,1 @@
+@@ -41,1 +42,1 @@
 -<span class="help">In game: 100 · normal 100</span>
 +<span class="help">In game: 250 · normal 100</span>
-@@ -47,0 +48,1 @@
+@@ -46,0 +47,1 @@
 +<button type="button" class="btn small" data-stnormal="2" title="Set it back to 100">Normal</button>
 `;
 
@@ -1279,16 +1274,16 @@ exports[`Stack sizes: copies, change, normal, ignore the multiplier, add, set ma
 
 exports[`Stack sizes: copies, change, normal, ignore the multiplier, add, set many and remove 16`] = `
 (view 14, changed:
-@@ -22,1 +22,1 @@
+@@ -21,1 +21,1 @@
 -<div class="crres mt-6 mb-2">Stack <input type="number" min="1" step="1" value="250" data-stmax="0" title="How many fit in one slot">
 +<div class="crres mt-6 mb-2">Stack <input type="number" min="1" step="1" value="500" data-stmax="0" title="How many fit in one slot">
-@@ -25,1 +25,1 @@
+@@ -24,1 +24,1 @@
 -<span class="help">In game: 250 · normal 100</span>
 +<span class="help">In game: 500 · normal 100</span>
-@@ -40,1 +40,1 @@
+@@ -39,1 +39,1 @@
 -<div class="crres mt-6 mb-2">Stack <input type="number" min="1" step="1" value="250" data-stmax="2" title="How many fit in one slot">
 +<div class="crres mt-6 mb-2">Stack <input type="number" min="1" step="1" value="500" data-stmax="2" title="How many fit in one slot">
-@@ -43,1 +43,1 @@
+@@ -42,1 +42,1 @@
 -<span class="help">In game: 250 · normal 100</span>
 +<span class="help">In game: 500 · normal 100</span>
 `;
@@ -1298,7 +1293,6 @@ header: test-island | [test-island] | Discord bot | Running | Players | Backups 
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | *Stack sizes* | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Changed 2 items. Click Save to keep it.
 question: 
-<h2 class="mt-4">Stack sizes</h2>
 <div class="note">Change how many of an item fit in one inventory slot. Works for mod items too. Changes take effect after <b>Save</b> and a <b>Restart</b>. Stored in Game.ini as <code>ConfigOverrideItemMaxQuantity</code>.
   <div class="mt-6">This server’s <b>Item stack size</b> multiplier is <b>×1</b> (<a href="#" data-stgomult="">Engrams &amp; Crafting</a>). It multiplies every normal stack size, and your numbers here too unless <b>Ignore the multiplier</b> is on.</div>
 </div>
@@ -1314,13 +1308,13 @@ question:
 
 exports[`Stack sizes: copies, change, normal, ignore the multiplier, add, set many and remove 18`] = `
 (view 16, changed:
-@@ -11,1 +11,1 @@
+@@ -10,1 +10,1 @@
 -<input type="search" id="stQ" placeholder="Search items…" value="Stone">
 +<input type="search" id="stQ" placeholder="Search items…" value="">
-@@ -14,1 +14,1 @@
+@@ -13,1 +13,1 @@
 -<div class="help mb-8">3 items · 2 shown</div>
 +<div class="help mb-8">3 items</div>
-@@ -34,0 +34,12 @@
+@@ -33,0 +33,12 @@
 +<div class="crrow bad">
 +<div class="crmain">
 +<div>
@@ -1333,7 +1327,7 @@ exports[`Stack sizes: copies, change, normal, ignore the multiplier, add, set ma
 +<button type="button" class="btn small" data-stdel="1">Remove</button>
 +</div>
 +</div>
-@@ -55,1 +67,1 @@
+@@ -54,1 +66,1 @@
 -<div class="toolbar m-0 wrap">For the 2 items shown (matching your search):
 +<div class="toolbar m-0 wrap">For the 2 items shown:
 `;
@@ -1352,17 +1346,17 @@ exports[`Stack sizes: copies, change, normal, ignore the multiplier, add, set ma
 @@ -3,1 +3,1 @@
 -toast: Changed 1 item. Click Save to keep it.
 +toast: Removed 1 exact copy. Click Save to keep it.
-@@ -10,4 +10,0 @@
+@@ -9,4 +9,0 @@
 -<div class="note warn">1 item is listed more than once. ARK uses only one stack size per item, so keep one entry. They’re marked in red below.<div class="mt-8">
 -<button type="button" class="btn small" id="stDedupe">Remove the 1 exact copy</button>
 -</div>
 -</div>
-@@ -18,1 +14,1 @@
+@@ -17,1 +13,1 @@
 -<div class="help mb-8">3 items</div>
 +<div class="help mb-8">2 items</div>
-@@ -25,1 +21,0 @@
+@@ -24,1 +20,0 @@
 -<span class="chip bad">Listed twice</span>
-@@ -39,19 +34,0 @@
+@@ -38,19 +33,0 @@
 -<div class="crrow">
 -<div class="crmain">
 -<div class="crname">
@@ -1382,26 +1376,26 @@ exports[`Stack sizes: copies, change, normal, ignore the multiplier, add, set ma
 -<button type="button" class="btn small" data-stdel="1">Remove</button>
 -</div>
 -</div>
-@@ -67,1 +43,1 @@
+@@ -66,1 +42,1 @@
 -<button type="button" class="btn small" data-stdel="2">Remove</button>
 +<button type="button" class="btn small" data-stdel="1">Remove</button>
-@@ -73,1 +49,1 @@
+@@ -72,1 +48,1 @@
 -<div class="toolbar m-0 wrap">For the 2 items shown:
 +<div class="toolbar m-0 wrap">For the 1 item shown:
 `;
 
 exports[`Stack sizes: copies, change, normal, ignore the multiplier, add, set many and remove 20`] = `
 (view 18, changed:
-@@ -14,1 +14,1 @@
+@@ -13,1 +13,1 @@
 -<div class="help mb-8">3 items</div>
 +<div class="help mb-8">2 items</div>
-@@ -46,5 +46,0 @@
+@@ -45,5 +45,0 @@
 -<div class="crrow">
 -<div class="crmain">
 -<div class="crname">
 -<b>Stone Arrow</b>
 -<span class="chip">Ammo</span>
-@@ -52,13 +47,0 @@
+@@ -51,13 +46,0 @@
 -<div class="crres mt-6 mb-2">Stack <input type="number" min="1" step="1" value="500" data-stmax="2" title="How many fit in one slot">
 -<label class="help" title="On: the stack is exactly this number. Off: ARK multiplies it by the server’s Item stack size multiplier.">
 -<input type="checkbox" data-stign="2" checked=""> Ignore the multiplier</label>
@@ -1415,7 +1409,7 @@ exports[`Stack sizes: copies, change, normal, ignore the multiplier, add, set ma
 -</div>
 -</div>
 -</div>
-@@ -67,1 +49,1 @@
+@@ -66,1 +48,1 @@
 -<div class="toolbar m-0 wrap">For the 2 items shown:
 +<div class="toolbar m-0 wrap">For the 1 item shown:
 `;
@@ -1429,36 +1423,36 @@ exports[`Stack sizes: copies, change, normal, ignore the multiplier, add, set ma
 
 exports[`Stack sizes: copies, change, normal, ignore the multiplier, add, set many and remove 4`] = `
 (view 3, changed:
-@@ -22,1 +22,1 @@
+@@ -21,1 +21,1 @@
 -<div class="crres mt-6 mb-2">Stack <input type="number" min="1" step="1" value="200" data-stmax="0" title="How many fit in one slot">
 +<div class="crres mt-6 mb-2">Stack <input type="number" min="1" step="1" value="500" data-stmax="0" title="How many fit in one slot">
-@@ -25,1 +25,1 @@
+@@ -24,1 +24,1 @@
 -<span class="help">In game: 200 · normal 100</span>
 +<span class="help">In game: 500 · normal 100</span>
 `;
 
 exports[`Stack sizes: copies, change, normal, ignore the multiplier, add, set many and remove 5`] = `
 (view 4, changed:
-@@ -24,1 +24,1 @@
+@@ -23,1 +23,1 @@
 -<input type="checkbox" data-stign="0" checked=""> Ignore the multiplier</label>
 +<input type="checkbox" data-stign="0"> Ignore the multiplier</label>
 `;
 
 exports[`Stack sizes: copies, change, normal, ignore the multiplier, add, set many and remove 6`] = `
 (view 5, changed:
-@@ -22,1 +22,1 @@
+@@ -21,1 +21,1 @@
 -<div class="crres mt-6 mb-2">Stack <input type="number" min="1" step="1" value="500" data-stmax="0" title="How many fit in one slot">
 +<div class="crres mt-6 mb-2">Stack <input type="number" min="1" step="1" value="100" data-stmax="0" title="How many fit in one slot">
-@@ -25,1 +25,1 @@
+@@ -24,1 +24,1 @@
 -<span class="help">In game: 500 · normal 100</span>
 +<span class="help">In game: 100 · normal 100</span>
-@@ -30,1 +30,0 @@
+@@ -29,1 +29,0 @@
 -<button type="button" class="btn small" data-stnormal="0" title="Set it back to 100">Normal</button>
 `;
 
 exports[`Stack sizes: copies, change, normal, ignore the multiplier, add, set many and remove 7`] = `
 (view 6, changed:
-@@ -14,0 +14,16 @@
+@@ -13,0 +13,16 @@
 +<div class="mssec">
 +<b>Add an item</b>
 +<div class="toolbar mt-6 mb-8">
@@ -1479,10 +1473,10 @@ exports[`Stack sizes: copies, change, normal, ignore the multiplier, add, set ma
 
 exports[`Stack sizes: copies, change, normal, ignore the multiplier, add, set many and remove 8`] = `
 (view 7, changed:
-@@ -17,1 +17,1 @@
+@@ -16,1 +16,1 @@
 -<input type="search" id="stPick" placeholder="Search the game’s and mods’ items, e.g. stone, element, narcotic…" value="" spellcheck="false">
 +<input type="search" id="stPick" placeholder="Search the game’s and mods’ items, e.g. stone, element, narcotic…" value="arrow" spellcheck="false">
-@@ -20,1 +20,14 @@
+@@ -19,1 +19,14 @@
 -<div class="help">Type part of the item’s name. It’s added with its normal stack size, ready to change.</div>
 +<div class="crpick">
 +<div class="crprow">
@@ -1505,16 +1499,16 @@ exports[`Stack sizes: copies, change, normal, ignore the multiplier, add, set ma
 @@ -3,1 +3,1 @@
 -toast: The stack size must be a whole number of 1 or more.
 +toast: Added Stone Arrow. Set its stack size, then click Save.
-@@ -14,1 +14,1 @@
+@@ -13,1 +13,1 @@
 -<div class="help mb-8">2 items</div>
 +<div class="help mb-8">3 items</div>
-@@ -45,0 +45,5 @@
+@@ -44,0 +44,5 @@
 +<div class="crrow">
 +<div class="crmain">
 +<div class="crname">
 +<b>Stone Arrow</b>
 +<span class="chip">Ammo</span>
-@@ -46,0 +51,12 @@
+@@ -45,0 +50,12 @@
 +<div class="crres mt-6 mb-2">Stack <input type="number" min="1" step="1" value="100" data-stmax="2" title="How many fit in one slot">
 +<label class="help" title="On: the stack is exactly this number. Off: ARK multiplies it by the server’s Item stack size multiplier.">
 +<input type="checkbox" data-stign="2" checked=""> Ignore the multiplier</label>
@@ -1527,7 +1521,7 @@ exports[`Stack sizes: copies, change, normal, ignore the multiplier, add, set ma
 +</div>
 +</div>
 +</div>
-@@ -48,1 +65,1 @@
+@@ -47,1 +64,1 @@
 -<div class="toolbar m-0 wrap">For the 1 item shown:
 +<div class="toolbar m-0 wrap">For the 2 items shown:
 `;

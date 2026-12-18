@@ -28,21 +28,21 @@ exports[`Discord bot: choose who may use the commands, save, check and remove th
 @@ -3,1 +3,1 @@
 -toast: Saved. The bot is connecting…
 +toast: Token removed.
-@@ -17,2 +17,1 @@
+@@ -16,2 +16,1 @@
 -<span class="chip run">Connected</span>
 -<span>
 +<span class="chip ">
-@@ -20,0 +19,1 @@
+@@ -19,0 +18,1 @@
 +<span>Not set up yet.</span>
-@@ -21,1 +21,0 @@
+@@ -20,1 +20,0 @@
 -<div class="note warn">The bot isn’t in any Discord server yet. Use <b>Invite the bot</b> below.</div>
-@@ -24,1 +23,1 @@
+@@ -23,1 +22,1 @@
 -<details class="dcsteps">
 +<details class="dcsteps" open="">
-@@ -43,1 +42,1 @@
+@@ -42,1 +41,1 @@
 -<div class="help">Saved (ends in <code>abcd</code>). Paste a new one only to replace it.</div>
 +<div class="help">From the Developer Portal: your app → Bot → Reset Token.</div>
-@@ -46,3 +45,1 @@
+@@ -45,3 +44,1 @@
 -<input type="password" id="dcToken" value="" placeholder="•••••••• (saved)" autocomplete="off" spellcheck="false">
 -<button type="button" class="btn small" id="dcCheck">Check token</button>
 -<button type="button" class="btn small" id="dcClear">Remove</button>
@@ -61,8 +61,7 @@ header: test-island | [test-island] | Discord bot | Running | Players | Backups 
 menu: Servers | New server | Clusters | *Discord bot* | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
-<div class="title-row">
-<h2 class="m-0">Discord bot</h2>
+<div class="title-row mb-8">
 <span class="grow">
 </span>
 <button type="button" class="btn small" id="dcBackBtn">← Back to Test Island</button>
@@ -265,7 +264,7 @@ exports[`Discord bot: choose who may use the commands, save, check and remove th
 @@ -3,1 +3,1 @@
 -toast: 
 +toast: Saved. Add your Discord user ID so you can use the commands.
-@@ -71,1 +71,2 @@
+@@ -70,1 +70,2 @@
 -<textarea id="dcUsers" rows="3" spellcheck="false" placeholder="e.g. 123456789012345678">100000000000000009</textarea>
 +<textarea id="dcUsers" rows="3" spellcheck="false" placeholder="e.g. 123456789012345678">
 +</textarea>
@@ -276,18 +275,18 @@ exports[`Discord bot: choose who may use the commands, save, check and remove th
 @@ -3,1 +3,1 @@
 -toast: 
 +toast: Saved. The bot is off.
-@@ -18,2 +18,1 @@
+@@ -17,2 +17,1 @@
 -<span>
 -</span>
 +<span>Switched off.</span>
-@@ -106,1 +105,1 @@
+@@ -105,1 +104,1 @@
 -<input type="checkbox" id="dcOn" aria-label="Bot on" checked="">
 +<input type="checkbox" id="dcOn" aria-label="Bot on">
 `;
 
 exports[`Discord bot: choose who may use the commands, save, check and remove the token 5`] = `
 (view 4, changed:
-@@ -55,24 +55,1 @@
+@@ -54,24 +54,1 @@
 -<div class="help">Only the Discord users and roles you list below. Everyone else is refused, even if Discord lets them type the command.</div>
 -</div>
 -<div class="ctl nwctl">
@@ -313,16 +312,16 @@ exports[`Discord bot: choose who may use the commands, save, check and remove th
 -<div class="lab">Roles</div>
 -<div class="help">Optional: anyone with one of these roles may use the commands. Role IDs, one per line (Server Settings → Roles → right-click a role → Copy Role ID).</div>
 +<div class="help">Discord decides: anyone who can see the channel and use the bot’s commands there. The manager doesn’t check any IDs.</div>
-@@ -81,2 +58,2 @@
+@@ -80,2 +57,2 @@
 -<textarea id="dcRoles" rows="2" spellcheck="false" placeholder="(none)">
 -</textarea>
 +<button type="button" class="btn " data-acc="list">Only people I list</button>
 +<button type="button" class="btn primary" data-acc="discord">Let Discord decide</button>
-@@ -87,0 +64,3 @@
+@@ -86,0 +63,3 @@
 +<div class="note">Control access in Discord: put the bot in a private channel that only the right people can see (and set <b>Only in this channel</b> below),
 +      and/or open <b>Server Settings → Integrations → your bot → Manage</b> to choose which roles and channels may use <code>/start</code>, <code>/stop</code>, <code>/restart</code>, <code>/save</code> and <code>/status</code>.
 +      Without that, <b>everyone</b> in your Discord server who can see a channel with the bot can start and stop your servers.</div>
-@@ -90,1 +70,1 @@
+@@ -89,1 +69,1 @@
 -<div class="help">Optional. A channel ID (right-click the channel → Copy Channel ID). Empty = any channel the bot can see.</div>
 +<div class="help">Recommended with “Let Discord decide”. A channel ID (right-click the channel → Copy Channel ID). Empty = any channel the bot can see.</div>
 `;
@@ -363,8 +362,7 @@ header: test-island | [test-island] | Discord bot | Running | Players | Backups 
 menu: Servers | New server | Clusters | *Discord bot* | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
-<div class="title-row">
-<h2 class="m-0">Discord bot</h2>
+<div class="title-row mb-8">
 <span class="grow">
 </span>
 <button type="button" class="btn small" id="dcBackBtn">← Back to Test Island</button>
@@ -558,7 +556,7 @@ exports[`Discord bot: the alert switches, the alert channel and a test message a
 @@ -3,1 +3,1 @@
 -toast: 
 +toast: Saved.
-@@ -125,1 +125,1 @@
+@@ -124,1 +124,1 @@
 -<input type="checkbox" data-al="crashes" aria-label="Crashes and the crash guard" checked="">
 +<input type="checkbox" data-al="crashes" aria-label="Crashes and the crash guard">
 `;

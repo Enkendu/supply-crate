@@ -494,7 +494,6 @@ header: test-island | [__new] | Discord bot | Running | Players | Backups | Laun
 menu: Servers | *New server* | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
-<h2 class="mt-4">New server</h2>
 <div class="note nwnote">Creates a normal server folder in <code>/servers</code>: <code>compose.yaml</code>, <code>server.env</code>, <code>config/</code>, <code>start.sh</code>, <code>stop.sh</code> and a README. It works on its own with <code>./start.sh</code> and <code>./stop.sh</code>, with or without the manager.</div>
 <h2>Name and map</h2>
 <div class="row">
@@ -653,13 +652,13 @@ question:
 
 exports[`New server: a failed first-start check can be overridden; the new server opens with a message 3`] = `
 (view 2, changed:
-@@ -22,1 +22,1 @@
+@@ -21,1 +21,1 @@
 -<div class="help">Folder in the servers folder. The container is called <code id="nwCtr">ark-…</code>.</div>
 +<div class="help">Folder in the servers folder. The container is called <code id="nwCtr">ark-two</code>.</div>
-@@ -25,1 +25,1 @@
+@@ -24,1 +24,1 @@
 -<input type="text" id="nwFolder" maxlength="64" value="" placeholder="made from the server name" spellcheck="false" autocomplete="off">
 +<input type="text" id="nwFolder" maxlength="64" value="" placeholder="two" spellcheck="false" autocomplete="off">
-@@ -152,0 +152,1 @@
+@@ -151,0 +151,1 @@
 +<div class="note ok nwnote">Ready. Creates <code>/servers/two</code> with container <code>ark-two</code>.</div>
 `;
 
@@ -672,20 +671,20 @@ exports[`New server: a failed first-start check can be overridden; the new serve
 +• Only 4 GB of memory free
 +
 +Create it and start it anyway? (To only create it, go back and untick “Start it now”.)
-@@ -155,1 +159,1 @@
+@@ -154,1 +158,1 @@
 -<button type="button" class="btn primary" id="nwCreate">Create server</button>
 +<button type="button" class="btn primary" id="nwCreate" disabled="">Creating…</button>
 `;
 
 exports[`New server: a failed first-start check can be overridden; the new server opens with a message 5`] = `
 (view 3, changed:
-@@ -14,1 +14,1 @@
+@@ -13,1 +13,1 @@
 -<input type="text" id="nwName" maxlength="80" value="" placeholder="e.g. Ragnarok Server" autocomplete="off">
 +<input type="text" id="nwName" maxlength="80" value="Two" placeholder="e.g. Ragnarok Server" autocomplete="off">
-@@ -140,1 +140,1 @@
+@@ -139,1 +139,1 @@
 -<input type="checkbox" id="nwStart" aria-label="Start it now">
 +<input type="checkbox" id="nwStart" aria-label="Start it now" checked="">
-@@ -155,1 +155,1 @@
+@@ -154,1 +154,1 @@
 -<button type="button" class="btn primary" id="nwCreate">Create server</button>
 +<button type="button" class="btn primary" id="nwCreate">Create and start</button>
 `;
@@ -699,7 +698,7 @@ exports[`New server: a failed first-start check can be overridden; the new serve
 +• Only 4 GB of memory free
 +
 +Create it and start it anyway? (To only create it, go back and untick “Start it now”.)
-@@ -155,1 +159,1 @@
+@@ -154,1 +158,1 @@
 -<button type="button" class="btn primary" id="nwCreate">Create and start</button>
 +<button type="button" class="btn primary" id="nwCreate" disabled="">Creating…</button>
 `;
@@ -797,7 +796,7 @@ exports[`New server: the form asks the manager for a plan and fills in maps, set
 
 exports[`New server: the form asks the manager for a plan and fills in maps, settings, mods, passwords and ports 10`] = `
 (view 9, changed:
-@@ -117,1 +117,1 @@
+@@ -116,1 +116,1 @@
 -<input type="text" id="nwJoin" value="" placeholder="(none)" spellcheck="false" autocomplete="off">
 +<input type="text" id="nwJoin" value="jtxFZ5Fmzx" placeholder="(none)" spellcheck="false" autocomplete="off">
 `;
@@ -807,26 +806,26 @@ exports[`New server: the form asks the manager for a plan and fills in maps, set
 @@ -3,1 +3,1 @@
 -toast: 
 +toast: Picked free ports.
-@@ -130,1 +130,1 @@
+@@ -129,1 +129,1 @@
 -<label class="nwp">Game<input type="number" id="nwGame" value="7900" min="1024" max="65534">
 +<label class="nwp">Game<input type="number" id="nwGame" value="7800" min="1024" max="65534">
-@@ -132,1 +132,1 @@
+@@ -131,1 +131,1 @@
 -<label class="nwp">Raw (game+1)<input type="number" id="nwRaw" value="7901" disabled="">
 +<label class="nwp">Raw (game+1)<input type="number" id="nwRaw" value="7801" disabled="">
 `;
 
 exports[`New server: the form asks the manager for a plan and fills in maps, settings, mods, passwords and ports 12`] = `
 (view 11, changed:
-@@ -33,1 +33,1 @@
+@@ -32,1 +32,1 @@
 -<div class="help">A fresh world, or bring one in from another server, a backup or an old install.</div>
 +<div class="help">Copies a world in before the first start: from one of your servers, a backup, or an old install in Archive/. The original is left untouched. Sets the map and suggests the mods it was played with; the save format’s launch option is set for you.</div>
-@@ -36,2 +36,3 @@
+@@ -35,2 +35,3 @@
 -<button type="button" class="btn primary" data-wm="">New world</button>
 -<button type="button" class="btn " data-wm="import">Import a world</button>
 +<button type="button" class="btn " data-wm="">New world</button>
 +<button type="button" class="btn primary" data-wm="import">Import a world</button>
 +<div class="flex-break">
-@@ -39,0 +40,10 @@
+@@ -38,0 +39,10 @@
 +<select class="btn" id="nwWorld">
 +<option value="">Choose a world…</option>
 +<optgroup label="Your servers">
@@ -837,10 +836,10 @@ exports[`New server: the form asks the manager for a plan and fills in maps, set
 +</optgroup>
 +</select>
 +</div>
-@@ -151,1 +162,1 @@
+@@ -150,1 +161,1 @@
 -<input type="checkbox" id="nwStart" aria-label="Start it now">
 +<input type="checkbox" id="nwStart" aria-label="Start it now" checked="">
-@@ -166,1 +177,1 @@
+@@ -165,1 +176,1 @@
 -<button type="button" class="btn primary" id="nwCreate">Create server</button>
 +<button type="button" class="btn primary" id="nwCreate">Create and start</button>
 `;
@@ -854,23 +853,23 @@ exports[`New server: the form asks the manager for a plan and fills in maps, set
 
 exports[`New server: the form asks the manager for a plan and fills in maps, settings, mods, passwords and ports 14`] = `
 (view 12, changed:
-@@ -43,1 +43,1 @@
+@@ -42,1 +42,1 @@
 -<option value="server:test-center">Test Center: current world (TheCenter)</option>
 +<option value="server:test-center" selected="">Test Center: current world (TheCenter)</option>
-@@ -53,0 +53,1 @@
+@@ -52,0 +52,1 @@
 +<div class="note">Map <b>TheCenter</b> · saved Jan 15, 2027, 06:00 AM · 50.0 MB · 2 players, 1 tribe · classic save format · no mods</div>
-@@ -56,1 +57,1 @@
+@@ -55,1 +56,1 @@
 -<div class="help">Mod maps: choose “Mod map” and give the map’s name and its Workshop ID.</div>
 +<div class="help">Set by the world you’re importing.</div>
-@@ -59,1 +60,1 @@
+@@ -58,1 +59,1 @@
 -<select class="btn" id="nwMap" aria-label="Map">
 +<select class="btn" id="nwMap" aria-label="Map" disabled="">
-@@ -61,2 +62,2 @@
+@@ -60,2 +61,2 @@
 -<option value="TheCenter">The Center</option>
 -<option value="__mod" selected="">Mod map…</option>
 +<option value="TheCenter" selected="">The Center</option>
 +<option value="__mod">Mod map…</option>
-@@ -68,12 +69,0 @@
+@@ -67,12 +68,0 @@
 -<div class="row">
 -<div>
 -<div class="lab">Mod map</div>
@@ -883,24 +882,24 @@ exports[`New server: the form asks the manager for a plan and fills in maps, set
 -<div>
 -</div>
 -</div>
-@@ -102,2 +91,2 @@
+@@ -101,2 +90,2 @@
 -<textarea id="nwMods" rows="3" spellcheck="false" placeholder="e.g. 731604991">111111111
 -https://steamcommunity.com/sharedfiles/filedetails/?id=222222222 nonsense</textarea>
 +<textarea id="nwMods" rows="3" spellcheck="false" placeholder="e.g. 731604991">
 +</textarea>
-@@ -177,1 +166,1 @@
+@@ -176,1 +165,1 @@
 -<button type="button" class="btn primary" id="nwCreate">Create and start</button>
 +<button type="button" class="btn primary" id="nwCreate">Create, import and start</button>
 `;
 
 exports[`New server: the form asks the manager for a plan and fills in maps, settings, mods, passwords and ports 15`] = `
 (view 11, changed:
-@@ -50,2 +50,2 @@
+@@ -49,2 +49,2 @@
 -<option value="TheCenter">The Center</option>
 -<option value="__mod" selected="">Mod map…</option>
 +<option value="TheCenter" selected="">The Center</option>
 +<option value="__mod">Mod map…</option>
-@@ -57,12 +57,0 @@
+@@ -56,12 +56,0 @@
 -<div class="row">
 -<div>
 -<div class="lab">Mod map</div>
@@ -913,15 +912,15 @@ exports[`New server: the form asks the manager for a plan and fills in maps, set
 -<div>
 -</div>
 -</div>
-@@ -91,2 +79,2 @@
+@@ -90,2 +78,2 @@
 -<textarea id="nwMods" rows="3" spellcheck="false" placeholder="e.g. 731604991">111111111
 -https://steamcommunity.com/sharedfiles/filedetails/?id=222222222 nonsense</textarea>
 +<textarea id="nwMods" rows="3" spellcheck="false" placeholder="e.g. 731604991">
 +</textarea>
-@@ -151,1 +139,1 @@
+@@ -150,1 +138,1 @@
 -<input type="checkbox" id="nwStart" aria-label="Start it now">
 +<input type="checkbox" id="nwStart" aria-label="Start it now" checked="">
-@@ -166,1 +154,1 @@
+@@ -165,1 +153,1 @@
 -<button type="button" class="btn primary" id="nwCreate">Create server</button>
 +<button type="button" class="btn primary" id="nwCreate">Create and start</button>
 `;
@@ -935,24 +934,24 @@ exports[`New server: the form asks the manager for a plan and fills in maps, set
 
 exports[`New server: the form asks the manager for a plan and fills in maps, settings, mods, passwords and ports 17`] = `
 (view 15, changed:
-@@ -14,1 +14,1 @@
+@@ -13,1 +13,1 @@
 -<input type="text" id="nwName" maxlength="80" value="My Server" placeholder="e.g. Ragnarok Server" autocomplete="off">
 +<input type="text" id="nwName" maxlength="80" value="" placeholder="e.g. Ragnarok Server" autocomplete="off">
-@@ -49,2 +49,2 @@
+@@ -48,2 +48,2 @@
 -<option value="TheIsland">The Island</option>
 -<option value="TheCenter" selected="">The Center</option>
 +<option value="TheIsland" selected="">The Island</option>
 +<option value="TheCenter">The Center</option>
-@@ -93,1 +93,1 @@
+@@ -92,1 +92,1 @@
 -<input type="text" id="nwAdmin" aria-label="Admin password" value="K9rAj6h9Y8JZ85ZV" spellcheck="false" autocomplete="off">
 +<input type="text" id="nwAdmin" aria-label="Admin password" value="generatedpass123" spellcheck="false" autocomplete="off">
-@@ -105,1 +105,1 @@
+@@ -104,1 +104,1 @@
 -<input type="text" id="nwJoin" value="jtxFZ5Fmzx" placeholder="(none)" spellcheck="false" autocomplete="off">
 +<input type="text" id="nwJoin" value="" placeholder="(none)" spellcheck="false" autocomplete="off">
-@@ -139,1 +139,1 @@
+@@ -138,1 +138,1 @@
 -<input type="checkbox" id="nwStart" aria-label="Start it now" checked="">
 +<input type="checkbox" id="nwStart" aria-label="Start it now">
-@@ -154,1 +154,1 @@
+@@ -153,1 +153,1 @@
 -<button type="button" class="btn primary" id="nwCreate">Create and start</button>
 +<button type="button" class="btn primary" id="nwCreate">Create server</button>
 `;
@@ -969,7 +968,6 @@ header: test-island | [__new] | Discord bot | Running | Players | Backups | Laun
 menu: Servers | *New server* | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
-<h2 class="mt-4">New server</h2>
 <div class="note nwnote">Creates a normal server folder in <code>/servers</code>: <code>compose.yaml</code>, <code>server.env</code>, <code>config/</code>, <code>start.sh</code>, <code>stop.sh</code> and a README. It works on its own with <code>./start.sh</code> and <code>./stop.sh</code>, with or without the manager.</div>
 <h2>Name and map</h2>
 <div class="row">
@@ -1128,28 +1126,28 @@ question:
 
 exports[`New server: the form asks the manager for a plan and fills in maps, settings, mods, passwords and ports 3`] = `
 (view 2, changed:
-@@ -22,1 +22,1 @@
+@@ -21,1 +21,1 @@
 -<div class="help">Folder in the servers folder. The container is called <code id="nwCtr">ark-…</code>.</div>
 +<div class="help">Folder in the servers folder. The container is called <code id="nwCtr">ark-my-server</code>.</div>
-@@ -25,1 +25,1 @@
+@@ -24,1 +24,1 @@
 -<input type="text" id="nwFolder" maxlength="64" value="" placeholder="made from the server name" spellcheck="false" autocomplete="off">
 +<input type="text" id="nwFolder" maxlength="64" value="" placeholder="my-server" spellcheck="false" autocomplete="off">
-@@ -152,0 +152,1 @@
+@@ -151,0 +151,1 @@
 +<div class="note ok nwnote">Ready. Creates <code>/servers/my-server</code> with container <code>ark-my-server</code>.</div>
 `;
 
 exports[`New server: the form asks the manager for a plan and fills in maps, settings, mods, passwords and ports 4`] = `
 (view 3, changed:
-@@ -14,1 +14,1 @@
+@@ -13,1 +13,1 @@
 -<input type="text" id="nwName" maxlength="80" value="" placeholder="e.g. Ragnarok Server" autocomplete="off">
 +<input type="text" id="nwName" maxlength="80" value="My Server" placeholder="e.g. Ragnarok Server" autocomplete="off">
-@@ -49,1 +49,1 @@
+@@ -48,1 +48,1 @@
 -<option value="TheIsland" selected="">The Island</option>
 +<option value="TheIsland">The Island</option>
-@@ -51,1 +51,1 @@
+@@ -50,1 +50,1 @@
 -<option value="__mod">Mod map…</option>
 +<option value="__mod" selected="">Mod map…</option>
-@@ -53,0 +53,12 @@
+@@ -52,0 +52,12 @@
 +</div>
 +<div>
 +</div>
@@ -1166,28 +1164,28 @@ exports[`New server: the form asks the manager for a plan and fills in maps, set
 
 exports[`New server: the form asks the manager for a plan and fills in maps, settings, mods, passwords and ports 5`] = `
 (view 4, changed:
-@@ -63,2 +63,2 @@
+@@ -62,2 +62,2 @@
 -<input class="max-w-200" type="text" id="nwMapName" value="" placeholder="Map name" spellcheck="false">
 -<input type="text" id="nwMapMod" value="" placeholder="Workshop ID or link" spellcheck="false">
 +<input class="max-w-200" type="text" id="nwMapName" value="Caballus_P" placeholder="Map name" spellcheck="false">
 +<input type="text" id="nwMapMod" value="123456789" placeholder="Workshop ID or link" spellcheck="false">
-@@ -73,1 +73,1 @@
+@@ -72,1 +72,1 @@
 -<div class="help">Fresh settings: the game’s defaults. Change anything afterwards in the editor.</div>
 +<div class="help">Copies Test Center’s GameUserSettings.ini, Game.ini, max players, launch options and Docker settings. Never copied: passwords, ports, the world, players or tribes.</div>
-@@ -79,1 +79,1 @@
+@@ -78,1 +78,1 @@
 -<option value="test-center">Copy from Test Center (TheIsland)</option>
 +<option value="test-center" selected="">Copy from Test Center (TheIsland)</option>
-@@ -131,1 +131,1 @@
+@@ -130,1 +130,1 @@
 -<label class="nwp">Game<input type="number" id="nwGame" value="7800" min="1024" max="65534">
 +<label class="nwp">Game<input type="number" id="nwGame" value="7900" min="1024" max="65534">
-@@ -133,1 +133,1 @@
+@@ -132,1 +132,1 @@
 -<label class="nwp">Raw (game+1)<input type="number" id="nwRaw" value="7801" disabled="">
 +<label class="nwp">Raw (game+1)<input type="number" id="nwRaw" value="7901" disabled="">
 `;
 
 exports[`New server: the form asks the manager for a plan and fills in maps, settings, mods, passwords and ports 6`] = `
 (view 5, changed:
-@@ -93,2 +93,1 @@
+@@ -92,2 +92,1 @@
 -<div id="nwModNames" class="help full-width">
 -</div>
 +<div id="nwModNames" class="help full-width">1. Test Mod One · 2. Test Mod Two</div>
@@ -1202,13 +1200,13 @@ exports[`New server: the form asks the manager for a plan and fills in maps, set
 
 exports[`New server: the form asks the manager for a plan and fills in maps, settings, mods, passwords and ports 8`] = `
 (view 6, changed:
-@@ -73,1 +73,1 @@
+@@ -72,1 +72,1 @@
 -<div class="help">Copies Test Center’s GameUserSettings.ini, Game.ini, max players, launch options and Docker settings. Never copied: passwords, ports, the world, players or tribes.</div>
 +<div class="help">Fresh settings: the game’s defaults. Change anything afterwards in the editor.</div>
-@@ -79,1 +79,1 @@
+@@ -78,1 +78,1 @@
 -<option value="test-center" selected="">Copy from Test Center (TheIsland)</option>
 +<option value="test-center">Copy from Test Center (TheIsland)</option>
-@@ -91,2 +91,2 @@
+@@ -90,2 +90,2 @@
 -<textarea id="nwMods" rows="3" spellcheck="false" placeholder="e.g. 731604991">
 -</textarea>
 +<textarea id="nwMods" rows="3" spellcheck="false" placeholder="e.g. 731604991">111111111
@@ -1217,7 +1215,7 @@ exports[`New server: the form asks the manager for a plan and fills in maps, set
 
 exports[`New server: the form asks the manager for a plan and fills in maps, settings, mods, passwords and ports 9`] = `
 (view 8, changed:
-@@ -105,1 +105,1 @@
+@@ -104,1 +104,1 @@
 -<input type="text" id="nwAdmin" aria-label="Admin password" value="generatedpass123" spellcheck="false" autocomplete="off">
 +<input type="text" id="nwAdmin" aria-label="Admin password" value="K9rAj6h9Y8JZ85ZV" spellcheck="false" autocomplete="off">
 `;

@@ -137,7 +137,6 @@ header: test-island | [test-island] | Discord bot | Running | Players | Backups 
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Give a percentage from 0 to 100, or leave it empty for no limit.
 question: 
-<h2 class="mt-4">Dino spawns</h2>
 <div class="note">Change which creatures spawn and how often. Changes take effect after <b>Save</b> and a <b>Restart</b>. Creatures already in the world stay until they die or the wild creatures are wiped (the console command <code>DestroyWildDinos</code>).</div>
 <div class="help mb-10">Item names, normal recipes and stack sizes come from this server’s game files and its mod (2 items, 3 craftable). <a href="#" id="gdRescan">Read them again</a> after a game or mod update. Mods read: TestMod. Not read yet, because the server hasn’t downloaded them: Mod 222222. They are read once it has.</div>
 <h2>Spawn more or less</h2>
@@ -315,7 +314,6 @@ header: test-island | [test-island] | Discord bot | Running | Players | Backups 
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type an item class name first, like PrimalItemResource_Stone_C.
 question: 
-<h2 class="mt-4">Dino spawns</h2>
 <div class="note">Change which creatures spawn and how often. Changes take effect after <b>Save</b> and a <b>Restart</b>. Creatures already in the world stay until they die or the wild creatures are wiped (the console command <code>DestroyWildDinos</code>).</div>
 <div class="help mb-10">Item names, normal recipes and stack sizes come from this server’s game files and its mod (2 items, 3 craftable). <a href="#" id="gdRescan">Read them again</a> after a game or mod update. Mods read: TestMod. Not read yet, because the server hasn’t downloaded them: Mod 222222. They are read once it has.</div>
 <h2>Spawn more or less</h2>
@@ -392,7 +390,7 @@ question:
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 10`] = `
 (view 9, changed:
-@@ -50,0 +50,7 @@
+@@ -49,0 +49,7 @@
 +<div class="mssec mt-6 mb-10">
 +<div class="toolbar m-0 mb-6">
 +<input type="search" id="dsPickQ" placeholder="Search creatures, e.g. rex, raptor, wyvern…" value="" spellcheck="false">
@@ -404,10 +402,10 @@ exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 11`] = `
 (view 10, changed:
-@@ -52,1 +52,1 @@
+@@ -51,1 +51,1 @@
 -<input type="search" id="dsPickQ" placeholder="Search creatures, e.g. rex, raptor, wyvern…" value="" spellcheck="false">
 +<input type="search" id="dsPickQ" placeholder="Search creatures, e.g. rex, raptor, wyvern…" value="raptor" spellcheck="false">
-@@ -55,0 +55,11 @@
+@@ -54,0 +54,11 @@
 +</div>
 +<div class="crpick">
 +<div class="crprow">
@@ -437,10 +435,10 @@ exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 14`] = `
 (view 13, changed:
-@@ -52,1 +52,1 @@
+@@ -51,1 +51,1 @@
 -<input type="search" id="dsPickQ" placeholder="Search creatures, e.g. rex, raptor, wyvern…" value="" spellcheck="false">
 +<input type="search" id="dsPickQ" placeholder="Search creatures, e.g. rex, raptor, wyvern…" value="not a tag!" spellcheck="false">
-@@ -56,0 +56,1 @@
+@@ -55,0 +55,1 @@
 +<div class="help">No creature matches. Mod creature? Type its class name and click <b>Add by class name</b>.</div>
 `;
 
@@ -453,7 +451,7 @@ exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 16`] = `
 (view 15, changed:
-@@ -52,1 +52,1 @@
+@@ -51,1 +51,1 @@
 -<input type="search" id="dsPickQ" placeholder="Search creatures, e.g. rex, raptor, wyvern…" value="not a tag!" spellcheck="false">
 +<input type="search" id="dsPickQ" placeholder="Search creatures, e.g. rex, raptor, wyvern…" value="Wyvern" spellcheck="false">
 `;
@@ -463,7 +461,7 @@ exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures
 @@ -3,1 +3,1 @@
 -toast: Raptor is already listed.
 +toast: Type the creature’s tag (letters, numbers and _), e.g. Rex.
-@@ -44,0 +44,17 @@
+@@ -43,0 +43,17 @@
 +</div>
 +</div>
 +<div class="crrow">
@@ -492,7 +490,7 @@ exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 19`] = `
 (view 18, changed:
-@@ -72,0 +72,7 @@
+@@ -71,0 +71,7 @@
 +<div class="mssec mt-6 mb-10">
 +<div class="toolbar m-0 mb-6">
 +<input type="search" id="dsPickQ" placeholder="Search creatures, e.g. rex, raptor, wyvern…" value="" spellcheck="false">
@@ -511,16 +509,16 @@ exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 20`] = `
 (view 19, changed:
-@@ -74,1 +74,1 @@
+@@ -73,1 +73,1 @@
 -<input type="search" id="dsPickQ" placeholder="Search creatures, e.g. rex, raptor, wyvern…" value="" spellcheck="false">
 +<input type="search" id="dsPickQ" placeholder="Search creatures, e.g. rex, raptor, wyvern…" value="/Game/Mods/X/Wyvern_Character_BP_Fire" spellcheck="false">
-@@ -78,0 +78,1 @@
+@@ -77,0 +77,1 @@
 +<div class="help">No creature matches. Mod creature? Type its class name and click <b>Add by class name</b>.</div>
 `;
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 21`] = `
 (view 18, changed:
-@@ -68,0 +68,14 @@
+@@ -67,0 +67,14 @@
 +<div class="crrow">
 +<div class="crmain">
 +<div class="crname">
@@ -539,7 +537,7 @@ exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 22`] = `
 (view 21, changed:
-@@ -86,0 +86,7 @@
+@@ -85,0 +85,7 @@
 +<div class="mssec mt-6 mb-10">
 +<div class="toolbar m-0 mb-6">
 +<input type="search" id="dsPickQ" placeholder="Search creatures, e.g. rex, raptor, wyvern…" value="" spellcheck="false">
@@ -551,10 +549,10 @@ exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 23`] = `
 (view 22, changed:
-@@ -88,1 +88,1 @@
+@@ -87,1 +87,1 @@
 -<input type="search" id="dsPickQ" placeholder="Search creatures, e.g. rex, raptor, wyvern…" value="" spellcheck="false">
 +<input type="search" id="dsPickQ" placeholder="Search creatures, e.g. rex, raptor, wyvern…" value="dodo" spellcheck="false">
-@@ -91,0 +91,11 @@
+@@ -90,0 +90,11 @@
 +</div>
 +<div class="crpick">
 +<div class="crprow">
@@ -577,7 +575,7 @@ exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 25`] = `
 (view 24, changed:
-@@ -82,0 +82,7 @@
+@@ -81,0 +81,7 @@
 +<div class="mssec mt-6 mb-10">
 +<div class="toolbar m-0 mb-6">
 +<input type="search" id="dsPickQ" placeholder="Search creatures, e.g. rex, raptor, wyvern…" value="" spellcheck="false">
@@ -589,10 +587,10 @@ exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 26`] = `
 (view 25, changed:
-@@ -84,1 +84,1 @@
+@@ -83,1 +83,1 @@
 -<input type="search" id="dsPickQ" placeholder="Search creatures, e.g. rex, raptor, wyvern…" value="" spellcheck="false">
 +<input type="search" id="dsPickQ" placeholder="Search creatures, e.g. rex, raptor, wyvern…" value="rex" spellcheck="false">
-@@ -87,0 +87,11 @@
+@@ -86,0 +86,11 @@
 +</div>
 +<div class="crpick">
 +<div class="crprow">
@@ -608,13 +606,13 @@ exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 27`] = `
 (view 24, changed:
-@@ -73,1 +73,1 @@
+@@ -72,1 +72,1 @@
 -<span class="chip bad">Doesn’t spawn</span>
 +<b>Rex</b>
-@@ -75,1 +75,1 @@
+@@ -74,1 +74,1 @@
 -<div class="key">Wyvern_Character_BP_Fire_C</div>
 +<div class="key">Wyvern_Character_BP_Fire_C → Rex_Character_BP_C</div>
-@@ -78,1 +78,2 @@
+@@ -77,1 +77,2 @@
 -<button type="button" class="btn small" data-dsreplto="1">Replace with…</button>
 +<button type="button" class="btn small" data-dsreplto="1">Change</button>
 +<button type="button" class="btn small" data-dsreplnone="1">Remove instead</button>
@@ -626,7 +624,7 @@ exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 29`] = `
 (view 24, changed:
-@@ -68,14 +68,0 @@
+@@ -67,14 +67,0 @@
 -<div class="crrow">
 -<div class="crmain">
 -<div class="crname">
@@ -645,14 +643,14 @@ exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 3`] = `
 (view 2, changed:
-@@ -16,1 +16,1 @@
+@@ -15,1 +15,1 @@
 -<div class="crres mt-6">Spawns ×<input type="number" min="0" step="any" data-dsm="0" data-k="SpawnWeightMultiplier" value="2" title="1 = normal, 2 = twice as often, 0.5 = half as often">
 +<div class="crres mt-6">Spawns ×<input type="number" min="0" step="any" data-dsm="0" data-k="SpawnWeightMultiplier" value="3" title="1 = normal, 2 = twice as often, 0.5 = half as often">
 `;
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 30`] = `
 (view 29, changed:
-@@ -72,0 +72,7 @@
+@@ -71,0 +71,7 @@
 +<div class="mssec mt-6 mb-10">
 +<div class="toolbar m-0 mb-6">
 +<input type="search" id="dsPickQ" placeholder="Search creatures, e.g. rex, raptor, wyvern…" value="" spellcheck="false">
@@ -668,17 +666,17 @@ exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 32`] = `
 (view 29, changed:
-@@ -75,1 +75,1 @@
+@@ -74,1 +74,1 @@
 -<input type="search" id="dsQ" placeholder="Search areas or creatures, e.g. beach, rex, cave…" value="">
 +<input type="search" id="dsQ" placeholder="Search areas or creatures, e.g. beach, rex, cave…" value="beach">
-@@ -77,1 +77,1 @@
+@@ -76,1 +76,1 @@
 -<div class="help mb-8">1 spawn area</div>
 +<div class="help mb-8">1 spawn area · 1 shown</div>
 `;
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 4`] = `
 (view 3, changed:
-@@ -19,2 +19,3 @@
+@@ -18,2 +18,3 @@
 -<input type="checkbox" data-dsm="0" data-k="OverrideSpawnLimitPercentage"> At most</label>
 -<span class="help">… of a spawn area</span>
 +<input type="checkbox" data-dsm="0" data-k="OverrideSpawnLimitPercentage" checked=""> At most</label>
@@ -695,14 +693,14 @@ exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 6`] = `
 (view 5, changed:
-@@ -20,1 +20,1 @@
+@@ -19,1 +19,1 @@
 -<input type="number" min="0" max="100" step="any" data-dsm="0" data-k="SpawnLimitPercentage" value="10">
 +<input type="number" min="0" max="100" step="any" data-dsm="0" data-k="SpawnLimitPercentage" value="25">
 `;
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 7`] = `
 (view 6, changed:
-@@ -33,0 +33,7 @@
+@@ -32,0 +32,7 @@
 +<div class="mssec mt-6 mb-10">
 +<div class="toolbar m-0 mb-6">
 +<input type="search" id="dsPickQ" placeholder="Search creatures, e.g. rex, raptor, wyvern…" value="" spellcheck="false">
@@ -714,10 +712,10 @@ exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 8`] = `
 (view 7, changed:
-@@ -35,1 +35,1 @@
+@@ -34,1 +34,1 @@
 -<input type="search" id="dsPickQ" placeholder="Search creatures, e.g. rex, raptor, wyvern…" value="" spellcheck="false">
 +<input type="search" id="dsPickQ" placeholder="Search creatures, e.g. rex, raptor, wyvern…" value="rex" spellcheck="false">
-@@ -38,0 +38,11 @@
+@@ -37,0 +37,11 @@
 +</div>
 +<div class="crpick">
 +<div class="crprow">
@@ -733,7 +731,7 @@ exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures
 
 exports[`Dino spawns: spawn more or less, replace everywhere, and pick creatures 9`] = `
 (view 6, changed:
-@@ -29,0 +29,17 @@
+@@ -28,0 +28,17 @@
 +<div class="crrow">
 +<div class="crmain">
 +<div class="crname">
@@ -758,7 +756,6 @@ header: test-island | [test-island] | Discord bot | Running | Players | Backups 
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type an item class name first, like PrimalItemResource_Stone_C.
 question: 
-<h2 class="mt-4">Loot crates</h2>
 <div class="note">Change what supply drops (beacons), cave crates and ocean crates give. Open a crate to see its normal loot, read from this server’s game files, then change it or add to it. Changes take effect after <b>Save</b> and a <b>Restart</b>. Stored in Game.ini as <code>ConfigOverrideSupplyCrateItems</code>.</div>
 <div class="help mb-10">Item names, normal recipes and stack sizes come from this server’s game files and its mod (2 items, 3 craftable). <a href="#" id="gdRescan">Read them again</a> after a game or mod update. Mods read: TestMod. Not read yet, because the server hasn’t downloaded them: Mod 222222. They are read once it has.</div>
 <div class="toolbar">
@@ -789,7 +786,7 @@ question:
 
 exports[`Loot crates: add a crate by its class name 2`] = `
 (view 1, changed:
-@@ -12,0 +12,9 @@
+@@ -11,0 +11,9 @@
 +<div class="mssec">
 +<b>Add a crate by its class name</b>
 +<div class="help mt-6 mb-8">For mod crates, or crates of maps whose files aren’t installed. It looks like <code>SupplyCrate_Level03_C</code>.</div>
@@ -862,10 +859,10 @@ question:
 
 exports[`Loot crates: add a crate by its class name 6`] = `
 (view 1, changed:
-@@ -12,1 +12,1 @@
+@@ -11,1 +11,1 @@
 -<div class="help mb-8">1 crate · 1 changed</div>
 +<div class="help mb-8">2 crates · 2 changed</div>
-@@ -14,0 +14,18 @@
+@@ -13,0 +13,18 @@
 +</div>
 +<h2>Other crates</h2>
 +<div class="crl">
@@ -888,7 +885,7 @@ exports[`Loot crates: add a crate by its class name 6`] = `
 
 exports[`Loot crates: add a crate by its class name 7`] = `
 (view 6, changed:
-@@ -12,0 +12,9 @@
+@@ -11,0 +11,9 @@
 +<div class="mssec">
 +<b>Add a crate by its class name</b>
 +<div class="help mt-6 mb-8">For mod crates, or crates of maps whose files aren’t installed. It looks like <code>SupplyCrate_Level03_C</code>.</div>
@@ -946,7 +943,6 @@ header: test-island | [test-island] | Discord bot | Running | Players | Backups 
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
-<h2 class="mt-4">Loot crates</h2>
 <div class="note">Change what supply drops (beacons), cave crates and ocean crates give. Open a crate to see its normal loot, read from this server’s game files, then change it or add to it. Changes take effect after <b>Save</b> and a <b>Restart</b>. Stored in Game.ini as <code>ConfigOverrideSupplyCrateItems</code>.</div>
 <div class="help mb-10">Item names, normal recipes and stack sizes come from this server’s game files and its mod (2 items, 3 craftable). <a href="#" id="gdRescan">Read them again</a> after a game or mod update. Mods read: TestMod. Not read yet, because the server hasn’t downloaded them: Mod 222222. They are read once it has.</div>
 <div class="toolbar">
@@ -1089,10 +1085,10 @@ exports[`Loot crates: open a changed crate and edit its sets, entries, items and
 
 exports[`Loot crates: open a changed crate and edit its sets, entries, items and numbers 2`] = `
 (view 1, changed:
-@@ -9,1 +9,1 @@
+@@ -8,1 +8,1 @@
 -<input type="search" id="ltQ" placeholder="Search crates, e.g. level 45, cave, ocean…" value="">
 +<input type="search" id="ltQ" placeholder="Search crates, e.g. level 45, cave, ocean…" value="level 3">
-@@ -12,1 +12,1 @@
+@@ -11,1 +11,1 @@
 -<div class="help mb-8">1 crate · 1 changed</div>
 +<div class="help mb-8">1 crate · 1 changed · 1 shown</div>
 `;
@@ -1343,7 +1339,6 @@ header: test-island | [test-island] | Discord bot | Running | Players | Backups 
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Type an item class name first, like PrimalItemResource_Stone_C.
 question: 
-<h2 class="mt-4">Loot crates</h2>
 <div class="note">Change what supply drops (beacons), cave crates and ocean crates give. Open a crate to see its normal loot, read from this server’s game files, then change it or add to it. Changes take effect after <b>Save</b> and a <b>Restart</b>. Stored in Game.ini as <code>ConfigOverrideSupplyCrateItems</code>.</div>
 <div class="help mb-10">Item names, normal recipes and stack sizes come from this server’s game files and its mod (2 items, 3 craftable). <a href="#" id="gdRescan">Read them again</a> after a game or mod update. Mods read: TestMod. Not read yet, because the server hasn’t downloaded them: Mod 222222. They are read once it has.</div>
 <div class="toolbar">

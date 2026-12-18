@@ -300,7 +300,7 @@ function craftingPageHtml() {
  * @returns {Html}
  */
 function craftingHeadHtml(list, dups) {
-  let h = html`<h2 class="mt-4">Crafting costs</h2>\n  <div class="note">Change what an item costs to craft. Each entry replaces the item’s whole recipe, so list every resource it should need. Works for mod items too.\n  Changes take effect after <b>Save</b> and ${state.mode === 'api' ? html`a <b>Restart</b>` : 'a restart'}. Stored in Game.ini as <code>${CRAFTING_COSTS_KEY}</code>.</div>`;
+  let h = html`<div class="note">Change what an item costs to craft. Each entry replaces the item’s whole recipe, so list every resource it should need. Works for mod items too.\n  Changes take effect after <b>Save</b> and ${state.mode === 'api' ? html`a <b>Restart</b>` : 'a restart'}. Stored in Game.ini as <code>${CRAFTING_COSTS_KEY}</code>.</div>`;
   const copies = dropExactCopies(list).gone;
   if (dups)
     h = html`${h}<div class="note warn">${dups} item${dups > 1 ? 's are' : ' is'} listed more than once. ARK uses only one recipe per item, so keep one entry and remove the others to be sure which one counts. They’re marked in red below.${

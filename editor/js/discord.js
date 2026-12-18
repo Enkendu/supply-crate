@@ -210,7 +210,7 @@ function discordIntroHtml(d) {
   const back = state.server
     ? `Back to ${state.servers.find((x) => x.id === state.server)?.name || state.server}`
     : 'Back';
-  return html`<div class="title-row"><h2 class="m-0">Discord bot</h2><span class="grow"></span><button type="button" class="btn small" id="dcBackBtn">← ${back}</button></div>\n  <div class="note">Start, stop, restart, save and check your servers from Discord with <code>/status</code>, <code>/start</code>, <code>/stop</code>, <code>/restart</code> and <code>/save</code>, from anywhere.\n  The bot connects <b>out</b> to Discord, like a browser does: nothing on this PC is opened to the internet and no router changes are needed.\n  It can only do those things, and only for the people you list below. Nothing to install.</div>\n  <h2>Status</h2><div id="dcStatus">${discordStatusHtml(d)}</div>`;
+  return html`<div class="title-row mb-8"><span class="grow"></span><button type="button" class="btn small" id="dcBackBtn">← ${back}</button></div>\n  <div class="note">Start, stop, restart, save and check your servers from Discord with <code>/status</code>, <code>/start</code>, <code>/stop</code>, <code>/restart</code> and <code>/save</code>, from anywhere.\n  The bot connects <b>out</b> to Discord, like a browser does: nothing on this PC is opened to the internet and no router changes are needed.\n  It can only do those things, and only for the people you list below. Nothing to install.</div>\n  <h2>Status</h2><div id="dcStatus">${discordStatusHtml(d)}</div>`;
 }
 /**
  * @param {DiscordSettings} d

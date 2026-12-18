@@ -40,7 +40,6 @@ header: test-island | [__new] | Discord bot | Running | Players | Backups | Laun
 menu: Servers | *New server* | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Made-up refusal
 question: 
-<h2 class="mt-4">New server</h2>
 <div class="note nwnote">Creates a normal server folder in <code>/servers</code>: <code>compose.yaml</code>, <code>server.env</code>, <code>config/</code>, <code>start.sh</code>, <code>stop.sh</code> and a README. It works on its own with <code>./start.sh</code> and <code>./stop.sh</code>, with or without the manager.</div>
 <h2>Name and map</h2>
 <div class="row">
@@ -199,9 +198,9 @@ question:
 
 exports[`actions the manager refuses show its reason 13`] = `
 (view 12, changed:
-@@ -152,0 +152,1 @@
+@@ -151,0 +151,1 @@
 +<div class="note bad">Made-up refusal</div>
-@@ -154,1 +155,1 @@
+@@ -153,1 +154,1 @@
 -<button type="button" class="btn primary" id="nwCreate">Create server</button>
 +<button type="button" class="btn primary" id="nwCreate" disabled="">Create server</button>
 `;
@@ -4567,7 +4566,6 @@ header: test-island | [test-island] | Discord bot | Running | Players | Backups 
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | *Crafting costs* | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
-<h2 class="mt-4">Crafting costs</h2>
 <div class="note">Change what an item costs to craft. Each entry replaces the item’s whole recipe, so list every resource it should need. Works for mod items too.
   Changes take effect after <b>Save</b> and a <b>Restart</b>. Stored in Game.ini as <code>ConfigOverrideItemCraftingCosts</code>.</div>
 <div class="toolbar">
@@ -4607,7 +4605,6 @@ header: test-island | [test-island] | Discord bot | Running | Players | Backups 
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | *Stack sizes* | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
-<h2 class="mt-4">Stack sizes</h2>
 <div class="note">Change how many of an item fit in one inventory slot. Works for mod items too. Changes take effect after <b>Save</b> and a <b>Restart</b>. Stored in Game.ini as <code>ConfigOverrideItemMaxQuantity</code>.
   <div class="mt-6">This server’s <b>Item stack size</b> multiplier is <b>×1</b> (<a href="#" data-stgomult="">Engrams &amp; Crafting</a>). It multiplies every normal stack size, and your numbers here too unless <b>Ignore the multiplier</b> is on.</div>
 </div>
@@ -4653,7 +4650,6 @@ header: test-island | [test-island] | Discord bot | Running | Players | Backups 
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | *Engrams* | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
-<h2 class="mt-4">Engrams</h2>
 <div class="note">Change the level and engram points an engram needs, hide it, or give it to every player for free at a level. Works for mod engrams too. Changes take effect after <b>Save</b> and a <b>Restart</b>. Stored in Game.ini as <code>OverrideNamedEngramEntries</code> and <code>EngramEntryAutoUnlocks</code>.</div>
 <div class="help mb-10">Item names, normal recipes and stack sizes come from this server’s game files and its mod (2 items, 3 craftable). <a href="#" id="gdRescan">Read them again</a> after a game or mod update. Mods read: TestMod. Not read yet, because the server hasn’t downloaded them: Mod 222222. They are read once it has.</div>
 <div class="toolbar">
@@ -4695,7 +4691,6 @@ header: test-island | [test-island] | Discord bot | Running | Players | Backups 
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
-<h2 class="mt-4">Loot crates</h2>
 <div class="note">Change what supply drops (beacons), cave crates and ocean crates give. Open a crate to see its normal loot, read from this server’s game files, then change it or add to it. Changes take effect after <b>Save</b> and a <b>Restart</b>. Stored in Game.ini as <code>ConfigOverrideSupplyCrateItems</code>.</div>
 <div class="help mb-10">Item names, normal recipes and stack sizes come from this server’s game files and its mod (2 items, 3 craftable). <a href="#" id="gdRescan">Read them again</a> after a game or mod update. Mods read: TestMod. Not read yet, because the server hasn’t downloaded them: Mod 222222. They are read once it has.</div>
 <div class="toolbar">
@@ -4729,7 +4724,6 @@ header: test-island | [test-island] | Discord bot | Running | Players | Backups 
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
-<h2 class="mt-4">Dino spawns</h2>
 <div class="note">Change which creatures spawn and how often. Changes take effect after <b>Save</b> and a <b>Restart</b>. Creatures already in the world stay until they die or the wild creatures are wiped (the console command <code>DestroyWildDinos</code>).</div>
 <div class="help mb-10">Item names, normal recipes and stack sizes come from this server’s game files and its mod (2 items, 3 craftable). <a href="#" id="gdRescan">Read them again</a> after a game or mod update. Mods read: TestMod. Not read yet, because the server hasn’t downloaded them: Mod 222222. They are read once it has.</div>
 <h2>Spawn more or less</h2>
@@ -5079,7 +5073,6 @@ header: test-island | [test-island] | Discord bot | Running | Players | Backups 
 menu: Servers | New server | *Clusters* | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
-<h2 class="mt-4">Clusters</h2>
 <div class="note">Servers in a cluster share a cluster folder, so players can take their character, items and dinos from one map to another.
   The wizard changes three files of each server (server.env, compose.yaml and GameUserSettings.ini); you see every change first and the old files are backed up.
   It never starts or stops a server: changes apply at each server's next start. The cluster folder, which holds what players have uploaded, is never deleted.</div>

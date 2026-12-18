@@ -23,7 +23,7 @@ test('New server: the form asks the manager for a plan and fills in maps, settin
   });
   try {
     await page.open('New server');
-    assert.match(page.text(), /New server/);
+    assert.match(page.$('#pageHead').textContent, /New server/);
     assert.equal(page.$('#nwAdmin').value, 'generatedpass123');
     assert.equal(page.$('#nwGame').value, '7800');
     await page.type('#nwName', 'My Server');

@@ -12,10 +12,9 @@ question:
 
 exports[`Discord bot: a failed load says why; with no server open, Back opens New server 3`] = `
 (view 2, changed:
-@@ -5,1 +5,197 @@
+@@ -5,1 +5,196 @@
 -<div class="note warn">Couldn’t load the Discord settings: Made-up failure</div>
-+<div class="title-row">
-+<h2 class="m-0">Discord bot</h2>
++<div class="title-row mb-8">
 +<span class="grow">
 +</span>
 +<button type="button" class="btn small" id="dcBackBtn">← Back to Test Island</button>
@@ -224,7 +223,7 @@ exports[`Discord bot: a failed load says why; with no server open, Back opens Ne
 -menu: Servers | New server | Clusters | *Discord bot* | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 +header: test-island | [__new] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
 +menu: Servers | New server | Clusters | *Discord bot* | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
-@@ -9,1 +9,1 @@
+@@ -8,1 +8,1 @@
 -<button type="button" class="btn small" id="dcBackBtn">← Back to Test Island</button>
 +<button type="button" class="btn small" id="dcBackBtn">← Back</button>
 `;
@@ -234,7 +233,6 @@ header: test-island | [__new] | Discord bot | Running | Players | Backups | Laun
 menu: Servers | *New server* | Clusters | Discord bot | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
-<h2 class="mt-4">New server</h2>
 <div class="note nwnote">Creates a normal server folder in <code>/servers</code>: <code>compose.yaml</code>, <code>server.env</code>, <code>config/</code>, <code>start.sh</code>, <code>stop.sh</code> and a README. It works on its own with <code>./start.sh</code> and <code>./stop.sh</code>, with or without the manager.</div>
 <h2>Name and map</h2>
 <div class="row">
@@ -713,8 +711,7 @@ header: test-island | [test-island] | Discord bot | Running | Players | Backups 
 menu: Servers | New server | Clusters | *Discord bot* | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
-<div class="title-row">
-<h2 class="m-0">Discord bot</h2>
+<div class="title-row mb-8">
 <span class="grow">
 </span>
 <button type="button" class="btn small" id="dcBackBtn">← Back to Test Island</button>
@@ -914,13 +911,13 @@ question:
 
 exports[`Discord bot: the 3 s refresh keeps what is being typed; it stops when the page is left 4`] = `
 (view 3, changed:
-@@ -17,3 +17,2 @@
+@@ -16,3 +16,2 @@
 -<span class="chip run">Connected</span>
 -<span>
 -</span>
 +<span class="chip bad">Not working</span>
 +<span>Made-up error.</span>
-@@ -21,1 +20,0 @@
+@@ -20,1 +19,0 @@
 -<div class="note warn">The bot isn’t in any Discord server yet. Use <b>Invite the bot</b> below.</div>
 `;
 
@@ -1085,7 +1082,7 @@ exports[`Discord bot: the status of each bot state, its Discord servers and its 
 
 exports[`Discord bot: the status of each bot state, its Discord servers and its recent activity 10`] = `
 (view 6, changed:
-@@ -21,0 +21,5 @@
+@@ -20,0 +20,5 @@
 +<details class="mt-8" id="dcLogBox">
 +<summary class="help">Recent activity (2)</summary>
 +<pre class="rmlog mt-6">10:05 second
@@ -1095,7 +1092,7 @@ exports[`Discord bot: the status of each bot state, its Discord servers and its 
 
 exports[`Discord bot: the status of each bot state, its Discord servers and its recent activity 11`] = `
 (view 10, changed:
-@@ -21,1 +21,1 @@
+@@ -20,1 +20,1 @@
 -<details class="mt-8" id="dcLogBox">
 +<details class="mt-8" open="" id="dcLogBox">
 `;
@@ -1109,8 +1106,7 @@ header: test-island | [test-island] | Discord bot | Running | Players | Backups 
 menu: Servers | New server | Clusters | *Discord bot* | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
-<div class="title-row">
-<h2 class="m-0">Discord bot</h2>
+<div class="title-row mb-8">
 <span class="grow">
 </span>
 <button type="button" class="btn small" id="dcBackBtn">← Back to Test Island</button>
@@ -1310,23 +1306,23 @@ question:
 
 exports[`Discord bot: the status of each bot state, its Discord servers and its recent activity 3`] = `
 (view 2, changed:
-@@ -21,1 +21,1 @@
+@@ -20,1 +20,1 @@
 -<div class="help">In Discord server: <b>Tribe A</b>. The commands are <code>/status</code>, <code>/start</code>, <code>/stop</code>, <code>/restart</code> and <code>/save</code>.</div>
 +<div class="help">In Discord servers: <b>Tribe A, Tribe B</b>. The commands are <code>/status</code>, <code>/start</code>, <code>/stop</code>, <code>/restart</code> and <code>/save</code>.</div>
 `;
 
 exports[`Discord bot: the status of each bot state, its Discord servers and its recent activity 4`] = `
 (view 2, changed:
-@@ -17,1 +17,1 @@
+@@ -16,1 +16,1 @@
 -<span class="chip run">Connected</span>
 +<span class="chip busy">Connecting…</span>
-@@ -21,1 +21,0 @@
+@@ -20,1 +20,0 @@
 -<div class="help">In Discord server: <b>Tribe A</b>. The commands are <code>/status</code>, <code>/start</code>, <code>/stop</code>, <code>/restart</code> and <code>/save</code>.</div>
 `;
 
 exports[`Discord bot: the status of each bot state, its Discord servers and its recent activity 5`] = `
 (view 4, changed:
-@@ -17,3 +17,2 @@
+@@ -16,3 +16,2 @@
 -<span class="chip busy">Connecting…</span>
 -<span>
 -</span>
@@ -1336,21 +1332,21 @@ exports[`Discord bot: the status of each bot state, its Discord servers and its 
 
 exports[`Discord bot: the status of each bot state, its Discord servers and its recent activity 6`] = `
 (view 4, changed:
-@@ -17,1 +17,1 @@
+@@ -16,1 +16,1 @@
 -<span class="chip busy">Connecting…</span>
 +<span class="chip off">Off</span>
 `;
 
 exports[`Discord bot: the status of each bot state, its Discord servers and its recent activity 7`] = `
 (view 6, changed:
-@@ -17,1 +17,1 @@
+@@ -16,1 +16,1 @@
 -<span class="chip off">Off</span>
 +<span class="chip ">made-up</span>
 `;
 
 exports[`Discord bot: the status of each bot state, its Discord servers and its recent activity 8`] = `
 (view 6, changed:
-@@ -18,2 +18,1 @@
+@@ -17,2 +17,1 @@
 -<span>
 -</span>
 +<span>Switched off.</span>
@@ -1358,10 +1354,10 @@ exports[`Discord bot: the status of each bot state, its Discord servers and its 
 
 exports[`Discord bot: the status of each bot state, its Discord servers and its recent activity 9`] = `
 (view 6, changed:
-@@ -17,2 +17,1 @@
+@@ -16,2 +16,1 @@
 -<span class="chip off">Off</span>
 -<span>
 +<span class="chip ">
-@@ -20,0 +19,1 @@
+@@ -19,0 +18,1 @@
 +<span>Not set up yet.</span>
 `;
