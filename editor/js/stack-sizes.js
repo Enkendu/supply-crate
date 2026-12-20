@@ -16,6 +16,9 @@ import {
   listen,
   onEachClick,
   focusField,
+  justAddedChipHtml,
+  justAddedFirst,
+  withJustAdded,
   emptyStateHtml,
 } from './components.js';
 import { registerPage } from './pages.js';
@@ -29,7 +32,7 @@ import { toast, updateSaveButton } from './settings-pages.js';
 
 const STACK_SIZE_KEY = 'ConfigOverrideItemMaxQuantity';
 /** The search box, whether the add picker is open, and its search. */
-const stackSizesState = { q: '', adding: false, pick: '' };
+const stackSizesState = { q: '', adding: false, pick: '', added: /** @type {string[]} */ ([]) };
 /**
  * One stack size override: the item, its stack size, and whether the server's multiplier is ignored.
  * @typedef {{ cls: string, max: number, ignore: boolean }} StackOverride
@@ -148,7 +151,11 @@ function stackSizesPageHtml() {
     q = stackSizesState.q.toLowerCase(),
     m = stackSizeMultiplier();
   const { count, dups } = countListedItems(list);
-  const shown = list.filter((e) => matchesStackSearch(e, q));
+  const shown = justAddedFirst(
+    list.filter((e) => matchesStackSearch(e, q)),
+    stackSizesState.added,
+    (e) => e.it?.cls,
+  );
   let h = html`${stackHeadHtml(list, dups, m)}<div class="help mb-8">${list.length} item${list.length === 1 ? '' : 's'}${q ? ` · ${shown.length} shown` : ''}</div>`;
   if (!list.length)
     h = html`${h}${emptyStateHtml(html`No stack size overrides yet. Click <b>Add an item</b>.`, 'stack')}`;
@@ -203,7 +210,7 @@ function stackRowHtml(i, it, count, m) {
       n && n.stack !== it.max
         ? html`<button type="button" class="btn small" data-stnormal="${i}" title="Set it back to ${formatInteger(n.stack)}">Normal</button>`
         : '';
-  return html`<div class="crrow"><div class="crmain"><div class="crname"><b>${itemName(it.cls)}</b><span class="chip">${itemKind(it.cls)}</span>${listedTimesChipHtml(count[it.cls.toLowerCase()])}</div>\n      <div class="crres mt-6 mb-2">Stack <input type="number" min="1" step="1" value="${Math.round(it.max)}" data-stmax="${i}" title="How many fit in one slot">\n        <label class="help" title="On: the stack is exactly this number. Off: ARK multiplies it by the server’s Item stack size multiplier."><input type="checkbox" data-stign="${i}" ${it.ignore ? 'checked' : ''}> Ignore the multiplier</label>\n        <span class="help">In game: ${inGameStackHtml(it)}${normalStackText(n, m)}</span></div>\n      ${noStack}\n      <div class="key">${it.cls}</div></div>\n      <div class="crbtns">${normalBtn}<button type="button" class="btn small" data-stdel="${i}">Remove</button></div></div>`;
+  return html`<div class="crrow"><div class="crmain"><div class="crname"><b>${itemName(it.cls)}</b><span class="chip">${itemKind(it.cls)}</span>${listedTimesChipHtml(count[it.cls.toLowerCase()])}${justAddedChipHtml(stackSizesState.added, it.cls)}</div>\n      <div class="crres mt-6 mb-2">Stack <input type="number" min="1" step="1" value="${Math.round(it.max)}" data-stmax="${i}" title="How many fit in one slot">\n        <label class="help" title="On: the stack is exactly this number. Off: ARK multiplies it by the server’s Item stack size multiplier."><input type="checkbox" data-stign="${i}" ${it.ignore ? 'checked' : ''}> Ignore the multiplier</label>\n        <span class="help">In game: ${inGameStackHtml(it)}${normalStackText(n, m)}</span></div>\n      ${noStack}\n      <div class="key">${it.cls}</div></div>\n      <div class="crbtns">${normalBtn}<button type="button" class="btn small" data-stdel="${i}">Remove</button></div></div>`;
 }
 /**
  * " · normal 100 (300 with ×3)", or '' when the normal stack size isn't known.
@@ -259,6 +266,7 @@ function addStackItem(cls, max) {
   const raws = list.map((x) => x.raw);
   raws.push(formatStackOverride({ cls, max, ignore: true }));
   writeStackOverrides(raws);
+  stackSizesState.added = withJustAdded(stackSizesState.added, cls);
   stackSizesState.adding = false;
   stackSizesState.pick = '';
   stackSizesState.q = '';
@@ -368,6 +376,9 @@ export function initStackSizes() {
     needsFiles: true,
     needsGameData: true,
     settingsLinks: true,
+    serverOpened: () => {
+      stackSizesState.added = [];
+    },
     html: stackSizesPageHtml,
     wire: wireStackSizesPage,
   });

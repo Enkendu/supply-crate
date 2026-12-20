@@ -31,6 +31,8 @@
   </div>
   <button type="button" class="btn" id="openDir" data-icon="folder" title="Pick a server folder (e.g. ArkServers/Island-Server)">Open server folder</button>
   <button type="button" class="btn" id="openFiles" data-icon="file" title="Pick INI files without folder access (Firefox)">Open files…</button>
+  <button type="button" class="btn" id="jumpOpen" data-icon="search" title="Go to a page or setting (Ctrl+K)">Go to…</button>
+  <button type="button" class="btn" id="undo" data-icon="undo" disabled title="Undo the last change (Ctrl+Z; Ctrl+Y redoes it)">Undo</button>
   <button type="button" class="btn primary" id="save" disabled>Save</button>
 </header>
 <div class="layout">
@@ -57,6 +59,12 @@
     <button type="button" class="btn primary" id="askOk">OK</button>
   </div>
 </dialog>
+<dialog class="ask jump" id="jump" aria-label="Go to a page or setting">
+  <input type="search" id="jumpQ" placeholder="Go to a page or setting…" aria-label="Go to a page or setting" spellcheck="false" autocomplete="off">
+  <div class="jump-list" id="jumpList"></div>
+  <div class="help">↑ ↓ pick · Enter go · Esc close</div>
+</dialog>
+
 <dialog class="ask review" id="review" aria-labelledby="reviewTitle">
   <h2 class="mt-0" id="reviewTitle">Changes to save</h2>
   <div class="help mb-8">Red lines are taken out, green lines are put in. The old files are backed up first.</div>

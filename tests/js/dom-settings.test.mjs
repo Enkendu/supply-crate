@@ -225,3 +225,57 @@ test('Save shows the changes first, then downloads the changed files', async () 
   assert.equal(page.$('#save').textContent, 'Save');
   assert.deepEqual(page.errors, []);
 });
+
+/** Press Ctrl+KEY on the page (not in a text box). */
+async function ctrlKey(key, shiftKey = false) {
+  page.document.dispatchEvent(
+    new page.window.KeyboardEvent('keydown', { key, ctrlKey: true, shiftKey, bubbles: true }),
+  );
+  await page.settle();
+}
+
+test('Undo, Ctrl+Z and Ctrl+Y take a change back and redo it', async () => {
+  // the page's clock stands still: move it on so this change isn't joined to the ones before (as one quick change)
+  page.window.eval('(() => { const t = Date.now() + 5000; Date.now = () => t; })()');
+  await page.open('Players');
+  const before = fileValue('G', 'XPMultiplier');
+  await page.type('input[type=number][data-id="c:XPMultiplier"]', '7');
+  assert.equal(fileValue('G', 'XPMultiplier'), '7.000000');
+  assert.equal(page.$('#undo').disabled, false);
+  await page.click('#undo');
+  assert.equal(fileValue('G', 'XPMultiplier'), before);
+  assert.match(page.toast(), /Undone\. Ctrl\+Y redoes it\./);
+  await ctrlKey('y');
+  assert.equal(fileValue('G', 'XPMultiplier'), '7.000000');
+  assert.equal(page.$('input[type=number][data-id="c:XPMultiplier"]').value, '7');
+  await ctrlKey('z');
+  assert.equal(fileValue('G', 'XPMultiplier'), before);
+  await ctrlKey('z', true);
+  assert.equal(fileValue('G', 'XPMultiplier'), '7.000000', 'Ctrl+Shift+Z redoes too');
+  await ctrlKey('y');
+  assert.equal(page.toast(), 'Nothing to redo.');
+});
+
+test('Go to… (Ctrl+K) finds pages and settings and goes there', async () => {
+  await ctrlKey('k');
+  assert.ok(page.$('#jump').open);
+  await page.type('#jumpQ', 'stack');
+  const rows = [...page.document.querySelectorAll('.jump-row')].map((b) => b.textContent);
+  assert.ok(rows.includes('Stack sizesPage'), rows.join(', '));
+  assert.ok(rows.includes('Item stack sizeEngrams & Crafting'), rows.join(', '));
+  const n = rows.indexOf('Item stack sizeEngrams & Crafting');
+  for (let i = 0; i < n; i++) await page.press('#jumpQ', 'ArrowDown');
+  assert.match(page.$('.jump-row.on').textContent, /Item stack size/);
+  await page.press('#jumpQ', 'Enter');
+  assert.equal(page.$('#jump').open, false);
+  assert.equal(state().cat, 'Engrams & Crafting');
+  assert.equal(page.document.activeElement, page.$('input[type=number][data-id="c:ItemStackSizeMultiplier"]'));
+  assert.ok(page.document.activeElement.closest('.row').classList.contains('flash'));
+
+  await page.click('#jumpOpen');
+  await page.type('#jumpQ', 'no such thing anywhere');
+  assert.match(page.$('#jumpList').textContent, /Nothing matches/);
+  await page.type('#jumpQ', 'raw files');
+  await page.click('[data-jump="0"]');
+  assert.equal(state().cat, 'Raw files');
+});

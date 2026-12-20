@@ -1,5 +1,5 @@
 exports[`every page with files opened from disk 1`] = `
-header: No server opened | Open server folder | Open files… | Save (off)
+header: No server opened | Open server folder | Open files… | Go to… | Undo (off) | Save (off)
 menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -16,7 +16,7 @@ question:
 `;
 
 exports[`every page with files opened from disk 10`] = `
-header: GameUserSettings.ini, Game.ini, server.env (download mode) | Open server folder | Open files… | Save (off)
+header: GameUserSettings.ini, Game.ini, server.env (download mode) | Open server folder | Open files… | Go to… | Undo (off) | Save (off)
 menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | *Structures* | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -683,7 +683,7 @@ question:
 `;
 
 exports[`every page with files opened from disk 11`] = `
-header: GameUserSettings.ini, Game.ini, server.env (download mode) | Open server folder | Open files… | Save (off)
+header: GameUserSettings.ini, Game.ini, server.env (download mode) | Open server folder | Open files… | Go to… | Undo (off) | Save (off)
 menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | *Engrams & Crafting* | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -807,7 +807,7 @@ question:
 `;
 
 exports[`every page with files opened from disk 12`] = `
-header: GameUserSettings.ini, Game.ini, server.env (download mode) | Open server folder | Open files… | Save (off)
+header: GameUserSettings.ini, Game.ini, server.env (download mode) | Open server folder | Open files… | Go to… | Undo (off) | Save (off)
 menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | *Transfers (Cross-ARK)* | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -1080,7 +1080,7 @@ question:
 `;
 
 exports[`every page with files opened from disk 13`] = `
-header: GameUserSettings.ini, Game.ini, server.env (download mode) | Open server folder | Open files… | Save (off)
+header: GameUserSettings.ini, Game.ini, server.env (download mode) | Open server folder | Open files… | Go to… | Undo (off) | Save (off)
 menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | *Genesis & Map-specific* | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -1199,7 +1199,7 @@ question:
 `;
 
 exports[`every page with files opened from disk 14`] = `
-header: GameUserSettings.ini, Game.ini, server.env (download mode) | Open server folder | Open files… | Save (off)
+header: GameUserSettings.ini, Game.ini, server.env (download mode) | Open server folder | Open files… | Go to… | Undo (off) | Save (off)
 menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | *Crafting costs* | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -1237,7 +1237,7 @@ question:
 `;
 
 exports[`every page with files opened from disk 15`] = `
-header: GameUserSettings.ini, Game.ini, server.env (download mode) | Open server folder | Open files… | Save (off)
+header: GameUserSettings.ini, Game.ini, server.env (download mode) | Open server folder | Open files… | Go to… | Undo (off) | Save (off)
 menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | *Stack sizes* | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -1280,7 +1280,7 @@ question:
 `;
 
 exports[`every page with files opened from disk 16`] = `
-header: GameUserSettings.ini, Game.ini, server.env (download mode) | Open server folder | Open files… | Save (off)
+header: GameUserSettings.ini, Game.ini, server.env (download mode) | Open server folder | Open files… | Go to… | Undo (off) | Save (off)
 menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | *Engrams* | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -1320,7 +1320,7 @@ question:
 `;
 
 exports[`every page with files opened from disk 17`] = `
-header: GameUserSettings.ini, Game.ini, server.env (download mode) | Open server folder | Open files… | Save (off)
+header: GameUserSettings.ini, Game.ini, server.env (download mode) | Open server folder | Open files… | Go to… | Undo (off) | Save (off)
 menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -1352,7 +1352,7 @@ question:
 `;
 
 exports[`every page with files opened from disk 18`] = `
-header: GameUserSettings.ini, Game.ini, server.env (download mode) | Open server folder | Open files… | Save (off)
+header: GameUserSettings.ini, Game.ini, server.env (download mode) | Open server folder | Open files… | Go to… | Undo (off) | Save (off)
 menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -1431,7 +1431,7 @@ question:
 `;
 
 exports[`every page with files opened from disk 19`] = `
-header: GameUserSettings.ini, Game.ini, server.env (download mode) | Open server folder | Open files… | Save (off)
+header: GameUserSettings.ini, Game.ini, server.env (download mode) | Open server folder | Open files… | Go to… | Undo (off) | Save (off)
 menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | *Stats multipliers* | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -1701,7 +1701,7 @@ question:
 `;
 
 exports[`every page with files opened from disk 2`] = `
-header: GameUserSettings.ini, Game.ini, server.env (download mode) | Open server folder | Open files… | Save (off)
+header: GameUserSettings.ini, Game.ini, server.env (download mode) | Open server folder | Open files… | Go to… | Undo (off) | Save (off)
 menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -2344,7 +2344,7 @@ question:
 `;
 
 exports[`every page with files opened from disk 20`] = `
-header: GameUserSettings.ini, Game.ini, server.env (download mode) | Open server folder | Open files… | Save (off)
+header: GameUserSettings.ini, Game.ini, server.env (download mode) | Open server folder | Open files… | Go to… | Undo (off) | Save (off)
 menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | *Lists & overrides* | Other settings in your files | Raw files
 toast: 
 question: 
@@ -2454,7 +2454,7 @@ question:
 `;
 
 exports[`every page with files opened from disk 21`] = `
-header: GameUserSettings.ini, Game.ini, server.env (download mode) | Open server folder | Open files… | Save (off)
+header: GameUserSettings.ini, Game.ini, server.env (download mode) | Open server folder | Open files… | Go to… | Undo (off) | Save (off)
 menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | *Other settings in your files* | Raw files
 toast: 
 question: 
@@ -2491,7 +2491,7 @@ question:
 `;
 
 exports[`every page with files opened from disk 22`] = `
-header: GameUserSettings.ini, Game.ini, server.env (download mode) | Open server folder | Open files… | Save (off)
+header: GameUserSettings.ini, Game.ini, server.env (download mode) | Open server folder | Open files… | Go to… | Undo (off) | Save (off)
 menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | *Raw files*
 toast: 
 question: 
@@ -2551,7 +2551,7 @@ ARK_EXTRA_OPTS=-ForceAllowCaveFlyers -servergamelog
 `;
 
 exports[`every page with files opened from disk 3`] = `
-header: GameUserSettings.ini, Game.ini, server.env (download mode) | Open server folder | Open files… | Save (off)
+header: GameUserSettings.ini, Game.ini, server.env (download mode) | Open server folder | Open files… | Go to… | Undo (off) | Save (off)
 menu: Settings | Administration | *Rules* | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -3402,7 +3402,7 @@ question:
 `;
 
 exports[`every page with files opened from disk 4`] = `
-header: GameUserSettings.ini, Game.ini, server.env (download mode) | Open server folder | Open files… | Save (off)
+header: GameUserSettings.ini, Game.ini, server.env (download mode) | Open server folder | Open files… | Go to… | Undo (off) | Save (off)
 menu: Settings | Administration | Rules | *Chat & Notifications* | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -3577,7 +3577,7 @@ question:
 `;
 
 exports[`every page with files opened from disk 5`] = `
-header: GameUserSettings.ini, Game.ini, server.env (download mode) | Open server folder | Open files… | Save (off)
+header: GameUserSettings.ini, Game.ini, server.env (download mode) | Open server folder | Open files… | Go to… | Undo (off) | Save (off)
 menu: Settings | Administration | Rules | Chat & Notifications | *HUD & Visuals* | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -3752,7 +3752,7 @@ question:
 `;
 
 exports[`every page with files opened from disk 6`] = `
-header: GameUserSettings.ini, Game.ini, server.env (download mode) | Open server folder | Open files… | Save (off)
+header: GameUserSettings.ini, Game.ini, server.env (download mode) | Open server folder | Open files… | Go to… | Undo (off) | Save (off)
 menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | *Players* | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -4061,7 +4061,7 @@ question:
 `;
 
 exports[`every page with files opened from disk 7`] = `
-header: GameUserSettings.ini, Game.ini, server.env (download mode) | Open server folder | Open files… | Save (off)
+header: GameUserSettings.ini, Game.ini, server.env (download mode) | Open server folder | Open files… | Go to… | Undo (off) | Save (off)
 menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | *Wild & Tamed Dinos* | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -4758,7 +4758,7 @@ question:
 `;
 
 exports[`every page with files opened from disk 8`] = `
-header: GameUserSettings.ini, Game.ini, server.env (download mode) | Open server folder | Open files… | Save (off)
+header: GameUserSettings.ini, Game.ini, server.env (download mode) | Open server folder | Open files… | Go to… | Undo (off) | Save (off)
 menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | *Taming & Breeding* | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -5009,7 +5009,7 @@ question:
 `;
 
 exports[`every page with files opened from disk 9`] = `
-header: GameUserSettings.ini, Game.ini, server.env (download mode) | Open server folder | Open files… | Save (off)
+header: GameUserSettings.ini, Game.ini, server.env (download mode) | Open server folder | Open files… | Go to… | Undo (off) | Save (off)
 menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | *Environment* | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -5406,7 +5406,7 @@ question:
 `;
 
 exports[`every page with the manager 1`] = `
-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -6053,7 +6053,7 @@ question:
 `;
 
 exports[`every page with the manager 10`] = `
-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | *Presets* | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -6096,7 +6096,7 @@ question:
 `;
 
 exports[`every page with the manager 11`] = `
-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | *Remove server…* | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -6132,7 +6132,7 @@ question:
 `;
 
 exports[`every page with the manager 12`] = `
-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -6779,7 +6779,7 @@ question:
 `;
 
 exports[`every page with the manager 13`] = `
-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | *Rules* | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -7630,7 +7630,7 @@ question:
 `;
 
 exports[`every page with the manager 14`] = `
-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | *Chat & Notifications* | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -7805,7 +7805,7 @@ question:
 `;
 
 exports[`every page with the manager 15`] = `
-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | *HUD & Visuals* | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -7980,7 +7980,7 @@ question:
 `;
 
 exports[`every page with the manager 16`] = `
-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | *Players* | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -8289,7 +8289,7 @@ question:
 `;
 
 exports[`every page with the manager 17`] = `
-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | *Wild & Tamed Dinos* | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -8986,7 +8986,7 @@ question:
 `;
 
 exports[`every page with the manager 18`] = `
-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | *Taming & Breeding* | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -9237,7 +9237,7 @@ question:
 `;
 
 exports[`every page with the manager 19`] = `
-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | *Environment* | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -9634,7 +9634,7 @@ question:
 `;
 
 exports[`every page with the manager 2`] = `
-header: test-island | [__new] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [__new] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | *New server* | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -9795,7 +9795,7 @@ question:
 `;
 
 exports[`every page with the manager 20`] = `
-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | *Structures* | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -10462,7 +10462,7 @@ question:
 `;
 
 exports[`every page with the manager 21`] = `
-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | *Engrams & Crafting* | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -10586,7 +10586,7 @@ question:
 `;
 
 exports[`every page with the manager 22`] = `
-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | *Transfers (Cross-ARK)* | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -10859,7 +10859,7 @@ question:
 `;
 
 exports[`every page with the manager 23`] = `
-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | *Genesis & Map-specific* | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -10978,7 +10978,7 @@ question:
 `;
 
 exports[`every page with the manager 24`] = `
-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | *Crafting costs* | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -11017,7 +11017,7 @@ question:
 `;
 
 exports[`every page with the manager 25`] = `
-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | *Stack sizes* | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -11062,7 +11062,7 @@ question:
 `;
 
 exports[`every page with the manager 26`] = `
-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | *Engrams* | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -11103,7 +11103,7 @@ question:
 `;
 
 exports[`every page with the manager 27`] = `
-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | *Loot crates* | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -11136,7 +11136,7 @@ question:
 `;
 
 exports[`every page with the manager 28`] = `
-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | *Dino spawns* | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -11215,7 +11215,7 @@ question:
 `;
 
 exports[`every page with the manager 29`] = `
-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | *Stats multipliers* | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -11485,7 +11485,7 @@ question:
 `;
 
 exports[`every page with the manager 3`] = `
-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | New server | *Clusters* | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -11499,7 +11499,7 @@ question:
 `;
 
 exports[`every page with the manager 30`] = `
-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | *Lists & overrides* | Other settings in your files | Raw files
 toast: 
 question: 
@@ -11609,7 +11609,7 @@ question:
 `;
 
 exports[`every page with the manager 31`] = `
-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | *Other settings in your files* | Raw files
 toast: 
 question: 
@@ -11646,7 +11646,7 @@ question:
 `;
 
 exports[`every page with the manager 32`] = `
-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | *Raw files*
 toast: 
 question: 
@@ -11706,7 +11706,7 @@ ARK_EXTRA_OPTS=-ForceAllowCaveFlyers -servergamelog
 `;
 
 exports[`every page with the manager 4`] = `
-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | New server | Clusters | *Discord bot* | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -11893,7 +11893,7 @@ question:
 `;
 
 exports[`every page with the manager 5`] = `
-header: test-island | [test-island] | Discord bot | Running | Settings | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [test-island] | Discord bot | Running | Settings | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | New server | Clusters | Discord bot | Server | *Players & console* | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -11955,7 +11955,7 @@ question:
 `;
 
 exports[`every page with the manager 6`] = `
-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | *Mods* | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -12008,7 +12008,7 @@ question:
 `;
 
 exports[`every page with the manager 7`] = `
-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | *Schedules* | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -12147,7 +12147,7 @@ Fatal error: made-up crash</pre>
 `;
 
 exports[`every page with the manager 8`] = `
-header: test-island | [test-island] | Discord bot | Running | Players | Settings | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [test-island] | Discord bot | Running | Players | Settings | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | *Backups* | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -12240,7 +12240,7 @@ question:
 `;
 
 exports[`every page with the manager 9`] = `
-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Settings | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Settings | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | *Launch line* | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 

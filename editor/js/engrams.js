@@ -6,6 +6,9 @@ import { $$, ENGRAMS_PAGE, isTruthy, state, openFile } from './state.js';
 import {
   addPickerHtml,
   focusField,
+  justAddedChipHtml,
+  justAddedFirst,
+  withJustAdded,
   onEachClick,
   rerenderPage,
   wireAddPicker,
@@ -21,7 +24,7 @@ import { toast, updateSaveButton } from './settings-pages.js';
 const ENGRAM_KEY = 'OverrideNamedEngramEntries';
 const AUTO_UNLOCK_KEY = 'EngramEntryAutoUnlocks';
 /** The search box, whether the add picker is open, and its search. */
-const engramsState = { q: '', adding: false, pick: '' };
+const engramsState = { q: '', adding: false, pick: '', added: /** @type {string[]} */ ([]) };
 /** @import { Html } from './html.js' */
 /** @import { EngramEntry } from './game-data.js' */
 /** @typedef {[string, string][]} StructPairs  the key=value pairs of a "(A=1,B=2)" value, in file order */
@@ -285,7 +288,7 @@ function engramRowHtml(r) {
     c = r.cls;
   const chips = engramChipsHtml(n, hidden, times);
   const normalBtn = pairs ? engramNormalButtonHtml(c, n, level, points) : '';
-  return html`<div class="crrow${times ? ' bad' : ''}"><div class="crmain"><div class="crname"><b>${engramName(r.cls)}</b>${chips}</div>\n      <div class="crres mt-6 mb-2">Level ${engramNumberHtml('enlevel', c, level, { normal: n?.level, title: 'Player level needed to learn it' })}\n        Points ${engramNumberHtml('enpoints', c, points, { normal: n?.points, title: 'Engram points it costs' })}\n        <label class="help"><input type="checkbox" data-enhide="${c}" ${hidden ? 'checked' : ''}> Hidden</label>\n        <label class="help" title="Players can learn it without the engrams that normally come first"><input type="checkbox" data-enprereq="${c}" ${noPre ? 'checked' : ''}> No prerequisites</label></div>\n      <div class="crres mt-4 mb-2"><label class="help"><input type="checkbox" data-enauto="${c}" ${auto !== undefined ? 'checked' : ''}> Give it for free at level</label> ${engramAutoLevelHtml(c, auto)}</div>\n      <div class="help">${engramFactsText(n, pairs)}</div>\n      <div class="key">${c}</div></div>\n      <div class="crbtns">${normalBtn}<button type="button" class="btn small" data-endel="${c}">Remove</button></div></div>`;
+  return html`<div class="crrow${times ? ' bad' : ''}"><div class="crmain"><div class="crname"><b>${engramName(r.cls)}</b>${chips}${justAddedChipHtml(engramsState.added, c)}</div>\n      <div class="crres mt-6 mb-2">Level ${engramNumberHtml('enlevel', c, level, { normal: n?.level, title: 'Player level needed to learn it' })}\n        Points ${engramNumberHtml('enpoints', c, points, { normal: n?.points, title: 'Engram points it costs' })}\n        <label class="help"><input type="checkbox" data-enhide="${c}" ${hidden ? 'checked' : ''}> Hidden</label>\n        <label class="help" title="Players can learn it without the engrams that normally come first"><input type="checkbox" data-enprereq="${c}" ${noPre ? 'checked' : ''}> No prerequisites</label></div>\n      <div class="crres mt-4 mb-2"><label class="help"><input type="checkbox" data-enauto="${c}" ${auto !== undefined ? 'checked' : ''}> Give it for free at level</label> ${engramAutoLevelHtml(c, auto)}</div>\n      <div class="help">${engramFactsText(n, pairs)}</div>\n      <div class="key">${c}</div></div>\n      <div class="crbtns">${normalBtn}<button type="button" class="btn small" data-endel="${c}">Remove</button></div></div>`;
 }
 /**
  * @param {EngramEntry | null} n
@@ -331,7 +334,11 @@ function engramsPageHtml() {
   if (!state.M) return emptyStateHtml('Open a server (or its Game.ini) first.', 'file');
   const { rows, bad } = engramRows(),
     q = engramsState.q.toLowerCase(),
-    shown = rows.filter((r) => matchesEngramSearch(r, q));
+    shown = justAddedFirst(
+      rows.filter((r) => matchesEngramSearch(r, q)),
+      engramsState.added,
+      (r) => r.cls,
+    );
   let h = html`<div class="note">Change the level and engram points an engram needs, hide it, or give it to every player for free at a level. Works for mod engrams too. Changes take effect after <b>Save</b> and ${state.mode === 'api' ? html`a <b>Restart</b>` : 'a restart'}. Stored in Game.ini as <code>${ENGRAM_KEY}</code> and <code>${AUTO_UNLOCK_KEY}</code>.</div>`;
   h = html`${h}${html`${gameDataStatusHtml()}${engramNotesHtml()}`}`;
   h = html`${h}<div class="toolbar"><input type="search" id="enQ" placeholder="Search engrams…" value="${engramsState.q}"><button type="button" class="btn primary" id="enAdd">＋ Add an engram</button></div>`;
@@ -381,6 +388,7 @@ function addEngram(cls) {
     rerenderEngramsPage();
     return;
   }
+  engramsState.added = withJustAdded(engramsState.added, cls);
   engramsState.adding = false;
   engramsState.pick = '';
   engramsState.q = '';
@@ -480,6 +488,9 @@ export function initEngrams() {
     needsFiles: true,
     needsGameData: true,
     settingsLinks: true,
+    serverOpened: () => {
+      engramsState.added = [];
+    },
     html: engramsPageHtml,
     wire: wireEngramsPage,
   });

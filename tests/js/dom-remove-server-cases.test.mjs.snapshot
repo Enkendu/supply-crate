@@ -1,8 +1,8 @@
 exports[`Remove server: a busy server can’t be removed; unsaved changes are asked about; a refusal is shown 1`] = `
 (the opening page, changed:
 @@ -1,1 +1,1 @@
--header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
-+header: test-island | [test-island] | Discord bot | Backing up… | Players | Backups | Launch line | Server log | Save world (off) | Start (off) | Stop (off) | Restart (off) | Save (off)
+-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
++header: test-island | [test-island] | Discord bot | Backing up… | Players | Backups | Launch line | Server log | Save world (off) | Start (off) | Stop (off) | Restart (off) | Go to… | Undo (off) | Save (off)
 `;
 
 exports[`Remove server: a busy server can’t be removed; unsaved changes are asked about; a refusal is shown 10`] = `
@@ -30,7 +30,7 @@ exports[`Remove server: a busy server can’t be removed; unsaved changes are as
 `;
 
 exports[`Remove server: a busy server can’t be removed; unsaved changes are asked about; a refusal is shown 2`] = `
-header: test-island | [test-island] | Discord bot | Backing up… | Players | Backups | Launch line | Server log | Save world (off) | Start (off) | Stop (off) | Restart (off) | Save (off)
+header: test-island | [test-island] | Discord bot | Backing up… | Players | Backups | Launch line | Server log | Save world (off) | Start (off) | Stop (off) | Restart (off) | Go to… | Undo (off) | Save (off)
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | *Remove server…* | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -69,8 +69,8 @@ question:
 exports[`Remove server: a busy server can’t be removed; unsaved changes are asked about; a refusal is shown 3`] = `
 (the opening page, changed:
 @@ -1,1 +1,1 @@
--header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
-+header: test-center | [test-center] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
++header: test-center | [test-center] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 @@ -19,1 +19,1 @@
 -<div id="scSummary">Daily restart 05:00 · no update restarts · crash guard on</div>
 +<div id="scSummary">No daily restart · no update restarts · crash guard on</div>
@@ -154,7 +154,7 @@ exports[`Remove server: a busy server can’t be removed; unsaved changes are as
 `;
 
 exports[`Remove server: a busy server can’t be removed; unsaved changes are asked about; a refusal is shown 5`] = `
-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | *Players* | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -465,8 +465,8 @@ question:
 exports[`Remove server: a busy server can’t be removed; unsaved changes are asked about; a refusal is shown 6`] = `
 (view 5, changed:
 @@ -1,1 +1,1 @@
--header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
-+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
++header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo | Save (1 file)
 @@ -11,1 +11,1 @@
 -<div class="row  ">
 +<div class="row changed edited">
@@ -480,8 +480,8 @@ exports[`Remove server: a busy server can’t be removed; unsaved changes are as
 exports[`Remove server: a busy server can’t be removed; unsaved changes are asked about; a refusal is shown 7`] = `
 (view 2, changed:
 @@ -1,1 +1,1 @@
--header: test-island | [test-island] | Discord bot | Backing up… | Players | Backups | Launch line | Server log | Save world (off) | Start (off) | Stop (off) | Restart (off) | Save (off)
-+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+-header: test-island | [test-island] | Discord bot | Backing up… | Players | Backups | Launch line | Server log | Save world (off) | Start (off) | Stop (off) | Restart (off) | Go to… | Undo (off) | Save (off)
++header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo | Save (1 file)
 @@ -33,1 +33,0 @@
 -<span class="help">Busy (backup); wait for it to finish.</span>
 `;
@@ -503,15 +503,15 @@ exports[`Remove server: a busy server can’t be removed; unsaved changes are as
 exports[`Remove server: a removal that fails while another server is open; reopening shows the form again 1`] = `
 (the opening page, changed:
 @@ -1,1 +1,1 @@
--header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
-+header: test-island | [test-island] | Discord bot | Removing… | Players | Backups | Launch line | Server log | Save world (off) | Start (off) | Stop (off) | Restart (off) | Save (off)
+-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
++header: test-island | [test-island] | Discord bot | Removing… | Players | Backups | Launch line | Server log | Save world (off) | Start (off) | Stop (off) | Restart (off) | Go to… | Undo (off) | Save (off)
 `;
 
 exports[`Remove server: a removal that fails while another server is open; reopening shows the form again 10`] = `
 (view 9, changed:
 @@ -1,1 +1,1 @@
--header: test-center | [test-center] | Discord bot | Stopped | Players | Backups | Launch line | Server log | Save world (off) | Start | Stop (off) | Restart (off) | Save (off)
-+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+-header: test-center | [test-center] | Discord bot | Stopped | Players | Backups | Launch line | Server log | Save world (off) | Start | Stop (off) | Restart (off) | Go to… | Undo (off) | Save (off)
++header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 `;
 
 exports[`Remove server: a removal that fails while another server is open; reopening shows the form again 11`] = `
@@ -543,8 +543,8 @@ exports[`Remove server: a removal that fails while another server is open; reope
 exports[`Remove server: a removal that fails while another server is open; reopening shows the form again 13`] = `
 (view 6, changed:
 @@ -1,1 +1,1 @@
--header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
-+header: test-center | [test-center] | Discord bot | Stopped | Players | Backups | Launch line | Server log | Save world (off) | Start | Stop (off) | Restart (off) | Save (off)
+-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
++header: test-center | [test-center] | Discord bot | Stopped | Players | Backups | Launch line | Server log | Save world (off) | Start | Stop (off) | Restart (off) | Go to… | Undo (off) | Save (off)
 @@ -3,1 +3,2 @@
 -toast: 
 +toast: Remove stopped: Second line
@@ -629,7 +629,7 @@ exports[`Remove server: a removal that fails while another server is open; reope
 `;
 
 exports[`Remove server: a removal that fails while another server is open; reopening shows the form again 2`] = `
-header: test-island | [test-island] | Discord bot | Removing… | Players | Backups | Launch line | Server log | Save world (off) | Start (off) | Stop (off) | Restart (off) | Save (off)
+header: test-island | [test-island] | Discord bot | Removing… | Players | Backups | Launch line | Server log | Save world (off) | Start (off) | Stop (off) | Restart (off) | Go to… | Undo (off) | Save (off)
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | *Remove server…* | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -667,8 +667,8 @@ question:
 exports[`Remove server: a removal that fails while another server is open; reopening shows the form again 3`] = `
 (view 2, changed:
 @@ -1,1 +1,1 @@
--header: test-island | [test-island] | Discord bot | Removing… | Players | Backups | Launch line | Server log | Save world (off) | Start (off) | Stop (off) | Restart (off) | Save (off)
-+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+-header: test-island | [test-island] | Discord bot | Removing… | Players | Backups | Launch line | Server log | Save world (off) | Start (off) | Stop (off) | Restart (off) | Go to… | Undo (off) | Save (off)
++header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 `;
 
 exports[`Remove server: a removal that fails while another server is open; reopening shows the form again 4`] = `
@@ -723,8 +723,8 @@ exports[`Remove server: a removal that fails while another server is open; reope
 exports[`Remove server: a removal that fails while another server is open; reopening shows the form again 7`] = `
 (the opening page, changed:
 @@ -1,1 +1,1 @@
--header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
-+header: test-center | [test-center] | Discord bot | Stopped | Players | Backups | Launch line | Server log | Save world (off) | Start | Stop (off) | Restart (off) | Save (off)
+-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
++header: test-center | [test-center] | Discord bot | Stopped | Players | Backups | Launch line | Server log | Save world (off) | Start | Stop (off) | Restart (off) | Go to… | Undo (off) | Save (off)
 @@ -19,1 +19,1 @@
 -<div id="scSummary">Daily restart 05:00 · no update restarts · crash guard on</div>
 +<div id="scSummary">No daily restart · no update restarts · crash guard on</div>
@@ -804,7 +804,7 @@ exports[`Remove server: a removal that fails while another server is open; reope
 `;
 
 exports[`Remove server: a removal that fails while another server is open; reopening shows the form again 8`] = `
-header: test-center | [test-center] | Discord bot | Stopped | Players | Backups | Launch line | Server log | Save world (off) | Start | Stop (off) | Restart (off) | Save (off)
+header: test-center | [test-center] | Discord bot | Stopped | Players | Backups | Launch line | Server log | Save world (off) | Start | Stop (off) | Restart (off) | Go to… | Undo (off) | Save (off)
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | *Players* | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -1127,8 +1127,8 @@ exports[`Remove server: a running server warns first; a stopped one has no warni
 exports[`Remove server: a running server warns first; a stopped one has no warning; a crash loop says Force stop 10`] = `
 (view 2, changed:
 @@ -1,1 +1,1 @@
--header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
-+header: test-center | [test-center] | Discord bot | Stopped | Players | Backups | Launch line | Server log | Save world (off) | Start | Stop (off) | Restart (off) | Save (off)
+-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
++header: test-center | [test-center] | Discord bot | Stopped | Players | Backups | Launch line | Server log | Save world (off) | Start | Stop (off) | Restart (off) | Go to… | Undo (off) | Save (off)
 @@ -5,2 +5,2 @@
 -<h2 class="mt-4">Remove Test Island</h2>
 -<div class="note">Takes this server out of the manager <b>without deleting anything</b>: it warns players, saves and stops, then its stopped Docker container is removed and the whole folder (world, backups, settings and the ~20 GB of game files) is moved to <code>Archive/test-island-removed-&lt;date&gt;/</code>.
@@ -1149,7 +1149,7 @@ exports[`Remove server: a running server warns first; a stopped one has no warni
 `;
 
 exports[`Remove server: a running server warns first; a stopped one has no warning; a crash loop says Force stop 2`] = `
-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | *Remove server…* | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -1187,8 +1187,8 @@ question:
 exports[`Remove server: a running server warns first; a stopped one has no warning; a crash loop says Force stop 3`] = `
 (view 1, changed:
 @@ -1,1 +1,1 @@
--header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
-+header: test-center | [test-center] | Discord bot | Stopped | Players | Backups | Launch line | Server log | Save world (off) | Start | Stop (off) | Restart (off) | Save (off)
+-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
++header: test-center | [test-center] | Discord bot | Stopped | Players | Backups | Launch line | Server log | Save world (off) | Start | Stop (off) | Restart (off) | Go to… | Undo (off) | Save (off)
 @@ -19,1 +19,1 @@
 -<div id="scSummary">Daily restart 05:00 · no update restarts · crash guard on</div>
 +<div id="scSummary">No daily restart · no update restarts · crash guard on</div>
@@ -1270,15 +1270,15 @@ exports[`Remove server: a running server warns first; a stopped one has no warni
 exports[`Remove server: a running server warns first; a stopped one has no warning; a crash loop says Force stop 4`] = `
 (view 1, changed:
 @@ -1,1 +1,1 @@
--header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
-+header: test-island | [test-island] | Discord bot | Running · crash loop? | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Force stop | Save (off)
+-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
++header: test-island | [test-island] | Discord bot | Running · crash loop? | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Force stop | Go to… | Undo (off) | Save (off)
 `;
 
 exports[`Remove server: a running server warns first; a stopped one has no warning; a crash loop says Force stop 5`] = `
 (view 2, changed:
 @@ -1,1 +1,1 @@
--header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
-+header: test-island | [test-island] | Discord bot | Running · crash loop? | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Force stop | Save (off)
+-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
++header: test-island | [test-island] | Discord bot | Running · crash loop? | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Force stop | Go to… | Undo (off) | Save (off)
 @@ -8,0 +8,1 @@
 +<div class="note warn">This server looks stuck in a crash loop. A normal stop may fail; use <b>Force stop</b> first, then remove it.</div>
 `;
@@ -1290,15 +1290,15 @@ exports[`Remove server: a running server warns first; a stopped one has no warni
 exports[`Remove server: a running server warns first; a stopped one has no warning; a crash loop says Force stop 7`] = `
 (view 1, changed:
 @@ -1,1 +1,1 @@
--header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
-+header: test-island | [test-island] | Discord bot | Restarting · crash loop? | Players | Backups | Launch line | Server log | Save world (off) | Start | Stop (off) | Restart (off) | Force stop | Save (off)
+-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
++header: test-island | [test-island] | Discord bot | Restarting · crash loop? | Players | Backups | Launch line | Server log | Save world (off) | Start | Stop (off) | Restart (off) | Force stop | Go to… | Undo (off) | Save (off)
 `;
 
 exports[`Remove server: a running server warns first; a stopped one has no warning; a crash loop says Force stop 8`] = `
 (view 5, changed:
 @@ -1,1 +1,1 @@
--header: test-island | [test-island] | Discord bot | Running · crash loop? | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Force stop | Save (off)
-+header: test-island | [test-island] | Discord bot | Restarting · crash loop? | Players | Backups | Launch line | Server log | Save world (off) | Start | Stop (off) | Restart (off) | Force stop | Save (off)
+-header: test-island | [test-island] | Discord bot | Running · crash loop? | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Force stop | Go to… | Undo (off) | Save (off)
++header: test-island | [test-island] | Discord bot | Restarting · crash loop? | Players | Backups | Launch line | Server log | Save world (off) | Start | Stop (off) | Restart (off) | Force stop | Go to… | Undo (off) | Save (off)
 `;
 
 exports[`Remove server: a running server warns first; a stopped one has no warning; a crash loop says Force stop 9`] = `
@@ -1310,7 +1310,7 @@ exports[`Remove server: removing the last server opens New server 1`] = `
 `;
 
 exports[`Remove server: removing the last server opens New server 2`] = `
-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | *Remove server…* | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -1395,7 +1395,7 @@ exports[`Remove server: removing the last server opens New server 5`] = `
 `;
 
 exports[`Remove server: removing the last server opens New server 6`] = `
-header: test-island | [__new] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [__new] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | *New server* | Clusters | Discord bot | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Removed Test Island. The folder was moved to Archive/test-island-removed-2. Nothing was deleted.
 question: 
@@ -1562,15 +1562,15 @@ exports[`Remove server: the log is followed through a missed answer, also while 
 exports[`Remove server: the log is followed through a missed answer, also while another server is open 10`] = `
 (view 7, changed:
 @@ -1,1 +1,1 @@
--header: test-center | [test-center] | Discord bot | Stopped | Players | Backups | Launch line | Server log | Save world (off) | Start | Stop (off) | Restart (off) | Save (off)
-+header: test-center | [test-center] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+-header: test-center | [test-center] | Discord bot | Stopped | Players | Backups | Launch line | Server log | Save world (off) | Start | Stop (off) | Restart (off) | Go to… | Undo (off) | Save (off)
++header: test-center | [test-center] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 @@ -3,1 +3,1 @@
 -toast: 
 +toast: Removed Test Island. The folder was moved to Archive/. Nothing was deleted.
 `;
 
 exports[`Remove server: the log is followed through a missed answer, also while another server is open 2`] = `
-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | *Remove server…* | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -1664,8 +1664,8 @@ exports[`Remove server: the log is followed through a missed answer, also while 
 exports[`Remove server: the log is followed through a missed answer, also while another server is open 7`] = `
 (view 1, changed:
 @@ -1,1 +1,1 @@
--header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
-+header: test-center | [test-center] | Discord bot | Stopped | Players | Backups | Launch line | Server log | Save world (off) | Start | Stop (off) | Restart (off) | Save (off)
+-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
++header: test-center | [test-center] | Discord bot | Stopped | Players | Backups | Launch line | Server log | Save world (off) | Start | Stop (off) | Restart (off) | Go to… | Undo (off) | Save (off)
 @@ -19,1 +19,1 @@
 -<div id="scSummary">Daily restart 05:00 · no update restarts · crash guard on</div>
 +<div id="scSummary">No daily restart · no update restarts · crash guard on</div>

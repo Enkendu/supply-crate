@@ -1,5 +1,505 @@
+exports[`Go to… (Ctrl+K) finds pages and settings and goes there 1`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Go to… | Undo | Save (1 file)
+menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | *Players* | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+toast: Nothing to redo.
+question: 
+<div class="toolbar">
+<input type="search" id="q" placeholder="Search all settings (name or INI key)…" value="">
+<label>
+<input type="checkbox" id="onlyChanged"> Only changed from default</label>
+</div>
+<div class="help mt-n4 mb-12">Rows marked <i>changed</i> differ from the game default. A blue edge marks unsaved edits. Settings take effect after <code>./stop.sh</code> then <code>./start.sh</code>.</div>
+<div class="row changed edited">
+<div>
+<div class="lab">XP multiplier<span class="tag uns">unsaved</span>
+</div>
+<div class="key">XPMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Higher = everyone levels up faster.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:XPMultiplier" data-t="n" aria-label="XP multiplier (slider)" min="0" max="20" step="0.1" value="7" style="--fill: 35%;">
+<input type="number" class="" data-id="c:XPMultiplier" data-t="n" aria-label="XP multiplier" step="0.1" value="7">
+</div>
+<div class="acts">
+<button type="button" class="btn small" data-reset="XPMultiplier" title="Remove from file and use the game default">Use default</button>
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Max player XP (0 = default)<span class="tag def">default</span>
+</div>
+<div class="key">OverrideMaxExperiencePointsPlayer · Game.ini + GameUserSettings.ini · default 0</div>
+<div class="help">Caps the XP a player can earn, which caps their level.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:OverrideMaxExperiencePointsPlayer" data-t="i" aria-label="Max player XP (0 = default) (slider)" min="0" max="2147483647" step="1000" value="0" style="--fill: 0%;">
+<input type="number" class="unset" data-id="c:OverrideMaxExperiencePointsPlayer" data-t="i" aria-label="Max player XP (0 = default)" step="1" value="0">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Player damage<span class="tag def">default</span>
+</div>
+<div class="key">PlayerDamageMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Higher = players hit harder.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:PlayerDamageMultiplier" data-t="n" aria-label="Player damage (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
+<input type="number" class="unset" data-id="c:PlayerDamageMultiplier" data-t="n" aria-label="Player damage" step="0.1" value="1">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Player resistance (lower = tougher)<span class="tag def">default</span>
+</div>
+<div class="key">PlayerResistanceMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Damage players take. Higher = they take more.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:PlayerResistanceMultiplier" data-t="n" aria-label="Player resistance (lower = tougher) (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
+<input type="number" class="unset" data-id="c:PlayerResistanceMultiplier" data-t="n" aria-label="Player resistance (lower = tougher)" step="0.1" value="1">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Player food drain<span class="tag def">default</span>
+</div>
+<div class="key">PlayerCharacterFoodDrainMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Higher = players get hungry faster.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:PlayerCharacterFoodDrainMultiplier" data-t="n" aria-label="Player food drain (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
+<input type="number" class="unset" data-id="c:PlayerCharacterFoodDrainMultiplier" data-t="n" aria-label="Player food drain" step="0.1" value="1">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Player water drain<span class="tag def">default</span>
+</div>
+<div class="key">PlayerCharacterWaterDrainMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Higher = players get thirsty faster.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:PlayerCharacterWaterDrainMultiplier" data-t="n" aria-label="Player water drain (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
+<input type="number" class="unset" data-id="c:PlayerCharacterWaterDrainMultiplier" data-t="n" aria-label="Player water drain" step="0.1" value="1">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Player stamina drain<span class="tag def">default</span>
+</div>
+<div class="key">PlayerCharacterStaminaDrainMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Higher = players tire faster.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:PlayerCharacterStaminaDrainMultiplier" data-t="n" aria-label="Player stamina drain (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
+<input type="number" class="unset" data-id="c:PlayerCharacterStaminaDrainMultiplier" data-t="n" aria-label="Player stamina drain" step="0.1" value="1">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Player health regen<span class="tag def">default</span>
+</div>
+<div class="key">PlayerCharacterHealthRecoveryMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Higher = players heal faster.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:PlayerCharacterHealthRecoveryMultiplier" data-t="n" aria-label="Player health regen (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
+<input type="number" class="unset" data-id="c:PlayerCharacterHealthRecoveryMultiplier" data-t="n" aria-label="Player health regen" step="0.1" value="1">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Regain stamina while flying (standing on a flyer)<span class="tag def">default</span>
+</div>
+<div class="key">AllowFlyingStaminaRecovery · GameUserSettings.ini · default False</div>
+<div class="help">Players regain stamina while standing on a flyer.</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:AllowFlyingStaminaRecovery" data-t="b" aria-label="Regain stamina while flying (standing on a flyer)">
+<span>
+</span>
+</label>
+<span class="help unset">Off</span>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Oxygen → swim speed bonus<span class="tag def">default</span>
+</div>
+<div class="key">OxygenSwimSpeedStatMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">How much each oxygen level adds to swim speed. Higher = faster swimming.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:OxygenSwimSpeedStatMultiplier" data-t="n" aria-label="Oxygen → swim speed bonus (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
+<input type="number" class="unset" data-id="c:OxygenSwimSpeedStatMultiplier" data-t="n" aria-label="Oxygen → swim speed bonus" step="0.1" value="1">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Player harvesting damage<span class="tag def">default</span>
+</div>
+<div class="key">PlayerHarvestingDamageMultiplier · Game.ini · default 1</div>
+<div class="help">Higher = players break trees and rocks faster.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:PlayerHarvestingDamageMultiplier" data-t="n" aria-label="Player harvesting damage (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
+<input type="number" class="unset" data-id="c:PlayerHarvestingDamageMultiplier" data-t="n" aria-label="Player harvesting damage" step="0.1" value="1">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Unlimited mindwipes<span class="tag def">default</span>
+</div>
+<div class="key">bAllowUnlimitedRespecs · Game.ini · default False</div>
+<div class="help">Mindwipe Tonic can be used again without the 24-hour wait.</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:bAllowUnlimitedRespecs" data-t="b" aria-label="Unlimited mindwipes">
+<span>
+</span>
+</label>
+<span class="help unset">Off</span>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Allow movement speed leveling<span class="tag def">default</span>
+</div>
+<div class="key">bAllowSpeedLeveling · Game.ini · default False</div>
+<div class="help">Players can put level points into movement speed.</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:bAllowSpeedLeveling" data-t="b" aria-label="Allow movement speed leveling">
+<span>
+</span>
+</label>
+<span class="help unset">Off</span>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Allow flyer speed leveling<span class="tag def">default</span>
+</div>
+<div class="key">bAllowFlyerSpeedLeveling · Game.ini · default False</div>
+<div class="help">Flyers can put level points into movement speed.</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:bAllowFlyerSpeedLeveling" data-t="b" aria-label="Allow flyer speed leveling">
+<span>
+</span>
+</label>
+<span class="help unset">Off</span>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Fall damage speed multiplier<span class="tag def">default</span>
+</div>
+<div class="key">MaxFallSpeedMultiplier · Game.ini · default 1</div>
+<div class="help">Higher = players can fall farther before taking damage.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:MaxFallSpeedMultiplier" data-t="n" aria-label="Fall damage speed multiplier (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
+<input type="number" class="unset" data-id="c:MaxFallSpeedMultiplier" data-t="n" aria-label="Fall damage speed multiplier" step="0.1" value="1">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">XP: kills<span class="tag def">default</span>
+</div>
+<div class="key">KillXPMultiplier · Game.ini · default 1</div>
+<div class="help">Higher = more XP for kills.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:KillXPMultiplier" data-t="n" aria-label="XP: kills (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
+<input type="number" class="unset" data-id="c:KillXPMultiplier" data-t="n" aria-label="XP: kills" step="0.1" value="1">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">XP: harvesting<span class="tag def">default</span>
+</div>
+<div class="key">HarvestXPMultiplier · Game.ini · default 1</div>
+<div class="help">Higher = more XP for gathering.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:HarvestXPMultiplier" data-t="n" aria-label="XP: harvesting (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
+<input type="number" class="unset" data-id="c:HarvestXPMultiplier" data-t="n" aria-label="XP: harvesting" step="0.1" value="1">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">XP: crafting<span class="tag def">default</span>
+</div>
+<div class="key">CraftXPMultiplier · Game.ini · default 1</div>
+<div class="help">Higher = more XP for crafting.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:CraftXPMultiplier" data-t="n" aria-label="XP: crafting (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
+<input type="number" class="unset" data-id="c:CraftXPMultiplier" data-t="n" aria-label="XP: crafting" step="0.1" value="1">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">XP: generic<span class="tag def">default</span>
+</div>
+<div class="key">GenericXPMultiplier · Game.ini · default 1</div>
+<div class="help">Higher = more XP earned slowly over time.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:GenericXPMultiplier" data-t="n" aria-label="XP: generic (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
+<input type="number" class="unset" data-id="c:GenericXPMultiplier" data-t="n" aria-label="XP: generic" step="0.1" value="1">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">XP: special (bosses, explorer notes)<span class="tag def">default</span>
+</div>
+<div class="key">SpecialXPMultiplier · Game.ini · default 1</div>
+<div class="help">Higher = more XP from special events like bosses and explorer notes.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:SpecialXPMultiplier" data-t="n" aria-label="XP: special (bosses, explorer notes) (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
+<input type="number" class="unset" data-id="c:SpecialXPMultiplier" data-t="n" aria-label="XP: special (bosses, explorer notes)" step="0.1" value="1">
+</div>
+<div class="acts">
+</div>
+</div>
+`;
+
+exports[`Go to… (Ctrl+K) finds pages and settings and goes there 2`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Go to… | Undo | Save (1 file)
+menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | *Engrams & Crafting* | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+toast: Nothing to redo.
+question: 
+<div class="toolbar">
+<input type="search" id="q" placeholder="Search all settings (name or INI key)…" value="">
+<label>
+<input type="checkbox" id="onlyChanged"> Only changed from default</label>
+</div>
+<div class="help mt-n4 mb-12">Rows marked <i>changed</i> differ from the game default. A blue edge marks unsaved edits. Settings take effect after <code>./stop.sh</code> then <code>./start.sh</code>.</div>
+<div class="note">Item recipes are changed on the <a href="#" data-crgo="">Crafting costs</a> page, single items’ stack sizes on the <a href="#" data-stgo="">Stack sizes</a> page, and single engrams’ levels and costs on the <a href="#" data-engo="">Engrams</a> page.</div>
+<div class="row  ">
+<div>
+<div class="lab">Allow custom recipes<span class="tag def">default</span>
+</div>
+<div class="key">bAllowCustomRecipes · Game.ini · default True</div>
+<div class="help">Players can make their own food and drink recipes.</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:bAllowCustomRecipes" data-t="b" aria-label="Allow custom recipes" checked="">
+<span>
+</span>
+</label>
+<span class="help unset">On</span>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Custom recipe effectiveness<span class="tag def">default</span>
+</div>
+<div class="key">CustomRecipeEffectivenessMultiplier · Game.ini · default 1</div>
+<div class="help">Higher = custom recipes give bigger effects.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:CustomRecipeEffectivenessMultiplier" data-t="n" aria-label="Custom recipe effectiveness (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
+<input type="number" class="unset" data-id="c:CustomRecipeEffectivenessMultiplier" data-t="n" aria-label="Custom recipe effectiveness" step="0.1" value="1">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Custom recipe skill effect<span class="tag def">default</span>
+</div>
+<div class="key">CustomRecipeSkillMultiplier · Game.ini · default 1</div>
+<div class="help">Higher = the cook's crafting skill matters more for custom recipes.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:CustomRecipeSkillMultiplier" data-t="n" aria-label="Custom recipe skill effect (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
+<input type="number" class="unset" data-id="c:CustomRecipeSkillMultiplier" data-t="n" aria-label="Custom recipe skill effect" step="0.1" value="1">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Crafting skill bonus<span class="tag def">default</span>
+</div>
+<div class="key">CraftingSkillBonusMultiplier · Game.ini · default 1</div>
+<div class="help">Higher = crafting skill gives a bigger quality bonus.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:CraftingSkillBonusMultiplier" data-t="n" aria-label="Crafting skill bonus (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
+<input type="number" class="unset" data-id="c:CraftingSkillBonusMultiplier" data-t="n" aria-label="Crafting skill bonus" step="0.1" value="1">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Auto-unlock all engrams<span class="tag def">default</span>
+</div>
+<div class="key">bAutoUnlockAllEngrams · Game.ini · default False</div>
+<div class="help">Every engram is learned automatically.</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:bAutoUnlockAllEngrams" data-t="b" aria-label="Auto-unlock all engrams">
+<span>
+</span>
+</label>
+<span class="help unset">Off</span>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Only allow listed engrams</div>
+<div class="key">bOnlyAllowSpecifiedEngrams · Game.ini · default False</div>
+<div class="help">Hides every engram not listed in your engram settings. Careful.</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:bOnlyAllowSpecifiedEngrams" data-t="b" aria-label="Only allow listed engrams">
+<span>
+</span>
+</label>
+<span class="help ">Off</span>
+</div>
+<div class="acts">
+<button type="button" class="btn small" data-reset="bOnlyAllowSpecifiedEngrams" title="Remove from file and use the game default">Use default</button>
+</div>
+</div>
+<div class="row flash">
+<div>
+<div class="lab">Item stack size<span class="tag def">default</span>
+</div>
+<div class="key">ItemStackSizeMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Higher = more items fit in one stack.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:ItemStackSizeMultiplier" data-t="n" aria-label="Item stack size (slider)" min="0" max="100" step="0.1" value="1" style="--fill: 1%;">
+<input type="number" class="unset" data-id="c:ItemStackSizeMultiplier" data-t="n" aria-label="Item stack size" step="0.1" value="1">
+</div>
+<div class="acts">
+</div>
+</div>
+`;
+
+exports[`Go to… (Ctrl+K) finds pages and settings and goes there 3`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Go to… | Undo | Save (1 file)
+menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | *Raw files*
+toast: Nothing to redo.
+question: 
+<div class="note warn">Direct text editing. Click “Apply text” to load your edits back into the editor.</div>
+<div class="fam">
+<div class="h">
+<b>GameUserSettings.ini</b>
+<button type="button" class="btn small" data-rawapply="G">Apply text</button>
+</div>
+<textarea rows="18" data-raw="G" aria-label="GameUserSettings.ini" spellcheck="false">[ServerSettings]
+DifficultyOffset=1.000000
+ServerPassword=
+MaxTamedDinos=5000
+AllowFlyerCarryPvE=False
+XPMultiplier=7.000000
+
+[SessionSettings]
+SessionName=Test Island
+
+[MessageOfTheDay]
+Message=Welcome
+
+[StructuresPlus]
+EnableLimit=True
+</textarea>
+</div>
+<div class="fam">
+<div class="h">
+<b>Game.ini</b>
+<button type="button" class="btn small" data-rawapply="M">Apply text</button>
+</div>
+<textarea rows="18" data-raw="M" aria-label="Game.ini" spellcheck="false">[/script/shootergame.shootergamemode]
+MaxTamedDinos=5000
+bOnlyAllowSpecifiedEngrams=False
+PerLevelStatsMultiplier_Player[0]=1.5
+ConfigOverrideItemCraftingCosts=(ItemClassString="PrimalItemStructure_StoneWall_C",BaseCraftingResourceRequirements=((ResourceItemTypeString="PrimalItemResource_Stone_C",BaseResourceRequirement=10.0,bCraftingRequireExactResourceType=False)))
+ConfigOverrideItemMaxQuantity=(ItemClassString="PrimalItemResource_Stone_C",Quantity=(MaxItemQuantity=200,bIgnoreMultiplier=True))
+OverrideNamedEngramEntries=(EngramClassName="EngramEntry_StoneWall_C",EngramLevelRequirement=5,EngramPointsCost=3)
+EngramEntryAutoUnlocks=(EngramClassName="EngramEntry_StoneWall_C",LevelToAutoUnlock=10)
+ConfigOverrideSupplyCrateItems=(SupplyCrateClassString="SupplyCrate_Level03_C",MinItemSets=1,MaxItemSets=1,NumItemSetsPower=1.0,bSetsRandomWithoutReplacement=True,ItemSets=((MinNumItems=1,MaxNumItems=1,NumItemsPower=1.0,SetWeight=1.0,bItemsRandomWithoutReplacement=True,ItemEntries=((EntryWeight=1.0,ItemClassStrings=("PrimalItemResource_Stone_C"),ItemsWeights=(1.0),MinQuantity=1,MaxQuantity=5,MinQuality=1.0,MaxQuality=1.0,bForceBlueprint=False,ChanceToBeBlueprintOverride=0.0)))))
+DinoSpawnWeightMultipliers=(DinoNameTag=Raptor,SpawnWeightMultiplier=2.0,OverrideSpawnLimitPercentage=False)
+NPCReplacements=(FromClassName="Dodo_Character_BP_C",ToClassName="Raptor_Character_BP_C")
+ConfigAddNPCSpawnEntriesContainer=(NPCSpawnEntriesContainerClassString="DinoSpawnEntries_Beach_C",NPCSpawnEntries=((AnEntryName="Rex",EntryWeight=0.1,NPCsToSpawnStrings=("Rex_Character_BP_C"))))
+BabyCuddleIntervalMultiplier=0.250000
+BabyMatureSpeedMultiplier=2.000000
+AddedByHand=1
+</textarea>
+</div>
+<div class="fam">
+<div class="h">
+<b>server.env</b>
+<button type="button" class="btn small" data-rawapply="env">Apply text</button>
+</div>
+<textarea rows="18" data-raw="env" aria-label="server.env" spellcheck="false">SESSION_NAME=Renamed
+SERVER_PASSWORD=
+ADMIN_PASSWORD=adminpass
+MAX_PLAYERS=10
+GAME_MOD_IDS=111111111,444444444
+ARK_EXTRA_OPTS=-ForceAllowCaveFlyers -servergamelog -ActiveEvent=WinterWonderland -newsaveformat
+DISABLE_BATTLEYE=true
+</textarea>
+</div>
+`;
+
 exports[`Other settings: change and remove a line, and add custom settings 1`] = `
-header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (3 files)
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Go to… | Undo (off) | Save (3 files)
 menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | *Other settings in your files* | Raw files
 toast: Text applied.
 question: 
@@ -50,6 +550,13 @@ question:
 
 exports[`Other settings: change and remove a line, and add custom settings 2`] = `
 (view 1, changed:
+@@ -1,1 +1,1 @@
+-header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Go to… | Undo (off) | Save (3 files)
++header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Go to… | Undo | Save (3 files)
+`;
+
+exports[`Other settings: change and remove a line, and add custom settings 3`] = `
+(view 2, changed:
 @@ -6,13 +6,0 @@
 -<h2>GameUserSettings.ini — [ServerSettings]</h2>
 -<div class="row">
@@ -72,8 +579,8 @@ exports[`Other settings: change and remove a line, and add custom settings 2`] =
 +<button type="button" class="btn small" data-odel="0" title="Remove this line">Remove</button>
 `;
 
-exports[`Other settings: change and remove a line, and add custom settings 3`] = `
-(view 2, changed:
+exports[`Other settings: change and remove a line, and add custom settings 4`] = `
+(view 3, changed:
 @@ -3,1 +3,1 @@
 -toast: Text applied.
 +toast: Enter a section name.
@@ -82,15 +589,15 @@ exports[`Other settings: change and remove a line, and add custom settings 3`] =
 +<input class="w-220" type="text" id="cfSec" aria-label="Section name" placeholder="Section name, e.g. StructuresPlus">
 `;
 
-exports[`Other settings: change and remove a line, and add custom settings 4`] = `
-(view 3, changed:
+exports[`Other settings: change and remove a line, and add custom settings 5`] = `
+(view 4, changed:
 @@ -3,1 +3,1 @@
 -toast: Enter a section name.
 +toast: Setting names use letters, numbers and _ only (e.g. MySettingName).
 `;
 
-exports[`Other settings: change and remove a line, and add custom settings 5`] = `
-(view 1, changed:
+exports[`Other settings: change and remove a line, and add custom settings 6`] = `
+(view 2, changed:
 @@ -3,1 +3,1 @@
 -toast: Text applied.
 +toast: Added EnableLimit=True. Remember to Save.
@@ -112,22 +619,22 @@ exports[`Other settings: change and remove a line, and add custom settings 5`] =
 +<span class="help ">On</span>
 `;
 
-exports[`Other settings: change and remove a line, and add custom settings 6`] = `
-(view 5, changed:
+exports[`Other settings: change and remove a line, and add custom settings 7`] = `
+(view 6, changed:
 @@ -4,1 +4,1 @@
 -question: 
 +question: XPMultiplier already exists there. Replace its value?
 `;
 
-exports[`Other settings: change and remove a line, and add custom settings 7`] = `
-(view 5, changed:
+exports[`Other settings: change and remove a line, and add custom settings 8`] = `
+(view 6, changed:
 @@ -3,1 +3,1 @@
 -toast: Added EnableLimit=True. Remember to Save.
 +toast: Added. “XP multiplier” is a built-in setting, so it shows under Players.
 `;
 
 exports[`Save shows the changes first, then downloads the changed files 1`] = `
-header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (3 files)
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Go to… | Undo | Save (3 files)
 menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | *Other settings in your files* | Raw files
 toast: Added. “XP multiplier” is a built-in setting, so it shows under Players.
 question: 
@@ -390,7 +897,7 @@ review:
 `;
 
 exports[`Save shows the changes first, then downloads the changed files 2`] = `
-header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (3 files)
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Go to… | Undo | Save (3 files)
 menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | *Other settings in your files* | Raw files
 toast: Added. “XP multiplier” is a built-in setting, so it shows under Players.
 question: 
@@ -451,19 +958,379 @@ exports[`Save shows the changes first, then downloads the changed files 3`] = `
 exports[`Save shows the changes first, then downloads the changed files 4`] = `
 (view 2, changed:
 @@ -1,1 +1,1 @@
--header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (3 files)
-+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (off)
+-header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Go to… | Undo | Save (3 files)
++header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Go to… | Undo | Save (off)
 @@ -3,1 +3,1 @@
 -toast: Added. “XP multiplier” is a built-in setting, so it shows under Players.
 +toast: Downloaded. Copy the files back into the server’s config folder (server.env goes next to compose.yaml).
 `;
 
+exports[`Undo, Ctrl+Z and Ctrl+Y take a change back and redo it 1`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Go to… | Undo | Save (off)
+menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | *Players* | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+toast: Downloaded. Copy the files back into the server’s config folder (server.env goes next to compose.yaml).
+question: 
+<div class="toolbar">
+<input type="search" id="q" placeholder="Search all settings (name or INI key)…" value="">
+<label>
+<input type="checkbox" id="onlyChanged"> Only changed from default</label>
+</div>
+<div class="help mt-n4 mb-12">Rows marked <i>changed</i> differ from the game default. A blue edge marks unsaved edits. Settings take effect after <code>./stop.sh</code> then <code>./start.sh</code>.</div>
+<div class="row changed ">
+<div>
+<div class="lab">XP multiplier</div>
+<div class="key">XPMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Higher = everyone levels up faster.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:XPMultiplier" data-t="n" aria-label="XP multiplier (slider)" min="0" max="20" step="0.1" value="4" style="--fill: 20%;">
+<input type="number" class="" data-id="c:XPMultiplier" data-t="n" aria-label="XP multiplier" step="0.1" value="4">
+</div>
+<div class="acts">
+<button type="button" class="btn small" data-reset="XPMultiplier" title="Remove from file and use the game default">Use default</button>
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Max player XP (0 = default)<span class="tag def">default</span>
+</div>
+<div class="key">OverrideMaxExperiencePointsPlayer · Game.ini + GameUserSettings.ini · default 0</div>
+<div class="help">Caps the XP a player can earn, which caps their level.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:OverrideMaxExperiencePointsPlayer" data-t="i" aria-label="Max player XP (0 = default) (slider)" min="0" max="2147483647" step="1000" value="0" style="--fill: 0%;">
+<input type="number" class="unset" data-id="c:OverrideMaxExperiencePointsPlayer" data-t="i" aria-label="Max player XP (0 = default)" step="1" value="0">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Player damage<span class="tag def">default</span>
+</div>
+<div class="key">PlayerDamageMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Higher = players hit harder.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:PlayerDamageMultiplier" data-t="n" aria-label="Player damage (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
+<input type="number" class="unset" data-id="c:PlayerDamageMultiplier" data-t="n" aria-label="Player damage" step="0.1" value="1">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Player resistance (lower = tougher)<span class="tag def">default</span>
+</div>
+<div class="key">PlayerResistanceMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Damage players take. Higher = they take more.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:PlayerResistanceMultiplier" data-t="n" aria-label="Player resistance (lower = tougher) (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
+<input type="number" class="unset" data-id="c:PlayerResistanceMultiplier" data-t="n" aria-label="Player resistance (lower = tougher)" step="0.1" value="1">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Player food drain<span class="tag def">default</span>
+</div>
+<div class="key">PlayerCharacterFoodDrainMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Higher = players get hungry faster.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:PlayerCharacterFoodDrainMultiplier" data-t="n" aria-label="Player food drain (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
+<input type="number" class="unset" data-id="c:PlayerCharacterFoodDrainMultiplier" data-t="n" aria-label="Player food drain" step="0.1" value="1">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Player water drain<span class="tag def">default</span>
+</div>
+<div class="key">PlayerCharacterWaterDrainMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Higher = players get thirsty faster.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:PlayerCharacterWaterDrainMultiplier" data-t="n" aria-label="Player water drain (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
+<input type="number" class="unset" data-id="c:PlayerCharacterWaterDrainMultiplier" data-t="n" aria-label="Player water drain" step="0.1" value="1">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Player stamina drain<span class="tag def">default</span>
+</div>
+<div class="key">PlayerCharacterStaminaDrainMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Higher = players tire faster.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:PlayerCharacterStaminaDrainMultiplier" data-t="n" aria-label="Player stamina drain (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
+<input type="number" class="unset" data-id="c:PlayerCharacterStaminaDrainMultiplier" data-t="n" aria-label="Player stamina drain" step="0.1" value="1">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Player health regen<span class="tag def">default</span>
+</div>
+<div class="key">PlayerCharacterHealthRecoveryMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Higher = players heal faster.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:PlayerCharacterHealthRecoveryMultiplier" data-t="n" aria-label="Player health regen (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
+<input type="number" class="unset" data-id="c:PlayerCharacterHealthRecoveryMultiplier" data-t="n" aria-label="Player health regen" step="0.1" value="1">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Regain stamina while flying (standing on a flyer)<span class="tag def">default</span>
+</div>
+<div class="key">AllowFlyingStaminaRecovery · GameUserSettings.ini · default False</div>
+<div class="help">Players regain stamina while standing on a flyer.</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:AllowFlyingStaminaRecovery" data-t="b" aria-label="Regain stamina while flying (standing on a flyer)">
+<span>
+</span>
+</label>
+<span class="help unset">Off</span>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Oxygen → swim speed bonus<span class="tag def">default</span>
+</div>
+<div class="key">OxygenSwimSpeedStatMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">How much each oxygen level adds to swim speed. Higher = faster swimming.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:OxygenSwimSpeedStatMultiplier" data-t="n" aria-label="Oxygen → swim speed bonus (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
+<input type="number" class="unset" data-id="c:OxygenSwimSpeedStatMultiplier" data-t="n" aria-label="Oxygen → swim speed bonus" step="0.1" value="1">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Player harvesting damage<span class="tag def">default</span>
+</div>
+<div class="key">PlayerHarvestingDamageMultiplier · Game.ini · default 1</div>
+<div class="help">Higher = players break trees and rocks faster.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:PlayerHarvestingDamageMultiplier" data-t="n" aria-label="Player harvesting damage (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
+<input type="number" class="unset" data-id="c:PlayerHarvestingDamageMultiplier" data-t="n" aria-label="Player harvesting damage" step="0.1" value="1">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Unlimited mindwipes<span class="tag def">default</span>
+</div>
+<div class="key">bAllowUnlimitedRespecs · Game.ini · default False</div>
+<div class="help">Mindwipe Tonic can be used again without the 24-hour wait.</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:bAllowUnlimitedRespecs" data-t="b" aria-label="Unlimited mindwipes">
+<span>
+</span>
+</label>
+<span class="help unset">Off</span>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Allow movement speed leveling<span class="tag def">default</span>
+</div>
+<div class="key">bAllowSpeedLeveling · Game.ini · default False</div>
+<div class="help">Players can put level points into movement speed.</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:bAllowSpeedLeveling" data-t="b" aria-label="Allow movement speed leveling">
+<span>
+</span>
+</label>
+<span class="help unset">Off</span>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Allow flyer speed leveling<span class="tag def">default</span>
+</div>
+<div class="key">bAllowFlyerSpeedLeveling · Game.ini · default False</div>
+<div class="help">Flyers can put level points into movement speed.</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:bAllowFlyerSpeedLeveling" data-t="b" aria-label="Allow flyer speed leveling">
+<span>
+</span>
+</label>
+<span class="help unset">Off</span>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Fall damage speed multiplier<span class="tag def">default</span>
+</div>
+<div class="key">MaxFallSpeedMultiplier · Game.ini · default 1</div>
+<div class="help">Higher = players can fall farther before taking damage.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:MaxFallSpeedMultiplier" data-t="n" aria-label="Fall damage speed multiplier (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
+<input type="number" class="unset" data-id="c:MaxFallSpeedMultiplier" data-t="n" aria-label="Fall damage speed multiplier" step="0.1" value="1">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">XP: kills<span class="tag def">default</span>
+</div>
+<div class="key">KillXPMultiplier · Game.ini · default 1</div>
+<div class="help">Higher = more XP for kills.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:KillXPMultiplier" data-t="n" aria-label="XP: kills (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
+<input type="number" class="unset" data-id="c:KillXPMultiplier" data-t="n" aria-label="XP: kills" step="0.1" value="1">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">XP: harvesting<span class="tag def">default</span>
+</div>
+<div class="key">HarvestXPMultiplier · Game.ini · default 1</div>
+<div class="help">Higher = more XP for gathering.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:HarvestXPMultiplier" data-t="n" aria-label="XP: harvesting (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
+<input type="number" class="unset" data-id="c:HarvestXPMultiplier" data-t="n" aria-label="XP: harvesting" step="0.1" value="1">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">XP: crafting<span class="tag def">default</span>
+</div>
+<div class="key">CraftXPMultiplier · Game.ini · default 1</div>
+<div class="help">Higher = more XP for crafting.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:CraftXPMultiplier" data-t="n" aria-label="XP: crafting (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
+<input type="number" class="unset" data-id="c:CraftXPMultiplier" data-t="n" aria-label="XP: crafting" step="0.1" value="1">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">XP: generic<span class="tag def">default</span>
+</div>
+<div class="key">GenericXPMultiplier · Game.ini · default 1</div>
+<div class="help">Higher = more XP earned slowly over time.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:GenericXPMultiplier" data-t="n" aria-label="XP: generic (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
+<input type="number" class="unset" data-id="c:GenericXPMultiplier" data-t="n" aria-label="XP: generic" step="0.1" value="1">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">XP: special (bosses, explorer notes)<span class="tag def">default</span>
+</div>
+<div class="key">SpecialXPMultiplier · Game.ini · default 1</div>
+<div class="help">Higher = more XP from special events like bosses and explorer notes.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:SpecialXPMultiplier" data-t="n" aria-label="XP: special (bosses, explorer notes) (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
+<input type="number" class="unset" data-id="c:SpecialXPMultiplier" data-t="n" aria-label="XP: special (bosses, explorer notes)" step="0.1" value="1">
+</div>
+<div class="acts">
+</div>
+</div>
+`;
+
+exports[`Undo, Ctrl+Z and Ctrl+Y take a change back and redo it 2`] = `
+(view 1, changed:
+@@ -1,1 +1,1 @@
+-header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Go to… | Undo | Save (off)
++header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Go to… | Undo | Save (1 file)
+@@ -11,1 +11,1 @@
+-<div class="row changed ">
++<div class="row changed edited">
+@@ -18,1 +18,1 @@
+-<input type="range" data-id="c:XPMultiplier" data-t="n" aria-label="XP multiplier (slider)" min="0" max="20" step="0.1" value="4" style="--fill: 20%;">
++<input type="range" data-id="c:XPMultiplier" data-t="n" aria-label="XP multiplier (slider)" min="0" max="20" step="0.1" value="4" style="--fill: 35%;">
+`;
+
+exports[`Undo, Ctrl+Z and Ctrl+Y take a change back and redo it 3`] = `
+(view 1, changed:
+@@ -3,1 +3,1 @@
+-toast: Downloaded. Copy the files back into the server’s config folder (server.env goes next to compose.yaml).
++toast: Undone. Ctrl+Y redoes it.
+`;
+
+exports[`Undo, Ctrl+Z and Ctrl+Y take a change back and redo it 4`] = `
+(view 2, changed:
+@@ -3,1 +3,1 @@
+-toast: Downloaded. Copy the files back into the server’s config folder (server.env goes next to compose.yaml).
++toast: Redone. Ctrl+Z undoes it again.
+@@ -13,1 +13,2 @@
+-<div class="lab">XP multiplier</div>
++<div class="lab">XP multiplier<span class="tag uns">unsaved</span>
++</div>
+@@ -18,2 +19,2 @@
+-<input type="range" data-id="c:XPMultiplier" data-t="n" aria-label="XP multiplier (slider)" min="0" max="20" step="0.1" value="4" style="--fill: 35%;">
+-<input type="number" class="" data-id="c:XPMultiplier" data-t="n" aria-label="XP multiplier" step="0.1" value="4">
++<input type="range" data-id="c:XPMultiplier" data-t="n" aria-label="XP multiplier (slider)" min="0" max="20" step="0.1" value="7" style="--fill: 35%;">
++<input type="number" class="" data-id="c:XPMultiplier" data-t="n" aria-label="XP multiplier" step="0.1" value="7">
+`;
+
+exports[`Undo, Ctrl+Z and Ctrl+Y take a change back and redo it 5`] = `
+(view 3, unchanged)
+`;
+
+exports[`Undo, Ctrl+Z and Ctrl+Y take a change back and redo it 6`] = `
+(view 4, unchanged)
+`;
+
+exports[`Undo, Ctrl+Z and Ctrl+Y take a change back and redo it 7`] = `
+(view 4, changed:
+@@ -3,1 +3,1 @@
+-toast: Redone. Ctrl+Z undoes it again.
++toast: Nothing to redo.
+`;
+
 exports[`launch options: BattlEye, the event, the switches and the other options write server.env 1`] = `
 (the opening page, changed:
 @@ -1,2 +1,2 @@
--header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 -menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
-+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (3 files)
++header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Go to… | Undo | Save (3 files)
 +menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 @@ -10,15 +10,1 @@
 -<div class="help mt-n4 mb-12">Rows marked <i>changed</i> differ from the game default. A blue edge marks unsaved edits. Settings take effect after you click <b>Restart</b>.</div>
@@ -565,7 +1432,7 @@ exports[`launch options: BattlEye, the event, the switches and the other options
 `;
 
 exports[`number, slider, switch and password controls write the file and mark the row 1`] = `
-header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (off)
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Go to… | Undo (off) | Save (off)
 menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | *Players* | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -876,8 +1743,8 @@ question:
 exports[`number, slider, switch and password controls write the file and mark the row 2`] = `
 (view 1, changed:
 @@ -1,1 +1,1 @@
--header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (off)
-+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (1 file)
+-header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Go to… | Undo (off) | Save (off)
++header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Go to… | Undo | Save (1 file)
 @@ -11,1 +11,1 @@
 -<div class="row  ">
 +<div class="row changed edited">
@@ -896,7 +1763,7 @@ exports[`number, slider, switch and password controls write the file and mark th
 `;
 
 exports[`number, slider, switch and password controls write the file and mark the row 4`] = `
-header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (1 file)
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Go to… | Undo | Save (1 file)
 menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | *Wild & Tamed Dinos* | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -1605,9 +2472,9 @@ exports[`number, slider, switch and password controls write the file and mark th
 exports[`number, slider, switch and password controls write the file and mark the row 6`] = `
 (the opening page, changed:
 @@ -1,2 +1,2 @@
--header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 -menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
-+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (1 file)
++header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Go to… | Undo | Save (1 file)
 +menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 @@ -10,15 +10,1 @@
 -<div class="help mt-n4 mb-12">Rows marked <i>changed</i> differ from the game default. A blue edge marks unsaved edits. Settings take effect after you click <b>Restart</b>.</div>
@@ -1687,12 +2554,12 @@ exports[`number, slider, switch and password controls write the file and mark th
 exports[`number, slider, switch and password controls write the file and mark the row 9`] = `
 (view 8, changed:
 @@ -1,1 +1,1 @@
--header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (1 file)
-+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (2 files)
+-header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Go to… | Undo | Save (1 file)
++header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Go to… | Undo | Save (2 files)
 `;
 
 exports[`stats, lists and raw text change Game.ini 1`] = `
-header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (3 files)
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Go to… | Undo | Save (3 files)
 menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | *Stats multipliers* | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -1962,7 +2829,7 @@ question:
 `;
 
 exports[`stats, lists and raw text change Game.ini 10`] = `
-header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (3 files)
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Go to… | Undo | Save (3 files)
 menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | *Raw files*
 toast: 
 question: 
@@ -2026,6 +2893,9 @@ DISABLE_BATTLEYE=true
 
 exports[`stats, lists and raw text change Game.ini 11`] = `
 (view 10, changed:
+@@ -1,1 +1,1 @@
+-header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Go to… | Undo | Save (3 files)
++header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Go to… | Undo (off) | Save (3 files)
 @@ -3,1 +3,1 @@
 -toast: 
 +toast: Text applied.
@@ -2045,7 +2915,7 @@ exports[`stats, lists and raw text change Game.ini 3`] = `
 `;
 
 exports[`stats, lists and raw text change Game.ini 4`] = `
-header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (3 files)
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Go to… | Undo | Save (3 files)
 menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | *Lists & overrides* | Other settings in your files | Raw files
 toast: 
 question: 
@@ -2192,7 +3062,7 @@ exports[`stats, lists and raw text change Game.ini 9`] = `
 `;
 
 exports[`the imprint interval can follow the baby mature speed (1 ÷ mature speed) 1`] = `
-header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (2 files)
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Go to… | Undo | Save (2 files)
 menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | *Taming & Breeding* | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -2445,8 +3315,8 @@ question:
 exports[`the imprint interval can follow the baby mature speed (1 ÷ mature speed) 2`] = `
 (view 1, changed:
 @@ -1,1 +1,1 @@
--header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (2 files)
-+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (3 files)
+-header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Go to… | Undo | Save (2 files)
++header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Go to… | Undo | Save (3 files)
 @@ -141,1 +141,1 @@
 -<div class="row  ">
 +<div class="row  edited">
@@ -2518,9 +3388,9 @@ exports[`the imprint interval can follow the baby mature speed (1 ÷ mature spee
 exports[`the mod list in server.env: change, move up, remove and add 1`] = `
 (the opening page, changed:
 @@ -1,2 +1,2 @@
--header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 -menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
-+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (3 files)
++header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Go to… | Undo | Save (3 files)
 +menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 @@ -10,15 +10,1 @@
 -<div class="help mt-n4 mb-12">Rows marked <i>changed</i> differ from the game default. A blue edge marks unsaved edits. Settings take effect after you click <b>Restart</b>.</div>
@@ -2647,7 +3517,7 @@ exports[`the mod list in server.env: change, move up, remove and add 7`] = `
 `;
 
 exports[`the search box finds settings on every page, and the filter shows only changed ones 1`] = `
-header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (3 files)
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Go to… | Undo | Save (3 files)
 menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | *Taming & Breeding* | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -2736,7 +3606,7 @@ question:
 `;
 
 exports[`the search box finds settings on every page, and the filter shows only changed ones 2`] = `
-header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (3 files)
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Go to… | Undo | Save (3 files)
 menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | *Taming & Breeding* | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 

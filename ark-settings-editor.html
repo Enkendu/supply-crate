@@ -1138,6 +1138,50 @@ textarea {
   background: var(--panel2);
 }
 
+/* Go to… (quick-jump.js): the search box and the list of pages and settings. */
+.ask.jump {
+  padding: var(--space-14);
+}
+
+.jump-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-height: min(420px, 60vh);
+  margin-bottom: var(--space-8);
+  overflow: auto;
+}
+
+.jump-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-12);
+  padding: var(--space-6) var(--space-9);
+  border: 1px solid transparent;
+  border-radius: var(--radius-7);
+  background: none;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.jump-row:hover,
+.jump-row.on {
+  border-color: var(--hover-line);
+  background: var(--panel2);
+}
+
+/* A setting just jumped to: its row lights up for a moment. */
+.row.flash {
+  animation: flash-row 1.6s ease-out;
+}
+
+@keyframes flash-row {
+  from {
+    background: var(--accent-ring);
+  }
+}
+
 .ask.review {
   width: min(1000px, calc(100% - 40px));
 }
@@ -2408,6 +2452,8 @@ summary {
   </div>
   <button type="button" class="btn" id="openDir" data-icon="folder" title="Pick a server folder (e.g. ArkServers/Island-Server)">Open server folder</button>
   <button type="button" class="btn" id="openFiles" data-icon="file" title="Pick INI files without folder access (Firefox)">Open files…</button>
+  <button type="button" class="btn" id="jumpOpen" data-icon="search" title="Go to a page or setting (Ctrl+K)">Go to…</button>
+  <button type="button" class="btn" id="undo" data-icon="undo" disabled title="Undo the last change (Ctrl+Z; Ctrl+Y redoes it)">Undo</button>
   <button type="button" class="btn primary" id="save" disabled>Save</button>
 </header>
 <div class="layout">
@@ -2434,6 +2480,12 @@ summary {
     <button type="button" class="btn primary" id="askOk">OK</button>
   </div>
 </dialog>
+<dialog class="ask jump" id="jump" aria-label="Go to a page or setting">
+  <input type="search" id="jumpQ" placeholder="Go to a page or setting…" aria-label="Go to a page or setting" spellcheck="false" autocomplete="off">
+  <div class="jump-list" id="jumpList"></div>
+  <div class="help">↑ ↓ pick · Enter go · Esc close</div>
+</dialog>
+
 <dialog class="ask review" id="review" aria-labelledby="reviewTitle">
   <h2 class="mt-0" id="reviewTitle">Changes to save</h2>
   <div class="help mb-8">Red lines are taken out, green lines are put in. The old files are backed up first.</div>
@@ -3665,6 +3717,7 @@ const ICON_SHAPES = {
   swap: '<path d="M4 8h14l-3-3M20 16H6l3 3"/>',
   term: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+  undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   users:
     '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>',
@@ -6835,6 +6888,57 @@ function initNewServer() {
     open: openNewServerPage,
   });
 }
+/* ---------- a short sound, and a browser notification when the tab is in the background, when a job ends ---------- */
+
+/** The sound player, made while the person clicks (browsers only play sound a page was allowed to make). */
+const jobAlert = { audio: /** @type {AudioContext | null} */ (null) };
+
+/** A job was just started by a click: get the sound and (once) the permission for notifications ready. */
+function getJobAlertReady() {
+  try {
+    jobAlert.audio ??= new AudioContext();
+    jobAlert.audio.resume();
+  } catch {
+    // no sound in this browser
+  }
+  if (typeof Notification !== 'undefined' && Notification.permission === 'default')
+    Notification.requestPermission().catch(() => {});
+}
+/**
+ * Two short tones: rising when the job worked, falling when it failed.
+ * @param {boolean} ok
+ */
+function playJobSound(ok) {
+  const ctx = jobAlert.audio;
+  if (!ctx) return;
+  const tones = ok ? [660, 880] : [440, 330];
+  tones.forEach((hz, i) => {
+    const osc = ctx.createOscillator(),
+      gain = ctx.createGain(),
+      at = ctx.currentTime + i * 0.18;
+    osc.frequency.value = hz;
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.exponentialRampToValueAtTime(0.2, at + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.16);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(at);
+    osc.stop(at + 0.17);
+  });
+}
+/**
+ * A job this page started has ended: play the sound, and show a notification while the tab is in the background.
+ * @param {string} text  e.g. "Restart finished."
+ * @param {boolean} ok
+ */
+function alertJobFinished(text, ok) {
+  playJobSound(ok);
+  if (!document.hidden || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+  try {
+    new Notification('Supply Crate', { body: text, tag: 'supply-crate-job' });
+  } catch {
+    // some browsers only show notifications from a service worker
+  }
+}
 /* ---------- server mode (when opened through ark-manager.py) ---------- */
 
 
@@ -6893,6 +6997,7 @@ async function initServerMode() {
   }
   if (!state.servers.some((s) => s.id === pick)) pick = state.servers[0]?.id;
   if (pick) {
+    state.cat = rememberedPage() ?? state.cat; // loadServer keeps it if it is a page of a server
     $must('#serverSel').value = pick;
     await loadServer(pick);
   } else {
@@ -6919,6 +7024,7 @@ const watchedJob = { key: null };
  */
 function watchJob(sid, job) {
   watchedJob.key = sid + job.started;
+  getJobAlertReady();
 }
 /**
  * Open server id: read its INI files and server.env from the manager and show them.
@@ -7063,6 +7169,7 @@ async function refreshServerStatus() {
   chip.textContent = look.text;
   chip.className = look.cls;
   if (look.title !== undefined) chip.title = look.title;
+  updateTabTitle();
   updateActionButtons(s);
   updateRescueButtons(s);
   if (s.job && !s.job.running && watchedJob.key === s.id + s.job.started) {
@@ -7144,6 +7251,7 @@ function reportFinishedJob(job) {
   reloadAfterJob(job);
   loadLaunchLine();
   const tail = job.log.trim().split('\n').slice(-4).join('\n');
+  alertJobFinished(`${openServerName()}: ${label} ${job.exitCode === 0 ? 'finished' : 'failed'}.`, job.exitCode === 0);
   if (job.exitCode === 0) {
     toast(
       `${label} finished.` + (job.action === 'save' || job.action === 'backup' ? '\n' + tail.split('\n').pop() : ''),
@@ -8320,6 +8428,110 @@ function initSchedules() {
     autoRefresh: (isOpen) => setSchedulesAutoRefresh(isOpen && state.mode === 'api'),
   });
 }
+/* ---------- Undo and redo of edits to the open files (Undo button, Ctrl+Z; Ctrl+Y or Ctrl+Shift+Z) ---------- */
+
+
+/** @import { FileId } from './state.js' */
+/** @import { IniFile, EnvFile } from './ini-files.js' */
+
+/** The lines of each open file. @typedef {Partial<Record<FileId, string[]>>} Snapshot */
+
+const FILE_IDS = /** @type {FileId[]} */ (['G', 'M', 'env']);
+/** Changes this close together (dragging a slider, typing a number) are undone as one. */
+const JOIN_MS = 800;
+/** How many steps back are kept. */
+const MAX_STEPS = 100;
+
+/**
+ * The files the history belongs to, what they were after the last change, the steps to undo and redo, and when the
+ * last change was noted.
+ */
+const history = {
+  files: /** @type {(IniFile | EnvFile | null)[]} */ ([]),
+  last: /** @type {Snapshot | null} */ (null),
+  undo: /** @type {Snapshot[]} */ ([]),
+  redo: /** @type {Snapshot[]} */ ([]),
+  at: 0,
+};
+
+/** @returns {(IniFile | EnvFile | null)[]} */
+function filesOpenNow() {
+  return FILE_IDS.map((f) => state[f] ?? null);
+}
+/** @returns {Snapshot} */
+function snapshot() {
+  /** @type {Snapshot} */
+  const s = {};
+  for (const f of FILE_IDS) {
+    const file = state[f];
+    if (file) s[f] = [...file.lines];
+  }
+  return s;
+}
+/**
+ * @param {Snapshot} a
+ * @param {Snapshot} b
+ * @returns {boolean}  whether both have the same text in every file
+ */
+function sameText(a, b) {
+  return FILE_IDS.every((f) => a[f]?.join('\n') === b[f]?.join('\n'));
+}
+/**
+ * Note the files as they are now (called whenever the Save button is updated, so after every edit). Other files
+ * opened (another server, files picked again) start a new history.
+ * @param {number} [now]  the time in ms (for tests)
+ */
+function noteFileChange(now = Date.now()) {
+  const files = filesOpenNow();
+  if (!history.last || files.some((x, i) => x !== history.files[i])) {
+    Object.assign(history, { files, last: snapshot(), undo: [], redo: [], at: 0 });
+    return;
+  }
+  const snap = snapshot();
+  if (sameText(snap, history.last)) return;
+  if (now - history.at > JOIN_MS) history.undo.push(history.last);
+  if (history.undo.length > MAX_STEPS) history.undo.shift();
+  history.redo = [];
+  history.last = snap;
+  history.at = now;
+}
+/**
+ * Put the files back as snapshot S.
+ * @param {Snapshot} s
+ */
+function restore(s) {
+  for (const f of FILE_IDS) {
+    const file = state[f],
+      lines = s[f];
+    if (file && lines) file.lines = [...lines];
+  }
+  history.last = snapshot();
+  history.at = 0;
+}
+/** @returns {boolean}  whether there is a change to undo */
+function canUndo() {
+  return history.undo.length > 0;
+}
+/** @returns {boolean}  whether there is an undone change to redo */
+function canRedo() {
+  return history.redo.length > 0;
+}
+/** @returns {boolean}  undo the last change (false: nothing to undo) */
+function undoChange() {
+  const s = history.undo.pop();
+  if (!s) return false;
+  history.redo.push(snapshot());
+  restore(s);
+  return true;
+}
+/** @returns {boolean}  redo the last undone change (false: nothing to redo) */
+function redoChange() {
+  const s = history.redo.pop();
+  if (!s) return false;
+  history.undo.push(snapshot());
+  restore(s);
+  return true;
+}
 /* ---------- Imprint interval kept in step with the baby mature speed ---------- */
 
 // How many imprints a baby gets is its time to grow up (shorter with a faster mature speed) divided by the imprint
@@ -9158,7 +9370,28 @@ function updateSaveButton() {
   const b = $must('#save');
   b.disabled = !n;
   b.textContent = n ? `Save (${n} file${n > 1 ? 's' : ''})` : 'Save';
-  document.title = (n ? '● ' : '') + 'ARK Server Settings';
+  updateTabTitle();
+  noteFileChange();
+  $must('#undo').disabled = !canUndo();
+}
+/**
+ * Undo the last change to the open files (or redo the last undone one) and show the page again.
+ * @param {boolean} redo
+ */
+function undoOrRedo(redo) {
+  if (!(redo ? redoChange() : undoChange())) {
+    toast(redo ? 'Nothing to redo.' : 'Nothing to undo.');
+    return;
+  }
+  render();
+  toast(redo ? 'Redone. Ctrl+Z undoes it again.' : `Undone.${canRedo() ? ' Ctrl+Y redoes it.' : ''}`);
+}
+/** The browser tab's title: ● for unsaved changes, then the open server and its status (from the manager). */
+function updateTabTitle() {
+  const dot = changedFiles().length ? '● ' : '',
+    status = $('#srvState')?.textContent?.trim();
+  const where = state.mode === 'api' && state.server && status ? `${openServerName()} · ${status} – ` : '';
+  document.title = `${dot}${where}ARK Server Settings`;
 }
 /** @type {ReturnType<typeof setTimeout> | undefined} the timer that hides the toast */
 let toastTimer;
@@ -9329,6 +9562,20 @@ function tellPagesServerOpened(id) {
   for (const p of PAGES) p.serverOpened?.(id);
 }
 
+/**
+ * The pages in the menu now, in menu order.
+ * @returns {Page[]}
+ */
+function menuPages() {
+  return MENU_GROUPS.filter(([, , shown]) => shown()).flatMap(([group]) => pagesIn(group));
+}
+/**
+ * Open the page called NAME as its menu entry does.
+ * @param {string} name
+ */
+function openMenuPage(name) {
+  (findPage(name)?.open ?? (() => goToPage(name)))();
+}
 /** The left-hand menu: every group that shows now, with its pages. */
 function renderNav() {
   let h = html``;
@@ -9345,8 +9592,7 @@ function renderNav() {
     (a) =>
       (a.onclick = (e) => {
         e.preventDefault();
-        const name = a.dataset.cat ?? '';
-        (findPage(name)?.open ?? (() => goToPage(name)))();
+        openMenuPage(a.dataset.cat ?? '');
       }),
   );
 }
@@ -9383,8 +9629,27 @@ function showPage(page, title) {
   updateSaveButton();
 }
 
+/** Where the open page is remembered, to open it again after a reload. */
+const LAST_PAGE_KEY = 'arkPage';
+/** @returns {string | null}  the page open before the last reload, or null */
+function rememberedPage() {
+  try {
+    return localStorage.getItem(LAST_PAGE_KEY);
+  } catch {
+    return null; // storage blocked (private window)
+  }
+}
+/** Remember the open page (state.cat) for the next reload. */
+function rememberPage() {
+  try {
+    localStorage.setItem(LAST_PAGE_KEY, state.cat);
+  } catch {
+    // storage blocked (private window)
+  }
+}
 /** Draw the menu and the open page (state.cat). */
 function render() {
+  rememberPage();
   renderNav();
   updatePageControls();
   const page = findPage(state.cat);
@@ -9819,6 +10084,159 @@ function listedTimesChipHtml(times) {
 function exactCopiesText(n) {
   return `${n} exact cop${n === 1 ? 'y' : 'ies'}`;
 }
+
+/* ---------- items added since the server was opened: listed first, marked "Just added" ---------- */
+/**
+ * ADDED (lower-case class names, newest first) with CLS put first.
+ * @param {string[]} added
+ * @param {string} cls
+ * @returns {string[]}
+ */
+function withJustAdded(added, cls) {
+  const key = cls.toLowerCase();
+  return [key, ...added.filter((c) => c !== key)];
+}
+/**
+ * LIST with the entries added since the server was opened first, newest first; the rest keep their order.
+ * @template T
+ * @param {T[]} list
+ * @param {string[]} added  lower-case class names, newest first
+ * @param {(e: T) => string | null | undefined} clsOf  an entry's class name (none for unreadable entries)
+ * @returns {T[]}
+ */
+function justAddedFirst(list, added, clsOf) {
+  const rank = (/** @type {T} */ e) => {
+    const k = added.indexOf(clsOf(e)?.toLowerCase() ?? '');
+    return k < 0 ? added.length : k;
+  };
+  return [...list].sort((a, b) => rank(a) - rank(b));
+}
+/**
+ * The "Just added" chip for item CLS, or nothing.
+ * @param {string[]} added
+ * @param {string} cls
+ * @returns {Html}
+ */
+function justAddedChipHtml(added, cls) {
+  return added.includes(cls.toLowerCase()) ? html`<span class="chip new">Just added</span>` : html``;
+}
+/**
+ * Whether EL is a box the browser undoes typing in by itself (text, search, password, a text area).
+ * @param {EventTarget | null} el
+ * @returns {boolean}
+ */
+function isTypingIn(el) {
+  if (!(el instanceof HTMLElement)) return false;
+  if (el.isContentEditable || el instanceof HTMLTextAreaElement) return true;
+  return el instanceof HTMLInputElement && ['text', 'search', 'password', 'email', 'url'].includes(el.type);
+}
+/* ---------- Go to… (Ctrl+K): type a page or setting name, then Enter or a click goes there ---------- */
+
+
+/** @import { Html } from './html.js' */
+
+/** A place to go: its name, where it is (shown after it), and how to get there. */
+/** @typedef {{ label: string, where: string, go: () => void }} JumpHit */
+
+/** The hits for the search box, and the one picked with the arrow keys. */
+const jumpState = { hits: /** @type {JumpHit[]} */ ([]), at: 0 };
+/** At most this many hits are listed. */
+const MAX_HITS = 40;
+
+/**
+ * The pages, then the settings (once files are open), whose name (or INI key) has Q in it.
+ * @param {string} q
+ * @returns {JumpHit[]}
+ */
+function jumpHits(q) {
+  const has = (/** @type {string} */ s) => s.toLowerCase().includes(q.toLowerCase().trim());
+  /** @type {JumpHit[]} */
+  const hits = menuPages()
+    .filter((p) => has(p.label ?? p.name))
+    .map((p) => ({ label: p.label ?? p.name, where: 'Page', go: () => openMenuPage(p.name) }));
+  if (state.G || state.M)
+    for (const c of CATALOG)
+      if (has(c.l) || has(c.k)) hits.push({ label: c.l, where: c.c, go: () => goToSetting(c.c, c.k) });
+  return hits.slice(0, MAX_HITS);
+}
+/**
+ * Open settings page PAGE and put the cursor in setting KEY, its row lit up for a moment.
+ * @param {string} page
+ * @param {string} key
+ */
+function goToSetting(page, key) {
+  openMenuPage(page);
+  const el = $$(`[data-id="c:${key}"]`).at(-1);
+  const row = el?.closest('.row');
+  if (!el || !row) return;
+  row.classList.remove('flash');
+  void (/** @type {HTMLElement} */ (row).offsetWidth); // start the animation again
+  row.classList.add('flash');
+  el.scrollIntoView({ block: 'center' });
+  el.focus();
+}
+/** @returns {HTMLDialogElement} */
+function jumpDialog() {
+  return /** @type {HTMLDialogElement} */ (/** @type {unknown} */ ($must('#jump')));
+}
+/** @returns {Html}  the hits, the picked one marked */
+function jumpListHtml() {
+  if (!jumpState.hits.length) return html`<div class="help">Nothing matches.</div>`;
+  return html`${jumpState.hits.map(
+    (h, i) =>
+      html`<button type="button" class="jump-row ${i === jumpState.at ? 'on' : ''}" data-jump="${i}"><span>${h.label}</span><span class="help">${h.where}</span></button>`,
+  )}`;
+}
+/** List the hits for the search box. */
+function showJumpHits() {
+  jumpState.hits = jumpHits($must('#jumpQ').value);
+  jumpState.at = Math.min(jumpState.at, Math.max(0, jumpState.hits.length - 1));
+  setHtml($must('#jumpList'), jumpListHtml());
+  $('#jumpList .on')?.scrollIntoView({ block: 'nearest' });
+  for (const b of $$('[data-jump]')) b.onclick = () => goToHit(Number(b.dataset.jump));
+}
+/**
+ * Close the box and go to hit I.
+ * @param {number} i
+ */
+function goToHit(i) {
+  const hit = jumpState.hits[i];
+  if (!hit) return;
+  jumpDialog().close();
+  hit.go();
+}
+/**
+ * The arrow keys pick a hit, Enter goes there (Escape closes the box by itself).
+ * @param {KeyboardEvent} e
+ */
+function jumpKey(e) {
+  const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+  if (step) {
+    e.preventDefault();
+    const n = jumpState.hits.length;
+    jumpState.at = n ? (jumpState.at + step + n) % n : 0;
+    showJumpHits();
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    goToHit(jumpState.at);
+  }
+}
+/** Open the Go to… box with an empty search. */
+function openQuickJump() {
+  const dialog = jumpDialog(),
+    q = $must('#jumpQ');
+  if (dialog.open) return q.focus();
+  q.value = '';
+  jumpState.at = 0;
+  q.oninput = () => {
+    jumpState.at = 0;
+    showJumpHits();
+  };
+  q.onkeydown = jumpKey;
+  showJumpHits();
+  dialog.showModal();
+  q.focus();
+}
 /* ---------- Crafting costs page (ConfigOverrideItemCraftingCosts in Game.ini) ---------- */
 
 
@@ -10086,7 +10504,11 @@ function craftingPageHtml() {
     q = craftingState.q.toLowerCase();
   const { count, dups } = countListedItems(list);
   const usedRes = list.flatMap((e) => (e.it ? e.it.res.map((r) => r.cls) : []));
-  const shown = addedFirst(list.filter((e) => matchesCraftingSearch(e, q)));
+  const shown = justAddedFirst(
+    list.filter((e) => matchesCraftingSearch(e, q)),
+    craftingState.added,
+    (e) => e.it?.cls,
+  );
   let h = html`${craftingHeadHtml(list, dups)}<div class="help mb-8">${list.length} item${list.length === 1 ? '' : 's'}${q ? ` · ${shown.length} shown` : ''}</div>`;
   if (!list.length)
     h = html`${h}${emptyStateHtml(html`No crafting cost overrides yet. Click <b>Add an item</b>.`, 'hammer')}`;
@@ -10095,19 +10517,6 @@ function craftingPageHtml() {
   if (n)
     h = html`${h}<h2>Change many at once</h2><div class="mssec"><div class="toolbar m-0 wrap">Multiply the costs of the ${n} item${n === 1 ? '' : 's'} shown${q ? ' (matching your search)' : ''} by\n    <input class="num-box w-90" type="number" id="crMul" aria-label="Multiply the costs by" value="0.5" min="0" step="0.1"><button type="button" class="btn" id="crMulGo">Apply</button></div>\n    <div class="help mt-6">Amounts are rounded to whole numbers and never drop below 1. Nothing is saved until you click <b>Save</b>.</div></div>`;
   return h;
-}
-/**
- * The entries with the items added since the server was opened first, newest first; the rest keep the file's order.
- * @param {CraftingLine[]} list
- * @returns {CraftingLine[]}
- */
-function addedFirst(list) {
-  const added = craftingState.added;
-  const rank = (/** @type {CraftingLine} */ e) => {
-    const k = e.it ? added.indexOf(e.it.cls.toLowerCase()) : -1;
-    return k < 0 ? added.length : k;
-  };
-  return [...list].sort((a, b) => rank(a) - rank(b));
 }
 /**
  * The title, the note on items listed twice, the search box and the item picker.
@@ -10145,7 +10554,7 @@ function unreadCraftingRowHtml(e) {
 function craftingRowHtml(e, count, usedRes) {
   const it = e.it,
     open = craftingState.open.has(e.i);
-  const h = html`<div class="crrow ${open ? 'open' : ''}"><div class="crmain"><div class="crname"><b>${itemName(it.cls)}</b><span class="chip">${itemKind(it.cls)}</span>${listedTimesChipHtml(count[it.cls.toLowerCase()])}${craftingState.added.includes(it.cls.toLowerCase()) ? html`<span class="chip new">Just added</span>` : ''}</div>\n      <div class="crcost">${craftingCostHtml(it)}</div><div class="key">${it.cls}</div></div>\n      <div class="crbtns"><button type="button" class="btn small ${open ? 'primary' : ''}" data-cropen="${e.i}">${open ? 'Done' : 'Edit'}</button><button type="button" class="btn small" data-crdel="${e.i}">Remove</button></div>`;
+  const h = html`<div class="crrow ${open ? 'open' : ''}"><div class="crmain"><div class="crname"><b>${itemName(it.cls)}</b><span class="chip">${itemKind(it.cls)}</span>${listedTimesChipHtml(count[it.cls.toLowerCase()])}${justAddedChipHtml(craftingState.added, it.cls)}</div>\n      <div class="crcost">${craftingCostHtml(it)}</div><div class="key">${it.cls}</div></div>\n      <div class="crbtns"><button type="button" class="btn small ${open ? 'primary' : ''}" data-cropen="${e.i}">${open ? 'Done' : 'Edit'}</button><button type="button" class="btn small" data-crdel="${e.i}">Remove</button></div>`;
   return html`${h}${open ? craftingEditorHtml(e, usedRes) : ''}</div>`;
 }
 /**
@@ -10210,8 +10619,7 @@ function addCraftingItem(cls) {
  * @param {number} i
  */
 function showAddedEntry(cls, i) {
-  const key = cls.toLowerCase();
-  craftingState.added = [key, ...craftingState.added.filter((c) => c !== key)];
+  craftingState.added = withJustAdded(craftingState.added, cls);
   craftingState.adding = false;
   craftingState.pick = '';
   craftingState.q = '';
@@ -12160,7 +12568,7 @@ function initDinoSpawns() {
 const ENGRAM_KEY = 'OverrideNamedEngramEntries';
 const AUTO_UNLOCK_KEY = 'EngramEntryAutoUnlocks';
 /** The search box, whether the add picker is open, and its search. */
-const engramsState = { q: '', adding: false, pick: '' };
+const engramsState = { q: '', adding: false, pick: '', added: /** @type {string[]} */ ([]) };
 /** @import { Html } from './html.js' */
 /** @import { EngramEntry } from './game-data.js' */
 /** @typedef {[string, string][]} StructPairs  the key=value pairs of a "(A=1,B=2)" value, in file order */
@@ -12424,7 +12832,7 @@ function engramRowHtml(r) {
     c = r.cls;
   const chips = engramChipsHtml(n, hidden, times);
   const normalBtn = pairs ? engramNormalButtonHtml(c, n, level, points) : '';
-  return html`<div class="crrow${times ? ' bad' : ''}"><div class="crmain"><div class="crname"><b>${engramName(r.cls)}</b>${chips}</div>\n      <div class="crres mt-6 mb-2">Level ${engramNumberHtml('enlevel', c, level, { normal: n?.level, title: 'Player level needed to learn it' })}\n        Points ${engramNumberHtml('enpoints', c, points, { normal: n?.points, title: 'Engram points it costs' })}\n        <label class="help"><input type="checkbox" data-enhide="${c}" ${hidden ? 'checked' : ''}> Hidden</label>\n        <label class="help" title="Players can learn it without the engrams that normally come first"><input type="checkbox" data-enprereq="${c}" ${noPre ? 'checked' : ''}> No prerequisites</label></div>\n      <div class="crres mt-4 mb-2"><label class="help"><input type="checkbox" data-enauto="${c}" ${auto !== undefined ? 'checked' : ''}> Give it for free at level</label> ${engramAutoLevelHtml(c, auto)}</div>\n      <div class="help">${engramFactsText(n, pairs)}</div>\n      <div class="key">${c}</div></div>\n      <div class="crbtns">${normalBtn}<button type="button" class="btn small" data-endel="${c}">Remove</button></div></div>`;
+  return html`<div class="crrow${times ? ' bad' : ''}"><div class="crmain"><div class="crname"><b>${engramName(r.cls)}</b>${chips}${justAddedChipHtml(engramsState.added, c)}</div>\n      <div class="crres mt-6 mb-2">Level ${engramNumberHtml('enlevel', c, level, { normal: n?.level, title: 'Player level needed to learn it' })}\n        Points ${engramNumberHtml('enpoints', c, points, { normal: n?.points, title: 'Engram points it costs' })}\n        <label class="help"><input type="checkbox" data-enhide="${c}" ${hidden ? 'checked' : ''}> Hidden</label>\n        <label class="help" title="Players can learn it without the engrams that normally come first"><input type="checkbox" data-enprereq="${c}" ${noPre ? 'checked' : ''}> No prerequisites</label></div>\n      <div class="crres mt-4 mb-2"><label class="help"><input type="checkbox" data-enauto="${c}" ${auto !== undefined ? 'checked' : ''}> Give it for free at level</label> ${engramAutoLevelHtml(c, auto)}</div>\n      <div class="help">${engramFactsText(n, pairs)}</div>\n      <div class="key">${c}</div></div>\n      <div class="crbtns">${normalBtn}<button type="button" class="btn small" data-endel="${c}">Remove</button></div></div>`;
 }
 /**
  * @param {EngramEntry | null} n
@@ -12470,7 +12878,11 @@ function engramsPageHtml() {
   if (!state.M) return emptyStateHtml('Open a server (or its Game.ini) first.', 'file');
   const { rows, bad } = engramRows(),
     q = engramsState.q.toLowerCase(),
-    shown = rows.filter((r) => matchesEngramSearch(r, q));
+    shown = justAddedFirst(
+      rows.filter((r) => matchesEngramSearch(r, q)),
+      engramsState.added,
+      (r) => r.cls,
+    );
   let h = html`<div class="note">Change the level and engram points an engram needs, hide it, or give it to every player for free at a level. Works for mod engrams too. Changes take effect after <b>Save</b> and ${state.mode === 'api' ? html`a <b>Restart</b>` : 'a restart'}. Stored in Game.ini as <code>${ENGRAM_KEY}</code> and <code>${AUTO_UNLOCK_KEY}</code>.</div>`;
   h = html`${h}${html`${gameDataStatusHtml()}${engramNotesHtml()}`}`;
   h = html`${h}<div class="toolbar"><input type="search" id="enQ" placeholder="Search engrams…" value="${engramsState.q}"><button type="button" class="btn primary" id="enAdd">＋ Add an engram</button></div>`;
@@ -12520,6 +12932,7 @@ function addEngram(cls) {
     rerenderEngramsPage();
     return;
   }
+  engramsState.added = withJustAdded(engramsState.added, cls);
   engramsState.adding = false;
   engramsState.pick = '';
   engramsState.q = '';
@@ -12619,6 +13032,9 @@ function initEngrams() {
     needsFiles: true,
     needsGameData: true,
     settingsLinks: true,
+    serverOpened: () => {
+      engramsState.added = [];
+    },
     html: engramsPageHtml,
     wire: wireEngramsPage,
   });
@@ -13900,7 +14316,7 @@ function initClusters() {
 
 const STACK_SIZE_KEY = 'ConfigOverrideItemMaxQuantity';
 /** The search box, whether the add picker is open, and its search. */
-const stackSizesState = { q: '', adding: false, pick: '' };
+const stackSizesState = { q: '', adding: false, pick: '', added: /** @type {string[]} */ ([]) };
 /**
  * One stack size override: the item, its stack size, and whether the server's multiplier is ignored.
  * @typedef {{ cls: string, max: number, ignore: boolean }} StackOverride
@@ -14019,7 +14435,11 @@ function stackSizesPageHtml() {
     q = stackSizesState.q.toLowerCase(),
     m = stackSizeMultiplier();
   const { count, dups } = countListedItems(list);
-  const shown = list.filter((e) => matchesStackSearch(e, q));
+  const shown = justAddedFirst(
+    list.filter((e) => matchesStackSearch(e, q)),
+    stackSizesState.added,
+    (e) => e.it?.cls,
+  );
   let h = html`${stackHeadHtml(list, dups, m)}<div class="help mb-8">${list.length} item${list.length === 1 ? '' : 's'}${q ? ` · ${shown.length} shown` : ''}</div>`;
   if (!list.length)
     h = html`${h}${emptyStateHtml(html`No stack size overrides yet. Click <b>Add an item</b>.`, 'stack')}`;
@@ -14074,7 +14494,7 @@ function stackRowHtml(i, it, count, m) {
       n && n.stack !== it.max
         ? html`<button type="button" class="btn small" data-stnormal="${i}" title="Set it back to ${formatInteger(n.stack)}">Normal</button>`
         : '';
-  return html`<div class="crrow"><div class="crmain"><div class="crname"><b>${itemName(it.cls)}</b><span class="chip">${itemKind(it.cls)}</span>${listedTimesChipHtml(count[it.cls.toLowerCase()])}</div>\n      <div class="crres mt-6 mb-2">Stack <input type="number" min="1" step="1" value="${Math.round(it.max)}" data-stmax="${i}" title="How many fit in one slot">\n        <label class="help" title="On: the stack is exactly this number. Off: ARK multiplies it by the server’s Item stack size multiplier."><input type="checkbox" data-stign="${i}" ${it.ignore ? 'checked' : ''}> Ignore the multiplier</label>\n        <span class="help">In game: ${inGameStackHtml(it)}${normalStackText(n, m)}</span></div>\n      ${noStack}\n      <div class="key">${it.cls}</div></div>\n      <div class="crbtns">${normalBtn}<button type="button" class="btn small" data-stdel="${i}">Remove</button></div></div>`;
+  return html`<div class="crrow"><div class="crmain"><div class="crname"><b>${itemName(it.cls)}</b><span class="chip">${itemKind(it.cls)}</span>${listedTimesChipHtml(count[it.cls.toLowerCase()])}${justAddedChipHtml(stackSizesState.added, it.cls)}</div>\n      <div class="crres mt-6 mb-2">Stack <input type="number" min="1" step="1" value="${Math.round(it.max)}" data-stmax="${i}" title="How many fit in one slot">\n        <label class="help" title="On: the stack is exactly this number. Off: ARK multiplies it by the server’s Item stack size multiplier."><input type="checkbox" data-stign="${i}" ${it.ignore ? 'checked' : ''}> Ignore the multiplier</label>\n        <span class="help">In game: ${inGameStackHtml(it)}${normalStackText(n, m)}</span></div>\n      ${noStack}\n      <div class="key">${it.cls}</div></div>\n      <div class="crbtns">${normalBtn}<button type="button" class="btn small" data-stdel="${i}">Remove</button></div></div>`;
 }
 /**
  * " · normal 100 (300 with ×3)", or '' when the normal stack size isn't known.
@@ -14130,6 +14550,7 @@ function addStackItem(cls, max) {
   const raws = list.map((x) => x.raw);
   raws.push(formatStackOverride({ cls, max, ignore: true }));
   writeStackOverrides(raws);
+  stackSizesState.added = withJustAdded(stackSizesState.added, cls);
   stackSizesState.adding = false;
   stackSizesState.pick = '';
   stackSizesState.q = '';
@@ -14239,6 +14660,9 @@ function initStackSizes() {
     needsFiles: true,
     needsGameData: true,
     settingsLinks: true,
+    serverOpened: () => {
+      stackSizesState.added = [];
+    },
     html: stackSizesPageHtml,
     wire: wireStackSizesPage,
   });
@@ -14324,10 +14748,20 @@ window.addEventListener('beforeunload', (e) => {
     e.returnValue = '';
   }
 });
+$must('#undo').onclick = () => undoOrRedo(false);
+$must('#jumpOpen').onclick = () => openQuickJump();
 document.addEventListener('keydown', (e) => {
-  if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+  const key = e.key.toLowerCase();
+  if (!(e.ctrlKey || e.metaKey)) return;
+  if (key === 'k') {
+    e.preventDefault();
+    openQuickJump();
+  } else if (key === 's') {
     e.preventDefault();
     $must('#save').click();
+  } else if ((key === 'z' || key === 'y') && !isTypingIn(e.target) && !$('dialog[open]')) {
+    e.preventDefault();
+    undoOrRedo(key === 'y' || e.shiftKey);
   }
 });
 initServerMode().then((ok) => {

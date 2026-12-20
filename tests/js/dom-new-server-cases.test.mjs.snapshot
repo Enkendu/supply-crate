@@ -3,7 +3,7 @@ exports[`New server: Create sends the whole form; a started server opens with it
 `;
 
 exports[`New server: Create sends the whole form; a started server opens with its log 2`] = `
-header: test-island | [__new] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [__new] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | *New server* | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -246,8 +246,8 @@ exports[`New server: Create sends the whole form; a started server opens with it
 exports[`New server: Create sends the whole form; a started server opens with its log 6`] = `
 (view 1, changed:
 @@ -1,1 +1,1 @@
--header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
-+header: test-center | [test-center] | Discord bot | Stopped | Players | Backups | Launch line | Server log | Save world (off) | Start | Stop (off) | Restart (off) | Save (off)
+-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
++header: test-center | [test-center] | Discord bot | Stopped | Players | Backups | Launch line | Server log | Save world (off) | Start | Stop (off) | Restart (off) | Go to… | Undo (off) | Save (off)
 @@ -3,1 +3,1 @@
 -toast: 
 +toast: Created Big One in /servers/big-one. Starting: the first start downloads the game and mods and can take a long time.
@@ -332,8 +332,8 @@ exports[`New server: Create sends the whole form; a started server opens with it
 exports[`New server: Create sends the whole form; a started server opens with its log 7`] = `
 (view 2, changed:
 @@ -1,1 +1,1 @@
--header: test-island | [__new] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
-+header: test-center | [__new] | Discord bot | Stopped | Players | Backups | Launch line | Server log | Save world (off) | Start | Stop (off) | Restart (off) | Save (off)
+-header: test-island | [__new] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
++header: test-center | [__new] | Discord bot | Stopped | Players | Backups | Launch line | Server log | Save world (off) | Start | Stop (off) | Restart (off) | Go to… | Undo (off) | Save (off)
 @@ -3,1 +3,1 @@
 -toast: 
 +toast: Created Big One in /servers/big-one. Starting: the first start downloads the game and mods and can take a long time.
@@ -346,8 +346,8 @@ exports[`New server: an import that starts says so; a new world clears the world
 exports[`New server: an import that starts says so; a new world clears the world picked 10`] = `
 (the opening page, changed:
 @@ -1,1 +1,1 @@
--header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
-+header: test-center | [test-center] | Discord bot | Stopped | Players | Backups | Launch line | Server log | Save world (off) | Start | Stop (off) | Restart (off) | Save (off)
+-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
++header: test-center | [test-center] | Discord bot | Stopped | Players | Backups | Launch line | Server log | Save world (off) | Start | Stop (off) | Restart (off) | Go to… | Undo (off) | Save (off)
 @@ -3,1 +3,1 @@
 -toast: 
 +toast: Created C in /servers/c. Importing the world, then starting (the first start downloads the game and mods and can take a long time). Follow along in the Server log.
@@ -430,7 +430,7 @@ exports[`New server: an import that starts says so; a new world clears the world
 `;
 
 exports[`New server: an import that starts says so; a new world clears the world picked 2`] = `
-header: test-island | [__new] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [__new] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | *New server* | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -720,8 +720,8 @@ exports[`New server: copying settings offers that server’s mods; a world on a 
 exports[`New server: copying settings offers that server’s mods; a world on a mod map sets the mod map 11`] = `
 (the opening page, changed:
 @@ -1,1 +1,1 @@
--header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
-+header: test-center | [test-center] | Discord bot | Stopped | Players | Backups | Launch line | Server log | Save world (off) | Start | Stop (off) | Restart (off) | Save (off)
+-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
++header: test-center | [test-center] | Discord bot | Stopped | Players | Backups | Launch line | Server log | Save world (off) | Start | Stop (off) | Restart (off) | Go to… | Undo (off) | Save (off)
 @@ -3,1 +3,3 @@
 -toast: 
 +toast: Created Old in /servers/old. Importing the world. Follow along in the Server log.
@@ -806,7 +806,7 @@ exports[`New server: copying settings offers that server’s mods; a world on a 
 `;
 
 exports[`New server: copying settings offers that server’s mods; a world on a mod map sets the mod map 2`] = `
-header: test-island | [__new] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [__new] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | *New server* | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -1079,7 +1079,7 @@ exports[`New server: failed loads can be tried again; Free ports says when it fa
 `;
 
 exports[`New server: failed loads can be tried again; Free ports says when it fails 2`] = `
-header: test-island | [__new] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [__new] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | *New server* | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -1260,7 +1260,7 @@ exports[`New server: failed loads can be tried again; Free ports says when it fa
 `;
 
 exports[`New server: failed loads can be tried again; Free ports says when it fails 5`] = `
-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | *Players* | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Made-up refusal
 question: 
@@ -1583,7 +1583,7 @@ exports[`New server: mod names say which mods aren’t on the Workshop or are fo
 `;
 
 exports[`New server: mod names say which mods aren’t on the Workshop or are for another game 2`] = `
-header: test-island | [__new] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [__new] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | *New server* | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -1782,7 +1782,7 @@ exports[`New server: the first-start checks, the form’s problems, and a refuse
 `;
 
 exports[`New server: the first-start checks, the form’s problems, and a refused create 2`] = `
-header: test-island | [__new] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [__new] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | *New server* | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -2018,7 +2018,7 @@ exports[`New server: unsaved changes are asked about; Cancel goes back to the pa
 `;
 
 exports[`New server: unsaved changes are asked about; Cancel goes back to the page it came from 2`] = `
-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | *Players* | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -2329,8 +2329,8 @@ question:
 exports[`New server: unsaved changes are asked about; Cancel goes back to the page it came from 3`] = `
 (view 2, changed:
 @@ -1,1 +1,1 @@
--header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
-+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
++header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo | Save (1 file)
 @@ -11,1 +11,1 @@
 -<div class="row  ">
 +<div class="row changed edited">
@@ -2342,7 +2342,7 @@ exports[`New server: unsaved changes are asked about; Cancel goes back to the pa
 `;
 
 exports[`New server: unsaved changes are asked about; Cancel goes back to the page it came from 4`] = `
-header: test-island | [__new] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+header: test-island | [__new] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo | Save (1 file)
 menu: Servers | *New server* | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -2545,7 +2545,7 @@ exports[`New server: unsaved changes are asked about; Cancel goes back to the pa
 `;
 
 exports[`New server: unsaved changes are asked about; Cancel goes back to the page it came from 9`] = `
-header: test-island | [test-island] | Discord bot | Running | Players | Settings | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (1 file)
+header: test-island | [test-island] | Discord bot | Running | Players | Settings | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo | Save (1 file)
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | *Backups* | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 

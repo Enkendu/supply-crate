@@ -16,6 +16,9 @@ import {
   onEachClick,
   emptyStateHtml,
   focusField,
+  justAddedChipHtml,
+  justAddedFirst,
+  withJustAdded,
 } from './components.js';
 import { registerPage } from './pages.js';
 import {
@@ -293,7 +296,11 @@ function craftingPageHtml() {
     q = craftingState.q.toLowerCase();
   const { count, dups } = countListedItems(list);
   const usedRes = list.flatMap((e) => (e.it ? e.it.res.map((r) => r.cls) : []));
-  const shown = addedFirst(list.filter((e) => matchesCraftingSearch(e, q)));
+  const shown = justAddedFirst(
+    list.filter((e) => matchesCraftingSearch(e, q)),
+    craftingState.added,
+    (e) => e.it?.cls,
+  );
   let h = html`${craftingHeadHtml(list, dups)}<div class="help mb-8">${list.length} item${list.length === 1 ? '' : 's'}${q ? ` · ${shown.length} shown` : ''}</div>`;
   if (!list.length)
     h = html`${h}${emptyStateHtml(html`No crafting cost overrides yet. Click <b>Add an item</b>.`, 'hammer')}`;
@@ -302,19 +309,6 @@ function craftingPageHtml() {
   if (n)
     h = html`${h}<h2>Change many at once</h2><div class="mssec"><div class="toolbar m-0 wrap">Multiply the costs of the ${n} item${n === 1 ? '' : 's'} shown${q ? ' (matching your search)' : ''} by\n    <input class="num-box w-90" type="number" id="crMul" aria-label="Multiply the costs by" value="0.5" min="0" step="0.1"><button type="button" class="btn" id="crMulGo">Apply</button></div>\n    <div class="help mt-6">Amounts are rounded to whole numbers and never drop below 1. Nothing is saved until you click <b>Save</b>.</div></div>`;
   return h;
-}
-/**
- * The entries with the items added since the server was opened first, newest first; the rest keep the file's order.
- * @param {CraftingLine[]} list
- * @returns {CraftingLine[]}
- */
-function addedFirst(list) {
-  const added = craftingState.added;
-  const rank = (/** @type {CraftingLine} */ e) => {
-    const k = e.it ? added.indexOf(e.it.cls.toLowerCase()) : -1;
-    return k < 0 ? added.length : k;
-  };
-  return [...list].sort((a, b) => rank(a) - rank(b));
 }
 /**
  * The title, the note on items listed twice, the search box and the item picker.
@@ -352,7 +346,7 @@ function unreadCraftingRowHtml(e) {
 function craftingRowHtml(e, count, usedRes) {
   const it = e.it,
     open = craftingState.open.has(e.i);
-  const h = html`<div class="crrow ${open ? 'open' : ''}"><div class="crmain"><div class="crname"><b>${itemName(it.cls)}</b><span class="chip">${itemKind(it.cls)}</span>${listedTimesChipHtml(count[it.cls.toLowerCase()])}${craftingState.added.includes(it.cls.toLowerCase()) ? html`<span class="chip new">Just added</span>` : ''}</div>\n      <div class="crcost">${craftingCostHtml(it)}</div><div class="key">${it.cls}</div></div>\n      <div class="crbtns"><button type="button" class="btn small ${open ? 'primary' : ''}" data-cropen="${e.i}">${open ? 'Done' : 'Edit'}</button><button type="button" class="btn small" data-crdel="${e.i}">Remove</button></div>`;
+  const h = html`<div class="crrow ${open ? 'open' : ''}"><div class="crmain"><div class="crname"><b>${itemName(it.cls)}</b><span class="chip">${itemKind(it.cls)}</span>${listedTimesChipHtml(count[it.cls.toLowerCase()])}${justAddedChipHtml(craftingState.added, it.cls)}</div>\n      <div class="crcost">${craftingCostHtml(it)}</div><div class="key">${it.cls}</div></div>\n      <div class="crbtns"><button type="button" class="btn small ${open ? 'primary' : ''}" data-cropen="${e.i}">${open ? 'Done' : 'Edit'}</button><button type="button" class="btn small" data-crdel="${e.i}">Remove</button></div>`;
   return html`${h}${open ? craftingEditorHtml(e, usedRes) : ''}</div>`;
 }
 /**
@@ -417,8 +411,7 @@ function addCraftingItem(cls) {
  * @param {number} i
  */
 function showAddedEntry(cls, i) {
-  const key = cls.toLowerCase();
-  craftingState.added = [key, ...craftingState.added.filter((c) => c !== key)];
+  craftingState.added = withJustAdded(craftingState.added, cls);
   craftingState.adding = false;
   craftingState.pick = '';
   craftingState.q = '';

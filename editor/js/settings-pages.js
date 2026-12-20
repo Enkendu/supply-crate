@@ -36,6 +36,7 @@ import {
   state,
   writeSetting,
   openFile,
+  openServerName,
 } from './state.js';
 import { goToPage, listen, wirePageLinks, emptyStateHtml } from './components.js';
 import { PAGES, registerPage, render, renderNav } from './pages.js';
@@ -43,6 +44,7 @@ import { askForText, askToConfirm } from './dialog.js';
 import { launchLineAdminNotes, launchLineLiveNote } from './launch-line.js';
 import { getModIds, loadModsIfNeeded, modsSummaryHtml, setModIds } from './mods.js';
 import { openSchedulesPage, schedulesAdminRowHtml } from './schedules.js';
+import { canRedo, canUndo, noteFileChange, redoChange, undoChange } from './undo.js';
 import {
   CUDDLE_KEY,
   MATURE_KEY,
@@ -805,7 +807,28 @@ export function updateSaveButton() {
   const b = $must('#save');
   b.disabled = !n;
   b.textContent = n ? `Save (${n} file${n > 1 ? 's' : ''})` : 'Save';
-  document.title = (n ? '● ' : '') + 'ARK Server Settings';
+  updateTabTitle();
+  noteFileChange();
+  $must('#undo').disabled = !canUndo();
+}
+/**
+ * Undo the last change to the open files (or redo the last undone one) and show the page again.
+ * @param {boolean} redo
+ */
+export function undoOrRedo(redo) {
+  if (!(redo ? redoChange() : undoChange())) {
+    toast(redo ? 'Nothing to redo.' : 'Nothing to undo.');
+    return;
+  }
+  render();
+  toast(redo ? 'Redone. Ctrl+Z undoes it again.' : `Undone.${canRedo() ? ' Ctrl+Y redoes it.' : ''}`);
+}
+/** The browser tab's title: ● for unsaved changes, then the open server and its status (from the manager). */
+export function updateTabTitle() {
+  const dot = changedFiles().length ? '● ' : '',
+    status = $('#srvState')?.textContent?.trim();
+  const where = state.mode === 'api' && state.server && status ? `${openServerName()} · ${status} – ` : '';
+  document.title = `${dot}${where}ARK Server Settings`;
 }
 /** @type {ReturnType<typeof setTimeout> | undefined} the timer that hides the toast */
 let toastTimer;

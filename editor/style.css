@@ -1131,6 +1131,50 @@ textarea {
   background: var(--panel2);
 }
 
+/* Go to… (quick-jump.js): the search box and the list of pages and settings. */
+.ask.jump {
+  padding: var(--space-14);
+}
+
+.jump-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-height: min(420px, 60vh);
+  margin-bottom: var(--space-8);
+  overflow: auto;
+}
+
+.jump-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-12);
+  padding: var(--space-6) var(--space-9);
+  border: 1px solid transparent;
+  border-radius: var(--radius-7);
+  background: none;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.jump-row:hover,
+.jump-row.on {
+  border-color: var(--hover-line);
+  background: var(--panel2);
+}
+
+/* A setting just jumped to: its row lights up for a moment. */
+.row.flash {
+  animation: flash-row 1.6s ease-out;
+}
+
+@keyframes flash-row {
+  from {
+    background: var(--accent-ring);
+  }
+}
+
 .ask.review {
   width: min(1000px, calc(100% - 40px));
 }

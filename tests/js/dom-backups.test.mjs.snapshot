@@ -29,7 +29,7 @@ exports[`Backups: back up now, restore a backup whose save format differs, and r
 `;
 
 exports[`Backups: back up now, restore a backup whose save format differs, and restore settings 2`] = `
-header: test-island | [test-island] | Discord bot | Running | Players | Settings | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [test-island] | Discord bot | Running | Players | Settings | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | *Backups* | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -296,7 +296,7 @@ exports[`Backups: delete one undo point or the older ones, and import a world wi
 `;
 
 exports[`Backups: delete one undo point or the older ones, and import a world with its mods 2`] = `
-header: test-island | [test-island] | Discord bot | Running | Players | Settings | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
+header: test-island | [test-island] | Discord bot | Running | Players | Settings | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | *Backups* | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 

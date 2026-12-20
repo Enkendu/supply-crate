@@ -405,3 +405,49 @@ export function listedTimesChipHtml(times) {
 export function exactCopiesText(n) {
   return `${n} exact cop${n === 1 ? 'y' : 'ies'}`;
 }
+
+/* ---------- items added since the server was opened: listed first, marked "Just added" ---------- */
+/**
+ * ADDED (lower-case class names, newest first) with CLS put first.
+ * @param {string[]} added
+ * @param {string} cls
+ * @returns {string[]}
+ */
+export function withJustAdded(added, cls) {
+  const key = cls.toLowerCase();
+  return [key, ...added.filter((c) => c !== key)];
+}
+/**
+ * LIST with the entries added since the server was opened first, newest first; the rest keep their order.
+ * @template T
+ * @param {T[]} list
+ * @param {string[]} added  lower-case class names, newest first
+ * @param {(e: T) => string | null | undefined} clsOf  an entry's class name (none for unreadable entries)
+ * @returns {T[]}
+ */
+export function justAddedFirst(list, added, clsOf) {
+  const rank = (/** @type {T} */ e) => {
+    const k = added.indexOf(clsOf(e)?.toLowerCase() ?? '');
+    return k < 0 ? added.length : k;
+  };
+  return [...list].sort((a, b) => rank(a) - rank(b));
+}
+/**
+ * The "Just added" chip for item CLS, or nothing.
+ * @param {string[]} added
+ * @param {string} cls
+ * @returns {Html}
+ */
+export function justAddedChipHtml(added, cls) {
+  return added.includes(cls.toLowerCase()) ? html`<span class="chip new">Just added</span>` : html``;
+}
+/**
+ * Whether EL is a box the browser undoes typing in by itself (text, search, password, a text area).
+ * @param {EventTarget | null} el
+ * @returns {boolean}
+ */
+export function isTypingIn(el) {
+  if (!(el instanceof HTMLElement)) return false;
+  if (el.isContentEditable || el instanceof HTMLTextAreaElement) return true;
+  return el instanceof HTMLInputElement && ['text', 'search', 'password', 'email', 'url'].includes(el.type);
+}

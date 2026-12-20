@@ -239,3 +239,17 @@ test('with no server open the chip shows a dash; a failed status request changes
     await page.close();
   }
 });
+test('the tab title names the server and its status; a reload opens the page that was open', async () => {
+  const page = await openEditorPage({
+    answers: { 'GET servers': () => ({ servers: [island()], docker: true }) },
+    storage: { arkPage: 'Raw files' },
+  });
+  try {
+    assert.equal(page.window.eval('state.cat'), 'Raw files');
+    assert.equal(page.document.title, 'Test Island · Running – ARK Server Settings');
+    await page.open('Players');
+    assert.equal(page.window.localStorage.getItem('arkPage'), 'Players');
+  } finally {
+    await page.close();
+  }
+});

@@ -2,8 +2,18 @@
 
 import { html, setHtml } from './html.js';
 import { EnvFile, IniFile } from './ini-files.js';
-import { $, $must, BACKUPS_PAGE, DISCORD_PAGE, NEW_PAGE, state, openFile, openServerId } from './state.js';
-import { findPage, isPageIn, render, tellPagesServerOpened } from './pages.js';
+import {
+  $,
+  $must,
+  BACKUPS_PAGE,
+  DISCORD_PAGE,
+  NEW_PAGE,
+  state,
+  openFile,
+  openServerId,
+  openServerName,
+} from './state.js';
+import { findPage, isPageIn, rememberedPage, render, tellPagesServerOpened } from './pages.js';
 import { apiGet, apiPath, apiPost, apiPut, errorMessage, ApiError } from './api.js';
 import { loadBackups } from './backups.js';
 import { askToConfirm, askWarnMinutes } from './dialog.js';
@@ -12,7 +22,8 @@ import { loadLaunchLine } from './launch-line.js';
 import { openNewServerPage } from './new-server.js';
 import { followServerLog, openServerLog } from './server-log.js';
 import { setButtonText } from './icons.js';
-import { changedFiles, toast, updateSaveButton } from './settings-pages.js';
+import { alertJobFinished, getJobAlertReady } from './job-alert.js';
+import { changedFiles, toast, updateSaveButton, updateTabTitle } from './settings-pages.js';
 
 /** @import { CrashSigns, FileId, Job, ServerSummary } from './state.js' */
 
@@ -69,6 +80,7 @@ export async function initServerMode() {
   }
   if (!state.servers.some((s) => s.id === pick)) pick = state.servers[0]?.id;
   if (pick) {
+    state.cat = rememberedPage() ?? state.cat; // loadServer keeps it if it is a page of a server
     $must('#serverSel').value = pick;
     await loadServer(pick);
   } else {
@@ -95,6 +107,7 @@ const watchedJob = { key: null };
  */
 export function watchJob(sid, job) {
   watchedJob.key = sid + job.started;
+  getJobAlertReady();
 }
 /**
  * Open server id: read its INI files and server.env from the manager and show them.
@@ -239,6 +252,7 @@ export async function refreshServerStatus() {
   chip.textContent = look.text;
   chip.className = look.cls;
   if (look.title !== undefined) chip.title = look.title;
+  updateTabTitle();
   updateActionButtons(s);
   updateRescueButtons(s);
   if (s.job && !s.job.running && watchedJob.key === s.id + s.job.started) {
@@ -320,6 +334,7 @@ function reportFinishedJob(job) {
   reloadAfterJob(job);
   loadLaunchLine();
   const tail = job.log.trim().split('\n').slice(-4).join('\n');
+  alertJobFinished(`${openServerName()}: ${label} ${job.exitCode === 0 ? 'finished' : 'failed'}.`, job.exitCode === 0);
   if (job.exitCode === 0) {
     toast(
       `${label} finished.` + (job.action === 'save' || job.action === 'backup' ? '\n' + tail.split('\n').pop() : ''),

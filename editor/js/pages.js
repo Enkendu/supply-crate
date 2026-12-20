@@ -111,6 +111,20 @@ export function tellPagesServerOpened(id) {
   for (const p of PAGES) p.serverOpened?.(id);
 }
 
+/**
+ * The pages in the menu now, in menu order.
+ * @returns {Page[]}
+ */
+export function menuPages() {
+  return MENU_GROUPS.filter(([, , shown]) => shown()).flatMap(([group]) => pagesIn(group));
+}
+/**
+ * Open the page called NAME as its menu entry does.
+ * @param {string} name
+ */
+export function openMenuPage(name) {
+  (findPage(name)?.open ?? (() => goToPage(name)))();
+}
 /** The left-hand menu: every group that shows now, with its pages. */
 export function renderNav() {
   let h = html``;
@@ -127,8 +141,7 @@ export function renderNav() {
     (a) =>
       (a.onclick = (e) => {
         e.preventDefault();
-        const name = a.dataset.cat ?? '';
-        (findPage(name)?.open ?? (() => goToPage(name)))();
+        openMenuPage(a.dataset.cat ?? '');
       }),
   );
 }
@@ -165,8 +178,27 @@ function showPage(page, title) {
   updateSaveButton();
 }
 
+/** Where the open page is remembered, to open it again after a reload. */
+const LAST_PAGE_KEY = 'arkPage';
+/** @returns {string | null}  the page open before the last reload, or null */
+export function rememberedPage() {
+  try {
+    return localStorage.getItem(LAST_PAGE_KEY);
+  } catch {
+    return null; // storage blocked (private window)
+  }
+}
+/** Remember the open page (state.cat) for the next reload. */
+function rememberPage() {
+  try {
+    localStorage.setItem(LAST_PAGE_KEY, state.cat);
+  } catch {
+    // storage blocked (private window)
+  }
+}
 /** Draw the menu and the open page (state.cat). */
 export function render() {
+  rememberPage();
   renderNav();
   updatePageControls();
   const page = findPage(state.cat);
