@@ -96,6 +96,10 @@ test('Crafting costs: add from the list or by class name, search, multiply and r
   page.$('#crNew').value = 'PrimalItem_FromAMod_C';
   await page.press('#crNew', 'Enter');
   assert.match(costs().at(-1), /PrimalItem_FromAMod_C/);
+  const first = page.document.querySelector('.crl .crrow');
+  assert.match(first.textContent, /PrimalItem_FromAMod_C/, 'the newest entry is listed first');
+  assert.match(first.textContent, /Just added/);
+  assert.equal(page.document.activeElement, first.querySelector('[data-cramt]'));
   await page.click('#crAdd');
   page.$('#crNew').value = 'PrimalItemAmmo_ArrowStone_C';
   await page.click('#crNewOk');

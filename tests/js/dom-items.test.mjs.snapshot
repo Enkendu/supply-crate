@@ -95,7 +95,7 @@ exports[`Crafting costs: add from the list or by class name, search, multiply an
 @@ -3,1 +3,1 @@
 -toast: Give a number like 0.5 or 2.
 +toast: Changed 1 item. Click Save to keep it.
-@@ -20,1 +20,1 @@
+@@ -21,1 +21,1 @@
 -<div class="crcost">1 Stone</div>
 +<div class="crcost">3 Stone</div>
 `;
@@ -122,7 +122,7 @@ exports[`Crafting costs: add from the list or by class name, search, multiply an
 -</div>
 -</details>
 -</div>
-@@ -62,1 +46,1 @@
+@@ -101,1 +85,1 @@
 -<div class="crcost">1 Stone</div>
 +<div class="crcost">3 Stone</div>
 `;
@@ -152,10 +152,13 @@ exports[`Crafting costs: add from the list or by class name, search, multiply an
 @@ -12,1 +12,1 @@
 -<div class="help mb-8">4 items · 1 shown</div>
 +<div class="help mb-8">3 items</div>
-@@ -17,0 +17,26 @@
+@@ -29,0 +29,5 @@
++<div class="crrow ">
++<div class="crmain">
++<div class="crname">
 +<b>Stone Wall</b>
 +<span class="chip">Structure</span>
-+</div>
+@@ -30,0 +35,21 @@
 +<div class="crcost">20 Stone</div>
 +<div class="key">PrimalItemStructure_StoneWall_C</div>
 +</div>
@@ -176,10 +179,8 @@ exports[`Crafting costs: add from the list or by class name, search, multiply an
 +<button type="button" class="btn small" data-crdel="1">Remove</button>
 +</div>
 +</div>
-+<div class="crrow ">
-+<div class="crmain">
-+<div class="crname">
-@@ -31,1 +57,1 @@
++</div>
+@@ -32,1 +58,1 @@
 -<div class="toolbar m-0 wrap">Multiply the costs of the 1 item shown (matching your search) by
 +<div class="toolbar m-0 wrap">Multiply the costs of the 2 items shown by
 `;
@@ -212,13 +213,21 @@ exports[`Crafting costs: add from the list or by class name, search, multiply an
 @@ -3,1 +3,1 @@
 -toast: Normal recipe filled in. Click Save to keep it.
 +toast: Added Stone Arrow with its normal recipe. Change it, then click Save.
-@@ -12,17 +12,1 @@
+@@ -12,5 +12,8 @@
 -<div class="mssec">
 -<b>Add an item</b>
 -<div class="toolbar mt-6 mb-8">
 -<input type="search" id="crPick" placeholder="Search the game’s and mods’ items, e.g. stone wall, tranq, generator…" value="" spellcheck="false">
 -<button type="button" class="btn" id="crNewCancel">Close</button>
--</div>
++<div class="help mb-8">3 items</div>
++<div class="crl">
++<div class="crrow open">
++<div class="crmain">
++<div class="crname">
++<b>Stone Arrow</b>
++<span class="chip">Ammo</span>
++<span class="chip new">Just added</span>
+@@ -18,7 +21,2 @@
 -<div class="help">Type part of the item’s name. It’s added with its normal recipe, ready to change.</div>
 -<details class="mt-10">
 -<summary class="help">Mod item, or not in this list? Add it by class name</summary>
@@ -226,25 +235,16 @@ exports[`Crafting costs: add from the list or by class name, search, multiply an
 -<div class="toolbar m-0">
 -<input type="text" id="crNew" placeholder="PrimalItem…_C" spellcheck="false">
 -<button type="button" class="btn primary" id="crNewOk">Add</button>
--</div>
--</details>
--</div>
--<div class="help mb-8">2 items</div>
-+<div class="help mb-8">3 items</div>
-@@ -56,0 +40,5 @@
-+<div class="crrow open">
-+<div class="crmain">
-+<div class="crname">
-+<b>Stone Arrow</b>
-+<span class="chip">Ammo</span>
-@@ -57,0 +46,58 @@
 +<div class="crcost">1 Stone</div>
 +<div class="key">PrimalItemAmmo_ArrowStone_C</div>
-+</div>
+@@ -26,1 +24,3 @@
+-</details>
 +<div class="crbtns">
 +<button type="button" class="btn small primary" data-cropen="2">Done</button>
 +<button type="button" class="btn small" data-crdel="2">Remove</button>
-+</div>
+@@ -28,2 +28,50 @@
+-<div class="help mb-8">2 items</div>
+-<div class="crl">
 +<div class="cred">
 +<div class="crres">
 +<select class="btn" data-crres="2:0">
@@ -295,8 +295,7 @@ exports[`Crafting costs: add from the list or by class name, search, multiply an
 +</div>
 +</div>
 +</div>
-+</div>
-@@ -59,1 +106,1 @@
+@@ -59,1 +107,1 @@
 -<div class="toolbar m-0 wrap">Multiply the costs of the 1 item shown by
 +<div class="toolbar m-0 wrap">Multiply the costs of the 2 items shown by
 `;
@@ -337,47 +336,55 @@ exports[`Crafting costs: add from the list or by class name, search, multiply an
 @@ -12,1 +12,1 @@
 -<div class="help mb-8">3 items</div>
 +<div class="help mb-8">4 items</div>
-@@ -40,1 +40,1 @@
--<div class="crrow open">
-+<div class="crrow ">
-@@ -50,1 +50,1 @@
--<button type="button" class="btn small primary" data-cropen="2">Done</button>
-+<button type="button" class="btn small " data-cropen="2">Edit</button>
-@@ -53,0 +53,14 @@
-+</div>
-+<div class="crrow open">
-+<div class="crmain">
-+<div class="crname">
+@@ -17,2 +17,2 @@
+-<b>Stone Arrow</b>
+-<span class="chip">Ammo</span>
 +<b>From A Mod</b>
 +<span class="chip">Item</span>
-+</div>
-+<div class="crcost">1 Stone</div>
+@@ -22,1 +22,1 @@
+-<div class="key">PrimalItemAmmo_ArrowStone_C</div>
 +<div class="key">PrimalItem_FromAMod_C</div>
-+</div>
-+<div class="crbtns">
+@@ -25,2 +25,2 @@
+-<button type="button" class="btn small primary" data-cropen="2">Done</button>
+-<button type="button" class="btn small" data-crdel="2">Remove</button>
 +<button type="button" class="btn small primary" data-cropen="3">Done</button>
 +<button type="button" class="btn small" data-crdel="3">Remove</button>
-+</div>
-@@ -55,1 +69,1 @@
+@@ -30,1 +30,1 @@
 -<select class="btn" data-crres="2:0">
 +<select class="btn" data-crres="3:0">
-@@ -91,1 +105,1 @@
+@@ -66,1 +66,1 @@
 -<input type="number" min="0" step="1" value="1" data-cramt="2:0" title="How many">
 +<input type="number" min="0" step="1" value="1" data-cramt="3:0" title="How many">
-@@ -93,4 +107,2 @@
+@@ -68,4 +68,2 @@
 -<input type="checkbox" data-crex="2:0"> Exact type only</label>
 -<button type="button" class="btn small" data-crrdel="2:0" title="Remove this resource" aria-label="Remove this resource">✕</button>
 -</div>
 -<div class="help">Normal recipe: 1 Stone <span class="chip">Same as yours</span>
 +<input type="checkbox" data-crex="3:0"> Exact type only</label>
 +<button type="button" class="btn small" data-crrdel="3:0" title="Remove this resource" aria-label="Remove this resource">✕</button>
-@@ -98,0 +110,1 @@
+@@ -73,0 +71,1 @@
 +<div class="help">Normal recipe: not found in the game or mod files (not craftable, or from a mod the server doesn’t load).</div>
-@@ -99,1 +112,2 @@
+@@ -74,1 +73,2 @@
 -<button type="button" class="btn small" data-crradd="2">＋ Add a resource</button>
 +<button type="button" class="btn small" data-crradd="3">＋ Add a resource</button>
 +<a class="btn small" href="https://ark.wiki.gg/index.php?search=From%20A%20Mod" target="_blank" rel="noopener" title="Look up the item on the ARK wiki">Look it up on the wiki ↗</a>
-@@ -106,1 +120,1 @@
+@@ -81,0 +81,15 @@
++<b>Stone Arrow</b>
++<span class="chip">Ammo</span>
++<span class="chip new">Just added</span>
++</div>
++<div class="crcost">1 Stone</div>
++<div class="key">PrimalItemAmmo_ArrowStone_C</div>
++</div>
++<div class="crbtns">
++<button type="button" class="btn small " data-cropen="2">Edit</button>
++<button type="button" class="btn small" data-crdel="2">Remove</button>
++</div>
++</div>
++<div class="crrow ">
++<div class="crmain">
++<div class="crname">
+@@ -107,1 +122,1 @@
 -<div class="toolbar m-0 wrap">Multiply the costs of the 2 items shown by
 +<div class="toolbar m-0 wrap">Multiply the costs of the 3 items shown by
 `;
@@ -430,7 +437,7 @@ exports[`Crafting costs: add from the list or by class name, search, multiply an
 -</div>
 -<div class="help mb-8">2 items</div>
 +<div class="help mb-8">4 items · 1 shown</div>
-@@ -33,16 +17,2 @@
+@@ -33,16 +17,3 @@
 -<b>Stone Wall</b>
 -<span class="chip">Structure</span>
 -</div>
@@ -449,15 +456,16 @@ exports[`Crafting costs: add from the list or by class name, search, multiply an
 -<span class="help">It is kept exactly as it is. Edit it on the Lists &amp; overrides page.</span>
 +<b>Stone Arrow</b>
 +<span class="chip">Ammo</span>
-@@ -50,1 +20,2 @@
++<span class="chip new">Just added</span>
+@@ -50,1 +21,2 @@
 -<div class="key break-all">(broken</div>
 +<div class="crcost">1 Stone</div>
 +<div class="key">PrimalItemAmmo_ArrowStone_C</div>
-@@ -53,1 +24,2 @@
+@@ -53,1 +25,2 @@
 -<button type="button" class="btn small" data-crdel="1">Remove</button>
 +<button type="button" class="btn small " data-cropen="2">Edit</button>
 +<button type="button" class="btn small" data-crdel="2">Remove</button>
-@@ -59,1 +31,1 @@
+@@ -59,1 +32,1 @@
 -<div class="toolbar m-0 wrap">Multiply the costs of the 1 item shown by
 +<div class="toolbar m-0 wrap">Multiply the costs of the 1 item shown (matching your search) by
 `;

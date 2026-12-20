@@ -9,6 +9,9 @@ things work; the notes say so when it does.
 
 ### Changed
 
+- Crafting costs: an item you add is listed at the top, open, with a "Just added" mark and the cursor in its
+  first amount, instead of at the bottom of a long list. Items added since the server was opened stay at the top
+  (newest first); the rest keep the file's order.
 - A new look for the settings editor (looks only: every button, setting and page works as before). The header
   groups its buttons (the server and its status, the server's pages, starting and stopping) with small icons;
   Save is an outline until there is something to save; sliders fill in amber up to their value; text fields are

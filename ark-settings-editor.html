@@ -9759,8 +9759,17 @@ const RESOURCES = [
 ].sort((a, b) => a[1].localeCompare(b[1]));
 /** @type {Record<string, string>} */
 const RESOURCE_NAMES = Object.fromEntries(RESOURCES);
-/** The search box, the open entries (line numbers), whether the add picker is open, and its search. */
-const craftingState = { q: '', open: /** @type {Set<number>} */ (new Set()), adding: false, pick: '' };
+/**
+ * The search box, the open entries (line numbers), whether the add picker is open, its search, and the items added
+ * since the server was opened (lower-case class names, newest first: they're listed at the top).
+ */
+const craftingState = {
+  q: '',
+  open: /** @type {Set<number>} */ (new Set()),
+  adding: false,
+  pick: '',
+  added: /** @type {string[]} */ ([]),
+};
 /** @import { Html } from './html.js' */
 /** @import { GameItem } from './game-data.js' */
 /**
@@ -9975,7 +9984,7 @@ function craftingPageHtml() {
     q = craftingState.q.toLowerCase();
   const { count, dups } = countListedItems(list);
   const usedRes = list.flatMap((e) => (e.it ? e.it.res.map((r) => r.cls) : []));
-  const shown = list.filter((e) => matchesCraftingSearch(e, q));
+  const shown = addedFirst(list.filter((e) => matchesCraftingSearch(e, q)));
   let h = html`${craftingHeadHtml(list, dups)}<div class="help mb-8">${list.length} item${list.length === 1 ? '' : 's'}${q ? ` · ${shown.length} shown` : ''}</div>`;
   if (!list.length)
     h = html`${h}${emptyStateHtml(html`No crafting cost overrides yet. Click <b>Add an item</b>.`, 'hammer')}`;
@@ -9984,6 +9993,19 @@ function craftingPageHtml() {
   if (n)
     h = html`${h}<h2>Change many at once</h2><div class="mssec"><div class="toolbar m-0 wrap">Multiply the costs of the ${n} item${n === 1 ? '' : 's'} shown${q ? ' (matching your search)' : ''} by\n    <input class="num-box w-90" type="number" id="crMul" aria-label="Multiply the costs by" value="0.5" min="0" step="0.1"><button type="button" class="btn" id="crMulGo">Apply</button></div>\n    <div class="help mt-6">Amounts are rounded to whole numbers and never drop below 1. Nothing is saved until you click <b>Save</b>.</div></div>`;
   return h;
+}
+/**
+ * The entries with the items added since the server was opened first, newest first; the rest keep the file's order.
+ * @param {CraftingLine[]} list
+ * @returns {CraftingLine[]}
+ */
+function addedFirst(list) {
+  const added = craftingState.added;
+  const rank = (/** @type {CraftingLine} */ e) => {
+    const k = e.it ? added.indexOf(e.it.cls.toLowerCase()) : -1;
+    return k < 0 ? added.length : k;
+  };
+  return [...list].sort((a, b) => rank(a) - rank(b));
 }
 /**
  * The title, the note on items listed twice, the search box and the item picker.
@@ -10021,7 +10043,7 @@ function unreadCraftingRowHtml(e) {
 function craftingRowHtml(e, count, usedRes) {
   const it = e.it,
     open = craftingState.open.has(e.i);
-  const h = html`<div class="crrow ${open ? 'open' : ''}"><div class="crmain"><div class="crname"><b>${itemName(it.cls)}</b><span class="chip">${itemKind(it.cls)}</span>${listedTimesChipHtml(count[it.cls.toLowerCase()])}</div>\n      <div class="crcost">${craftingCostHtml(it)}</div><div class="key">${it.cls}</div></div>\n      <div class="crbtns"><button type="button" class="btn small ${open ? 'primary' : ''}" data-cropen="${e.i}">${open ? 'Done' : 'Edit'}</button><button type="button" class="btn small" data-crdel="${e.i}">Remove</button></div>`;
+  const h = html`<div class="crrow ${open ? 'open' : ''}"><div class="crmain"><div class="crname"><b>${itemName(it.cls)}</b><span class="chip">${itemKind(it.cls)}</span>${listedTimesChipHtml(count[it.cls.toLowerCase()])}${craftingState.added.includes(it.cls.toLowerCase()) ? html`<span class="chip new">Just added</span>` : ''}</div>\n      <div class="crcost">${craftingCostHtml(it)}</div><div class="key">${it.cls}</div></div>\n      <div class="crbtns"><button type="button" class="btn small ${open ? 'primary' : ''}" data-cropen="${e.i}">${open ? 'Done' : 'Edit'}</button><button type="button" class="btn small" data-crdel="${e.i}">Remove</button></div>`;
   return html`${h}${open ? craftingEditorHtml(e, usedRes) : ''}</div>`;
 }
 /**
@@ -10076,11 +10098,24 @@ function addCraftingItem(cls) {
   const raws = list.map((x) => x.raw);
   raws.push(formatCraftingOverride({ cls: cls, res: [{ cls: 'PrimalItemResource_Stone_C', amt: 1, exact: false }] }));
   writeCraftingOverrides(raws);
-  craftingState.adding = false;
-  craftingState.q = '';
-  craftingState.open = new Set([raws.length - 1]);
-  rerenderCraftingPage();
+  showAddedEntry(cls, raws.length - 1);
   toast(`Added ${itemName(cls)}. Set its resources, then click Save.`);
+}
+/**
+ * Close the picker and clear the search, list the new entry I (item CLS) at the top, open, with the cursor in its
+ * first amount.
+ * @param {string} cls
+ * @param {number} i
+ */
+function showAddedEntry(cls, i) {
+  const key = cls.toLowerCase();
+  craftingState.added = [key, ...craftingState.added.filter((c) => c !== key)];
+  craftingState.adding = false;
+  craftingState.pick = '';
+  craftingState.q = '';
+  craftingState.open = new Set([i]);
+  rerenderCraftingPage();
+  focusField(`[data-cramt="${i}:0"]`);
 }
 function wireCraftingPage() {
   wireSearchBox('#crQ', (v) => (craftingState.q = v), rerenderCraftingPage);
@@ -10124,11 +10159,7 @@ function addWithNormalRecipe(cls) {
   const raws = craftingOverrides().map((x) => x.raw);
   raws.push(formatCraftingOverride({ cls: n.cls, res: normalResources(n) }));
   writeCraftingOverrides(raws);
-  craftingState.adding = false;
-  craftingState.pick = '';
-  craftingState.q = '';
-  craftingState.open = new Set([raws.length - 1]);
-  rerenderCraftingPage();
+  showAddedEntry(n.cls, raws.length - 1);
   toast(`Added ${n.name} with its normal recipe. Change it, then click Save.`);
 }
 /**
@@ -10264,6 +10295,10 @@ function initCraftingCosts() {
     needsFiles: true,
     needsGameData: true,
     settingsLinks: true,
+    serverOpened: () => {
+      craftingState.added = [];
+      craftingState.open = new Set();
+    },
     html: craftingPageHtml,
     wire: wireCraftingPage,
   });
