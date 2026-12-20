@@ -289,7 +289,7 @@ review:
 </tr>
 </tbody>
 </table>
-<h3>Game.ini <span class="help">0 lines removed, 1 added</span>
+<h3>Game.ini <span class="help">0 lines removed, 3 added</span>
 </h3>
 <table class="diff">
 <tbody>
@@ -313,6 +313,16 @@ review:
 </tr>
 <tr class="add">
 <td class="ln">13</td>
+<td class="sg">+</td>
+<td class="tx">BabyCuddleIntervalMultiplier=0.250000</td>
+</tr>
+<tr class="add">
+<td class="ln">14</td>
+<td class="sg">+</td>
+<td class="tx">BabyMatureSpeedMultiplier=2.000000</td>
+</tr>
+<tr class="add">
+<td class="ln">15</td>
 <td class="sg">+</td>
 <td class="tx">AddedByHand=1</td>
 </tr>
@@ -453,7 +463,7 @@ exports[`launch options: BattlEye, the event, the switches and the other options
 @@ -1,2 +1,2 @@
 -header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
 -menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
-+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (2 files)
++header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (3 files)
 +menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 @@ -10,15 +10,1 @@
 -<div class="help mt-n4 mb-12">Rows marked <i>changed</i> differ from the game default. A blue edge marks unsaved edits. Settings take effect after you click <b>Restart</b>.</div>
@@ -1682,7 +1692,7 @@ exports[`number, slider, switch and password controls write the file and mark th
 `;
 
 exports[`stats, lists and raw text change Game.ini 1`] = `
-header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (2 files)
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (3 files)
 menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | *Stats multipliers* | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -1952,11 +1962,7 @@ question:
 `;
 
 exports[`stats, lists and raw text change Game.ini 10`] = `
-(view 4, unchanged)
-`;
-
-exports[`stats, lists and raw text change Game.ini 11`] = `
-header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (2 files)
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (3 files)
 menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | *Raw files*
 toast: 
 question: 
@@ -1998,6 +2004,8 @@ ConfigOverrideSupplyCrateItems=(SupplyCrateClassString="SupplyCrate_Level03_C",M
 DinoSpawnWeightMultipliers=(DinoNameTag=Raptor,SpawnWeightMultiplier=2.0,OverrideSpawnLimitPercentage=False)
 NPCReplacements=(FromClassName="Dodo_Character_BP_C",ToClassName="Raptor_Character_BP_C")
 ConfigAddNPCSpawnEntriesContainer=(NPCSpawnEntriesContainerClassString="DinoSpawnEntries_Beach_C",NPCSpawnEntries=((AnEntryName="Rex",EntryWeight=0.1,NPCsToSpawnStrings=("Rex_Character_BP_C"))))
+BabyCuddleIntervalMultiplier=0.250000
+BabyMatureSpeedMultiplier=2.000000
 </textarea>
 </div>
 <div class="fam">
@@ -2016,23 +2024,17 @@ DISABLE_BATTLEYE=true
 </div>
 `;
 
-exports[`stats, lists and raw text change Game.ini 12`] = `
-(view 11, changed:
-@@ -1,1 +1,1 @@
--header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (2 files)
-+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (3 files)
+exports[`stats, lists and raw text change Game.ini 11`] = `
+(view 10, changed:
 @@ -3,1 +3,1 @@
 -toast: 
 +toast: Text applied.
-@@ -43,0 +43,1 @@
+@@ -45,0 +45,1 @@
 +AddedByHand=1
 `;
 
 exports[`stats, lists and raw text change Game.ini 2`] = `
 (view 1, changed:
-@@ -1,1 +1,1 @@
--header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (2 files)
-+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (3 files)
 @@ -32,1 +32,1 @@
 -<input type="number" step="0.1" class="" data-stat="PerLevelStatsMultiplier_Player" data-i="1" aria-label="Player: per level: Stamina" value="" placeholder="1">
 +<input type="number" step="0.1" class="set" data-stat="PerLevelStatsMultiplier_Player" data-i="1" aria-label="Player: per level: Stamina" value="" placeholder="1">
@@ -2043,7 +2045,7 @@ exports[`stats, lists and raw text change Game.ini 3`] = `
 `;
 
 exports[`stats, lists and raw text change Game.ini 4`] = `
-header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (2 files)
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (3 files)
 menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | *Lists & overrides* | Other settings in your files | Raw files
 toast: 
 question: 
@@ -2172,16 +2174,13 @@ exports[`stats, lists and raw text change Game.ini 5`] = `
 
 exports[`stats, lists and raw text change Game.ini 6`] = `
 (view 5, changed:
-@@ -1,1 +1,1 @@
--header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (2 files)
-+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (3 files)
-`;
-
-exports[`stats, lists and raw text change Game.ini 7`] = `
-(view 6, changed:
 @@ -4,1 +4,1 @@
 -question: 
 +question: Delete all 2 entries in “Engram overrides (by index)”? (You can still undo by not saving.)
+`;
+
+exports[`stats, lists and raw text change Game.ini 7`] = `
+(view 5, unchanged)
 `;
 
 exports[`stats, lists and raw text change Game.ini 8`] = `
@@ -2189,7 +2188,331 @@ exports[`stats, lists and raw text change Game.ini 8`] = `
 `;
 
 exports[`stats, lists and raw text change Game.ini 9`] = `
-(view 7, unchanged)
+(view 4, unchanged)
+`;
+
+exports[`the imprint interval can follow the baby mature speed (1 ÷ mature speed) 1`] = `
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (2 files)
+menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | *Taming & Breeding* | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+toast: 
+question: 
+<div class="toolbar">
+<input type="search" id="q" placeholder="Search all settings (name or INI key)…" value="">
+<label>
+<input type="checkbox" id="onlyChanged"> Only changed from default</label>
+</div>
+<div class="help mt-n4 mb-12">Rows marked <i>changed</i> differ from the game default. A blue edge marks unsaved edits. Settings take effect after <code>./stop.sh</code> then <code>./start.sh</code>.</div>
+<div class="row  ">
+<div>
+<div class="lab">Taming speed<span class="tag def">default</span>
+</div>
+<div class="key">TamingSpeedMultiplier · GameUserSettings.ini · default 1</div>
+<div class="help">Higher = taming finishes faster.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:TamingSpeedMultiplier" data-t="n" aria-label="Taming speed (slider)" min="0" max="50" step="0.1" value="1" style="--fill: 2%;">
+<input type="number" class="unset" data-id="c:TamingSpeedMultiplier" data-t="n" aria-label="Taming speed" step="0.1" value="1">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Passive tame feeding interval<span class="tag def">default</span>
+</div>
+<div class="key">PassiveTameIntervalMultiplier · Game.ini · default 1</div>
+<div class="help">Wait between feeding requests on passive tames. Higher = longer waits.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:PassiveTameIntervalMultiplier" data-t="n" aria-label="Passive tame feeding interval (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
+<input type="number" class="unset" data-id="c:PassiveTameIntervalMultiplier" data-t="n" aria-label="Passive tame feeding interval" step="0.1" value="1">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Disable breeding<span class="tag def">default</span>
+</div>
+<div class="key">bDisableDinoBreeding · Game.ini · default False</div>
+<div class="help">Dinos can't mate.</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:bDisableDinoBreeding" data-t="b" aria-label="Disable breeding">
+<span>
+</span>
+</label>
+<span class="help unset">Off</span>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Mating cooldown (lower = sooner)<span class="tag def">default</span>
+</div>
+<div class="key">MatingIntervalMultiplier · Game.ini · default 1</div>
+<div class="help">Wait before a female can mate again.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:MatingIntervalMultiplier" data-t="n" aria-label="Mating cooldown (lower = sooner) (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
+<input type="number" class="unset" data-id="c:MatingIntervalMultiplier" data-t="n" aria-label="Mating cooldown (lower = sooner)" step="0.1" value="1">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Mating speed<span class="tag def">default</span>
+</div>
+<div class="key">MatingSpeedMultiplier · Game.ini · default 1</div>
+<div class="help">Higher = mating finishes faster.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:MatingSpeedMultiplier" data-t="n" aria-label="Mating speed (slider)" min="0" max="50" step="0.1" value="1" style="--fill: 2%;">
+<input type="number" class="unset" data-id="c:MatingSpeedMultiplier" data-t="n" aria-label="Mating speed" step="0.1" value="1">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Egg hatch speed<span class="tag def">default</span>
+</div>
+<div class="key">EggHatchSpeedMultiplier · Game.ini · default 1</div>
+<div class="help">Higher = eggs hatch faster.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:EggHatchSpeedMultiplier" data-t="n" aria-label="Egg hatch speed (slider)" min="0" max="100" step="0.1" value="1" style="--fill: 1%;">
+<input type="number" class="unset" data-id="c:EggHatchSpeedMultiplier" data-t="n" aria-label="Egg hatch speed" step="0.1" value="1">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Egg laying interval (lower = more eggs)<span class="tag def">default</span>
+</div>
+<div class="key">LayEggIntervalMultiplier · Game.ini · default 1</div>
+<div class="help">Wait between eggs from tames.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:LayEggIntervalMultiplier" data-t="n" aria-label="Egg laying interval (lower = more eggs) (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
+<input type="number" class="unset" data-id="c:LayEggIntervalMultiplier" data-t="n" aria-label="Egg laying interval (lower = more eggs)" step="0.1" value="1">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Baby mature speed<span class="tag def">default</span>
+</div>
+<div class="key">BabyMatureSpeedMultiplier · Game.ini · default 1</div>
+<div class="help">Higher = babies grow up faster.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:BabyMatureSpeedMultiplier" data-t="n" aria-label="Baby mature speed (slider)" min="0" max="100" step="0.1" value="1" style="--fill: 1%;">
+<input type="number" class="unset" data-id="c:BabyMatureSpeedMultiplier" data-t="n" aria-label="Baby mature speed" step="0.1" value="1">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Baby food consumption<span class="tag def">default</span>
+</div>
+<div class="key">BabyFoodConsumptionSpeedMultiplier · Game.ini · default 1</div>
+<div class="help">Higher = babies eat faster.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:BabyFoodConsumptionSpeedMultiplier" data-t="n" aria-label="Baby food consumption (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
+<input type="number" class="unset" data-id="c:BabyFoodConsumptionSpeedMultiplier" data-t="n" aria-label="Baby food consumption" step="0.1" value="1">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Imprint interval (lower = more often)<span class="tag def">default</span>
+</div>
+<div class="key">BabyCuddleIntervalMultiplier · Game.ini · default 1</div>
+<div class="help">Wait between imprint requests. Each imprint counts for more when there are fewer.</div>
+<label class="help hstack mt-4">
+<input type="checkbox" id="imprintLink"> Keep in step with Baby mature speed (1 ÷ mature speed: the same number of imprints as an unchanged game).</label>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:BabyCuddleIntervalMultiplier" data-t="n" aria-label="Imprint interval (lower = more often) (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
+<input type="number" class="unset" data-id="c:BabyCuddleIntervalMultiplier" data-t="n" aria-label="Imprint interval (lower = more often)" step="0.1" value="1">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Imprint grace period<span class="tag def">default</span>
+</div>
+<div class="key">BabyCuddleGracePeriodMultiplier · Game.ini · default 1</div>
+<div class="help">How late you can be for an imprint before losing quality. Higher = more time.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:BabyCuddleGracePeriodMultiplier" data-t="n" aria-label="Imprint grace period (slider)" min="0" max="100" step="0.1" value="1" style="--fill: 1%;">
+<input type="number" class="unset" data-id="c:BabyCuddleGracePeriodMultiplier" data-t="n" aria-label="Imprint grace period" step="0.1" value="1">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Imprint loss speed<span class="tag def">default</span>
+</div>
+<div class="key">BabyCuddleLoseImprintQualitySpeedMultiplier · Game.ini · default 1</div>
+<div class="help">Higher = imprint quality drops faster after a missed imprint.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:BabyCuddleLoseImprintQualitySpeedMultiplier" data-t="n" aria-label="Imprint loss speed (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
+<input type="number" class="unset" data-id="c:BabyCuddleLoseImprintQualitySpeedMultiplier" data-t="n" aria-label="Imprint loss speed" step="0.1" value="1">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Imprint stat bonus<span class="tag def">default</span>
+</div>
+<div class="key">BabyImprintingStatScaleMultiplier · Game.ini · default 1</div>
+<div class="help">Stat bonus from imprinting. Higher = stronger imprinted dinos.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:BabyImprintingStatScaleMultiplier" data-t="n" aria-label="Imprint stat bonus (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
+<input type="number" class="unset" data-id="c:BabyImprintingStatScaleMultiplier" data-t="n" aria-label="Imprint stat bonus" step="0.1" value="1">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Imprint per cuddle<span class="tag def">default</span>
+</div>
+<div class="key">BabyImprintAmountMultiplier · Game.ini · default 1</div>
+<div class="help">Imprint gained per cuddle. Higher = fewer cuddles needed.</div>
+</div>
+<div class="ctl">
+<input type="range" data-id="c:BabyImprintAmountMultiplier" data-t="n" aria-label="Imprint per cuddle (slider)" min="0" max="100" step="0.1" value="1" style="--fill: 1%;">
+<input type="number" class="unset" data-id="c:BabyImprintAmountMultiplier" data-t="n" aria-label="Imprint per cuddle" step="0.1" value="1">
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Anyone can imprint<span class="tag def">default</span>
+</div>
+<div class="key">AllowAnyoneBabyImprintCuddle · GameUserSettings.ini · default False</div>
+<div class="help">Anyone can care for a baby, not only the one imprinting.</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:AllowAnyoneBabyImprintCuddle" data-t="b" aria-label="Anyone can imprint">
+<span>
+</span>
+</label>
+<span class="help unset">Off</span>
+</div>
+<div class="acts">
+</div>
+</div>
+<div class="row  ">
+<div>
+<div class="lab">Disable imprint rider buff<span class="tag def">default</span>
+</div>
+<div class="key">DisableImprintDinoBuff · GameUserSettings.ini · default False</div>
+<div class="help">Riders get no bonus from riding a dino they imprinted.</div>
+</div>
+<div class="ctl">
+<label class="sw">
+<input type="checkbox" data-id="c:DisableImprintDinoBuff" data-t="b" aria-label="Disable imprint rider buff">
+<span>
+</span>
+</label>
+<span class="help unset">Off</span>
+</div>
+<div class="acts">
+</div>
+</div>
+`;
+
+exports[`the imprint interval can follow the baby mature speed (1 ÷ mature speed) 2`] = `
+(view 1, changed:
+@@ -1,1 +1,1 @@
+-header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (2 files)
++header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (3 files)
+@@ -141,1 +141,1 @@
+-<div class="row  ">
++<div class="row  edited">
+@@ -143,1 +143,1 @@
+-<div class="lab">Imprint interval (lower = more often)<span class="tag def">default</span>
++<div class="lab">Imprint interval (lower = more often)<span class="tag uns">unsaved</span>
+@@ -148,1 +148,1 @@
+-<input type="checkbox" id="imprintLink"> Keep in step with Baby mature speed (1 ÷ mature speed: the same number of imprints as an unchanged game).</label>
++<input type="checkbox" id="imprintLink" checked=""> Keep in step with Baby mature speed (1 ÷ mature speed: the same number of imprints as an unchanged game).</label>
+@@ -151,2 +151,2 @@
+-<input type="range" data-id="c:BabyCuddleIntervalMultiplier" data-t="n" aria-label="Imprint interval (lower = more often) (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
+-<input type="number" class="unset" data-id="c:BabyCuddleIntervalMultiplier" data-t="n" aria-label="Imprint interval (lower = more often)" step="0.1" value="1">
++<input type="range" data-id="c:BabyCuddleIntervalMultiplier" data-t="n" aria-label="Imprint interval (lower = more often) (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;" disabled="">
++<input type="number" class="" data-id="c:BabyCuddleIntervalMultiplier" data-t="n" aria-label="Imprint interval (lower = more often)" step="0.1" value="1" disabled="">
+`;
+
+exports[`the imprint interval can follow the baby mature speed (1 ÷ mature speed) 3`] = `
+(view 2, changed:
+@@ -113,1 +113,1 @@
+-<div class="row  ">
++<div class="row changed edited">
+@@ -121,2 +121,2 @@
+-<input type="range" data-id="c:BabyMatureSpeedMultiplier" data-t="n" aria-label="Baby mature speed (slider)" min="0" max="100" step="0.1" value="1" style="--fill: 1%;">
+-<input type="number" class="unset" data-id="c:BabyMatureSpeedMultiplier" data-t="n" aria-label="Baby mature speed" step="0.1" value="1">
++<input type="range" data-id="c:BabyMatureSpeedMultiplier" data-t="n" aria-label="Baby mature speed (slider)" min="0" max="100" step="0.1" value="1" style="--fill: 4%;">
++<input type="number" class="" data-id="c:BabyMatureSpeedMultiplier" data-t="n" aria-label="Baby mature speed" step="0.1" value="1">
+@@ -141,1 +141,1 @@
+-<div class="row  edited">
++<div class="row edited changed">
+@@ -151,1 +151,1 @@
+-<input type="range" data-id="c:BabyCuddleIntervalMultiplier" data-t="n" aria-label="Imprint interval (lower = more often) (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;" disabled="">
++<input type="range" data-id="c:BabyCuddleIntervalMultiplier" data-t="n" aria-label="Imprint interval (lower = more often) (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 2.5%;" disabled="">
+`;
+
+exports[`the imprint interval can follow the baby mature speed (1 ÷ mature speed) 4`] = `
+(view 3, changed:
+@@ -115,1 +115,1 @@
+-<div class="lab">Baby mature speed<span class="tag def">default</span>
++<div class="lab">Baby mature speed<span class="tag uns">unsaved</span>
+@@ -121,2 +121,2 @@
+-<input type="range" data-id="c:BabyMatureSpeedMultiplier" data-t="n" aria-label="Baby mature speed (slider)" min="0" max="100" step="0.1" value="1" style="--fill: 4%;">
+-<input type="number" class="" data-id="c:BabyMatureSpeedMultiplier" data-t="n" aria-label="Baby mature speed" step="0.1" value="1">
++<input type="range" data-id="c:BabyMatureSpeedMultiplier" data-t="n" aria-label="Baby mature speed (slider)" min="0" max="100" step="0.1" value="4" style="--fill: 4%;">
++<input type="number" class="" data-id="c:BabyMatureSpeedMultiplier" data-t="n" aria-label="Baby mature speed" step="0.1" value="4">
+@@ -125,0 +125,1 @@
++<button type="button" class="btn small" data-reset="BabyMatureSpeedMultiplier" title="Remove from file and use the game default">Use default</button>
+@@ -141,1 +142,1 @@
+-<div class="row edited changed">
++<div class="row changed edited">
+@@ -148,1 +149,1 @@
+-<input type="checkbox" id="imprintLink" checked=""> Keep in step with Baby mature speed (1 ÷ mature speed: the same number of imprints as an unchanged game).</label>
++<input type="checkbox" id="imprintLink"> Keep in step with Baby mature speed (1 ÷ mature speed: the same number of imprints as an unchanged game).</label>
+@@ -151,2 +152,2 @@
+-<input type="range" data-id="c:BabyCuddleIntervalMultiplier" data-t="n" aria-label="Imprint interval (lower = more often) (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 2.5%;" disabled="">
+-<input type="number" class="" data-id="c:BabyCuddleIntervalMultiplier" data-t="n" aria-label="Imprint interval (lower = more often)" step="0.1" value="1" disabled="">
++<input type="range" data-id="c:BabyCuddleIntervalMultiplier" data-t="n" aria-label="Imprint interval (lower = more often) (slider)" min="0" max="10" step="0.1" value="0.25" style="--fill: 2.5%;">
++<input type="number" class="" data-id="c:BabyCuddleIntervalMultiplier" data-t="n" aria-label="Imprint interval (lower = more often)" step="0.1" value="0.25">
+@@ -155,0 +156,1 @@
++<button type="button" class="btn small" data-reset="BabyCuddleIntervalMultiplier" title="Remove from file and use the game default">Use default</button>
+`;
+
+exports[`the imprint interval can follow the baby mature speed (1 ÷ mature speed) 5`] = `
+(view 4, changed:
+@@ -121,1 +121,1 @@
+-<input type="range" data-id="c:BabyMatureSpeedMultiplier" data-t="n" aria-label="Baby mature speed (slider)" min="0" max="100" step="0.1" value="4" style="--fill: 4%;">
++<input type="range" data-id="c:BabyMatureSpeedMultiplier" data-t="n" aria-label="Baby mature speed (slider)" min="0" max="100" step="0.1" value="4" style="--fill: 2%;">
 `;
 
 exports[`the mod list in server.env: change, move up, remove and add 1`] = `
@@ -2197,7 +2520,7 @@ exports[`the mod list in server.env: change, move up, remove and add 1`] = `
 @@ -1,2 +1,2 @@
 -header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
 -menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
-+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (2 files)
++header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (3 files)
 +menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 @@ -10,15 +10,1 @@
 -<div class="help mt-n4 mb-12">Rows marked <i>changed</i> differ from the game default. A blue edge marks unsaved edits. Settings take effect after you click <b>Restart</b>.</div>
@@ -2324,8 +2647,8 @@ exports[`the mod list in server.env: change, move up, remove and add 7`] = `
 `;
 
 exports[`the search box finds settings on every page, and the filter shows only changed ones 1`] = `
-header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (2 files)
-menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (3 files)
+menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | *Taming & Breeding* | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="toolbar">
@@ -2413,8 +2736,8 @@ question:
 `;
 
 exports[`the search box finds settings on every page, and the filter shows only changed ones 2`] = `
-header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (2 files)
-menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (3 files)
+menu: Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | *Taming & Breeding* | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="toolbar">
@@ -2446,7 +2769,7 @@ exports[`the search box finds settings on every page, and the filter shows only 
 @@ -6,1 +6,1 @@
 -<input type="search" id="q" placeholder="Search all settings (name or INI key)…" value="tame limit">
 +<input type="search" id="q" placeholder="Search all settings (name or INI key)…" value="">
-@@ -11,8 +11,372 @@
+@@ -11,8 +11,31 @@
 -<div class="empty empty-state">
 -<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
 -<circle cx="11" cy="11" r="6">
@@ -2455,448 +2778,253 @@ exports[`the search box finds settings on every page, and the filter shows only 
 -</path>
 -</svg>
 -<div>No settings match.</div>
-+<h2>Launch settings (server.env)</h2>
-+<div class="note">These are passed on the command line and override the same settings in the INI files.</div>
-+<div class="row">
++<div class="row changed edited">
 +<div>
-+<div class="lab">Server name (shown in server list)</div>
-+<div class="key">SESSION_NAME</div>
++<div class="lab">Baby mature speed<span class="tag uns">unsaved</span>
++</div>
++<div class="key">BabyMatureSpeedMultiplier · Game.ini · default 1</div>
++<div class="help">Higher = babies grow up faster.</div>
 +</div>
 +<div class="ctl">
-+<input type="text" class="" data-id="e:SESSION_NAME" data-t="s" aria-label="Server name (shown in server list)" value="Renamed">
-+</div>
-+<div>
-+</div>
-+</div>
-+<div class="row">
-+<div>
-+<div class="lab">Join password</div>
-+<div class="key">SERVER_PASSWORD</div>
-+</div>
-+<div class="ctl">
-+<input type="password" class="" data-id="e:SERVER_PASSWORD" data-t="p" aria-label="Join password" value="" autocomplete="off">
-+<button type="button" class="btn small" data-peek="e:SERVER_PASSWORD">Show</button>
-+</div>
-+<div>
-+</div>
-+</div>
-+<div class="row">
-+<div>
-+<div class="lab">Admin / RCON password</div>
-+<div class="key">ADMIN_PASSWORD</div>
-+</div>
-+<div class="ctl">
-+<input type="password" class="" data-id="e:ADMIN_PASSWORD" data-t="p" aria-label="Admin / RCON password" value="adminpass" autocomplete="off">
-+<button type="button" class="btn small" data-peek="e:ADMIN_PASSWORD">Show</button>
-+</div>
-+<div>
-+</div>
-+</div>
-+<div class="row">
-+<div>
-+<div class="lab">Max players</div>
-+<div class="key">MAX_PLAYERS</div>
-+</div>
-+<div class="ctl">
-+<input type="number" class="" data-id="e:MAX_PLAYERS" data-t="i" aria-label="Max players" step="1" value="10">
-+</div>
-+<div>
-+</div>
-+</div>
-+<div class="row">
-+<div>
-+<div class="lab">Mods (Steam Workshop IDs, in load order)</div>
-+<div class="key">GAME_MOD_IDS</div>
-+<div class="help">First in the list loads first. Find IDs in the Steam Workshop URL.</div>
-+</div>
-+<div class="ctl">
-+<div class="modlist">
-+<div class="m">
-+<input type="text" value="111111111" data-mod="0" aria-label="Mod ID 1">
-+<button type="button" class="btn small" data-modup="0" title="Move up" aria-label="Move up">↑</button>
-+<button type="button" class="btn small" data-moddel="0" title="Remove" aria-label="Remove">✕</button>
-+</div>
-+<div class="m">
-+<input type="text" value="222222222" data-mod="1" aria-label="Mod ID 2">
-+<button type="button" class="btn small" data-modup="1" title="Move up" aria-label="Move up">↑</button>
-+<button type="button" class="btn small" data-moddel="1" title="Remove" aria-label="Remove">✕</button>
-+</div>
-+<div>
-+<button type="button" class="btn small" data-modadd="">+ Add mod</button>
-+</div>
-+</div>
-+</div>
-+<div>
-+</div>
-+</div>
-+<h2>Launch options (server.env)</h2>
-+<div class="note">Switches passed to the server when it starts. They apply after a Restart.</div>
-+<div id="llLive">
-+</div>
-+<div class="row">
-+<div>
-+<div class="lab">Disable BattlEye anti-cheat</div>
-+<div class="key">DISABLE_BATTLEYE</div>
-+</div>
-+<div class="ctl">
-+<label class="sw">
-+<input type="checkbox" data-be="" aria-label="Disable BattlEye anti-cheat">
-+<span>
-+</span>
-+</label>
-+<span class="help">Off</span>
-+</div>
-+<div>
-+</div>
-+</div>
-+<div class="row">
-+<div>
-+<div class="lab">Active event</div>
-+<div class="key">-ActiveEvent</div>
-+<div class="help">Seasonal decorations, dinos and loot</div>
-+</div>
-+<div class="ctl">
-+<select class="btn" data-event="" aria-label="Active event">
-+<option value="" selected="">None</option>
-+<option value="WinterWonderland">Winter Wonderland</option>
-+<option value="Easter">Eggcellent Adventure (Easter)</option>
-+<option value="FearEvolved">Fear Evolved (Halloween)</option>
-+<option value="TurkeyTrial">Turkey Trial (Thanksgiving)</option>
-+<option value="vday">Love Evolved (Valentine’s)</option>
-+<option value="Summer">Summer Bash</option>
-+<option value="birthday">ARK Anniversary</option>
-+<option value="Arkaeology">ARKaeology</option>
-+<option value="ExtinctionChronicles">Extinction Chronicles</option>
-+<option value="PAX">PAX</option>
-+</select>
-+</div>
-+<div>
-+</div>
-+</div>
-+<div class="row">
-+<div>
-+<div class="lab">Allow flyers in caves</div>
-+<div class="key">-ForceAllowCaveFlyers</div>
-+</div>
-+<div class="ctl">
-+<label class="sw">
-+<input type="checkbox" data-flag="-ForceAllowCaveFlyers" aria-label="Allow flyers in caves" checked="">
-+<span>
-+</span>
-+</label>
-+<span class="help">On</span>
-+</div>
-+<div>
-+</div>
-+</div>
-+<div class="row">
-+<div>
-+<div class="lab">Kick idle players</div>
-+<div class="key">-EnableIdlePlayerKick</div>
-+<div class="help">Uses “Kick idle players after” below</div>
-+</div>
-+<div class="ctl">
-+<label class="sw">
-+<input type="checkbox" data-flag="-EnableIdlePlayerKick" aria-label="Kick idle players">
-+<span>
-+</span>
-+</label>
-+<span class="help">Off</span>
-+</div>
-+<div>
-+</div>
-+</div>
-+<div class="row">
-+<div>
-+<div class="lab">Wild dino wipe at every start</div>
-+<div class="key">-ForceRespawnDinos</div>
-+<div class="help">Respawns all wild dinos each time the server starts</div>
-+</div>
-+<div class="ctl">
-+<label class="sw">
-+<input type="checkbox" data-flag="-ForceRespawnDinos" aria-label="Wild dino wipe at every start">
-+<span>
-+</span>
-+</label>
-+<span class="help">Off</span>
-+</div>
-+<div>
-+</div>
-+</div>
-+<div class="row">
-+<div>
-+<div class="lab">Crossplay with Epic Games players</div>
-+<div class="key">-crossplay</div>
-+</div>
-+<div class="ctl">
-+<label class="sw">
-+<input type="checkbox" data-flag="-crossplay" aria-label="Crossplay with Epic Games players">
-+<span>
-+</span>
-+</label>
-+<span class="help">Off</span>
-+</div>
-+<div>
-+</div>
-+</div>
-+<div class="row">
-+<div>
-+<div class="lab">Whitelist only</div>
-+<div class="key">-exclusivejoin</div>
-+<div class="help">Only players on the server’s allowed list can join</div>
-+</div>
-+<div class="ctl">
-+<label class="sw">
-+<input type="checkbox" data-flag="-exclusivejoin" aria-label="Whitelist only">
-+<span>
-+</span>
-+</label>
-+<span class="help">Off</span>
-+</div>
-+<div>
-+</div>
-+</div>
-+<div class="row">
-+<div>
-+<div class="lab">Auto-destroy abandoned structures</div>
-+<div class="key">-AutoDestroyStructures</div>
-+<div class="help">Uses “Auto-destroy old structures” in Structures</div>
-+</div>
-+<div class="ctl">
-+<label class="sw">
-+<input type="checkbox" data-flag="-AutoDestroyStructures" aria-label="Auto-destroy abandoned structures">
-+<span>
-+</span>
-+</label>
-+<span class="help">Off</span>
-+</div>
-+<div>
-+</div>
-+</div>
-+<div class="row">
-+<div>
-+<div class="lab">Allow transfers from any server</div>
-+<div class="key">-NoTransferFromFiltering</div>
-+<div class="help">Cluster setups only</div>
-+</div>
-+<div class="ctl">
-+<label class="sw">
-+<input type="checkbox" data-flag="-NoTransferFromFiltering" aria-label="Allow transfers from any server">
-+<span>
-+</span>
-+</label>
-+<span class="help">Off</span>
-+</div>
-+<div>
-+</div>
-+</div>
-+<div class="row">
-+<div>
-+<div class="lab">Keep the whole map active</div>
-+<div class="key">-PreventHibernation</div>
-+<div class="help">Dinos and crops update even with no players nearby. Uses more CPU and RAM</div>
-+</div>
-+<div class="ctl">
-+<label class="sw">
-+<input type="checkbox" data-flag="-PreventHibernation" aria-label="Keep the whole map active">
-+<span>
-+</span>
-+</label>
-+<span class="help">Off</span>
-+</div>
-+<div>
-+</div>
-+</div>
-+<div class="row">
-+<div>
-+<div class="lab">Write a server game log</div>
-+<div class="key">-servergamelog</div>
-+</div>
-+<div class="ctl">
-+<label class="sw">
-+<input type="checkbox" data-flag="-servergamelog" aria-label="Write a server game log" checked="">
-+<span>
-+</span>
-+</label>
-+<span class="help">On</span>
-+</div>
-+<div>
-+</div>
-+</div>
-+<div class="row">
-+<div>
-+<div class="lab">Include tribe logs in the game log</div>
-+<div class="key">-servergamelogincludetribelogs</div>
-+</div>
-+<div class="ctl">
-+<label class="sw">
-+<input type="checkbox" data-flag="-servergamelogincludetribelogs" aria-label="Include tribe logs in the game log">
-+<span>
-+</span>
-+</label>
-+<span class="help">Off</span>
-+</div>
-+<div>
-+</div>
-+</div>
-+<div class="row">
-+<div>
-+<div class="lab">Use official dynamic config</div>
-+<div class="key">-UseDynamicConfig</div>
-+<div class="help">Lets Wildcard’s live event settings apply</div>
-+</div>
-+<div class="ctl">
-+<label class="sw">
-+<input type="checkbox" data-flag="-UseDynamicConfig" aria-label="Use official dynamic config">
-+<span>
-+</span>
-+</label>
-+<span class="help">Off</span>
-+</div>
-+<div>
-+</div>
-+</div>
-+<div class="row">
-+<div>
-+<div class="lab">Faster startup (use cache)</div>
-+<div class="key">-usecache</div>
-+</div>
-+<div class="ctl">
-+<label class="sw">
-+<input type="checkbox" data-flag="-usecache" aria-label="Faster startup (use cache)">
-+<span>
-+</span>
-+</label>
-+<span class="help">Off</span>
-+</div>
-+<div>
-+</div>
-+</div>
-+<div class="row">
-+<div>
-+<div class="lab">Other launch options</div>
-+<div class="key">ARK_EXTRA_OPTS</div>
-+<div class="help">Anything else, separated by spaces, e.g. <code>-clusterid=mycluster</code>
-+</div>
-+</div>
-+<div class="ctl">
-+<input type="text" data-otherlaunch="" aria-label="Other launch options" value="" spellcheck="false">
-+</div>
-+<div>
-+</div>
-+</div>
-+<h2>Game settings</h2>
-+<div class="row changed ">
-+<div>
-+<div class="lab">Server name (shown in server list)<span class="tag env">server.env wins</span>
-+</div>
-+<div class="key">SessionName · GameUserSettings.ini</div>
-+<div class="help">Set at the top of this page (server.env) — that value is what the server uses.</div>
-+</div>
-+<div class="ctl">
-+<input type="text" class="" data-id="c:SessionName" data-t="s" aria-label="Server name (shown in server list)" value="Test Island">
++<input type="range" data-id="c:BabyMatureSpeedMultiplier" data-t="n" aria-label="Baby mature speed (slider)" min="0" max="100" step="0.1" value="2" style="--fill: 2%;">
++<input type="number" class="" data-id="c:BabyMatureSpeedMultiplier" data-t="n" aria-label="Baby mature speed" step="0.1" value="2">
 +</div>
 +<div class="acts">
-+<button type="button" class="btn small" data-reset="SessionName" title="Remove from file and use the game default">Use default</button>
++<button type="button" class="btn small" data-reset="BabyMatureSpeedMultiplier" title="Remove from file and use the game default">Use default</button>
 +</div>
 +</div>
-+<div class="row changed ">
++<div class="row changed edited">
 +<div>
-+<div class="lab">Join password<span class="tag env">server.env wins</span>
++<div class="lab">Imprint interval (lower = more often)<span class="tag uns">unsaved</span>
 +</div>
-+<div class="key">ServerPassword · GameUserSettings.ini</div>
-+<div class="help">Set at the top of this page (server.env) — that value is what the server uses.</div>
++<div class="key">BabyCuddleIntervalMultiplier · Game.ini · default 1</div>
++<div class="help">Wait between imprint requests. Each imprint counts for more when there are fewer.</div>
++<label class="help hstack mt-4">
++<input type="checkbox" id="imprintLink"> Keep in step with Baby mature speed (1 ÷ mature speed: the same number of imprints as an unchanged game).</label>
 +</div>
 +<div class="ctl">
-+<input type="password" class="" data-id="c:ServerPassword" data-t="p" aria-label="Join password" value="" autocomplete="off">
-+<button type="button" class="btn small" data-peek="c:ServerPassword">Show</button>
++<input type="range" data-id="c:BabyCuddleIntervalMultiplier" data-t="n" aria-label="Imprint interval (lower = more often) (slider)" min="0" max="10" step="0.1" value="0.25" style="--fill: 2.5%;">
++<input type="number" class="" data-id="c:BabyCuddleIntervalMultiplier" data-t="n" aria-label="Imprint interval (lower = more often)" step="0.1" value="0.25">
 +</div>
 +<div class="acts">
-+<button type="button" class="btn small" data-reset="ServerPassword" title="Remove from file and use the game default">Use default</button>
-+</div>
-+</div>
-+<div class="row changed ">
-+<div>
-+<div class="lab">Message of the day</div>
-+<div class="key">Message · GameUserSettings.ini</div>
-+<div class="help">Shown to each player when they join.</div>
-+</div>
-+<div class="ctl">
-+<input type="text" class="" data-id="c:Message" data-t="s" aria-label="Message of the day" value="Welcome">
-+</div>
-+<div class="acts">
-+<button type="button" class="btn small" data-reset="Message" title="Remove from file and use the game default">Use default</button>
++<button type="button" class="btn small" data-reset="BabyCuddleIntervalMultiplier" title="Remove from file and use the game default">Use default</button>
 +</div>
 `;
 
 exports[`the search box finds settings on every page, and the filter shows only changed ones 5`] = `
-(the opening page, changed:
-@@ -1,2 +1,2 @@
--header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Save (off)
--menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
-+header: GameUserSettings.ini, Game.ini, server.env, notes.txt (download mode) | Open server folder | Open files… | Save (2 files)
-+menu: Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
-@@ -10,15 +10,1 @@
--<div class="help mt-n4 mb-12">Rows marked <i>changed</i> differ from the game default. A blue edge marks unsaved edits. Settings take effect after you click <b>Restart</b>.</div>
--<div id="llAdmin">
--</div>
--<div class="row rounded mb-14">
--<div>
--<div class="lab">Schedules &amp; crash guard</div>
--<div class="help">Daily restart, restart for updates, and what happens if this server keeps crashing.</div>
--</div>
--<div class="ctl stack">
--<div id="scSummary">Daily restart 05:00 · no update restarts · crash guard on</div>
--<button type="button" class="btn small" data-scgo="">Edit schedules…</button>
--</div>
--<div>
--</div>
--</div>
-+<div class="help mt-n4 mb-12">Rows marked <i>changed</i> differ from the game default. A blue edge marks unsaved edits. Settings take effect after <code>./stop.sh</code> then <code>./start.sh</code>.</div>
-@@ -33,1 +19,1 @@
--<input type="text" class="" data-id="e:SESSION_NAME" data-t="s" aria-label="Server name (shown in server list)" value="Test Island">
-+<input type="text" class="" data-id="e:SESSION_NAME" data-t="s" aria-label="Server name (shown in server list)" value="Renamed">
-@@ -77,1 +63,1 @@
--<div class="help">Names, pictures and updates from the Steam Workshop are on the Mods page.</div>
-+<div class="help">First in the list loads first. Find IDs in the Steam Workshop URL.</div>
-@@ -79,4 +65,6 @@
--<div class="ctl stack">
--<div id="modSummary">
--<div>Made-up mod 1 · Made-up mod 2</div>
--<div class="help text-warn">1 update available</div>
-+<div class="ctl">
-+<div class="modlist">
-+<div class="m">
-+<input type="text" value="111111111" data-mod="0" aria-label="Mod ID 1">
-+<button type="button" class="btn small" data-modup="0" title="Move up" aria-label="Move up">↑</button>
-+<button type="button" class="btn small" data-moddel="0" title="Remove" aria-label="Remove">✕</button>
-@@ -84,1 +72,4 @@
--<button type="button" class="btn small" data-mdgo="">Manage mods…</button>
-+<div class="m">
-+<input type="text" value="222222222" data-mod="1" aria-label="Mod ID 2">
-+<button type="button" class="btn small" data-modup="1" title="Move up" aria-label="Move up">↑</button>
-+<button type="button" class="btn small" data-moddel="1" title="Remove" aria-label="Remove">✕</button>
-@@ -87,0 +78,1 @@
-+<button type="button" class="btn small" data-modadd="">+ Add mod</button>
-@@ -89,0 +81,4 @@
-+</div>
+(view 4, changed:
+@@ -8,1 +8,1 @@
+-<input type="checkbox" id="onlyChanged" checked=""> Only changed from default</label>
++<input type="checkbox" id="onlyChanged"> Only changed from default</label>
+@@ -11,0 +11,102 @@
++<div class="row  ">
 +<div>
++<div class="lab">Taming speed<span class="tag def">default</span>
++</div>
++<div class="key">TamingSpeedMultiplier · GameUserSettings.ini · default 1</div>
++<div class="help">Higher = taming finishes faster.</div>
++</div>
++<div class="ctl">
++<input type="range" data-id="c:TamingSpeedMultiplier" data-t="n" aria-label="Taming speed (slider)" min="0" max="50" step="0.1" value="1" style="--fill: 2%;">
++<input type="number" class="unset" data-id="c:TamingSpeedMultiplier" data-t="n" aria-label="Taming speed" step="0.1" value="1">
++</div>
++<div class="acts">
 +</div>
 +</div>
-@@ -90,1 +86,1 @@
--<div class="note">Switches passed to the server when it starts. They apply after a Restart. See the whole command line under <a href="#" data-golaunch="">Launch line</a>.</div>
-+<div class="note">Switches passed to the server when it starts. They apply after a Restart.</div>
-@@ -375,1 +371,1 @@
--<div class="row changed ">
-+<div class="row  edited">
-@@ -377,1 +373,3 @@
--<div class="lab">Admin / RCON password<span class="tag env">server.env wins</span>
-+<div class="lab">Admin / RCON password<span class="tag uns">unsaved</span>
-+<span class="tag def">default</span>
-+<span class="tag env">server.env wins</span>
-@@ -383,1 +381,1 @@
--<input type="password" class="" data-id="c:ServerAdminPassword" data-t="p" aria-label="Admin / RCON password" value="adminpass" autocomplete="off">
-+<input type="password" class="unset" data-id="c:ServerAdminPassword" data-t="p" aria-label="Admin / RCON password" value="" autocomplete="off">
-@@ -387,1 +385,0 @@
--<button type="button" class="btn small" data-reset="ServerAdminPassword" title="Remove from file and use the game default">Use default</button>
++<div class="row  ">
++<div>
++<div class="lab">Passive tame feeding interval<span class="tag def">default</span>
++</div>
++<div class="key">PassiveTameIntervalMultiplier · Game.ini · default 1</div>
++<div class="help">Wait between feeding requests on passive tames. Higher = longer waits.</div>
++</div>
++<div class="ctl">
++<input type="range" data-id="c:PassiveTameIntervalMultiplier" data-t="n" aria-label="Passive tame feeding interval (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
++<input type="number" class="unset" data-id="c:PassiveTameIntervalMultiplier" data-t="n" aria-label="Passive tame feeding interval" step="0.1" value="1">
++</div>
++<div class="acts">
++</div>
++</div>
++<div class="row  ">
++<div>
++<div class="lab">Disable breeding<span class="tag def">default</span>
++</div>
++<div class="key">bDisableDinoBreeding · Game.ini · default False</div>
++<div class="help">Dinos can't mate.</div>
++</div>
++<div class="ctl">
++<label class="sw">
++<input type="checkbox" data-id="c:bDisableDinoBreeding" data-t="b" aria-label="Disable breeding">
++<span>
++</span>
++</label>
++<span class="help unset">Off</span>
++</div>
++<div class="acts">
++</div>
++</div>
++<div class="row  ">
++<div>
++<div class="lab">Mating cooldown (lower = sooner)<span class="tag def">default</span>
++</div>
++<div class="key">MatingIntervalMultiplier · Game.ini · default 1</div>
++<div class="help">Wait before a female can mate again.</div>
++</div>
++<div class="ctl">
++<input type="range" data-id="c:MatingIntervalMultiplier" data-t="n" aria-label="Mating cooldown (lower = sooner) (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
++<input type="number" class="unset" data-id="c:MatingIntervalMultiplier" data-t="n" aria-label="Mating cooldown (lower = sooner)" step="0.1" value="1">
++</div>
++<div class="acts">
++</div>
++</div>
++<div class="row  ">
++<div>
++<div class="lab">Mating speed<span class="tag def">default</span>
++</div>
++<div class="key">MatingSpeedMultiplier · Game.ini · default 1</div>
++<div class="help">Higher = mating finishes faster.</div>
++</div>
++<div class="ctl">
++<input type="range" data-id="c:MatingSpeedMultiplier" data-t="n" aria-label="Mating speed (slider)" min="0" max="50" step="0.1" value="1" style="--fill: 2%;">
++<input type="number" class="unset" data-id="c:MatingSpeedMultiplier" data-t="n" aria-label="Mating speed" step="0.1" value="1">
++</div>
++<div class="acts">
++</div>
++</div>
++<div class="row  ">
++<div>
++<div class="lab">Egg hatch speed<span class="tag def">default</span>
++</div>
++<div class="key">EggHatchSpeedMultiplier · Game.ini · default 1</div>
++<div class="help">Higher = eggs hatch faster.</div>
++</div>
++<div class="ctl">
++<input type="range" data-id="c:EggHatchSpeedMultiplier" data-t="n" aria-label="Egg hatch speed (slider)" min="0" max="100" step="0.1" value="1" style="--fill: 1%;">
++<input type="number" class="unset" data-id="c:EggHatchSpeedMultiplier" data-t="n" aria-label="Egg hatch speed" step="0.1" value="1">
++</div>
++<div class="acts">
++</div>
++</div>
++<div class="row  ">
++<div>
++<div class="lab">Egg laying interval (lower = more eggs)<span class="tag def">default</span>
++</div>
++<div class="key">LayEggIntervalMultiplier · Game.ini · default 1</div>
++<div class="help">Wait between eggs from tames.</div>
++</div>
++<div class="ctl">
++<input type="range" data-id="c:LayEggIntervalMultiplier" data-t="n" aria-label="Egg laying interval (lower = more eggs) (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
++<input type="number" class="unset" data-id="c:LayEggIntervalMultiplier" data-t="n" aria-label="Egg laying interval (lower = more eggs)" step="0.1" value="1">
++</div>
++<div class="acts">
++</div>
++</div>
+@@ -26,0 +128,14 @@
++<div class="row  ">
++<div>
++<div class="lab">Baby food consumption<span class="tag def">default</span>
++</div>
++<div class="key">BabyFoodConsumptionSpeedMultiplier · Game.ini · default 1</div>
++<div class="help">Higher = babies eat faster.</div>
++</div>
++<div class="ctl">
++<input type="range" data-id="c:BabyFoodConsumptionSpeedMultiplier" data-t="n" aria-label="Baby food consumption (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
++<input type="number" class="unset" data-id="c:BabyFoodConsumptionSpeedMultiplier" data-t="n" aria-label="Baby food consumption" step="0.1" value="1">
++</div>
++<div class="acts">
++</div>
++</div>
+@@ -41,0 +157,92 @@
++</div>
++</div>
++<div class="row  ">
++<div>
++<div class="lab">Imprint grace period<span class="tag def">default</span>
++</div>
++<div class="key">BabyCuddleGracePeriodMultiplier · Game.ini · default 1</div>
++<div class="help">How late you can be for an imprint before losing quality. Higher = more time.</div>
++</div>
++<div class="ctl">
++<input type="range" data-id="c:BabyCuddleGracePeriodMultiplier" data-t="n" aria-label="Imprint grace period (slider)" min="0" max="100" step="0.1" value="1" style="--fill: 1%;">
++<input type="number" class="unset" data-id="c:BabyCuddleGracePeriodMultiplier" data-t="n" aria-label="Imprint grace period" step="0.1" value="1">
++</div>
++<div class="acts">
++</div>
++</div>
++<div class="row  ">
++<div>
++<div class="lab">Imprint loss speed<span class="tag def">default</span>
++</div>
++<div class="key">BabyCuddleLoseImprintQualitySpeedMultiplier · Game.ini · default 1</div>
++<div class="help">Higher = imprint quality drops faster after a missed imprint.</div>
++</div>
++<div class="ctl">
++<input type="range" data-id="c:BabyCuddleLoseImprintQualitySpeedMultiplier" data-t="n" aria-label="Imprint loss speed (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
++<input type="number" class="unset" data-id="c:BabyCuddleLoseImprintQualitySpeedMultiplier" data-t="n" aria-label="Imprint loss speed" step="0.1" value="1">
++</div>
++<div class="acts">
++</div>
++</div>
++<div class="row  ">
++<div>
++<div class="lab">Imprint stat bonus<span class="tag def">default</span>
++</div>
++<div class="key">BabyImprintingStatScaleMultiplier · Game.ini · default 1</div>
++<div class="help">Stat bonus from imprinting. Higher = stronger imprinted dinos.</div>
++</div>
++<div class="ctl">
++<input type="range" data-id="c:BabyImprintingStatScaleMultiplier" data-t="n" aria-label="Imprint stat bonus (slider)" min="0" max="20" step="0.1" value="1" style="--fill: 5%;">
++<input type="number" class="unset" data-id="c:BabyImprintingStatScaleMultiplier" data-t="n" aria-label="Imprint stat bonus" step="0.1" value="1">
++</div>
++<div class="acts">
++</div>
++</div>
++<div class="row  ">
++<div>
++<div class="lab">Imprint per cuddle<span class="tag def">default</span>
++</div>
++<div class="key">BabyImprintAmountMultiplier · Game.ini · default 1</div>
++<div class="help">Imprint gained per cuddle. Higher = fewer cuddles needed.</div>
++</div>
++<div class="ctl">
++<input type="range" data-id="c:BabyImprintAmountMultiplier" data-t="n" aria-label="Imprint per cuddle (slider)" min="0" max="100" step="0.1" value="1" style="--fill: 1%;">
++<input type="number" class="unset" data-id="c:BabyImprintAmountMultiplier" data-t="n" aria-label="Imprint per cuddle" step="0.1" value="1">
++</div>
++<div class="acts">
++</div>
++</div>
++<div class="row  ">
++<div>
++<div class="lab">Anyone can imprint<span class="tag def">default</span>
++</div>
++<div class="key">AllowAnyoneBabyImprintCuddle · GameUserSettings.ini · default False</div>
++<div class="help">Anyone can care for a baby, not only the one imprinting.</div>
++</div>
++<div class="ctl">
++<label class="sw">
++<input type="checkbox" data-id="c:AllowAnyoneBabyImprintCuddle" data-t="b" aria-label="Anyone can imprint">
++<span>
++</span>
++</label>
++<span class="help unset">Off</span>
++</div>
++<div class="acts">
++</div>
++</div>
++<div class="row  ">
++<div>
++<div class="lab">Disable imprint rider buff<span class="tag def">default</span>
++</div>
++<div class="key">DisableImprintDinoBuff · GameUserSettings.ini · default False</div>
++<div class="help">Riders get no bonus from riding a dino they imprinted.</div>
++</div>
++<div class="ctl">
++<label class="sw">
++<input type="checkbox" data-id="c:DisableImprintDinoBuff" data-t="b" aria-label="Disable imprint rider buff">
++<span>
++</span>
++</label>
++<span class="help unset">Off</span>
++</div>
++<div class="acts">
 `;

@@ -43,6 +43,14 @@ import { askForText, askToConfirm } from './dialog.js';
 import { launchLineAdminNotes, launchLineLiveNote } from './launch-line.js';
 import { getModIds, loadModsIfNeeded, modsSummaryHtml, setModIds } from './mods.js';
 import { openSchedulesPage, schedulesAdminRowHtml } from './schedules.js';
+import {
+  CUDDLE_KEY,
+  MATURE_KEY,
+  imprintLinkHtml,
+  isImprintLinked,
+  syncImprintInterval,
+  wireImprintLink,
+} from './imprint-link.js';
 
 /** @import { FileId, IniFileId, PageElement } from './state.js' */
 /** @import { Html } from './html.js' */
@@ -146,11 +154,12 @@ function settingRowHtml(c) {
     changed = !isDefaultValue(c, v);
   const envOn = ENV_OVERRIDES[c.k.toLowerCase()] && state.env;
   const edited = v !== originalSetting(c);
+  const linked = c.k === CUDDLE_KEY && isImprintLinked();
   const reset =
-    v !== undefined
+    v !== undefined && !linked
       ? html`<button type="button" class="btn small" data-reset="${c.k}" title="Remove from file and use the game default">Use default</button>`
       : '';
-  return html`<div class="row ${changed ? 'changed' : ''} ${edited ? 'edited' : ''}">\n    <div><div class="lab">${c.l}${settingTagsHtml(v, edited, envOn)}</div><div class="key">${c.k} · ${settingFilesLabel(c)}${c.d !== '' ? ` · default ${c.d}` : ''}</div>${settingHelpHtml(c, envOn)}</div>\n    <div class="ctl">${controlHtml('c:' + c.k, v, { t: c.t, c, label: c.l })}</div>\n    <div class="acts">${reset}</div>\n  </div>`;
+  return html`<div class="row ${changed ? 'changed' : ''} ${edited ? 'edited' : ''}">\n    <div><div class="lab">${c.l}${settingTagsHtml(v, edited, envOn)}</div><div class="key">${c.k} · ${settingFilesLabel(c)}${c.d !== '' ? ` · default ${c.d}` : ''}</div>${settingHelpHtml(c, envOn)}${c.k === CUDDLE_KEY ? imprintLinkHtml() : ''}</div>\n    <div class="ctl">${controlHtml('c:' + c.k, v, { t: c.t, c, label: c.l })}</div>\n    <div class="acts">${reset}</div>\n  </div>`;
 }
 /**
  * unsaved, default, server.env wins.
@@ -463,6 +472,7 @@ export function wireSettingsPage() {
   wireLaunchOptions(main);
   wireCustomSetting();
   wireEnvModList(main);
+  wireImprintLink(render);
 }
 function wireSearchBoxAndFilter() {
   listen('#q', 'input', (q) => {
@@ -491,16 +501,33 @@ function wireSettingControl(el) {
     const val = el.type === 'checkbox' ? el.checked : el.value;
     showControlValue(el, val);
     applyControlValue(id, t, val);
-    const row = el.closest('.row');
-    if (row && id.startsWith('c:')) {
-      const c = catalogSetting(id.slice(2));
-      row.classList.toggle('changed', !isDefaultValue(c, readSetting(c)));
-      row.classList.toggle('edited', readSetting(c) !== originalSetting(c));
-    }
+    markSettingRow(el);
+    if (id === `c:${MATURE_KEY}`) showLinkedImprintInterval();
     updateSaveButton();
     clearTimeout(navRefreshTimer);
     navRefreshTimer = setTimeout(renderNav, 250);
   });
+}
+/**
+ * Mark the row of a catalog setting's control EL as changed from the default and as unsaved.
+ * @param {PageElement} el
+ */
+function markSettingRow(el) {
+  const row = el.closest('.row'),
+    id = el.dataset.id ?? '';
+  if (!row || !id.startsWith('c:')) return;
+  const c = catalogSetting(id.slice(2));
+  row.classList.toggle('changed', !isDefaultValue(c, readSetting(c)));
+  row.classList.toggle('edited', readSetting(c) !== originalSetting(c));
+}
+/** The mature speed changed: when the imprint interval follows it, write it and show it in its controls. */
+function showLinkedImprintInterval() {
+  const v = syncImprintInterval(),
+    box = $(`input[type=number][data-id="c:${CUDDLE_KEY}"]`);
+  if (v === null || !box) return;
+  box.value = v;
+  showControlValue(box, v);
+  markSettingRow(box);
 }
 /**
  * Colour a slider's track up to its value (style.css reads --fill).
@@ -560,6 +587,7 @@ function wireRowButtons(main) {
     (b) =>
       (b.onclick = () => {
         clearSetting(catalogSetting(b.dataset.reset));
+        syncImprintInterval();
         render();
       }),
   );

@@ -7,6 +7,12 @@ things work; the notes say so when it does.
 
 ## [Unreleased]
 
+### Added
+
+- Taming & Breeding: a "Keep in step with Baby mature speed" switch under the imprint interval. While it is on,
+  the interval is written as 1 ÷ the mature speed (and follows it when the mature speed changes), so babies get the
+  same number of imprints as in an unchanged game however fast they grow. Remembered per server in the browser.
+
 ### Changed
 
 - Crafting costs: an item you add is listed at the top, open, with a "Just added" mark and the cursor in its

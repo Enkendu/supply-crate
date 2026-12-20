@@ -65,6 +65,24 @@ test('number, slider, switch and password controls write the file and mark the r
   assert.equal(fileValue('env', 'SESSION_NAME'), 'Renamed');
 });
 
+test('the imprint interval can follow the baby mature speed (1 ÷ mature speed)', async () => {
+  await page.open('Taming & Breeding');
+  const link = page.$('#imprintLink');
+  link.checked = true;
+  link.dispatchEvent(new page.window.Event('change'));
+  await page.settle();
+  assert.ok(page.$('input[type=number][data-id="c:BabyCuddleIntervalMultiplier"]').disabled);
+  await page.type('input[type=number][data-id="c:BabyMatureSpeedMultiplier"]', '4');
+  assert.equal(fileValue('M', 'BabyCuddleIntervalMultiplier'), '0.250000');
+  assert.equal(page.$('input[type=number][data-id="c:BabyCuddleIntervalMultiplier"]').value, '0.25');
+  page.$('#imprintLink').checked = false;
+  page.$('#imprintLink').dispatchEvent(new page.window.Event('change'));
+  await page.settle();
+  await page.type('input[type=number][data-id="c:BabyMatureSpeedMultiplier"]', '2');
+  assert.equal(fileValue('M', 'BabyCuddleIntervalMultiplier'), '0.250000', 'off: the interval stays as it was');
+  assert.equal(page.$('input[type=number][data-id="c:BabyCuddleIntervalMultiplier"]').disabled, false);
+});
+
 test('the search box finds settings on every page, and the filter shows only changed ones', async () => {
   await page.type('#q', 'tame limit');
   assert.match(page.text(), /Wild & Tamed Dinos.*Server tame limit/s);

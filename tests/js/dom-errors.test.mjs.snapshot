@@ -2868,6 +2868,8 @@ question:
 </div>
 <div class="key">BabyCuddleIntervalMultiplier · Game.ini · default 1</div>
 <div class="help">Wait between imprint requests. Each imprint counts for more when there are fewer.</div>
+<label class="help hstack mt-4">
+<input type="checkbox" id="imprintLink"> Keep in step with Baby mature speed (1 ÷ mature speed: the same number of imprints as an unchanged game).</label>
 </div>
 <div class="ctl">
 <input type="range" data-id="c:BabyCuddleIntervalMultiplier" data-t="n" aria-label="Imprint interval (lower = more often) (slider)" min="0" max="10" step="0.1" value="1" style="--fill: 10%;">
