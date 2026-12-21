@@ -504,6 +504,17 @@ class DeleteUndoPointsTest(CheckCase):
                 os.path.isdir(os.path.join(ds, backups.ASIDE_DIR, "2026-12-02_10.00.00")),
             )
 
+    def test_4_clean_up_keeps_the_newest(self):
+        """The clean-up deletes all but the newest KEEP undo points (never the newest; a link is left alone)."""
+        self.check("counted without the link", backups.undo_point_count(ds) == 3)
+        self.check("keep 3: nothing", backups.clean_up_undo_points(ds, 3, L)["deleted"] == [])
+        r = backups.clean_up_undo_points(ds, 0, L)
+        self.check("keep 0 keeps the newest", r["deleted"] == ["2026-12-02_10.00.00", "2026-12-01_10.00.00"], r)
+        left = [i["name"] for i in backups.list_items(ds) if i["kind"] == "aside"]
+        self.check("newest and the link left", left == ["2026-12-03_10.00.00", "2026-11-30_10.00.00"], left)
+        self.check("world untouched", Path(ds, backups.ARKS, "LostIsland.ark").read_bytes() == b"current")
+        self.check("no undo points folder: 0", backups.undo_point_count(outside) == 0)
+
     def test_3_command_line_deletes_several(self):
         os.unlink(os.path.join(ds, backups.ASIDE_DIR, "2026-11-30_10.00.00"))
         r = run_main(

@@ -61,6 +61,7 @@ EVERY_CHOICES = (30, 60, 120, 240)
 MESSAGE_EVERY_CHOICES = (5, 10, 15, 30, 60, 120, 240)  # minutes between timed in-game messages
 MAX_MESSAGES = 20  # timed messages per server
 MAX_MESSAGE = 400  # characters in one in-game message (as the page's "Message everyone")
+MAX_UNDO_KEEP = 50  # the most undo points the clean-up can be set to keep
 WARN_POINTS = {60, 45, 30, 20, 15, 10, 5, 4, 3, 2, 1}
 
 
@@ -98,6 +99,13 @@ class MessageSettings(TypedDict):
     lines: list[str]
 
 
+class CleanupSettings(TypedDict):
+    """The undo-point clean-up: on or off (off unless switched on), and how many of the newest to keep (1 or more)."""
+
+    on: bool
+    keep: int
+
+
 class ServerSchedule(TypedDict):
     """One server's schedule settings (settings saved before timed messages existed have no "messages")."""
 
@@ -107,6 +115,7 @@ class ServerSchedule(TypedDict):
     players: str  # with players online: "countdown" (restart after it) or "wait" (until they leave)
     crashGuard: bool
     messages: NotRequired[MessageSettings]
+    cleanup: NotRequired[CleanupSettings]
 
 
 class Alerts(TypedDict):
@@ -244,6 +253,7 @@ def defaults() -> ServerSchedule:
         "players": "countdown",
         "crashGuard": True,
         "messages": {"on": False, "every": 30, "lines": []},
+        "cleanup": {"on": False, "keep": 3},
     }
 
 
@@ -324,6 +334,24 @@ def _normalize_messages(m: dict[str, Any], base: MessageSettings) -> MessageSett
     return out
 
 
+def cleanup_settings(s: ServerSchedule) -> CleanupSettings:
+    """A server's undo-point clean-up settings (off for settings saved before it existed)."""
+    return s.get("cleanup") or {"on": False, "keep": 3}
+
+
+def _normalize_cleanup(c: dict[str, Any], base: CleanupSettings) -> CleanupSettings:
+    """The clean-up part C of a settings change applied to BASE; ValueError with a reason."""
+    out: CleanupSettings = {"on": base["on"], "keep": base["keep"]}
+    if "on" in c:
+        out["on"] = bool(c["on"])
+    if "keep" in c:
+        k = int(c["keep"]) if str(c["keep"]).isdigit() else 0
+        if not 1 <= k <= MAX_UNDO_KEEP:
+            raise ValueError(f"Keep 1 to {MAX_UNDO_KEEP} undo points (the newest one is always kept).")
+        out["keep"] = k
+    return out
+
+
 def _warn_minutes(value: object) -> int:
     """The countdown in minutes (0 to 60) from the page's value; ValueError otherwise."""
     try:
@@ -353,6 +381,8 @@ def normalize(data: object, base: ServerSchedule | None = None) -> ServerSchedul
         s["crashGuard"] = bool(data["crashGuard"])
     if isinstance(data.get("messages"), dict):
         s["messages"] = _normalize_messages(data["messages"], message_settings(s))
+    if isinstance(data.get("cleanup"), dict):
+        s["cleanup"] = _normalize_cleanup(data["cleanup"], cleanup_settings(s))
     if s["restart"]["on"] and not s["restart"]["days"]:
         raise ValueError("Pick at least one day for the daily restart (or switch it off).")
     return s

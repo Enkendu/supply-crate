@@ -252,6 +252,29 @@ def events(sc):
 class SchedulerTest(CheckCase):
     """Daily restarts, waiting for players and job results, with a fake host."""
 
+    def test_undo_cleanup(self):
+        """Off by default; on, it keeps the newest N undo points (waiting while a job runs) and logs each deletion."""
+        h, sc = fresh("a")
+        aside = Path(ROOT, "a", "saves-set-aside")
+        for day in (1, 2, 3):
+            (aside / f"2026-12-0{day}_10.00.00").mkdir(parents=True)
+            (aside / f"2026-12-0{day}_10.00.00" / "LostIsland.ark").write_bytes(b"x")
+        sc.tick(at(12, 0))
+        self.check("off by default", len(list(aside.glob("2026-*"))) == 3)
+        sc.set_settings("a", {"cleanup": {"on": True, "keep": 2}})
+        h.jobs["a"] = {"running": True, "action": "restore"}
+        sc.tick(at(12, 1))
+        self.check("not while a job runs", len(list(aside.glob("2026-*"))) == 3)
+        h.jobs.pop("a")
+        sc.tick(at(12, 2))
+        left = sorted(p.name for p in aside.glob("2026-*"))
+        self.check("oldest deleted", left == ["2026-12-02_10.00.00", "2026-12-03_10.00.00"], left)
+        self.check("logged", any("clean-up: Deleted undo point 2026-12-01" in t for _, t in h.logs), h.logs)
+        page = sc.overview()["servers"][0]["settings"]["cleanup"]
+        self.check("on the page", page == {"on": True, "keep": 2}, page)
+        with self.assertRaises(ValueError):
+            sc.set_settings("a", {"cleanup": {"keep": 0}})
+
     def test_timed_messages(self):
         """One message per interval, in turn, from one interval after the server is first seen running; none while
         a job runs, while RCON doesn't answer (tried again) or while the server is stopped."""

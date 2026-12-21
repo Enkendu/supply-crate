@@ -469,6 +469,29 @@ def delete_undo_points(folder: StrPath, ids: Iterable[str], log: Log = print) ->
     return {"deleted": done, "freed": freed}
 
 
+def undo_point_count(folder: StrPath) -> int:
+    """How many undo points there are (real folders in saves-set-aside/), counted without reading them."""
+    adir = Path(folder, ASIDE_DIR)
+    try:
+        return sum(1 for p in adir.iterdir() if not p.name.startswith(".") and p.is_dir() and not p.is_symlink())
+    except OSError:
+        return 0
+
+
+def clean_up_undo_points(folder: StrPath, keep: int, log: Log = print) -> Deleted:
+    """Delete all but the newest KEEP undo points (at least the newest one is always kept), as delete_undo_points.
+
+    Only undo points: backups, ARK's copies, settings backups and the world itself are never touched.
+    """
+    asides = [  # newest first; a link is left alone (delete_undo_points would refuse it)
+        it for it in list_items(folder) if it["kind"] == "aside" and not item_path(folder, it).is_symlink()
+    ]
+    old = asides[max(1, keep) :]
+    if not old:
+        return {"deleted": [], "freed": 0}
+    return delete_undo_points(folder, [it["id"] for it in old], log)
+
+
 # ---------- save format ----------
 _FORMAT_CACHE: dict[tuple[str, float, int], launchline.SaveFormat] = {}
 

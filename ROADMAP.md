@@ -43,9 +43,13 @@ marked ✅ here with a short "_Done:_" note.
    when RCON doesn't answer, restarts the interval after a stop). The Message of the day stays the game's own
    setting ([MessageOfTheDay] in GameUserSettings.ini, read at every start); `POST servers/{id}/motd` sends the
    saved one with SetMessageOfTheDay. Section "In-game messages" on the Schedules page (`editor/js/timed-messages.js`)._
-4. **Backup clean-up.** Show how much space undo points and backups use, and an opt-in setting (off by default) to
+4. ✅ **Backup clean-up.** Show how much space undo points and backups use, and an opt-in setting (off by default) to
    keep only the newest N undo points. Never the newest undo point, never anything that isn't an undo point; every
    deletion logged.
+   _Done: Space used table on the Backups page (from the backups list). Schedule setting `cleanup` (on, keep
+   1-50; old settings read as off); `scheduler/cleanup.py` UndoCleanup calls `backups.clean_up_undo_points`
+   (keeps at least the newest; goes through `delete_undo_points`, so only real undo-point folders; links left
+   alone) when `undo_point_count` is over the limit and no job runs. README "Good to know" says so._
 5. **Whitelist and admin lists.** Edit the join whitelist and the admin list per server, with player names where
    known; backed up before writing.
 6. **Disk and memory watch.** Free disk space for the servers folder and each running server's memory use; a

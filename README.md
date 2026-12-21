@@ -14,7 +14,8 @@ configure and back up all of them, from any PC on your network.
 - **Schedules**: daily restarts and restarts for mod and game updates, with a countdown or waiting until everyone has
   left. A **crash guard** stops a server that keeps crashing. Timed in-game messages, and the Message of the day
   shown in game without a restart.
-- **Backups**: back up now, restore any backup. The world it replaces is kept as an undo point.
+- **Backups**: back up now, restore any backup. The world it replaces is kept as an undo point. See the space each
+  kind of backup takes, and optionally keep only the newest few undo points.
 - **New server wizard** and **world import**, including worlds from an older server install.
 - **Mods** with details and search from the Steam Workshop; **crafting costs**, **stack sizes**, **engrams**,
   **loot crates** and **dino spawns** editors that know the items and creatures of the game and of the server's
@@ -80,8 +81,9 @@ The tools in `supply_crate/` also run from a terminal in the repo folder (`rcon`
 - A world saved with `-newsaveformat` only loads with `-newsaveformat`.
   The editor won't save settings that drop it unless you override, and `start.sh` won't start such a server (set
   `ARK_SKIP_LAUNCH_CHECK=1` to start anyway).
-- Supply Crate never deletes a world: a restore or import keeps the old world as an undo point, and removing a server
-  moves its folder to `ArkServers/Archive/`.
+- Supply Crate never deletes a world on its own: a restore or import keeps the old world as an undo point, and
+  removing a server moves its folder to `ArkServers/Archive/`. Undo points are only deleted when you delete them, or
+  by the clean-up on the Backups page if you switch it on (it always keeps the newest one and logs each deletion).
 - `server.env` and the INI files contain your passwords. Never put a server folder in git.
 
 ## Safety rules the code follows

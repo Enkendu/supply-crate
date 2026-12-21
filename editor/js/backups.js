@@ -9,6 +9,7 @@ import { askToConfirm, askWarnMinutes } from './dialog.js';
 import { loadServer, refreshServerStatus, watchJob } from './server-api.js';
 import { openServerLog } from './server-log.js';
 import { changedFiles, toast } from './settings-pages.js';
+import { undoCleanupHtml, wireUndoCleanup } from './undo-cleanup.js';
 import {
   findWorld,
   forgetWorlds,
@@ -97,6 +98,28 @@ export function formatBackupSize(n) {
       ? (n / 1e6).toFixed(1) + ' MB'
       : Math.max(1, Math.round(n / 1e3)) + ' KB';
 }
+/** The kinds of backup in the Space used table: kind, what it is called there. */
+const SPACE_KINDS = [
+  ['backup', 'Backups'],
+  ['aside', 'Undo points'],
+  ['save', 'ARK’s dated copies'],
+  ['bak', 'ARK’s recovery copies'],
+  ['settings', 'Settings backups'],
+];
+/**
+ * The Space used table: how many of each kind of backup there are and the space they take.
+ * @param {BackupItem[]} items
+ * @returns {Html}
+ */
+export function spaceUsedHtml(items) {
+  /** @param {BackupItem[]} of */
+  const total = (of) => formatBackupSize(of.reduce((a, i) => a + i.size, 0));
+  const rows = SPACE_KINDS.map(([kind, name]) => {
+    const of = items.filter((i) => i.kind === kind);
+    return of.length ? html`<tr><td>${name}</td><td>${of.length}</td><td class="sz">${total(of)}</td></tr>` : '';
+  });
+  return html`<table class="bk"><thead><tr><th class="w">Kind</th><th>How many</th><th>Space</th></tr></thead><tbody>${rows}<tr><td><b>All</b></td><td>${items.length}</td><td class="sz"><b>${total(items)}</b></td></tr></tbody></table>`;
+}
 /**
  * How long ago a time (Unix seconds) was: just now, 5 min ago, 3 h ago, 2 days ago.
  * @param {number} t
@@ -168,8 +191,10 @@ function backupsPageHtml() {
   if (!backupsState.data) return html`<div class="empty">Loading backups…</div>`;
   const busy = isServerBusy();
   let h = html`${currentWorldHtml(backupsState.data, busy)}${backupSectionsHtml(backupsState.data.items, busy)}`;
+  h = html`${h}<h2>Space used <span class="help">in this server’s folder</span></h2>${spaceUsedHtml(backupsState.data.items)}`;
+  h = html`${h}<h2>Clean up undo points <span class="help">off unless you switch it on</span></h2>${undoCleanupHtml()}`;
   h = html`${h}${importSectionHtml()}`;
-  h = html`${h}<div class="note mt-18">A restore never deletes anything: the current world is moved to <code>saves-set-aside/</code> in the server folder and shows up above under <b>Undo points</b>, where it stays until you delete it. Backups live in <code>data/backup/</code>; arkmanager removes the oldest ones when they pass <code>MAX_BACKUP_SIZE_MB</code> in compose.yaml.</div>`;
+  h = html`${h}<div class="note mt-18">A restore never deletes anything: the current world is moved to <code>saves-set-aside/</code> in the server folder and shows up above under <b>Undo points</b>, where it stays until you delete it (or the clean-up does, if you switch it on). Backups live in <code>data/backup/</code>; arkmanager removes the oldest ones when they pass <code>MAX_BACKUP_SIZE_MB</code> in compose.yaml.</div>`;
   h = html`${h}<div class="toolbar mt-22"><button type="button" class="btn small danger" id="bkRemove">Remove this server…</button><span class="help">Takes it out of the manager and moves its folder to Archive/. Nothing is deleted.</span></div>`;
   return h;
 }
@@ -251,6 +276,7 @@ function wireBackupsPage() {
   wireBackupRows();
   listen('#bkDelOld', 'click', deleteOlderUndoPoints);
   wireImportSection();
+  wireUndoCleanup();
   listen('#bkImportJump', 'click', jumpToImport);
   listen('#bkRemove', 'click', () => goToPage(REMOVE_PAGE));
 }

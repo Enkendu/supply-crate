@@ -25,7 +25,7 @@ exports[`Backups: a stopped server with nothing saved; a failed load can be trie
 +</span>
 +<span class="chip off">Stopped</span>
 +</div>
-@@ -7,1 +14,28 @@
+@@ -7,1 +14,70 @@
 -<button type="button" class="btn" id="bkReload">Try again</button>
 +<button type="button" class="btn primary" id="bkNow" disabled="">Back up now</button>
 +<span class="help">Writes a backup of the saved world.</span>
@@ -45,13 +45,55 @@ exports[`Backups: a stopped server with nothing saved; a failed load can be trie
 +</svg>
 +<div>No backups yet.</div>
 +</div>
++<h2>Space used <span class="help">in this server’s folder</span>
++</h2>
++<table class="bk">
++<thead>
++<tr>
++<th class="w">Kind</th>
++<th>How many</th>
++<th>Space</th>
++</tr>
++</thead>
++<tbody>
++<tr>
++<td>
++<b>All</b>
++</td>
++<td>0</td>
++<td class="sz">
++<b>1 KB</b>
++</td>
++</tr>
++</tbody>
++</table>
++<h2>Clean up undo points <span class="help">off unless you switch it on</span>
++</h2>
++<div class="toolbar" id="bkCleanup">
++<label class="sw">
++<input type="checkbox" id="ucOn" aria-label="Delete older undo points automatically">
++<span>
++</span>
++</label>
++<span class="help">keep the newest</span>
++<select class="btn" id="ucKeep" aria-label="Undo points to keep">
++<option value="1">1</option>
++<option value="2">2</option>
++<option value="3" selected="">3</option>
++<option value="5">5</option>
++<option value="10">10</option>
++<option value="20">20</option>
++</select>
++<span class="help">Off: nothing is deleted automatically.</span>
++</div>
++<div class="help">Every undo point deleted this way is written to <code>manager-admin.log</code> and <code>saves-set-aside/HISTORY.txt</code>. The newest undo point, backups, ARK’s copies and the world itself are never deleted.</div>
 +<h2>Import a world <span class="help">Bring in a world from another server, any server’s backup, or an old install in Archive/.</span>
 +</h2>
 +<div class="toolbar">
 +<button type="button" class="btn" id="imOpen">Import a world…</button>
 +<span class="help">Only worlds for TheIsland can go into this server.</span>
 +</div>
-+<div class="note mt-18">A restore never deletes anything: the current world is moved to <code>saves-set-aside/</code> in the server folder and shows up above under <b>Undo points</b>, where it stays until you delete it. Backups live in <code>data/backup/</code>; arkmanager removes the oldest ones when they pass <code>MAX_BACKUP_SIZE_MB</code> in compose.yaml.</div>
++<div class="note mt-18">A restore never deletes anything: the current world is moved to <code>saves-set-aside/</code> in the server folder and shows up above under <b>Undo points</b>, where it stays until you delete it (or the clean-up does, if you switch it on). Backups live in <code>data/backup/</code>; arkmanager removes the oldest ones when they pass <code>MAX_BACKUP_SIZE_MB</code> in compose.yaml.</div>
 +<div class="toolbar mt-22">
 +<button type="button" class="btn small danger" id="bkRemove">Remove this server…</button>
 +<span class="help">Takes it out of the manager and moves its folder to Archive/. Nothing is deleted.</span>
@@ -299,13 +341,65 @@ question:
 </tr>
 </tbody>
 </table>
+<h2>Space used <span class="help">in this server’s folder</span>
+</h2>
+<table class="bk">
+<thead>
+<tr>
+<th class="w">Kind</th>
+<th>How many</th>
+<th>Space</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Backups</td>
+<td>11</td>
+<td class="sz">330.0 MB</td>
+</tr>
+<tr>
+<td>Undo points</td>
+<td>2</td>
+<td class="sz">60.0 MB</td>
+</tr>
+<tr>
+<td>
+<b>All</b>
+</td>
+<td>13</td>
+<td class="sz">
+<b>390.0 MB</b>
+</td>
+</tr>
+</tbody>
+</table>
+<h2>Clean up undo points <span class="help">off unless you switch it on</span>
+</h2>
+<div class="toolbar" id="bkCleanup">
+<label class="sw">
+<input type="checkbox" id="ucOn" aria-label="Delete older undo points automatically">
+<span>
+</span>
+</label>
+<span class="help">keep the newest</span>
+<select class="btn" id="ucKeep" aria-label="Undo points to keep">
+<option value="1">1</option>
+<option value="2">2</option>
+<option value="3" selected="">3</option>
+<option value="5">5</option>
+<option value="10">10</option>
+<option value="20">20</option>
+</select>
+<span class="help">Off: nothing is deleted automatically.</span>
+</div>
+<div class="help">Every undo point deleted this way is written to <code>manager-admin.log</code> and <code>saves-set-aside/HISTORY.txt</code>. The newest undo point, backups, ARK’s copies and the world itself are never deleted.</div>
 <h2>Import a world <span class="help">Bring in a world from another server, any server’s backup, or an old install in Archive/.</span>
 </h2>
 <div class="toolbar">
 <button type="button" class="btn" id="imOpen">Import a world…</button>
 <span class="help">Only worlds for TheIsland can go into this server.</span>
 </div>
-<div class="note mt-18">A restore never deletes anything: the current world is moved to <code>saves-set-aside/</code> in the server folder and shows up above under <b>Undo points</b>, where it stays until you delete it. Backups live in <code>data/backup/</code>; arkmanager removes the oldest ones when they pass <code>MAX_BACKUP_SIZE_MB</code> in compose.yaml.</div>
+<div class="note mt-18">A restore never deletes anything: the current world is moved to <code>saves-set-aside/</code> in the server folder and shows up above under <b>Undo points</b>, where it stays until you delete it (or the clean-up does, if you switch it on). Backups live in <code>data/backup/</code>; arkmanager removes the oldest ones when they pass <code>MAX_BACKUP_SIZE_MB</code> in compose.yaml.</div>
 <div class="toolbar mt-22">
 <button type="button" class="btn small danger" id="bkRemove">Remove this server…</button>
 <span class="help">Takes it out of the manager and moves its folder to Archive/. Nothing is deleted.</span>
@@ -415,7 +509,7 @@ exports[`Backups: long lists show 8 rows until Show all; a busy server can’t r
 -<button type="button" class="btn small danger" data-bkdel="12" title="Permanently delete this undo point">Delete</button>
 +<button type="button" class="btn small" data-restore="12" disabled="">Restore</button>
 +<button type="button" class="btn small danger" data-bkdel="12" title="Permanently delete this undo point" disabled="">Delete</button>
-@@ -205,1 +206,1 @@
+@@ -257,1 +258,1 @@
 -<button type="button" class="btn" id="imOpen">Import a world…</button>
 +<button type="button" class="btn" id="imOpen" disabled="">Import a world…</button>
 `;
@@ -577,13 +671,60 @@ question:
 <div class="toolbar">
 <button type="button" class="btn small" data-more="backup">Show all 9</button>
 </div>
+<h2>Space used <span class="help">in this server’s folder</span>
+</h2>
+<table class="bk">
+<thead>
+<tr>
+<th class="w">Kind</th>
+<th>How many</th>
+<th>Space</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Backups</td>
+<td>9</td>
+<td class="sz">270.0 MB</td>
+</tr>
+<tr>
+<td>
+<b>All</b>
+</td>
+<td>9</td>
+<td class="sz">
+<b>270.0 MB</b>
+</td>
+</tr>
+</tbody>
+</table>
+<h2>Clean up undo points <span class="help">off unless you switch it on</span>
+</h2>
+<div class="toolbar" id="bkCleanup">
+<label class="sw">
+<input type="checkbox" id="ucOn" aria-label="Delete older undo points automatically">
+<span>
+</span>
+</label>
+<span class="help">keep the newest</span>
+<select class="btn" id="ucKeep" aria-label="Undo points to keep">
+<option value="1">1</option>
+<option value="2">2</option>
+<option value="3" selected="">3</option>
+<option value="5">5</option>
+<option value="10">10</option>
+<option value="20">20</option>
+</select>
+<span class="help">Off: nothing is deleted automatically.</span>
+</div>
+<div class="help">Every undo point deleted this way is written to <code>manager-admin.log</code> and <code>saves-set-aside/HISTORY.txt</code>. The newest undo point, backups, ARK’s copies and the world itself are never deleted.</div>
 <h2>Import a world <span class="help">Bring in a world from another server, any server’s backup, or an old install in Archive/.</span>
 </h2>
 <div class="toolbar">
 <button type="button" class="btn" id="imOpen">Import a world…</button>
 <span class="help">Only worlds for TheIsland can go into this server.</span>
 </div>
-<div class="note mt-18">A restore never deletes anything: the current world is moved to <code>saves-set-aside/</code> in the server folder and shows up above under <b>Undo points</b>, where it stays until you delete it. Backups live in <code>data/backup/</code>; arkmanager removes the oldest ones when they pass <code>MAX_BACKUP_SIZE_MB</code> in compose.yaml.</div>
+<div class="note mt-18">A restore never deletes anything: the current world is moved to <code>saves-set-aside/</code> in the server folder and shows up above under <b>Undo points</b>, where it stays until you delete it (or the clean-up does, if you switch it on). Backups live in <code>data/backup/</code>; arkmanager removes the oldest ones when they pass <code>MAX_BACKUP_SIZE_MB</code> in compose.yaml.</div>
 <div class="toolbar mt-22">
 <button type="button" class="btn small danger" id="bkRemove">Remove this server…</button>
 <span class="help">Takes it out of the manager and moves its folder to Archive/. Nothing is deleted.</span>
@@ -664,13 +805,60 @@ question:
 </tr>
 </tbody>
 </table>
+<h2>Space used <span class="help">in this server’s folder</span>
+</h2>
+<table class="bk">
+<thead>
+<tr>
+<th class="w">Kind</th>
+<th>How many</th>
+<th>Space</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Backups</td>
+<td>1</td>
+<td class="sz">30.0 MB</td>
+</tr>
+<tr>
+<td>
+<b>All</b>
+</td>
+<td>1</td>
+<td class="sz">
+<b>30.0 MB</b>
+</td>
+</tr>
+</tbody>
+</table>
+<h2>Clean up undo points <span class="help">off unless you switch it on</span>
+</h2>
+<div class="toolbar" id="bkCleanup">
+<label class="sw">
+<input type="checkbox" id="ucOn" aria-label="Delete older undo points automatically">
+<span>
+</span>
+</label>
+<span class="help">keep the newest</span>
+<select class="btn" id="ucKeep" aria-label="Undo points to keep">
+<option value="1">1</option>
+<option value="2">2</option>
+<option value="3" selected="">3</option>
+<option value="5">5</option>
+<option value="10">10</option>
+<option value="20">20</option>
+</select>
+<span class="help">Off: nothing is deleted automatically.</span>
+</div>
+<div class="help">Every undo point deleted this way is written to <code>manager-admin.log</code> and <code>saves-set-aside/HISTORY.txt</code>. The newest undo point, backups, ARK’s copies and the world itself are never deleted.</div>
 <h2>Import a world <span class="help">Bring in a world from another server, any server’s backup, or an old install in Archive/.</span>
 </h2>
 <div class="toolbar">
 <button type="button" class="btn" id="imOpen">Import a world…</button>
 <span class="help">Only worlds for TheIsland can go into this server.</span>
 </div>
-<div class="note mt-18">A restore never deletes anything: the current world is moved to <code>saves-set-aside/</code> in the server folder and shows up above under <b>Undo points</b>, where it stays until you delete it. Backups live in <code>data/backup/</code>; arkmanager removes the oldest ones when they pass <code>MAX_BACKUP_SIZE_MB</code> in compose.yaml.</div>
+<div class="note mt-18">A restore never deletes anything: the current world is moved to <code>saves-set-aside/</code> in the server folder and shows up above under <b>Undo points</b>, where it stays until you delete it (or the clean-up does, if you switch it on). Backups live in <code>data/backup/</code>; arkmanager removes the oldest ones when they pass <code>MAX_BACKUP_SIZE_MB</code> in compose.yaml.</div>
 <div class="toolbar mt-22">
 <button type="button" class="btn small danger" id="bkRemove">Remove this server…</button>
 <span class="help">Takes it out of the manager and moves its folder to Archive/. Nothing is deleted.</span>
@@ -873,13 +1061,70 @@ question:
 </tr>
 </tbody>
 </table>
+<h2>Space used <span class="help">in this server’s folder</span>
+</h2>
+<table class="bk">
+<thead>
+<tr>
+<th class="w">Kind</th>
+<th>How many</th>
+<th>Space</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Backups</td>
+<td>1</td>
+<td class="sz">30.0 MB</td>
+</tr>
+<tr>
+<td>Undo points</td>
+<td>1</td>
+<td class="sz">30.0 MB</td>
+</tr>
+<tr>
+<td>Settings backups</td>
+<td>1</td>
+<td class="sz">30.0 MB</td>
+</tr>
+<tr>
+<td>
+<b>All</b>
+</td>
+<td>3</td>
+<td class="sz">
+<b>90.0 MB</b>
+</td>
+</tr>
+</tbody>
+</table>
+<h2>Clean up undo points <span class="help">off unless you switch it on</span>
+</h2>
+<div class="toolbar" id="bkCleanup">
+<label class="sw">
+<input type="checkbox" id="ucOn" aria-label="Delete older undo points automatically">
+<span>
+</span>
+</label>
+<span class="help">keep the newest</span>
+<select class="btn" id="ucKeep" aria-label="Undo points to keep">
+<option value="1">1</option>
+<option value="2">2</option>
+<option value="3" selected="">3</option>
+<option value="5">5</option>
+<option value="10">10</option>
+<option value="20">20</option>
+</select>
+<span class="help">Off: nothing is deleted automatically.</span>
+</div>
+<div class="help">Every undo point deleted this way is written to <code>manager-admin.log</code> and <code>saves-set-aside/HISTORY.txt</code>. The newest undo point, backups, ARK’s copies and the world itself are never deleted.</div>
 <h2>Import a world <span class="help">Bring in a world from another server, any server’s backup, or an old install in Archive/.</span>
 </h2>
 <div class="toolbar">
 <button type="button" class="btn" id="imOpen">Import a world…</button>
 <span class="help">Only worlds for TheIsland can go into this server.</span>
 </div>
-<div class="note mt-18">A restore never deletes anything: the current world is moved to <code>saves-set-aside/</code> in the server folder and shows up above under <b>Undo points</b>, where it stays until you delete it. Backups live in <code>data/backup/</code>; arkmanager removes the oldest ones when they pass <code>MAX_BACKUP_SIZE_MB</code> in compose.yaml.</div>
+<div class="note mt-18">A restore never deletes anything: the current world is moved to <code>saves-set-aside/</code> in the server folder and shows up above under <b>Undo points</b>, where it stays until you delete it (or the clean-up does, if you switch it on). Backups live in <code>data/backup/</code>; arkmanager removes the oldest ones when they pass <code>MAX_BACKUP_SIZE_MB</code> in compose.yaml.</div>
 <div class="toolbar mt-22">
 <button type="button" class="btn small danger" id="bkRemove">Remove this server…</button>
 <span class="help">Takes it out of the manager and moves its folder to Archive/. Nothing is deleted.</span>
@@ -1008,13 +1253,55 @@ question:
 </svg>
 <div>No backups yet.</div>
 </div>
+<h2>Space used <span class="help">in this server’s folder</span>
+</h2>
+<table class="bk">
+<thead>
+<tr>
+<th class="w">Kind</th>
+<th>How many</th>
+<th>Space</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<b>All</b>
+</td>
+<td>0</td>
+<td class="sz">
+<b>1 KB</b>
+</td>
+</tr>
+</tbody>
+</table>
+<h2>Clean up undo points <span class="help">off unless you switch it on</span>
+</h2>
+<div class="toolbar" id="bkCleanup">
+<label class="sw">
+<input type="checkbox" id="ucOn" aria-label="Delete older undo points automatically">
+<span>
+</span>
+</label>
+<span class="help">keep the newest</span>
+<select class="btn" id="ucKeep" aria-label="Undo points to keep">
+<option value="1">1</option>
+<option value="2">2</option>
+<option value="3" selected="">3</option>
+<option value="5">5</option>
+<option value="10">10</option>
+<option value="20">20</option>
+</select>
+<span class="help">Off: nothing is deleted automatically.</span>
+</div>
+<div class="help">Every undo point deleted this way is written to <code>manager-admin.log</code> and <code>saves-set-aside/HISTORY.txt</code>. The newest undo point, backups, ARK’s copies and the world itself are never deleted.</div>
 <h2>Import a world <span class="help">Bring in a world from another server, any server’s backup, or an old install in Archive/.</span>
 </h2>
 <div class="toolbar">
 <button type="button" class="btn" id="imOpen">Import a world…</button>
 <span class="help">Only worlds for TheIsland can go into this server.</span>
 </div>
-<div class="note mt-18">A restore never deletes anything: the current world is moved to <code>saves-set-aside/</code> in the server folder and shows up above under <b>Undo points</b>, where it stays until you delete it. Backups live in <code>data/backup/</code>; arkmanager removes the oldest ones when they pass <code>MAX_BACKUP_SIZE_MB</code> in compose.yaml.</div>
+<div class="note mt-18">A restore never deletes anything: the current world is moved to <code>saves-set-aside/</code> in the server folder and shows up above under <b>Undo points</b>, where it stays until you delete it (or the clean-up does, if you switch it on). Backups live in <code>data/backup/</code>; arkmanager removes the oldest ones when they pass <code>MAX_BACKUP_SIZE_MB</code> in compose.yaml.</div>
 <div class="toolbar mt-22">
 <button type="button" class="btn small danger" id="bkRemove">Remove this server…</button>
 <span class="help">Takes it out of the manager and moves its folder to Archive/. Nothing is deleted.</span>
@@ -1023,9 +1310,9 @@ question:
 
 exports[`Backups: the import section when looking for worlds fails, finds none, or the import is refused 3`] = `
 (view 2, changed:
-@@ -36,0 +36,1 @@
+@@ -78,0 +78,1 @@
 +<div class="note warn">Couldn’t look for worlds: Made-up refusal</div>
-@@ -37,2 +38,1 @@
+@@ -79,2 +80,1 @@
 -<button type="button" class="btn" id="imOpen">Import a world…</button>
 -<span class="help">Only worlds for TheIsland can go into this server.</span>
 +<button type="button" class="btn" id="imRetry">Try again</button>
@@ -1033,7 +1320,7 @@ exports[`Backups: the import section when looking for worlds fails, finds none, 
 
 exports[`Backups: the import section when looking for worlds fails, finds none, or the import is refused 4`] = `
 (view 3, changed:
-@@ -36,1 +36,13 @@
+@@ -78,1 +78,13 @@
 -<div class="note warn">Couldn’t look for worlds: Made-up refusal</div>
 +<div class="row">
 +<div>
@@ -1048,7 +1335,7 @@ exports[`Backups: the import section when looking for worlds fails, finds none, 
 +<div>
 +</div>
 +</div>
-@@ -38,1 +50,3 @@
+@@ -80,1 +92,3 @@
 -<button type="button" class="btn" id="imRetry">Try again</button>
 +<button type="button" class="btn primary" id="imGo" disabled="">Import</button>
 +<button type="button" class="btn" id="imClose">Cancel</button>
@@ -1061,10 +1348,10 @@ exports[`Backups: the import section when looking for worlds fails, finds none, 
 
 exports[`Backups: the import section when looking for worlds fails, finds none, or the import is refused 6`] = `
 (view 4, changed:
-@@ -39,1 +39,1 @@
+@@ -81,1 +81,1 @@
 -<div class="help">No other worlds for TheIsland found.</div>
 +<div class="help">2 worlds for TheIsland found.</div>
-@@ -44,0 +44,4 @@
+@@ -86,0 +86,4 @@
 +<optgroup label="Your servers">
 +<option value="server:test-center">Test Center: current world</option>
 +<option value="server:other">Other: current world</option>
@@ -1073,12 +1360,12 @@ exports[`Backups: the import section when looking for worlds fails, finds none, 
 
 exports[`Backups: the import section when looking for worlds fails, finds none, or the import is refused 7`] = `
 (view 6, changed:
-@@ -46,1 +46,1 @@
+@@ -88,1 +88,1 @@
 -<option value="server:other">Other: current world</option>
 +<option value="server:other" selected="">Other: current world</option>
-@@ -53,0 +53,1 @@
+@@ -95,0 +95,1 @@
 +<div class="note">Map <b>TheIsland</b> · saved Jan 15, 2027, 06:00 AM · 50.0 MB · 0 players, 0 tribes · classic save format · no mods</div>
-@@ -54,1 +55,1 @@
+@@ -96,1 +97,1 @@
 -<button type="button" class="btn primary" id="imGo" disabled="">Import</button>
 +<button type="button" class="btn primary" id="imGo">Import</button>
 `;
@@ -1109,7 +1396,7 @@ exports[`Backups: unsaved changes are asked about before a settings restore or a
 
 exports[`Backups: unsaved changes are asked about before a settings restore or an import 10`] = `
 (view 4, changed:
-@@ -64,0 +64,16 @@
+@@ -111,0 +111,16 @@
 +<div class="row">
 +<div>
 +<div class="lab">World</div>
@@ -1126,7 +1413,7 @@ exports[`Backups: unsaved changes are asked about before a settings restore or a
 +<div>
 +</div>
 +</div>
-@@ -65,2 +81,3 @@
+@@ -112,2 +128,3 @@
 -<button type="button" class="btn" id="imOpen">Import a world…</button>
 -<span class="help">Only worlds for TheIsland can go into this server.</span>
 +<button type="button" class="btn primary" id="imGo" disabled="">Import</button>
@@ -1136,12 +1423,12 @@ exports[`Backups: unsaved changes are asked about before a settings restore or a
 
 exports[`Backups: unsaved changes are asked about before a settings restore or an import 11`] = `
 (view 10, changed:
-@@ -73,1 +73,1 @@
+@@ -120,1 +120,1 @@
 -<option value="server:test-center">Test Center: current world</option>
 +<option value="server:test-center" selected="">Test Center: current world</option>
-@@ -80,0 +80,1 @@
+@@ -127,0 +127,1 @@
 +<div class="note">Map <b>TheIsland</b> · saved Jan 15, 2027, 06:00 AM · 50.0 MB · 0 players, 0 tribes · <b>world only</b>: no players or tribes in it · classic save format · no mods</div>
-@@ -81,1 +82,1 @@
+@@ -128,1 +129,1 @@
 -<button type="button" class="btn primary" id="imGo" disabled="">Import</button>
 +<button type="button" class="btn primary" id="imGo">Import</button>
 `;
@@ -1510,7 +1797,7 @@ exports[`Backups: unsaved changes are asked about before a settings restore or a
 
 exports[`Backups: unsaved changes are asked about before a settings restore or an import 21`] = `
 (view 13, changed:
-@@ -64,17 +64,0 @@
+@@ -111,17 +111,0 @@
 -<div class="row">
 -<div>
 -<div class="lab">World</div>
@@ -1528,7 +1815,7 @@ exports[`Backups: unsaved changes are asked about before a settings restore or a
 -</div>
 -</div>
 -<div class="note">Map <b>TheIsland</b> · saved Jan 15, 2027, 06:00 AM · 50.0 MB · 0 players, 0 tribes · <b>world only</b>: no players or tribes in it · classic save format · no mods</div>
-@@ -82,3 +65,2 @@
+@@ -129,3 +112,2 @@
 -<button type="button" class="btn primary" id="imGo">Import</button>
 -<button type="button" class="btn" id="imClose">Cancel</button>
 -<span class="help">The server warns players, saves and stops first. Your current world is moved to <code>saves-set-aside/</code> first (an undo point), never deleted.</span>
@@ -1613,13 +1900,60 @@ question:
 </tr>
 </tbody>
 </table>
+<h2>Space used <span class="help">in this server’s folder</span>
+</h2>
+<table class="bk">
+<thead>
+<tr>
+<th class="w">Kind</th>
+<th>How many</th>
+<th>Space</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Settings backups</td>
+<td>1</td>
+<td class="sz">30.0 MB</td>
+</tr>
+<tr>
+<td>
+<b>All</b>
+</td>
+<td>1</td>
+<td class="sz">
+<b>30.0 MB</b>
+</td>
+</tr>
+</tbody>
+</table>
+<h2>Clean up undo points <span class="help">off unless you switch it on</span>
+</h2>
+<div class="toolbar" id="bkCleanup">
+<label class="sw">
+<input type="checkbox" id="ucOn" aria-label="Delete older undo points automatically">
+<span>
+</span>
+</label>
+<span class="help">keep the newest</span>
+<select class="btn" id="ucKeep" aria-label="Undo points to keep">
+<option value="1">1</option>
+<option value="2">2</option>
+<option value="3" selected="">3</option>
+<option value="5">5</option>
+<option value="10">10</option>
+<option value="20">20</option>
+</select>
+<span class="help">Off: nothing is deleted automatically.</span>
+</div>
+<div class="help">Every undo point deleted this way is written to <code>manager-admin.log</code> and <code>saves-set-aside/HISTORY.txt</code>. The newest undo point, backups, ARK’s copies and the world itself are never deleted.</div>
 <h2>Import a world <span class="help">Bring in a world from another server, any server’s backup, or an old install in Archive/.</span>
 </h2>
 <div class="toolbar">
 <button type="button" class="btn" id="imOpen">Import a world…</button>
 <span class="help">Only worlds for TheIsland can go into this server.</span>
 </div>
-<div class="note mt-18">A restore never deletes anything: the current world is moved to <code>saves-set-aside/</code> in the server folder and shows up above under <b>Undo points</b>, where it stays until you delete it. Backups live in <code>data/backup/</code>; arkmanager removes the oldest ones when they pass <code>MAX_BACKUP_SIZE_MB</code> in compose.yaml.</div>
+<div class="note mt-18">A restore never deletes anything: the current world is moved to <code>saves-set-aside/</code> in the server folder and shows up above under <b>Undo points</b>, where it stays until you delete it (or the clean-up does, if you switch it on). Backups live in <code>data/backup/</code>; arkmanager removes the oldest ones when they pass <code>MAX_BACKUP_SIZE_MB</code> in compose.yaml.</div>
 <div class="toolbar mt-22">
 <button type="button" class="btn small danger" id="bkRemove">Remove this server…</button>
 <span class="help">Takes it out of the manager and moves its folder to Archive/. Nothing is deleted.</span>

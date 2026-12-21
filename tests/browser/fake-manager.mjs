@@ -175,6 +175,7 @@ const scheduleOf = (s) => ({
     players: 'countdown',
     crashGuard: true,
     messages: { on: s.id === SERVER, every: 30, lines: s.id === SERVER ? ['Made-up message'] : [] },
+    cleanup: { on: false, keep: 3 },
   },
   next: s.id === SERVER ? NOW + 3600 : null,
   nextText: s.id === SERVER ? 'Tomorrow 05:00' : '',

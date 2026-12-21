@@ -15,6 +15,11 @@ things work; the notes say so when it does.
   button shows the preset that is active ("Preset: Breeding weekend") until one of its settings is changed, and
   "Switch back to the settings from before" restores what the switch replaced (kept on the manager in
   presets-active.json). Like presets, a switch never touches passwords, ports, the server name or server.env.
+- Backups: a Space used table (how many backups, undo points, ARK's copies and settings backups there are, and
+  the space each kind takes), and an undo-point clean-up, off unless you switch it on: it keeps the newest N undo
+  points (1 to 20 on the page) and deletes older ones automatically. It never deletes the newest undo point or
+  anything that isn't an undo point, waits while a job runs, and writes each deletion to manager-admin.log and
+  saves-set-aside/HISTORY.txt.
 - Schedules: in-game messages. Timed messages are sent to the game chat while the server runs, one each interval
   (5 minutes to 4 hours), in turn; the first comes one interval after a start, and none while a job (such as a
   restart's countdown) runs. "Show it in game now" sends the saved Message of the day (Administration) with

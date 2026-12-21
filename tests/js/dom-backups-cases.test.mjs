@@ -121,7 +121,7 @@ test('Backups: a stopped server with nothing saved; a failed load can be tried a
     assert.equal(page.$('#bkNow').disabled, true);
     assert.equal(page.$('#bkImportJump').disabled, false);
     assert.match(page.text(), /No backups yet\./);
-    assert.equal(page.document.querySelectorAll('#main h2').length, 3);
+    assert.equal(page.document.querySelectorAll('#main h2').length, 5); // with Space used and Clean up
     assert.equal(page.document.querySelector('#bkDelOld'), null);
     assert.equal(page.$('#nav a[data-cat="Backups"] .n').textContent, '0');
     await page.click('#bkRemove');
@@ -353,7 +353,7 @@ test('Backups: opening another server forgets the first one’s list', async (t)
     assert.equal(page.$('[data-more="backup"]').textContent, 'Show fewer');
     await page.type('#serverSel', 'test-center');
     await page.open('Backups');
-    assert.equal(page.document.querySelectorAll('table.bk tbody tr').length, 1);
+    assert.equal(page.document.querySelectorAll('[data-restore]').length, 1);
     await page.type('#serverSel', SID);
     await page.open('Backups');
     assert.equal(page.$('[data-more="backup"]').textContent, 'Show all 9');
