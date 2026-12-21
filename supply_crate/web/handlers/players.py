@@ -1,11 +1,12 @@
-"""Players and admin commands over RCON: who is online, console, broadcast, kick, ban."""
+"""Players and admin commands over RCON: who is online, console, broadcast, kick, ban; the console's own buttons."""
 
 from pathlib import Path
 from typing import Any
 
+from .. import console_buttons
 from ..base import SERVER, HandlerBase, Route
 from ..discovery import admin_log
-from ..errors import BadRequestError, UpstreamError
+from ..errors import BadRequestError, ServerFaultError, UpstreamError
 from ..players import BLOCKED_COMMANDS, MAX_BROADCAST, MAX_COMMAND, PLAYER_ID
 
 
@@ -30,6 +31,21 @@ class PlayerHandlers(HandlerBase):
         if kind in ("kick", "ban"):
             self.app.players.forget(sid)
         return self.send_json(200, {"reply": reply, "command": command})
+
+    def list_console_buttons(self) -> None:
+        """The admin console's own buttons (one list for all servers)."""
+        return self.send_json(200, {"buttons": console_buttons.load_buttons()})
+
+    def save_console_buttons(self) -> None:
+        """Replace the console's own buttons with the list sent (shutdown commands are refused)."""
+        data = self.request_json()
+        try:
+            buttons = console_buttons.save_buttons(data.get("buttons") if isinstance(data, dict) else None)
+        except ValueError as e:
+            raise BadRequestError(str(e)) from e
+        except OSError as e:
+            raise ServerFaultError(f"Couldn't save the buttons: {e}") from e
+        return self.send_json(200, {"buttons": buttons})
 
 
 def _console_command(_kind: str, data: dict[str, Any]) -> tuple[str, str]:
@@ -71,4 +87,6 @@ ADMIN_COMMANDS = {"rcon": _console_command, "broadcast": _broadcast_command}
 ROUTES = [
     Route("GET", SERVER + r"/players", PlayerHandlers.player_list, server=True),
     Route("POST", SERVER + r"/(rcon|broadcast|kick|ban|unban)", PlayerHandlers.admin_action, server=True),
+    Route("GET", r"/api/console-buttons", PlayerHandlers.list_console_buttons),
+    Route("PUT", r"/api/console-buttons", PlayerHandlers.save_console_buttons),
 ]

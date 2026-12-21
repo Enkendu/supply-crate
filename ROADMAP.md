@@ -29,9 +29,13 @@ marked ✅ here with a short "_Done:_" note.
    Import sends the preset through the normal `PUT presets`, so the manager's checks and exclusions apply; the
    page says how many settings were left out. Download helper `downloadText()` (components.js) is shared with
    the files download._
-2. **Your own console buttons.** On Players & console, save often used RCON commands as one-click buttons next to
+2. ✅ **Your own console buttons.** On Players & console, save often used RCON commands as one-click buttons next to
    the fixed ones (add, rename, remove; kept on the manager). Commands that change things still ask first;
    shutdown commands stay blocked.
+   _Done: `supply_crate/web/console_buttons.py` (one list for all servers in console-buttons.json, at most 40;
+   BLOCKED_COMMANDS refused when saving), `GET/PUT /api/console-buttons`, `editor/js/console-buttons.js` (runs
+   through the console's own `runConsoleCommand`, so the risky-command question applies). JSON file helpers moved
+   from schedules.py to `supply_crate/jsonfiles.py`._
 3. **Timed in-game messages.** Per server, messages broadcast over RCON on a repeating interval, plus a Message of
    the Day applied with SetMessageOfTheDay. Only while the server runs and RCON answers.
 4. **Backup clean-up.** Show how much space undo points and backups use, and an opt-in setting (off by default) to

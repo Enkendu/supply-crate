@@ -5,6 +5,7 @@ import threading
 from collections.abc import Callable
 
 from ..interfaces import Clock
+from ..jsonfiles import read_json, write_json
 from ..schedules import (
     Alerts,
     SchedulerState,
@@ -16,9 +17,7 @@ from ..schedules import (
     next_daily,
     normalize,
     normalize_alerts,
-    read_json,
     state_path,
-    write_json,
 )
 
 

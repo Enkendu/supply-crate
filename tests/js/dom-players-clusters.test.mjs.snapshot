@@ -456,6 +456,13 @@ question:
 <button type="button" class="btn small" data-quick="GetGameLog">GetGameLog</button>
 <button type="button" class="btn small" id="conClear">Clear output</button>
 </div>
+<div id="myButtons">
+<div class="toolbar">
+<span class="help">Yours:</span>
+<button type="button" class="btn small" data-mybtn="0" title="SetTimeOfDay 12:00">Noon</button>
+<button type="button" class="btn small" id="mbEdit">Edit your buttons</button>
+</div>
+</div>
 `;
 
 exports[`Players & console: kick, ban, message everyone and run admin commands 3`] = `

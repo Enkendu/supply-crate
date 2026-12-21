@@ -275,6 +275,7 @@ const GET = {
     problems: 0,
   }),
   presets: PRESETS,
+  'console-buttons': () => ({ buttons: [{ label: 'Noon', command: 'SetTimeOfDay 12:00' }] }),
   servers: () => ({ servers, docker: true }),
   [`servers/${SERVER}/files`]: () => ({
     files: { G: GUS, M: GAME, env: ENV },
@@ -413,6 +414,7 @@ const GET = {
 /** The answers to POST and PUT requests (the bodies are logged in `bodies`, not read). */
 const POST = {
   presets: () => ({ preset: { ...PRESET, name: 'Saved' }, ...PRESETS() }),
+  'console-buttons': () => ({ buttons: [] }),
   'presets/delete': () => ({ ...PRESETS(), presets: [] }),
   [`servers/${SERVER}/active-preset`]: () => ({
     ...PRESETS(),
