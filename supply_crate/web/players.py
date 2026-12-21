@@ -3,6 +3,7 @@
 import re
 import threading
 import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import NotRequired, TypedDict
 
@@ -60,11 +61,18 @@ def parse_players(text: str) -> list[Player]:
 class Players:
     """Who is online and admin commands, over RCON: one connection per server at a time, answers cached briefly.
 
-    The cache is shared by every open browser tab.
+    The cache is shared by every open browser tab. on_look(sid, players or None, time) hears every fresh look
+    (None when the server doesn't answer), for the player history.
     """
 
-    def __init__(self, jobs: Jobs, rcon: Rcon | None = None) -> None:
+    def __init__(
+        self,
+        jobs: Jobs,
+        rcon: Rcon | None = None,
+        on_look: Callable[[str, list[Player] | None, float], object] | None = None,
+    ) -> None:
         self.jobs = jobs
+        self.on_look = on_look
         self.rcon: Rcon = rcon or rconlib.RconConnector()
         self._locks: dict[str, threading.Lock] = {}  # server id -> lock: one RCON connection per server at a time
         self._locks_guard = threading.Lock()
@@ -128,4 +136,6 @@ class Players:
                 }
         res["checked"] = time.time()
         self._cache[sid] = (time.time(), res)
+        if self.on_look:
+            self.on_look(sid, res["players"] if res["online"] else None, res["checked"])
         return res

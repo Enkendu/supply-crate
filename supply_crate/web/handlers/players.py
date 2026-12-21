@@ -46,9 +46,14 @@ class PlayerHandlers(HandlerBase):
         admin_log(d, self.client_address[0], f"message of the day: {motd}")
         return self.send_json(200, {"motd": motd})
 
-    def read_player_lists(self, _sid: str, d: Path) -> None:
-        """The join list (no password needed) and the admin list."""
-        return self.send_json(200, {kind: player_lists.read_list(d, kind) for kind in player_lists.LISTS})
+    def read_player_lists(self, sid: str, d: Path) -> None:
+        """The join list (no password needed) and the admin list, with the names of players seen on the server."""
+        lists: dict[str, object] = {kind: player_lists.read_list(d, kind) for kind in player_lists.LISTS}
+        return self.send_json(200, {**lists, "names": self.app.player_history.names(sid)})
+
+    def player_history(self, sid: str, _d: Path) -> None:
+        """Players seen on the server (last seen, playtime), recent joins and leaves, and hourly peaks."""
+        return self.send_json(200, self.app.player_history.server_view(sid))
 
     def save_player_list(self, _sid: str, d: Path, kind: str) -> None:
         """Save one list (the old file is backed up to config-backups/ first); it applies from the next start."""
@@ -132,6 +137,7 @@ ROUTES = [
     Route("GET", SERVER + r"/players", PlayerHandlers.player_list, server=True),
     Route("POST", SERVER + r"/(rcon|broadcast|kick|ban|unban)", PlayerHandlers.admin_action, server=True),
     Route("GET", SERVER + r"/player-lists", PlayerHandlers.read_player_lists, server=True),
+    Route("GET", SERVER + r"/player-history", PlayerHandlers.player_history, server=True),
     Route("PUT", SERVER + r"/player-lists/(whitelist|admins)", PlayerHandlers.save_player_list, server=True),
     Route("POST", SERVER + r"/motd", PlayerHandlers.show_motd, server=True),
     Route("GET", r"/api/console-buttons", PlayerHandlers.list_console_buttons),

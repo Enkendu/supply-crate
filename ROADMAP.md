@@ -6,7 +6,9 @@ The goal is a complete server manager as a web page you can open from any PC or 
 
 This is a living document: ✅ = done, **bold** = being worked on next.
 
-## Features 2 (current)
+## Features 2 (done)
+
+**All nine are done (2026-12-21).**
 
 Nine features picked by the maintainer (2026-12-20): the presets switch first, then the rest from easiest to
 hardest, **in this order**, one at a time. Each: its own commit(s), tests, all checks pass, a CHANGELOG note, and
@@ -75,8 +77,14 @@ marked ✅ here with a short "_Done:_" note.
    skipped when its job runs, when stopped (save, restart) or when the command is refused (a save made a moment
    ago); waits for each job; restarts 3 minutes apart. `GET /api/all-servers`, `POST /api/all-servers/{action}`.
    Page "All servers" in the Servers menu (`editor/js/all-servers.js`), refreshed every 3 s while a run goes on._
-8. **Player history.** Joins and leaves from the player polling; last seen and total playtime per player and a
+8. ✅ **Player history.** Joins and leaves from the player polling; last seen and total playtime per player and a
    peak-players chart per server; the stored history is bounded.
+   _Done: `supply_crate/web/player_history.py` PlayerHistory (player-history.json; per server: online now,
+   players seen, joins and leaves, hourly peaks; limits MAX_PLAYERS 1000, MAX_EVENTS 200, PEAK_DAYS 30;
+   playtime only between looks at most 10 minutes apart). Every fresh look in `Players.get` is recorded
+   (`on_look`); `scheduler/playerpoll.py` PlayerPoll looks once a minute at running servers and once after a
+   stop. `GET servers/{id}/player-history`; the player-lists answer gains `names`. Page: "Player history" on
+   Players & console (`editor/js/player-history.js`, SVG chart of daily peaks for 14 days)._
 
 ## Features (done)
 

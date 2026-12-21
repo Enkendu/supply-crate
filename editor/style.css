@@ -1485,6 +1485,16 @@ table.diff tr.gap td {
   margin-bottom: var(--space-6);
 }
 
+.peak-chart {
+  flex: none;
+  border-radius: var(--radius-4);
+  background: var(--panel2);
+}
+
+.peak-bar {
+  fill: var(--accent);
+}
+
 .bk th,
 .bk td {
   border-bottom: 1px solid var(--line);

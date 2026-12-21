@@ -1,6 +1,7 @@
 /* ---------- the join list (players who join without the server password) and the admin list, on Players &
    console. The manager keeps them in the server's own files (ARK reads them when it starts) and backs up the old
-   file before each save. Names come from the players seen online while the page is open. ---------- */
+   file before each save. Names come from the players the manager has seen on the server (player history) and
+   those online now. ---------- */
 
 import { html, setHtml } from './html.js';
 import { $, $$, openServerId } from './state.js';
@@ -13,7 +14,7 @@ import { toast } from './settings-pages.js';
  * One list as the manager sends it.
  * @typedef {{ ids: string[], path: string, exists: boolean }} PlayerList
  */
-/** @typedef {{ whitelist: PlayerList, admins: PlayerList }} PlayerLists */
+/** @typedef {{ whitelist: PlayerList, admins: PlayerList, names?: Record<string, string> }} PlayerLists */
 /** @typedef {{ name: string, id: string }} KnownPlayer */
 
 /** The two lists: kind, heading, what being on it means. */
@@ -28,7 +29,7 @@ const listsState = {
   /** @type {string | null} */ server: null,
   /** @type {PlayerLists | null} */ lists: null,
   error: '',
-  /** @type {Map<string, string>} player ID -> name, from the players seen online */ names: new Map(),
+  /** @type {Map<string, string>} player ID -> name, from the player history and the players online */ names: new Map(),
 };
 
 /**
@@ -171,6 +172,7 @@ export async function wirePlayerLists(online) {
   listsState.error = '';
   try {
     listsState.lists = await apiGet(apiPath('servers', openServerId(), 'player-lists'));
+    listsState.names = new Map(Object.entries(listsState.lists?.names ?? {}));
   } catch (err) {
     listsState.error = "Couldn't read the lists: " + errorMessage(err);
   }

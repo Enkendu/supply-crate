@@ -3,8 +3,8 @@
 The parts (each in its own module here): ScheduleStore (settings and state), Alerter (events and Discord alerts),
 RestartLauncher and DailyRestarts (scheduled restarts), UpdateChecker (update checks), CrashGuard (crashes and
 crash loops), JobFollower (how the scheduler's jobs ended), TimedMessages (in-game messages), UndoCleanup
-(the undo-point clean-up) and DiskWatch (low disk space). The Scheduler builds them, calls them in a fixed order
-on each tick, and is what the manager and its page talk to.
+(the undo-point clean-up), PlayerPoll (who is online, for the player history) and DiskWatch (low disk space). The
+Scheduler builds them, calls them in a fixed order on each tick, and is what the manager and its page talk to.
 """
 
 import json
@@ -36,6 +36,7 @@ from .crashguard import CrashGuard
 from .diskwatch import DiskWatch
 from .jobs import JobFollower
 from .messages import TimedMessages
+from .playerpoll import PlayerPoll
 from .protocol import SchedulerHost, job_running
 from .restarts import DailyRestarts, RestartLauncher
 from .store import ScheduleStore
@@ -90,6 +91,7 @@ class Scheduler:
         )
         self.messages = TimedMessages(self.store, host)
         self.cleanup = UndoCleanup(host)
+        self.player_poll = PlayerPoll(host)
         self.disk = DiskWatch(
             self.store, self.alerts, disk or (lambda: resources.disk_space(load_settings().servers_root))
         )
@@ -182,7 +184,7 @@ class Scheduler:
         self.store.save_state()
 
     def tick_server(self, sid: str, state: str | None, now: float) -> None:
-        """One server: jobs, crash guard, players-left waits, daily restart, updates, messages, undo-point clean-up.
+        """One server: jobs, crash guard, players-left waits, daily restart, updates, messages, clean-up, players.
 
         Timed messages pause while a job runs (a restart's countdown sends its own warnings).
         """
@@ -201,6 +203,7 @@ class Scheduler:
             self.updates.check_now(sid, auto=True)
         self.messages.check(sid, message_settings(s), ss, state, busy, now)
         self.cleanup.check(sid, cleanup_settings(s), busy)
+        self.player_poll.check(sid, state, now)
 
     def overview(self) -> dict[str, Any]:
         """Everything the Schedules page shows: per-server settings and state, alerts, recent events."""

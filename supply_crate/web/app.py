@@ -8,6 +8,7 @@ from .. import StrPath, gamedata
 from ..interfaces import BotControl, GameDataSource, Rcon, ScheduleControl
 from .all_servers import AllServers
 from .jobs import Jobs
+from .player_history import PlayerHistory
 from .players import Players
 
 
@@ -43,7 +44,8 @@ class App:
         self.bot: BotControl | None = bot
         self.scheduler: ScheduleControl | None = scheduler
         self.jobs = Jobs(on_action_done=self.action_done)
-        self.players = Players(self.jobs, rcon)
+        self.player_history = PlayerHistory()  # joins, leaves, playtime and peaks, from every look at the players
+        self.players = Players(self.jobs, rcon, on_look=self.player_history.record)
         self.all_servers = AllServers(self.root, self.jobs)  # save, back up or restart every server
         self.new_server_lock = threading.Lock()  # one server created at a time (ports and names checked, then written)
 

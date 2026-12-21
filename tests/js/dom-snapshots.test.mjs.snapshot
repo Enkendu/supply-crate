@@ -12136,6 +12136,84 @@ question:
 </div>
 <div class="help mt-8">Changes apply from the server’s next start. The old file is backed up to <code>config-backups/</code> first (restore it on the Backups page). In the server folder: <code>data/server/ShooterGame/Binaries/Linux/PlayersJoinNoCheckList.txt</code> and <code>data/server/ShooterGame/Saved/AllowedCheaterSteamIDs.txt</code>.</div>
 </div>
+<h2>Player history <button type="button" class="btn small" id="phReload">Refresh</button>
+</h2>
+<div id="phBody">
+<div class="hstack">
+<svg class="peak-chart" viewBox="0 0 280 60" width="280" height="60" role="img" aria-label="Most players online each day, last 14 days: Jan 2: 0, Jan 3: 0, Jan 4: 0, Jan 5: 0, Jan 6: 0, Jan 7: 0, Jan 8: 0, Jan 9: 0, Jan 10: 0, Jan 11: 0, Jan 12: 0, Jan 13: 2, Jan 14: 0, Jan 15: 1">
+<rect class="peak-bar" x="0" y="60" width="16" height="0">
+<title>Jan 2: 0</title>
+</rect>
+<rect class="peak-bar" x="20" y="60" width="16" height="0">
+<title>Jan 3: 0</title>
+</rect>
+<rect class="peak-bar" x="40" y="60" width="16" height="0">
+<title>Jan 4: 0</title>
+</rect>
+<rect class="peak-bar" x="60" y="60" width="16" height="0">
+<title>Jan 5: 0</title>
+</rect>
+<rect class="peak-bar" x="80" y="60" width="16" height="0">
+<title>Jan 6: 0</title>
+</rect>
+<rect class="peak-bar" x="100" y="60" width="16" height="0">
+<title>Jan 7: 0</title>
+</rect>
+<rect class="peak-bar" x="120" y="60" width="16" height="0">
+<title>Jan 8: 0</title>
+</rect>
+<rect class="peak-bar" x="140" y="60" width="16" height="0">
+<title>Jan 9: 0</title>
+</rect>
+<rect class="peak-bar" x="160" y="60" width="16" height="0">
+<title>Jan 10: 0</title>
+</rect>
+<rect class="peak-bar" x="180" y="60" width="16" height="0">
+<title>Jan 11: 0</title>
+</rect>
+<rect class="peak-bar" x="200" y="60" width="16" height="0">
+<title>Jan 12: 0</title>
+</rect>
+<rect class="peak-bar" x="220" y="0" width="16" height="60">
+<title>Jan 13: 2</title>
+</rect>
+<rect class="peak-bar" x="240" y="60" width="16" height="0">
+<title>Jan 14: 0</title>
+</rect>
+<rect class="peak-bar" x="260" y="30" width="16" height="30">
+<title>Jan 15: 1</title>
+</rect>
+</svg>
+<span class="help">Most players online each day, last 14 days (highest: 2). Jan 2 to today.</span>
+</div>
+<table class="bk">
+<thead>
+<tr>
+<th class="w">Player</th>
+<th>Last seen</th>
+<th>Playtime</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Made-up Rex <span class="chip run">online</span>
+</td>
+<td>Jan 15, 2027, 08:00 AM</td>
+<td>3 h 5 min</td>
+</tr>
+<tr>
+<td>Made-up Dodo </td>
+<td>Jan 13, 2027, 08:00 AM</td>
+<td>9 min</td>
+</tr>
+</tbody>
+</table>
+<details class="mt-8">
+<summary class="help">Recent joins and leaves (2)</summary>
+<pre class="rmlog mt-6">Jan 15, 2027, 07:00 AM  joined  Made-up Rex
+Jan 13, 2027, 08:00 AM  left    Made-up Dodo</pre>
+</details>
+</div>
 `;
 
 exports[`every page with the manager 7`] = `

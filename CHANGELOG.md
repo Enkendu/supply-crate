@@ -9,6 +9,13 @@ things work; the notes say so when it does.
 
 ### Added
 
+- Player history on Players & console: every player seen on the server, newest first, with when they were last
+  seen and their total playtime; a chart of the most players online each day for the last 14 days; and the recent
+  joins and leaves. The manager looks at who is online once a minute while a server runs (and once after it stops)
+  and keeps the history in player-history.json, within limits (the newest 1,000 players and 200 joins and leaves
+  per server, 30 days of hourly peaks). Time while the manager was off doesn't count as playtime. The join list
+  and the admin list now show the names of every player seen on the server. New request
+  `GET /api/servers/{id}/player-history`.
 - All servers page (Servers menu): Save all, Back up all and Restart all. Each server's normal job runs, one
   server after another; a busy server is skipped, and so is a stopped one for a save or a restart. Restarts wait 3
   minutes after each server (with the players' warning you choose) so the servers don't all load at once. The page

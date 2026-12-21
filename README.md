@@ -24,7 +24,8 @@ configure and back up all of them, from any PC on your network.
 - **Presets**: copy settings from one server to another, or keep a set of settings to use again; you see every
   change before it is made. Switch a server to a preset (such as a breeding weekend) and back in one go from the
   header, and share presets as files.
-- **Players & RCON console** (with your own one-click command buttons, the join list and the admin list), live server log, the server's full launch line.
+- **Players & RCON console** (with your own one-click command buttons, the join list, the admin list and a player
+  history: last seen, playtime, most players online each day), live server log, the server's full launch line.
 - **Discord bot** (optional): `/status`, `/start`, `/stop`, `/restart` and `/save` from Discord, and alerts for
   crashes, restarts, updates, starts and stops, and (if you switch it on) low disk space.
 - **All servers**: save, back up or restart every server in one go, one after another (busy servers are skipped).

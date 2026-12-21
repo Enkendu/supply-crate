@@ -7,6 +7,7 @@ import { apiGet, apiPath, apiPost, errorMessage } from './api.js';
 import { askToConfirm, showTextToCopy } from './dialog.js';
 import { consoleButtonsHtml, wireConsoleButtons } from './console-buttons.js';
 import { playerListsHtml, wirePlayerLists } from './player-lists.js';
+import { playerHistoryHtml, wirePlayerHistory } from './player-history.js';
 import { toast } from './settings-pages.js';
 import { emptyStateHtml } from './components.js';
 
@@ -197,7 +198,7 @@ function playersPageHtml() {
   const quick = ['ListPlayers', 'GetChat', 'GetGameLog'].map(
     (c) => html`<button type="button" class="btn small" data-quick="${c}">${c}</button>`,
   );
-  return html`<h2 class="mt-4">Players online <span id="plCount">${playersCountText()}</span></h2>\n  <div class="toolbar"><span class="help" id="plChecked"></span><span class="grow"></span><button type="button" class="btn small" id="plRefresh">Refresh now</button></div>\n  <div id="plist">${playersTableHtml()}</div>\n  <h2>Message everyone</h2>\n  <div class="toolbar"><input class="tin" id="bcMsg" maxlength="400" placeholder="Shows in game chat for everyone on ${name}"><button type="button" class="btn primary" id="bcSend">Send</button></div>\n  <h2>Admin console</h2>\n  <div class="note">Runs any ARK admin command over RCON and shows the reply, for example <code>GetChat</code>, <code>SetMessageOfTheDay Welcome!</code> or <code>UnbanPlayer &lt;ID&gt;</code>. Commands that change or remove things ask first. Shutdown commands are blocked: use Stop or Restart so the world is saved safely. Actions are recorded in <code>manager-admin.log</code> in the server folder.</div>\n  <div class="con" id="conOut"></div>\n  <div class="toolbar"><input class="tin" id="conCmd" placeholder="Type a command, then Enter (↑/↓ for history)" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="btn primary" id="conRun">Run</button></div>\n  <div class="toolbar"><span class="help">Quick:</span>${quick}<button type="button" class="btn small" id="conClear">Clear output</button></div>\n  <div id="myButtons">${consoleButtonsHtml()}</div>${playerListsHtml()}`;
+  return html`<h2 class="mt-4">Players online <span id="plCount">${playersCountText()}</span></h2>\n  <div class="toolbar"><span class="help" id="plChecked"></span><span class="grow"></span><button type="button" class="btn small" id="plRefresh">Refresh now</button></div>\n  <div id="plist">${playersTableHtml()}</div>\n  <h2>Message everyone</h2>\n  <div class="toolbar"><input class="tin" id="bcMsg" maxlength="400" placeholder="Shows in game chat for everyone on ${name}"><button type="button" class="btn primary" id="bcSend">Send</button></div>\n  <h2>Admin console</h2>\n  <div class="note">Runs any ARK admin command over RCON and shows the reply, for example <code>GetChat</code>, <code>SetMessageOfTheDay Welcome!</code> or <code>UnbanPlayer &lt;ID&gt;</code>. Commands that change or remove things ask first. Shutdown commands are blocked: use Stop or Restart so the world is saved safely. Actions are recorded in <code>manager-admin.log</code> in the server folder.</div>\n  <div class="con" id="conOut"></div>\n  <div class="toolbar"><input class="tin" id="conCmd" placeholder="Type a command, then Enter (↑/↓ for history)" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="btn primary" id="conRun">Run</button></div>\n  <div class="toolbar"><span class="help">Quick:</span>${quick}<button type="button" class="btn small" id="conClear">Clear output</button></div>\n  <div id="myButtons">${consoleButtonsHtml()}</div>${playerListsHtml()}${playerHistoryHtml()}`;
 }
 function wirePlayersPage() {
   const c = $must('#conOut');
@@ -228,6 +229,7 @@ function wirePlayersPage() {
   $$('[data-quick]').forEach((b) => (b.onclick = () => runConsoleCommand(b.dataset.quick)));
   wireConsoleButtons(runConsoleCommand);
   wirePlayerLists(() => playersState.data?.players ?? []);
+  wirePlayerHistory();
   $must('#conClear').onclick = () => {
     playersState.out = [];
     setHtml($must('#conOut'), html``);

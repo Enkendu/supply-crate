@@ -320,6 +320,28 @@ const GET = {
     checks: [{ level: 'ok', id: 'classic-ok', text: 'The world is in the classic save format.' }],
     flags: { '-forceallowcaveflyers': 'Allow flyers in caves', '-servergamelog': 'Write a server game log' },
   }),
+  [`servers/${SERVER}/player-history`]: () => ({
+    players: [
+      { id: '0002000000000001', name: 'Made-up Rex', first: NOW - 86400 * 3, last: NOW, playtime: 11100, online: true },
+      {
+        id: '0002000000000002',
+        name: 'Made-up Dodo',
+        first: NOW - 86400 * 9,
+        last: NOW - 86400 * 2,
+        playtime: 540,
+        online: false,
+      },
+    ],
+    events: [
+      { t: NOW - 3600, kind: 'join', id: '0002000000000001', name: 'Made-up Rex' },
+      { t: NOW - 86400 * 2, kind: 'leave', id: '0002000000000002', name: 'Made-up Dodo' },
+    ],
+    peaks: [
+      [NOW - (NOW % 3600), 1],
+      [NOW - (NOW % 3600) - 86400 * 2, 2],
+      [NOW - (NOW % 3600) - 86400 * 20, 9],
+    ],
+  }),
   [`servers/${SERVER}/player-lists`]: () => ({
     whitelist: {
       ids: ['0002000000000000'],

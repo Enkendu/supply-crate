@@ -3,9 +3,10 @@
 Read this before changing anything in Supply Crate. It applies in every new chat or session.
 
 ## Stay on track
-1. Current list: "Features 2" in `ROADMAP.md`. The earlier features and code quality plans 1 to 3 are all done,
-   and their standards apply to everything new (see "Every change" below). When the maintainer picks new work, it
-   goes in `ROADMAP.md` as a numbered list, done in the order given, one item at a time, each marked ✅ when done.
+1. No list is being worked through now: the features, "Features 2" and code quality plans 1 to 3 in `ROADMAP.md`
+   are all done, and their standards apply to everything new (see "Every change" below). When the maintainer picks
+   new work, it goes in `ROADMAP.md` as a numbered list, done in the order given, one item at a time, each marked ✅
+   when done.
 2. Work on what the maintainer asks for. Do not start new features, redesigns or unrelated clean-ups on your own;
    if you notice something worth doing, mention it in one line and carry on.
 3. One change at a time, in small commits. A tidy-up must not change behaviour; a fix or feature says what changes.
