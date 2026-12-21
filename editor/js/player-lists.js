@@ -146,11 +146,15 @@ function wireLists(online) {
     const kind = /** @type {'whitelist' | 'admins'} */ (b.dataset.pladd);
     const input = /** @type {HTMLInputElement} */ ($(`#pl-${kind}-id`));
     b.onclick = () => addToList(kind, input.value, online);
-    input.onkeydown = (e) => e.key === 'Enter' && addToList(kind, input.value, online);
+    input.onkeydown = (e) => {
+      if (e.key === 'Enter') addToList(kind, input.value, online);
+    };
   }
   for (const s of $$('[data-plonline]')) {
     const kind = /** @type {'whitelist' | 'admins'} */ (s.dataset.plonline);
-    s.onchange = () => s.value && addToList(kind, s.value, online);
+    s.onchange = () => {
+      if (s.value) addToList(kind, s.value, online);
+    };
   }
   for (const b of $$('[data-plremove]')) {
     const [kind, id] = (b.dataset.plremove ?? '').split(':');

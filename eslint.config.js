@@ -26,6 +26,14 @@ const PAGE_RULES = [
     selector: 'CallExpression[callee.property.name=/^querySelector(All)?$/]',
     message: 'Use $(selector, root) or $$(selector, root) from state.js.',
   },
+  // An on... handler that returns false cancels the event: `el.onkeydown = (e) => e.key === 'Enter' && save()`
+  // returns false for every other key, so nothing can be typed in the box.
+  {
+    selector:
+      'AssignmentExpression[left.property.name=/^on/] > ArrowFunctionExpression.right > :matches(LogicalExpression, BinaryExpression, UnaryExpression).body',
+    message:
+      'Give the handler a block body ({ if (...) ... }): returning false from an on... handler cancels the event.',
+  },
 ];
 
 export default [

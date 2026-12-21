@@ -8,7 +8,7 @@ import { registerPage, render } from './pages.js';
 import { apiGet, apiPath, apiPost, apiPut, errorMessage } from './api.js';
 import { askToConfirm } from './dialog.js';
 import { changedFiles, toast, updateSaveButton } from './settings-pages.js';
-import { emptyStateHtml } from './components.js';
+import { emptyStateHtml, onEnter } from './components.js';
 import { downloadPreset, presetFromFile } from './preset-files.js';
 /** @import { Html } from './html.js' */
 
@@ -413,8 +413,7 @@ function wirePresetsPage() {
     presetState.changes = null;
     render();
   });
-  const name = $('#psName');
-  if (name) name.onkeydown = (e) => e.key === 'Enter' && savePreset();
+  onEnter('#psName', savePreset);
   const presets = presetState.presets ?? [];
   for (const b of $$('[data-psshow]')) {
     const p = presets[Number(b.dataset.psshow)];
