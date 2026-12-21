@@ -8,7 +8,9 @@ What makes one server that server is never part of a preset or a copy: passwords
 RCON and cluster settings (see EXCLUDED_KEYS, EXCLUDED_SECTIONS). server.env isn't part of it either, so a
 preset can't change launch options such as -newsaveformat.
 
-Presets are kept in presets.json in the manager's settings folder.
+Presets are kept in presets.json in the manager's settings folder. When the page switches a server to a preset
+in one go, the preset's name and the settings it replaced are kept per server in presets-active.json, so the page
+can show which preset is active and switch back.
 """
 
 import json
@@ -60,6 +62,14 @@ class Preset(TypedDict):
     saved: float
     source: str
     settings: list[PresetSetting]
+
+
+class ActivePreset(TypedDict):
+    """The preset a server was switched to, when, and the settings it replaced (values [] = the key wasn't set)."""
+
+    preset: str
+    switched: float
+    previous: list[PresetSetting]
 
 
 def is_excluded(section: str, key: str) -> bool:
@@ -142,18 +152,22 @@ def clean_preset(p: Any) -> Preset:
     }
 
 
-def write_presets(presets: list[Preset]) -> None:
-    """Write the presets file (via a temporary file, so a crash can't leave half a file)."""
-    path = presets_path()
+def _write_json(path: Path, data: object) -> None:
+    """Write DATA as JSON to PATH (via a temporary file, so a crash can't leave half a file)."""
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     fd, name = tempfile.mkstemp(dir=path.parent, prefix=".presets-", suffix=".tmp")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
-            json.dump({"presets": presets}, f, indent=1)
+            json.dump(data, f, indent=1)
         Path(name).replace(path)
     except BaseException:
         Path(name).unlink(missing_ok=True)
         raise
+
+
+def write_presets(presets: list[Preset]) -> None:
+    """Write the presets file."""
+    _write_json(presets_path(), {"presets": presets})
 
 
 def save_preset(data: Any) -> Preset:
@@ -175,4 +189,63 @@ def delete_preset(name: str) -> bool:
         if len(kept) == len(presets):
             return False
         write_presets(kept)
+    return True
+
+
+def active_path() -> Path:
+    """Path of the file that keeps which preset each server was switched to."""
+    return load_settings().config_dir / "presets-active.json"
+
+
+def clean_active(data: Any) -> ActivePreset:
+    """A switch record (JSON from the page or the file) checked and tidied; ValueError if it isn't valid.
+
+    The settings it replaced follow the same rules as a preset's: excluded settings are dropped.
+    """
+    if not isinstance(data, dict):
+        raise ValueError("A switch must be an object.")
+    name = " ".join(_text(data.get("preset"), "The preset's name", allow_empty=False).split())
+    previous = data.get("previous")
+    if not isinstance(previous, list) or len(previous) > MAX_SETTINGS:
+        raise ValueError("A switch needs the list of settings it replaced.")
+    kept = [s for s in (clean_setting(x) for x in previous) if not is_excluded(s["section"], s["key"])]
+    switched = data.get("switched")
+    return {
+        "preset": name[:MAX_NAME],
+        "switched": float(switched) if isinstance(switched, (int, float)) else time.time(),
+        "previous": kept,
+    }
+
+
+def load_active() -> dict[str, ActivePreset]:
+    """Which preset each server was switched to, by server id ({} when none or the file can't be read)."""
+    try:
+        with active_path().open(encoding="utf-8") as f:
+            raw = json.load(f).get("servers") or {}
+    except (OSError, ValueError, AttributeError):
+        return {}
+    out: dict[str, ActivePreset] = {}
+    for sid, data in raw.items() if isinstance(raw, dict) else ():
+        try:
+            out[str(sid)] = clean_active(data)
+        except ValueError:
+            continue  # a broken entry is left out, not fatal
+    return out
+
+
+def set_active(sid: str, data: Any) -> ActivePreset:
+    """Remember that server SID was switched to a preset and what it replaced. ValueError if it isn't valid."""
+    record = clean_active({**data, "switched": time.time()} if isinstance(data, dict) else data)
+    with _LOCK:
+        _write_json(active_path(), {"servers": {**load_active(), sid: record}})
+    return record
+
+
+def clear_active(sid: str) -> bool:
+    """Forget server SID's switch (after switching back); False if there was none."""
+    with _LOCK:
+        active = load_active()
+        if active.pop(sid, None) is None:
+            return False
+        _write_json(active_path(), {"servers": active})
     return True

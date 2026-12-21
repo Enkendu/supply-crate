@@ -9,6 +9,13 @@ things work; the notes say so when it does.
 
 ### Added
 
+- Switch a server to a saved preset in one go: the header's new Presets button lists the presets; pick one, check
+  the list of changes in the one dialog, and Switch saves the files straight away (backed up first, with the same
+  changed-on-disk and save-format checks as Save). "Switch and restart now" also runs the normal safe restart. The
+  button shows the preset that is active ("Preset: Breeding weekend") until one of its settings is changed, and
+  "Switch back to the settings from before" restores what the switch replaced (kept on the manager in
+  presets-active.json). Like presets, a switch never touches passwords, ports, the server name or server.env.
+
 - Taming & Breeding: a "Keep in step with Baby mature speed" switch under the imprint interval. While it is on,
   the interval is written as 1 ÷ the mature speed (and follows it when the mature speed changes), so babies get the
   same number of imprints as in an unchanged game however fast they grow. Remembered per server in the browser.

@@ -47,6 +47,8 @@ This file is written by `scripts/api_docs.py` from the route table; don't edit i
 | `GET /api/presets` | The saved presets, and which settings are never copied. |
 | `PUT /api/presets` | Save a preset (replaces one of the same name); passwords, ports and the like are left out. |
 | `POST /api/presets/delete` | Delete a preset by name. |
+| `PUT /api/servers/{server}/active-preset` | Remember that the server was switched to a preset, and the settings it replaced. |
+| `POST /api/servers/{server}/active-preset/clear` | Forget the server's preset switch (after switching back). |
 
 ## Server log
 

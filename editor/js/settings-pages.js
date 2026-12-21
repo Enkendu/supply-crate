@@ -801,6 +801,15 @@ function wireEnvModList(main) {
 export function changedFiles() {
   return /** @type {FileId[]} */ (['G', 'M', 'env']).filter((f) => state[f] && state[f].dirty());
 }
+/** @type {(() => void)[]} what runs whenever the open files change (registered with onFilesChanged) */
+const filesChangedListeners = [];
+/**
+ * Run FN whenever the open server's files change (an edit, an undo, a save, opening a server).
+ * @param {() => void} fn
+ */
+export function onFilesChanged(fn) {
+  filesChangedListeners.push(fn);
+}
 /** Show the number of changed files on the Save button and in the window title. */
 export function updateSaveButton() {
   const n = changedFiles().length;
@@ -810,6 +819,7 @@ export function updateSaveButton() {
   updateTabTitle();
   noteFileChange();
   $must('#undo').disabled = !canUndo();
+  for (const fn of filesChangedListeners) fn();
 }
 /**
  * Undo the last change to the open files (or redo the last undone one) and show the page again.

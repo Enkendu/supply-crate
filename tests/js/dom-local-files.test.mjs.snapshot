@@ -803,7 +803,7 @@ exports[`Open server folder: refuses without a picker or INI files, and reads a 
 exports[`Open server folder: refuses without a picker or INI files, and reads a server folder with config/ 5`] = `
 (the opening page, changed:
 @@ -1,3 +1,3 @@
--header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
+-header: test-island | [test-island] | Discord bot | Running | Players | Presets | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 -menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | *Administration* | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 -toast: 
 +header: my-server / config | Open server folder | Open files… | Go to… | Undo (off) | Save (off)

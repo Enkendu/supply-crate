@@ -160,7 +160,10 @@ function readPickedFile(n, t) {
 async function saveChangedFiles() {
   const files = changedFiles();
   if (!files.length || !(await reviewChanges(files))) return;
-  if (state.mode === 'api') return saveFilesToServer(files);
+  if (state.mode === 'api') {
+    await saveFilesToServer(files);
+    return;
+  }
   if (!localFolder.fsAccess) {
     downloadFiles(files);
     return;

@@ -42,11 +42,26 @@ import { emptyStateHtml } from './components.js';
  * @property {string[]} now
  * @property {string[]} after
  */
+/**
+ * The preset a server was switched to in one go (preset-switch.js), and the settings that switch replaced.
+ * @typedef {object} ActivePreset
+ * @property {string} preset  the preset's name
+ * @property {number} switched  when (seconds since 1970)
+ * @property {PresetSetting[]} previous  the replaced settings as they were (values [] = the key wasn't set)
+ */
+/**
+ * What GET presets (and the requests that change presets) answer.
+ * @typedef {object} PresetsAnswer
+ * @property {Preset[]} presets
+ * @property {ExcludedRule} excluded
+ * @property {Record<string, ActivePreset>} [active]  by server id
+ */
 /** @typedef {{ G: IniFile | null, M: IniFile | null }} IniPair */
 
 const presetState = {
   /** @type {Preset[] | null} */ presets: null,
   /** @type {ExcludedRule} */ excluded: { keys: [], sections: [] },
+  /** @type {Record<string, ActivePreset>} */ active: {},
   error: '',
   loading: false,
   source: '',
@@ -151,7 +166,7 @@ export function applyChanges(files, changes) {
  * @param {string} key
  * @returns {string}
  */
-function settingLabel(key) {
+export function settingLabel(key) {
   const k = key.toLowerCase();
   const c = CATALOG.find((x) => x.k.toLowerCase() === k);
   if (c) return c.l;
@@ -163,14 +178,24 @@ function settingLabel(key) {
  * @param {string[]} values
  * @returns {Html}
  */
-function valuesHtml(values) {
+export function valuesHtml(values) {
   if (!values.length) return html`<span class="help">not set</span>`;
   if (values.length > 1) return html`${values.length} lines`;
   const v = values[0];
   return html`<code>${v.length > 60 ? v.slice(0, 57) + '…' : v}</code>`;
 }
 /** @returns {IniPair} the open server's files */
-const openFiles = () => ({ G: state.G, M: state.M });
+export const openIniFiles = () => ({ G: state.G, M: state.M });
+
+/**
+ * Keep what the manager answered about presets (the list, the rule, each server's switch).
+ * @param {PresetsAnswer} j
+ */
+export function takePresetsAnswer(j) {
+  presetState.presets = j.presets;
+  presetState.excluded = j.excluded;
+  presetState.active = j.active ?? {};
+}
 
 /** @returns {Html} */
 function changesHtml() {
@@ -185,6 +210,27 @@ function changesHtml() {
   );
   return html`${h}<table class="bk"><thead><tr><th></th><th class="w">Setting</th><th>Now</th><th>After</th></tr></thead><tbody>${rows}</tbody></table>\n  <div class="toolbar"><button type="button" class="btn primary" id="psApply" ${presetState.ticked.size ? '' : 'disabled'}>Apply ${presetState.ticked.size} change${presetState.ticked.size === 1 ? '' : 's'}</button><button type="button" class="btn" id="psClose">Cancel</button></div>`;
 }
+/** @returns {Preset[]} the saved presets as last loaded */
+export function savedPresets() {
+  return presetState.presets ?? [];
+}
+/**
+ * The open server's switch record (preset-switch.js), if it has one.
+ * @returns {ActivePreset | null}
+ */
+export function switchRecord() {
+  return presetState.active[state.server ?? ''] ?? null;
+}
+/**
+ * The preset the open server was switched to, while its settings are still the preset's (null once any of them is
+ * changed, here in the editor or by hand in the files).
+ * @returns {Preset | null}
+ */
+export function activePreset() {
+  const rec = switchRecord();
+  const p = rec && presetState.presets?.find((x) => x.name === rec.preset);
+  return p && !presetChanges(openIniFiles(), p.settings).length ? p : null;
+}
 /** @returns {Html} */
 function presetListHtml() {
   if (presetState.error)
@@ -193,7 +239,7 @@ function presetListHtml() {
   if (!presetState.presets.length) return html`<div class="help">No presets yet.</div>`;
   const rows = presetState.presets.map(
     (p, i) =>
-      html`<tr><td class="nm">${p.name}</td><td>${p.source ? html`from ${p.source}` : ''}<div class="help">${new Date(p.saved * 1000).toLocaleString()} · ${p.settings.length} settings</div></td><td class="a"><button type="button" class="btn small" data-psshow="${i}">Show the changes</button> <button type="button" class="btn small" data-psdel="${i}">Delete</button></td></tr>`,
+      html`<tr><td class="nm">${p.name}${activePreset()?.name === p.name ? html` <span class="tag uns">active</span>` : ''}</td><td>${p.source ? html`from ${p.source}` : ''}<div class="help">${new Date(p.saved * 1000).toLocaleString()} · ${p.settings.length} settings</div></td><td class="a"><button type="button" class="btn small" data-psshow="${i}">Show the changes</button> <button type="button" class="btn small" data-psdel="${i}">Delete</button></td></tr>`,
   );
   return html`<table class="bk"><thead><tr><th>Preset</th><th class="w">Made from</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
 }
@@ -219,15 +265,14 @@ async function loadPresets() {
   if (presetState.presets || presetState.loading || presetState.error) return;
   presetState.loading = true;
   try {
-    const j = await apiGet(apiPath('presets'));
-    presetState.presets = j.presets;
-    presetState.excluded = j.excluded;
+    takePresetsAnswer(await apiGet(apiPath('presets')));
     presetState.error = '';
   } catch (err) {
     presetState.error = "Couldn't load the presets: " + errorMessage(err);
   }
   presetState.loading = false;
   if (state.cat === PRESETS_PAGE) render();
+  else updateSaveButton(); // tells preset-switch.js to show the active preset
 }
 /**
  * Show the changes SETTINGS would make to the open server, all ticked.
@@ -235,7 +280,7 @@ async function loadPresets() {
  * @param {string} from  where they come from, for the heading
  */
 function showChanges(settings, from) {
-  presetState.changes = presetChanges(openFiles(), settings);
+  presetState.changes = presetChanges(openIniFiles(), settings);
   presetState.changesFrom = from;
   presetState.ticked = new Set(presetState.changes.map((_, i) => i));
   render();
@@ -273,9 +318,9 @@ async function savePreset() {
     const j = await apiPut(apiPath('presets'), {
       name,
       source,
-      settings: settingsOf(openFiles(), presetState.excluded),
+      settings: settingsOf(openIniFiles(), presetState.excluded),
     });
-    presetState.presets = j.presets;
+    takePresetsAnswer(j);
     toast(`Saved the preset ${j.preset.name} (${j.preset.settings.length} settings).`);
     render();
   } catch (err) {
@@ -289,7 +334,7 @@ async function savePreset() {
 async function deletePreset(p) {
   if (!(await askToConfirm(`Delete the preset ${p.name}?`, { ok: 'Delete' }))) return;
   try {
-    presetState.presets = (await apiPost(apiPath('presets', 'delete'), { name: p.name })).presets;
+    takePresetsAnswer(await apiPost(apiPath('presets', 'delete'), { name: p.name }));
     render();
   } catch (err) {
     toast("Couldn't delete the preset: " + errorMessage(err), true);
@@ -298,7 +343,7 @@ async function deletePreset(p) {
 /** Apply the ticked changes in the editor. */
 function applyTicked() {
   const picked = (presetState.changes ?? []).filter((_, i) => presetState.ticked.has(i));
-  applyChanges(openFiles(), picked);
+  applyChanges(openIniFiles(), picked);
   presetState.changes = null;
   updateSaveButton();
   render();
@@ -364,6 +409,7 @@ export function initPresets() {
     available: () => state.mode === 'api' && state.server,
     serverOpened: () => {
       presetState.changes = null;
+      loadPresets(); // once: the header's Presets button shows the server's active preset (preset-switch.js)
     },
     html: presetsPageHtml,
     wire: wirePresetsPage,

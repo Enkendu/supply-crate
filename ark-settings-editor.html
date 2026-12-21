@@ -2439,6 +2439,7 @@ summary {
   <span class="sp"></span>
   <div class="hgroup page-buttons" id="viewButtons">
     <button type="button" class="btn" id="btnPlayers" data-icon="users" hidden title="Who's online, message everyone, admin console, kick and ban">Players</button>
+    <button type="button" class="btn" id="btnPreset" data-icon="layers" hidden title="Switch this server to a saved preset in one go, or back">Presets</button>
     <button type="button" class="btn" id="btnBackups" data-icon="archive" hidden title="World and settings backups: back up now, download, restore">Backups</button>
     <button type="button" class="btn" id="btnLaunch" data-icon="term" hidden title="The full command line the server runs with, and a save-format check">Launch line</button>
     <button type="button" class="btn" id="btnLog" data-icon="list" hidden title="Live server output, like docker logs -f">Server log</button>
@@ -2486,6 +2487,10 @@ summary {
   <div class="help">↑ ↓ pick · Enter go · Esc close</div>
 </dialog>
 
+<dialog class="ask review" id="presetSwitch" aria-labelledby="presetSwitchTitle">
+  <h2 class="mt-0" id="presetSwitchTitle">Switch preset</h2>
+  <div id="presetSwitchBody"></div>
+</dialog>
 <dialog class="ask review" id="review" aria-labelledby="reviewTitle">
   <h2 class="mt-0" id="reviewTitle">Changes to save</h2>
   <div class="help mb-8">Red lines are taken out, green lines are put in. The old files are backed up first.</div>
@@ -6963,6 +6968,7 @@ async function initServerMode() {
     'serverSel',
     'srvState',
     'btnPlayers',
+    'btnPreset',
     'btnBackups',
     'btnLaunch',
     'btnLog',
@@ -7093,7 +7099,7 @@ async function putServerFiles(body) {
 /**
  * Save the changed files to the open server (the manager backs up the old ones first).
  * @param {FileId[]} files
- * @returns {Promise<void>}
+ * @returns {Promise<boolean>} whether they were saved
  */
 async function saveFilesToServer(files) {
   /** @type {[FileId, string][]} the files and the text sent */
@@ -7106,7 +7112,7 @@ async function saveFilesToServer(files) {
   }
   try {
     const j = await putServerFiles(body);
-    if (!j) return;
+    if (!j) return false;
     for (const [f, text] of sent) {
       serverFiles.base[f] = text;
       openFile(f).orig = text;
@@ -7119,8 +7125,10 @@ async function saveFilesToServer(files) {
       `Saved ${j.saved.join(', ')}. Previous versions: ${j.backup}.` +
         (running ? ' Click Restart to apply them.' : ' They apply next time the server starts.'),
     );
+    return true;
   } catch (err) {
     toast('Save failed: ' + errorMessage(err), true);
+    return false;
   }
 }
 /** @type {Record<string, string>} the status chip while each kind of job runs */
@@ -9364,6 +9372,15 @@ function wireEnvModList(main) {
 function changedFiles() {
   return /** @type {FileId[]} */ (['G', 'M', 'env']).filter((f) => state[f] && state[f].dirty());
 }
+/** @type {(() => void)[]} what runs whenever the open files change (registered with onFilesChanged) */
+const filesChangedListeners = [];
+/**
+ * Run FN whenever the open server's files change (an edit, an undo, a save, opening a server).
+ * @param {() => void} fn
+ */
+function onFilesChanged(fn) {
+  filesChangedListeners.push(fn);
+}
 /** Show the number of changed files on the Save button and in the window title. */
 function updateSaveButton() {
   const n = changedFiles().length;
@@ -9373,6 +9390,7 @@ function updateSaveButton() {
   updateTabTitle();
   noteFileChange();
   $must('#undo').disabled = !canUndo();
+  for (const fn of filesChangedListeners) fn();
 }
 /**
  * Undo the last change to the open files (or redo the last undone one) and show the page again.
@@ -13408,7 +13426,10 @@ function readPickedFile(n, t) {
 async function saveChangedFiles() {
   const files = changedFiles();
   if (!files.length || !(await reviewChanges(files))) return;
-  if (state.mode === 'api') return saveFilesToServer(files);
+  if (state.mode === 'api') {
+    await saveFilesToServer(files);
+    return;
+  }
   if (!localFolder.fsAccess) {
     downloadFiles(files);
     return;
@@ -13704,11 +13725,26 @@ function initRemoveServer() {
  * @property {string[]} now
  * @property {string[]} after
  */
+/**
+ * The preset a server was switched to in one go (preset-switch.js), and the settings that switch replaced.
+ * @typedef {object} ActivePreset
+ * @property {string} preset  the preset's name
+ * @property {number} switched  when (seconds since 1970)
+ * @property {PresetSetting[]} previous  the replaced settings as they were (values [] = the key wasn't set)
+ */
+/**
+ * What GET presets (and the requests that change presets) answer.
+ * @typedef {object} PresetsAnswer
+ * @property {Preset[]} presets
+ * @property {ExcludedRule} excluded
+ * @property {Record<string, ActivePreset>} [active]  by server id
+ */
 /** @typedef {{ G: IniFile | null, M: IniFile | null }} IniPair */
 
 const presetState = {
   /** @type {Preset[] | null} */ presets: null,
   /** @type {ExcludedRule} */ excluded: { keys: [], sections: [] },
+  /** @type {Record<string, ActivePreset>} */ active: {},
   error: '',
   loading: false,
   source: '',
@@ -13832,7 +13868,17 @@ function valuesHtml(values) {
   return html`<code>${v.length > 60 ? v.slice(0, 57) + '…' : v}</code>`;
 }
 /** @returns {IniPair} the open server's files */
-const openFiles = () => ({ G: state.G, M: state.M });
+const openIniFiles = () => ({ G: state.G, M: state.M });
+
+/**
+ * Keep what the manager answered about presets (the list, the rule, each server's switch).
+ * @param {PresetsAnswer} j
+ */
+function takePresetsAnswer(j) {
+  presetState.presets = j.presets;
+  presetState.excluded = j.excluded;
+  presetState.active = j.active ?? {};
+}
 
 /** @returns {Html} */
 function changesHtml() {
@@ -13847,6 +13893,27 @@ function changesHtml() {
   );
   return html`${h}<table class="bk"><thead><tr><th></th><th class="w">Setting</th><th>Now</th><th>After</th></tr></thead><tbody>${rows}</tbody></table>\n  <div class="toolbar"><button type="button" class="btn primary" id="psApply" ${presetState.ticked.size ? '' : 'disabled'}>Apply ${presetState.ticked.size} change${presetState.ticked.size === 1 ? '' : 's'}</button><button type="button" class="btn" id="psClose">Cancel</button></div>`;
 }
+/** @returns {Preset[]} the saved presets as last loaded */
+function savedPresets() {
+  return presetState.presets ?? [];
+}
+/**
+ * The open server's switch record (preset-switch.js), if it has one.
+ * @returns {ActivePreset | null}
+ */
+function switchRecord() {
+  return presetState.active[state.server ?? ''] ?? null;
+}
+/**
+ * The preset the open server was switched to, while its settings are still the preset's (null once any of them is
+ * changed, here in the editor or by hand in the files).
+ * @returns {Preset | null}
+ */
+function activePreset() {
+  const rec = switchRecord();
+  const p = rec && presetState.presets?.find((x) => x.name === rec.preset);
+  return p && !presetChanges(openIniFiles(), p.settings).length ? p : null;
+}
 /** @returns {Html} */
 function presetListHtml() {
   if (presetState.error)
@@ -13855,7 +13922,7 @@ function presetListHtml() {
   if (!presetState.presets.length) return html`<div class="help">No presets yet.</div>`;
   const rows = presetState.presets.map(
     (p, i) =>
-      html`<tr><td class="nm">${p.name}</td><td>${p.source ? html`from ${p.source}` : ''}<div class="help">${new Date(p.saved * 1000).toLocaleString()} · ${p.settings.length} settings</div></td><td class="a"><button type="button" class="btn small" data-psshow="${i}">Show the changes</button> <button type="button" class="btn small" data-psdel="${i}">Delete</button></td></tr>`,
+      html`<tr><td class="nm">${p.name}${activePreset()?.name === p.name ? html` <span class="tag uns">active</span>` : ''}</td><td>${p.source ? html`from ${p.source}` : ''}<div class="help">${new Date(p.saved * 1000).toLocaleString()} · ${p.settings.length} settings</div></td><td class="a"><button type="button" class="btn small" data-psshow="${i}">Show the changes</button> <button type="button" class="btn small" data-psdel="${i}">Delete</button></td></tr>`,
   );
   return html`<table class="bk"><thead><tr><th>Preset</th><th class="w">Made from</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
 }
@@ -13881,15 +13948,14 @@ async function loadPresets() {
   if (presetState.presets || presetState.loading || presetState.error) return;
   presetState.loading = true;
   try {
-    const j = await apiGet(apiPath('presets'));
-    presetState.presets = j.presets;
-    presetState.excluded = j.excluded;
+    takePresetsAnswer(await apiGet(apiPath('presets')));
     presetState.error = '';
   } catch (err) {
     presetState.error = "Couldn't load the presets: " + errorMessage(err);
   }
   presetState.loading = false;
   if (state.cat === PRESETS_PAGE) render();
+  else updateSaveButton(); // tells preset-switch.js to show the active preset
 }
 /**
  * Show the changes SETTINGS would make to the open server, all ticked.
@@ -13897,7 +13963,7 @@ async function loadPresets() {
  * @param {string} from  where they come from, for the heading
  */
 function showChanges(settings, from) {
-  presetState.changes = presetChanges(openFiles(), settings);
+  presetState.changes = presetChanges(openIniFiles(), settings);
   presetState.changesFrom = from;
   presetState.ticked = new Set(presetState.changes.map((_, i) => i));
   render();
@@ -13935,9 +14001,9 @@ async function savePreset() {
     const j = await apiPut(apiPath('presets'), {
       name,
       source,
-      settings: settingsOf(openFiles(), presetState.excluded),
+      settings: settingsOf(openIniFiles(), presetState.excluded),
     });
-    presetState.presets = j.presets;
+    takePresetsAnswer(j);
     toast(`Saved the preset ${j.preset.name} (${j.preset.settings.length} settings).`);
     render();
   } catch (err) {
@@ -13951,7 +14017,7 @@ async function savePreset() {
 async function deletePreset(p) {
   if (!(await askToConfirm(`Delete the preset ${p.name}?`, { ok: 'Delete' }))) return;
   try {
-    presetState.presets = (await apiPost(apiPath('presets', 'delete'), { name: p.name })).presets;
+    takePresetsAnswer(await apiPost(apiPath('presets', 'delete'), { name: p.name }));
     render();
   } catch (err) {
     toast("Couldn't delete the preset: " + errorMessage(err), true);
@@ -13960,7 +14026,7 @@ async function deletePreset(p) {
 /** Apply the ticked changes in the editor. */
 function applyTicked() {
   const picked = (presetState.changes ?? []).filter((_, i) => presetState.ticked.has(i));
-  applyChanges(openFiles(), picked);
+  applyChanges(openIniFiles(), picked);
   presetState.changes = null;
   updateSaveButton();
   render();
@@ -14026,10 +14092,198 @@ function initPresets() {
     available: () => state.mode === 'api' && state.server,
     serverOpened: () => {
       presetState.changes = null;
+      loadPresets(); // once: the header's Presets button shows the server's active preset (preset-switch.js)
     },
     html: presetsPageHtml,
     wire: wirePresetsPage,
     load: loadPresets,
+  });
+}
+/* ---------- switching the open server to a saved preset in one go, from the header: one dialog lists the
+   changes, then the files are saved the usual way (backup, changed-on-disk check, -newsaveformat guard). The
+   settings a switch replaced are kept on the manager, so Switch back restores them the same way. ---------- */
+
+/** @import { Html } from './html.js' */
+/** @import { Preset, PresetChange, PresetSetting } from './presets.js' */
+
+/**
+ * A switch the dialog asks about: its heading, the changes, and what to remember once it is saved.
+ * @typedef {object} PlannedSwitch
+ * @property {string} title
+ * @property {PresetChange[]} changes
+ * @property {(changes: PresetChange[]) => Promise<void>} remember  keeps (or forgets) the switch on the manager
+ */
+
+/** @returns {HTMLDialogElement} */
+const switchDialog = () => /** @type {HTMLDialogElement} */ (/** @type {unknown} */ ($must('#presetSwitch')));
+
+/** @returns {boolean} whether the open server is running */
+const serverIsRunning = () => state.servers.find((s) => s.id === state.server)?.state === 'running';
+
+/** Show the active preset on the header button (or just "Presets"). */
+function updatePresetButton() {
+  const p = activePreset();
+  setButtonText($must('#btnPreset'), p ? `Preset: ${p.name}` : 'Presets');
+}
+
+/**
+ * The settings to remember for switching back: those an earlier switch replaced (kept, so Switch back returns to
+ * the settings from before the first switch), plus the ones this switch changes for the first time.
+ * @param {PresetSetting[]} earlier
+ * @param {PresetChange[]} changes
+ * @returns {PresetSetting[]}
+ */
+function settingsToSwitchBack(earlier, changes) {
+  /** @param {{ file: string, section: string, key: string }} s */
+  const id = (s) => [s.file, s.section, s.key].join('\n').toLowerCase();
+  const known = new Set(earlier.map(id));
+  const added = changes
+    .filter((c) => !known.has(id(c)))
+    .map((c) => ({ file: c.file, section: c.section, key: c.key, values: c.now }));
+  return [...earlier, ...added];
+}
+
+/** @returns {Html} the list of presets, the active one marked, with Switch back when there is a switch */
+function presetChoicesHtml() {
+  const rec = switchRecord();
+  const active = activePreset();
+  const presets = savedPresets();
+  const rows = presets.map(
+    (p, i) =>
+      html`<tr><td class="nm">${p.name}</td><td class="help">${p.settings.length} settings</td><td class="a">${active?.name === p.name ? html`<span class="tag uns">active</span>` : html`<button type="button" class="btn small" data-switch="${i}">Switch to it</button>`}</td></tr>`,
+  );
+  const list = presets.length
+    ? html`<table class="bk"><tbody>${rows}</tbody></table>`
+    : html`<div class="help">No presets yet. Save one on the Presets page (in the menu).</div>`;
+  const back = rec
+    ? html`<div class="note mt-12">${active ? html`This server runs on the preset <b>${rec.preset}</b>.` : html`This server was switched to <b>${rec.preset}</b>; some of its settings have changed since.`} <button type="button" class="btn small" id="switchBack">Switch back to the settings from before</button></div>`
+    : '';
+  return html`${list}${back}<div class="askb"><button type="button" class="btn" id="switchClose">Close</button></div>`;
+}
+
+/**
+ * The changes table and the buttons for PLAN.
+ * @param {PlannedSwitch} plan
+ * @returns {Html}
+ */
+function confirmHtml(plan) {
+  const back = html`<button type="button" class="btn" id="switchCancel">Back</button>`;
+  if (!plan.changes.length)
+    return html`<h3>${plan.title}</h3><div class="note">Nothing to change: this server already has these settings.</div><div class="askb">${back}</div>`;
+  const rows = plan.changes.map(
+    (c) =>
+      html`<tr><td>${settingLabel(c.key)}<div class="help">${c.file === 'G' ? 'GameUserSettings.ini' : 'Game.ini'} · ${c.key}</div></td><td>${valuesHtml(c.now)}</td><td>${valuesHtml(c.after)}</td></tr>`,
+  );
+  const running = serverIsRunning();
+  const when = running
+    ? 'The running server keeps its current settings until it restarts.'
+    : 'They apply when the server next starts.';
+  return html`<h3>${plan.title}</h3>
+    <div class="help mb-8">${plan.changes.length} setting${plan.changes.length === 1 ? '' : 's'} change and are saved straight away (the old files are backed up first). ${when}</div>
+    <div class="reviewb"><table class="bk"><thead><tr><th class="w">Setting</th><th>Now</th><th>After</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="askb">${back}${running ? html`<button type="button" class="btn" id="switchRestart">Switch and restart now</button>` : ''}<button type="button" class="btn primary" id="switchGo">Switch</button></div>`;
+}
+
+/** Show the list of presets in the dialog. */
+function showChoices() {
+  setHtml($must('#presetSwitchBody'), presetChoicesHtml());
+  $must('#switchClose').onclick = () => switchDialog().close();
+  const back = $('#switchBack');
+  if (back) back.onclick = () => askAbout(switchBackPlan());
+  const presets = savedPresets();
+  for (const b of $$('#presetSwitchBody [data-switch]'))
+    b.onclick = () => askAbout(switchToPlan(presets[Number(b.dataset.switch)]));
+}
+
+/**
+ * Show PLAN's changes in the dialog and wait for Switch, Switch and restart now, or Back.
+ * @param {PlannedSwitch} plan
+ */
+function askAbout(plan) {
+  setHtml($must('#presetSwitchBody'), confirmHtml(plan));
+  $must('#switchCancel').onclick = showChoices;
+  const go = $('#switchGo');
+  if (go) go.onclick = () => carryOut(plan, false);
+  const restart = $('#switchRestart');
+  if (restart) restart.onclick = () => carryOut(plan, true);
+  (go ?? $must('#switchCancel')).focus();
+}
+
+/**
+ * The switch to preset P.
+ * @param {Preset} p
+ * @returns {PlannedSwitch}
+ */
+function switchToPlan(p) {
+  const sid = openServerId();
+  return {
+    title: `Switch to ${p.name}?`,
+    changes: presetChanges(openIniFiles(), p.settings),
+    remember: async (changes) => {
+      const previous = settingsToSwitchBack(switchRecord()?.previous ?? [], changes);
+      takePresetsAnswer(await apiPut(apiPath('servers', sid, 'active-preset'), { preset: p.name, previous }));
+    },
+  };
+}
+
+/** @returns {PlannedSwitch} the switch back to the settings from before the first switch */
+function switchBackPlan() {
+  const sid = openServerId();
+  return {
+    title: 'Switch back to the settings from before?',
+    changes: presetChanges(openIniFiles(), switchRecord()?.previous ?? []),
+    remember: async () => takePresetsAnswer(await apiPost(apiPath('servers', sid, 'active-preset', 'clear'), {})),
+  };
+}
+
+/**
+ * Make PLAN's changes and save them; then remember the switch, and restart if asked. When the save doesn't
+ * happen (refused or cancelled), the editor goes back to the settings as they were.
+ * @param {PlannedSwitch} plan
+ * @param {boolean} restart
+ */
+async function carryOut(plan, restart) {
+  switchDialog().close();
+  const files = openIniFiles();
+  const before = { G: files.G?.lines.slice(), M: files.M?.lines.slice() };
+  applyChanges(files, plan.changes);
+  if (!(await saveFilesToServer(changedFiles()))) {
+    if (files.G && before.G) files.G.lines = before.G;
+    if (files.M && before.M) files.M.lines = before.M;
+    updateSaveButton();
+    return;
+  }
+  try {
+    await plan.remember(plan.changes);
+  } catch (err) {
+    toast("Saved, but the manager couldn't remember the switch: " + errorMessage(err), true);
+  }
+  updatePresetButton();
+  if (restart) await runServerAction('restart');
+}
+
+/** Open the dialog: fetch the presets afresh (another browser may have changed them), then list them. */
+async function openPresetSwitch() {
+  if (changedFiles().length) {
+    toast('Save or undo your changes first, then switch presets.', true);
+    return;
+  }
+  try {
+    takePresetsAnswer(await apiGet(apiPath('presets')));
+  } catch (err) {
+    toast("Couldn't load the presets: " + errorMessage(err), true);
+    return;
+  }
+  updatePresetButton();
+  showChoices();
+  switchDialog().showModal();
+}
+
+/** Wire the header button. Called once by startup.js. */
+function initPresetSwitch() {
+  $must('#btnPreset').onclick = openPresetSwitch;
+  onFilesChanged(() => {
+    if (state.mode === 'api' && state.server) updatePresetButton();
   });
 }
 /* ---------- clusters: servers that share a cluster ID and folder, so players can move between maps ---------- */
@@ -14719,6 +14973,7 @@ initRemoveServer();
 initMods();
 initLaunchLine();
 initPresets();
+initPresetSwitch();
 initNewServer();
 initClusters();
 initDiscord();

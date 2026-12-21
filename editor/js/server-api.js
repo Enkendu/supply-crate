@@ -46,6 +46,7 @@ export async function initServerMode() {
     'serverSel',
     'srvState',
     'btnPlayers',
+    'btnPreset',
     'btnBackups',
     'btnLaunch',
     'btnLog',
@@ -176,7 +177,7 @@ async function putServerFiles(body) {
 /**
  * Save the changed files to the open server (the manager backs up the old ones first).
  * @param {FileId[]} files
- * @returns {Promise<void>}
+ * @returns {Promise<boolean>} whether they were saved
  */
 export async function saveFilesToServer(files) {
   /** @type {[FileId, string][]} the files and the text sent */
@@ -189,7 +190,7 @@ export async function saveFilesToServer(files) {
   }
   try {
     const j = await putServerFiles(body);
-    if (!j) return;
+    if (!j) return false;
     for (const [f, text] of sent) {
       serverFiles.base[f] = text;
       openFile(f).orig = text;
@@ -202,8 +203,10 @@ export async function saveFilesToServer(files) {
       `Saved ${j.saved.join(', ')}. Previous versions: ${j.backup}.` +
         (running ? ' Click Restart to apply them.' : ' They apply next time the server starts.'),
     );
+    return true;
   } catch (err) {
     toast('Save failed: ' + errorMessage(err), true);
+    return false;
   }
 }
 /** @type {Record<string, string>} the status chip while each kind of job runs */

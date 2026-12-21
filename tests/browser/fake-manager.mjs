@@ -414,6 +414,11 @@ const GET = {
 const POST = {
   presets: () => ({ preset: { ...PRESET, name: 'Saved' }, ...PRESETS() }),
   'presets/delete': () => ({ ...PRESETS(), presets: [] }),
+  [`servers/${SERVER}/active-preset`]: () => ({
+    ...PRESETS(),
+    active: { [SERVER]: { preset: 'Relaxed', switched: NOW, previous: [] } },
+  }),
+  [`servers/${SERVER}/active-preset/clear`]: () => ({ ...PRESETS(), active: {} }),
   'clusters/plan': () => ({
     changes: [
       {

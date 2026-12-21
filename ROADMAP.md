@@ -12,12 +12,17 @@ Nine features picked by the maintainer (2026-12-20): the presets switch first, t
 hardest, **in this order**, one at a time. Each: its own commit(s), tests, all checks pass, a CHANGELOG note, and
 marked ✅ here with a short "_Done:_" note.
 
-0. **One-click rate presets.** Switch the open server to a saved preset (such as "Breeding weekend") in one go
+0. ✅ **One-click rate presets.** Switch the open server to a saved preset (such as "Breeding weekend") in one go
    from the header: one confirm dialog lists the changes, then the files are saved with the usual backup,
    changed-on-disk check and -newsaveformat guard. The settings it replaced are remembered, so "Switch back"
    restores them the same way. The page shows which preset is active (until its settings are edited by hand) and
    says the new rates take effect at the next restart, with an optional "and restart now" (the normal safe
    restart job). Presets stay limited as they are (no passwords, ports or server.env).
+   _Done: header button "Presets" (`editor/js/preset-switch.js`) opens a dialog: the presets, then the changes and
+   Switch / Switch and restart now / Back. The switch saves through the normal `PUT servers/{id}/files`; a refused
+   or cancelled save puts the editor back as it was. The manager keeps the switch per server
+   (`PUT servers/{id}/active-preset`, `POST .../clear`, `presets-active.json`); a second switch keeps the settings
+   from before the first, so Switch back returns to them. Refused while there are unsaved changes._
 1. **Preset files.** Export a saved preset as a .json file and import one from a file (checked the same way as
    saving one; excluded keys dropped again; a name clash asks before replacing).
 2. **Your own console buttons.** On Players & console, save often used RCON commands as one-click buttons next to

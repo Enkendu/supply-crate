@@ -18,6 +18,7 @@
   <span class="sp"></span>
   <div class="hgroup page-buttons" id="viewButtons">
     <button type="button" class="btn" id="btnPlayers" data-icon="users" hidden title="Who's online, message everyone, admin console, kick and ban">Players</button>
+    <button type="button" class="btn" id="btnPreset" data-icon="layers" hidden title="Switch this server to a saved preset in one go, or back">Presets</button>
     <button type="button" class="btn" id="btnBackups" data-icon="archive" hidden title="World and settings backups: back up now, download, restore">Backups</button>
     <button type="button" class="btn" id="btnLaunch" data-icon="term" hidden title="The full command line the server runs with, and a save-format check">Launch line</button>
     <button type="button" class="btn" id="btnLog" data-icon="list" hidden title="Live server output, like docker logs -f">Server log</button>
@@ -65,6 +66,10 @@
   <div class="help">↑ ↓ pick · Enter go · Esc close</div>
 </dialog>
 
+<dialog class="ask review" id="presetSwitch" aria-labelledby="presetSwitchTitle">
+  <h2 class="mt-0" id="presetSwitchTitle">Switch preset</h2>
+  <div id="presetSwitchBody"></div>
+</dialog>
 <dialog class="ask review" id="review" aria-labelledby="reviewTitle">
   <h2 class="mt-0" id="reviewTitle">Changes to save</h2>
   <div class="help mb-8">Red lines are taken out, green lines are put in. The old files are backed up first.</div>

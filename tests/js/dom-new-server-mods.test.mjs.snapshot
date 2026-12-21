@@ -5,8 +5,8 @@ exports[`Mods: add by link or ID, move, remove, check again, and refuse what is 
 exports[`Mods: add by link or ID, move, remove, check again, and refuse what is not a mod 10`] = `
 (view 2, changed:
 @@ -1,1 +1,1 @@
--header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
-+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo | Save (off)
+-header: test-island | [test-island] | Discord bot | Running | Players | Presets | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
++header: test-island | [test-island] | Discord bot | Running | Players | Presets | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo | Save (off)
 @@ -3,1 +3,1 @@
 -toast: 
 +toast: “not-a-mod” isn’t a Workshop link or mod ID.
@@ -16,7 +16,7 @@ exports[`Mods: add by link or ID, move, remove, check again, and refuse what is 
 `;
 
 exports[`Mods: add by link or ID, move, remove, check again, and refuse what is not a mod 2`] = `
-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
+header: test-island | [test-island] | Discord bot | Running | Players | Presets | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | *Mods* | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -71,8 +71,8 @@ question:
 exports[`Mods: add by link or ID, move, remove, check again, and refuse what is not a mod 3`] = `
 (view 2, changed:
 @@ -1,1 +1,1 @@
--header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
-+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo | Save (1 file)
+-header: test-island | [test-island] | Discord bot | Running | Players | Presets | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
++header: test-island | [test-island] | Discord bot | Running | Players | Presets | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo | Save (1 file)
 @@ -3,1 +3,1 @@
 -toast: 
 +toast: Added Mod 444444444. Click Save to keep it. 999999999 isn’t on the Workshop; Mod 111111111 is already in the list.
@@ -221,7 +221,7 @@ exports[`Mods: the Workshop search asks for a key, searches, shows more, adds a 
 `;
 
 exports[`Mods: the Workshop search asks for a key, searches, shows more, adds a mod, and changes or removes the key 2`] = `
-header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
+header: test-island | [test-island] | Discord bot | Running | Players | Presets | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | New server | Clusters | Discord bot | Server | Players & console | *Mods* | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -392,8 +392,8 @@ exports[`Mods: the Workshop search asks for a key, searches, shows more, adds a 
 exports[`Mods: the Workshop search asks for a key, searches, shows more, adds a mod, and changes or removes the key 7`] = `
 (view 6, changed:
 @@ -1,1 +1,1 @@
--header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
-+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo | Save (1 file)
+-header: test-island | [test-island] | Discord bot | Running | Players | Presets | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
++header: test-island | [test-island] | Discord bot | Running | Players | Presets | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo | Save (1 file)
 @@ -3,1 +3,1 @@
 -toast: Key saved. Steam accepted it.
 +toast: Added Found 555555555 at the end of the list. Click Save to keep it.
@@ -456,8 +456,8 @@ exports[`Mods: the Workshop search asks for a key, searches, shows more, adds a 
 exports[`Mods: the Workshop search asks for a key, searches, shows more, adds a mod, and changes or removes the key 9`] = `
 (view 3, changed:
 @@ -1,1 +1,1 @@
--header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
-+header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo | Save (1 file)
+-header: test-island | [test-island] | Discord bot | Running | Players | Presets | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
++header: test-island | [test-island] | Discord bot | Running | Players | Presets | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo | Save (1 file)
 @@ -3,1 +3,1 @@
 -toast: 
 +toast: Added Found 555555555 at the end of the list. Click Save to keep it.
@@ -493,7 +493,7 @@ exports[`New server: a failed first-start check can be overridden; the new serve
 `;
 
 exports[`New server: a failed first-start check can be overridden; the new server opens with a message 2`] = `
-header: test-island | [__new] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
+header: test-island | [__new] | Discord bot | Running | Players | Presets | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | *New server* | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
@@ -709,8 +709,8 @@ exports[`New server: a failed first-start check can be overridden; the new serve
 exports[`New server: a failed first-start check can be overridden; the new server opens with a message 7`] = `
 (view 1, changed:
 @@ -1,1 +1,1 @@
--header: test-island | [test-island] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
-+header: test-center | [test-center] | Discord bot | Stopped | Players | Backups | Launch line | Server log | Save world (off) | Start | Stop (off) | Restart (off) | Go to… | Undo (off) | Save (off)
+-header: test-island | [test-island] | Discord bot | Running | Players | Presets | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
++header: test-center | [test-center] | Discord bot | Stopped | Players | Presets | Backups | Launch line | Server log | Save world (off) | Start | Stop (off) | Restart (off) | Go to… | Undo (off) | Save (off)
 @@ -3,1 +3,2 @@
 -toast: 
 +toast: Created Two in /servers/two. Start it with Start or ./start.sh when you’re ready.
@@ -967,7 +967,7 @@ exports[`New server: the form asks the manager for a plan and fills in maps, set
 `;
 
 exports[`New server: the form asks the manager for a plan and fills in maps, settings, mods, passwords and ports 2`] = `
-header: test-island | [__new] | Discord bot | Running | Players | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
+header: test-island | [__new] | Discord bot | Running | Players | Presets | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
 menu: Servers | *New server* | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 

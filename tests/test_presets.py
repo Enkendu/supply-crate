@@ -107,6 +107,33 @@ class PresetFileTest(CheckCase):
         )
         self.check("bad entry left out", [p["name"] for p in presets.load_presets()] == ["ok"])
 
+    def test_switch_record(self) -> None:
+        """A switch keeps the preset's name and what it replaced (without excluded keys); clearing forgets it."""
+        rec = presets.set_active(
+            "alpha", {"preset": " Breeding  weekend ", "previous": [GOOD[0], GOOD[1], setting("G", "S", "New")]}
+        )
+        self.check("name tidied", rec["preset"] == "Breeding weekend", rec)
+        keys = [s["key"] for s in rec["previous"]]
+        self.check("password dropped, unset key kept", keys == ["DifficultyOffset", "New"], keys)
+        presets.set_active("beta", {"preset": "Other", "previous": []})
+        self.check("both kept", sorted(presets.load_active()) == ["alpha", "beta"], presets.load_active())
+        self.check("cleared", presets.clear_active("alpha") and list(presets.load_active()) == ["beta"])
+        self.check("clear a missing one", not presets.clear_active("alpha"))
+        for what, data in [
+            ("no name", {"preset": "", "previous": []}),
+            ("previous not a list", {"preset": "a", "previous": "x"}),
+            ("bad setting", {"preset": "a", "previous": [setting("env", "x", "A", "1")]}),
+            ("not an object", ["a"]),
+        ]:
+            with self.subTest(what), self.assertRaises(ValueError):
+                presets.set_active("gamma", data)
+        (self.folder / "presets-active.json").write_text(
+            json.dumps({"servers": {"ok": {"preset": "a", "previous": []}, "bad": {"preset": 5}}})
+        )
+        self.check("bad entry left out", list(presets.load_active()) == ["ok"], presets.load_active())
+        (self.folder / "presets-active.json").write_text("[]")
+        self.check("not an object: none", presets.load_active() == {})
+
 
 class PresetRequestTest(CheckCase):
     """The requests: GET, PUT and POST delete on /api/presets."""
@@ -143,3 +170,26 @@ class PresetRequestTest(CheckCase):
         self.check("delete a missing one: 404", status == 404, j)
         status, j = self.call(url + "/delete", {"name": "pve"})
         self.check("deleted", status == 200 and j["presets"] == [], j)
+
+    def test_switch_requests(self) -> None:
+        """Remember a server's switch, refuse a bad one or an unknown server, and forget it."""
+        self.addCleanup(Sandbox().restore)
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        os.environ["ARK_MANAGER_CONFIG"] = tmp.name
+        root = Path(tmp.name) / "servers"
+        (root / "alpha" / "config").mkdir(parents=True)
+        (root / "alpha" / "compose.yaml").write_text("services: {}\n")
+        manager = InProcessManager(app=App(str(root)))
+        self.addCleanup(manager.close)
+        url = f"{manager.url}/api/servers/alpha/active-preset"
+        status, j = self.call(url, method="PUT", body={"preset": "Weekend", "previous": [GOOD[0]]})
+        self.check("remembered", status == 200 and j["active"]["alpha"]["preset"] == "Weekend", j)
+        status, j = self.call(f"{manager.url}/api/presets")
+        self.check("listed with the presets", j["active"]["alpha"]["previous"] == [GOOD[0]], j)
+        status, j = self.call(url, method="PUT", body={"preset": "", "previous": []})
+        self.check("no name: 400", status == 400, j)
+        status, j = self.call(f"{manager.url}/api/servers/nope/active-preset", method="PUT", body={})
+        self.check("unknown server: 404", status == 404, j)
+        status, j = self.call(url + "/clear", {})
+        self.check("forgotten", status == 200 and j["active"] == {}, j)
