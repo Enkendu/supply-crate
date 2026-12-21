@@ -451,3 +451,17 @@ export function isTypingIn(el) {
   if (el.isContentEditable || el instanceof HTMLTextAreaElement) return true;
   return el instanceof HTMLInputElement && ['text', 'search', 'password', 'email', 'url'].includes(el.type);
 }
+
+/**
+ * Let the browser download TEXT as a file called NAME.
+ * @param {string} name
+ * @param {string} text
+ * @param {string} [type]  its MIME type
+ */
+export function downloadText(name, text, type = 'text/plain') {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}

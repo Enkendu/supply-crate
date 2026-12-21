@@ -8,6 +8,7 @@ import { askToConfirm } from './dialog.js';
 import { saveFilesToServer } from './server-api.js';
 import { changedFiles, toast, updateSaveButton } from './settings-pages.js';
 import { reviewChanges } from './review.js';
+import { downloadText } from './components.js';
 
 /** @import { FileId } from './state.js' */
 
@@ -179,13 +180,7 @@ async function saveChangedFiles() {
  * @param {FileId[]} files
  */
 function downloadFiles(files) {
-  for (const f of files) {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([openFile(f).text()], { type: 'text/plain' }));
-    a.download = state.names[f] ?? f;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  }
+  for (const f of files) downloadText(state.names[f] ?? f, openFile(f).text());
   files.forEach((f) => (openFile(f).orig = openFile(f).text()));
   updateSaveButton();
   toast('Downloaded. Copy the files back into the server’s config folder (server.env goes next to compose.yaml).');

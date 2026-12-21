@@ -15,6 +15,10 @@ things work; the notes say so when it does.
   button shows the preset that is active ("Preset: Breeding weekend") until one of its settings is changed, and
   "Switch back to the settings from before" restores what the switch replaced (kept on the manager in
   presets-active.json). Like presets, a switch never touches passwords, ports, the server name or server.env.
+- Presets as files: Export on the Presets page downloads a preset as a .json file, and "Import a preset file…"
+  adds one (from this or another Supply Crate). An imported preset is checked like one saved here: passwords,
+  ports and the like are left out again (the message says how many), and a preset of the same name is only
+  replaced after asking.
 
 - Taming & Breeding: a "Keep in step with Baby mature speed" switch under the imprint interval. While it is on,
   the interval is written as 1 ÷ the mature speed (and follows it when the mature speed changes), so babies get the

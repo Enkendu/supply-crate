@@ -23,8 +23,12 @@ marked ✅ here with a short "_Done:_" note.
    or cancelled save puts the editor back as it was. The manager keeps the switch per server
    (`PUT servers/{id}/active-preset`, `POST .../clear`, `presets-active.json`); a second switch keeps the settings
    from before the first, so Switch back returns to them. Refused while there are unsaved changes._
-1. **Preset files.** Export a saved preset as a .json file and import one from a file (checked the same way as
+1. ✅ **Preset files.** Export a saved preset as a .json file and import one from a file (checked the same way as
    saving one; excluded keys dropped again; a name clash asks before replacing).
+   _Done: `editor/js/preset-files.js` (file kind `supply-crate-preset`, version 1; name, source, saved, settings).
+   Import sends the preset through the normal `PUT presets`, so the manager's checks and exclusions apply; the
+   page says how many settings were left out. Download helper `downloadText()` (components.js) is shared with
+   the files download._
 2. **Your own console buttons.** On Players & console, save often used RCON commands as one-click buttons next to
    the fixed ones (add, rename, remove; kept on the manager). Commands that change things still ask first;
    shutdown commands stay blocked.

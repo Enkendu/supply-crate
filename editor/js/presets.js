@@ -9,6 +9,7 @@ import { apiGet, apiPath, apiPost, apiPut, errorMessage } from './api.js';
 import { askToConfirm } from './dialog.js';
 import { changedFiles, toast, updateSaveButton } from './settings-pages.js';
 import { emptyStateHtml } from './components.js';
+import { downloadPreset, presetFromFile } from './preset-files.js';
 /** @import { Html } from './html.js' */
 
 /**
@@ -239,7 +240,7 @@ function presetListHtml() {
   if (!presetState.presets.length) return html`<div class="help">No presets yet.</div>`;
   const rows = presetState.presets.map(
     (p, i) =>
-      html`<tr><td class="nm">${p.name}${activePreset()?.name === p.name ? html` <span class="tag uns">active</span>` : ''}</td><td>${p.source ? html`from ${p.source}` : ''}<div class="help">${new Date(p.saved * 1000).toLocaleString()} · ${p.settings.length} settings</div></td><td class="a"><button type="button" class="btn small" data-psshow="${i}">Show the changes</button> <button type="button" class="btn small" data-psdel="${i}">Delete</button></td></tr>`,
+      html`<tr><td class="nm">${p.name}${activePreset()?.name === p.name ? html` <span class="tag uns">active</span>` : ''}</td><td>${p.source ? html`from ${p.source}` : ''}<div class="help">${new Date(p.saved * 1000).toLocaleString()} · ${p.settings.length} settings</div></td><td class="a"><button type="button" class="btn small" data-psshow="${i}">Show the changes</button> <button type="button" class="btn small" data-psexport="${i}" title="Download this preset as a file to keep or share">Export</button> <button type="button" class="btn small" data-psdel="${i}">Delete</button></td></tr>`,
   );
   return html`<table class="bk"><thead><tr><th>Preset</th><th class="w">Made from</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
 }
@@ -253,7 +254,7 @@ function presetsPageHtml() {
   h = others.length
     ? html`${h}<div class="toolbar"><select class="btn" id="psSource" aria-label="Server to copy from">${others.map((s) => html`<option value="${s.id}" ${s.id === presetState.source ? 'selected' : ''}>${s.name}</option>`)}</select><button type="button" class="btn" id="psCopy">Show the changes</button></div>`
     : html`${h}<div class="help">There's no other server to copy from.</div>`;
-  h = html`${h}<h2>Presets</h2>${presetListHtml()}\n  <div class="toolbar"><input type="text" id="psName" aria-label="Preset name" placeholder="Name for a new preset, e.g. Relaxed PvE" maxlength="60" autocomplete="off"><button type="button" class="btn" id="psSave">Save this server's settings as a preset</button></div>`;
+  h = html`${h}<h2>Presets</h2>${presetListHtml()}\n  <div class="toolbar"><input type="text" id="psName" aria-label="Preset name" placeholder="Name for a new preset, e.g. Relaxed PvE" maxlength="60" autocomplete="off"><button type="button" class="btn" id="psSave">Save this server's settings as a preset</button><button type="button" class="btn" id="psImport" title="Add a preset from a file exported here or on another Supply Crate">Import a preset file…</button><input type="file" id="psImportFile" accept=".json,application/json" hidden></div>`;
   if (changedFiles().length)
     h = html`${h}<div class="help">The preset takes the settings as they are here now, including changes you haven't saved yet.</div>`;
   return h;
@@ -308,11 +309,7 @@ async function savePreset() {
     $must('#psName').focus();
     return;
   }
-  if (
-    presetState.presets?.some((p) => p.name.toLowerCase() === name.toLowerCase()) &&
-    !(await askToConfirm(`There's already a preset called ${name}. Replace it?`, { ok: 'Replace' }))
-  )
-    return;
+  if (!(await okToReplace(name))) return;
   const source = openServerName();
   try {
     const j = await apiPut(apiPath('presets'), {
@@ -325,6 +322,43 @@ async function savePreset() {
     render();
   } catch (err) {
     toast("Couldn't save the preset: " + errorMessage(err), true);
+  }
+}
+/**
+ * Whether a preset called NAME may be saved: yes when there is none of that name (any case), else ask.
+ * @param {string} name
+ * @returns {Promise<boolean>}
+ */
+async function okToReplace(name) {
+  const k = name.trim().toLowerCase();
+  if (!presetState.presets?.some((p) => p.name.toLowerCase() === k)) return true;
+  return askToConfirm(`There's already a preset called ${name.trim()}. Replace it?`, { ok: 'Replace' });
+}
+/**
+ * Add the preset in a file the user picked (asking before replacing one of the same name). The manager checks it
+ * as any preset and leaves out what is never copied; the message says how many settings that was.
+ * @param {File} file
+ */
+async function importPreset(file) {
+  let p;
+  try {
+    p = presetFromFile(await file.text());
+  } catch (err) {
+    toast(`Couldn't import ${file.name}: ${errorMessage(err)}`, true);
+    return;
+  }
+  if (!(await okToReplace(p.name))) return;
+  try {
+    const j = await apiPut(apiPath('presets'), p);
+    takePresetsAnswer(j);
+    const left = p.settings.length - j.preset.settings.length;
+    toast(
+      `Imported the preset ${j.preset.name} (${j.preset.settings.length} settings).` +
+        (left > 0 ? ` ${left} left out: passwords, ports and the like are never part of a preset.` : ''),
+    );
+    render();
+  } catch (err) {
+    toast(`Couldn't import ${file.name}: ${errorMessage(err)}`, true);
   }
 }
 /**
@@ -387,6 +421,15 @@ function wirePresetsPage() {
     b.onclick = () => showChanges(p.settings, `the preset ${p.name}`);
   }
   for (const b of $$('[data-psdel]')) b.onclick = () => deletePreset(presets[Number(b.dataset.psdel)]);
+  for (const b of $$('[data-psexport]')) b.onclick = () => downloadPreset(presets[Number(b.dataset.psexport)]);
+  on('#psImport', () => $must('#psImportFile').click());
+  const pick = /** @type {HTMLInputElement | null} */ ($('#psImportFile'));
+  if (pick)
+    pick.onchange = () => {
+      const file = pick.files?.[0];
+      pick.value = '';
+      if (file) importPreset(file);
+    };
   for (const c of $$('[data-pstick]'))
     c.onchange = () => {
       const i = Number(c.dataset.pstick);

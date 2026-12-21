@@ -20,7 +20,8 @@ configure and back up all of them, from any PC on your network.
   mods.
 - **Clusters**: link servers so players can move between maps, with every file change shown first.
 - **Presets**: copy settings from one server to another, or keep a set of settings to use again; you see every
-  change before it is made.
+  change before it is made. Switch a server to a preset (such as a breeding weekend) and back in one go from the
+  header, and share presets as files.
 - **Players & RCON console**, live server log, the server's full launch line.
 - **Discord bot** (optional): `/status`, `/start`, `/stop`, `/restart` and `/save` from Discord, and alerts for
   crashes, restarts, updates, starts and stops.

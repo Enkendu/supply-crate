@@ -10148,6 +10148,20 @@ function isTypingIn(el) {
   if (el.isContentEditable || el instanceof HTMLTextAreaElement) return true;
   return el instanceof HTMLInputElement && ['text', 'search', 'password', 'email', 'url'].includes(el.type);
 }
+
+/**
+ * Let the browser download TEXT as a file called NAME.
+ * @param {string} name
+ * @param {string} text
+ * @param {string} [type]  its MIME type
+ */
+function downloadText(name, text, type = 'text/plain') {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
 /* ---------- Go to… (Ctrl+K): type a page or setting name, then Enter or a click goes there ---------- */
 
 
@@ -13445,13 +13459,7 @@ async function saveChangedFiles() {
  * @param {FileId[]} files
  */
 function downloadFiles(files) {
-  for (const f of files) {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([openFile(f).text()], { type: 'text/plain' }));
-    a.download = state.names[f] ?? f;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  }
+  for (const f of files) downloadText(state.names[f] ?? f, openFile(f).text());
   files.forEach((f) => (openFile(f).orig = openFile(f).text()));
   updateSaveButton();
   toast('Downloaded. Copy the files back into the server’s config folder (server.env goes next to compose.yaml).');
@@ -13690,6 +13698,70 @@ function initRemoveServer() {
     wire: wireRemovePage,
   });
 }
+/* ---------- presets as files: a saved preset written to a .json file to share, and a file read back in. The
+   manager checks an imported preset exactly as one saved on the Presets page, and drops what is never copied
+   (passwords, ports, the server name ...) again. ---------- */
+
+/** @import { PresetSetting } from './presets.js' */
+
+/** What a preset file says it is, so a different JSON file isn't taken for one. */
+const PRESET_FILE_KIND = 'supply-crate-preset';
+
+/**
+ * A preset as read from a file, before the manager checks it.
+ * @typedef {object} PresetFromFile
+ * @property {string} name
+ * @property {string} source
+ * @property {PresetSetting[]} settings
+ */
+
+/**
+ * The text of a preset file.
+ * @param {{ name: string, source: string, saved: number, settings: PresetSetting[] }} p
+ * @returns {string}
+ */
+function presetFileText(p) {
+  const { name, source, saved, settings } = p;
+  return JSON.stringify({ kind: PRESET_FILE_KIND, version: 1, name, source, saved, settings }, null, 1) + '\n';
+}
+
+/**
+ * A file name for preset NAME: "preset-" and the name's letters and digits.
+ * @param {string} name
+ * @returns {string}
+ */
+function presetFileName(name) {
+  const words = name.toLowerCase().match(/[a-z0-9]+/g) ?? [];
+  return `preset-${words.join('-') || 'unnamed'}.json`;
+}
+
+/**
+ * Read a preset file. Only its shape is checked here; the manager checks each setting when it is saved.
+ * @param {string} text
+ * @returns {PresetFromFile}
+ * @throws {Error} with a message for people when it isn't a preset file
+ */
+function presetFromFile(text) {
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new Error("This file isn't a preset file (it isn't JSON).");
+  }
+  if (!data || typeof data !== 'object' || data.kind !== PRESET_FILE_KIND)
+    throw new Error("This file isn't a Supply Crate preset file.");
+  if (typeof data.name !== 'string' || !data.name.trim()) throw new Error('The preset in this file has no name.');
+  if (!Array.isArray(data.settings)) throw new Error('The preset in this file has no settings.');
+  return { name: data.name, source: typeof data.source === 'string' ? data.source : '', settings: data.settings };
+}
+
+/**
+ * Download preset P as a file.
+ * @param {{ name: string, source: string, saved: number, settings: PresetSetting[] }} p
+ */
+function downloadPreset(p) {
+  downloadText(presetFileName(p.name), presetFileText(p), 'application/json');
+}
 /* ---------- presets and copying settings: from another server or a saved preset into the open server's files ---------- */
 
 /** @import { Html } from './html.js' */
@@ -13922,7 +13994,7 @@ function presetListHtml() {
   if (!presetState.presets.length) return html`<div class="help">No presets yet.</div>`;
   const rows = presetState.presets.map(
     (p, i) =>
-      html`<tr><td class="nm">${p.name}${activePreset()?.name === p.name ? html` <span class="tag uns">active</span>` : ''}</td><td>${p.source ? html`from ${p.source}` : ''}<div class="help">${new Date(p.saved * 1000).toLocaleString()} · ${p.settings.length} settings</div></td><td class="a"><button type="button" class="btn small" data-psshow="${i}">Show the changes</button> <button type="button" class="btn small" data-psdel="${i}">Delete</button></td></tr>`,
+      html`<tr><td class="nm">${p.name}${activePreset()?.name === p.name ? html` <span class="tag uns">active</span>` : ''}</td><td>${p.source ? html`from ${p.source}` : ''}<div class="help">${new Date(p.saved * 1000).toLocaleString()} · ${p.settings.length} settings</div></td><td class="a"><button type="button" class="btn small" data-psshow="${i}">Show the changes</button> <button type="button" class="btn small" data-psexport="${i}" title="Download this preset as a file to keep or share">Export</button> <button type="button" class="btn small" data-psdel="${i}">Delete</button></td></tr>`,
   );
   return html`<table class="bk"><thead><tr><th>Preset</th><th class="w">Made from</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
 }
@@ -13936,7 +14008,7 @@ function presetsPageHtml() {
   h = others.length
     ? html`${h}<div class="toolbar"><select class="btn" id="psSource" aria-label="Server to copy from">${others.map((s) => html`<option value="${s.id}" ${s.id === presetState.source ? 'selected' : ''}>${s.name}</option>`)}</select><button type="button" class="btn" id="psCopy">Show the changes</button></div>`
     : html`${h}<div class="help">There's no other server to copy from.</div>`;
-  h = html`${h}<h2>Presets</h2>${presetListHtml()}\n  <div class="toolbar"><input type="text" id="psName" aria-label="Preset name" placeholder="Name for a new preset, e.g. Relaxed PvE" maxlength="60" autocomplete="off"><button type="button" class="btn" id="psSave">Save this server's settings as a preset</button></div>`;
+  h = html`${h}<h2>Presets</h2>${presetListHtml()}\n  <div class="toolbar"><input type="text" id="psName" aria-label="Preset name" placeholder="Name for a new preset, e.g. Relaxed PvE" maxlength="60" autocomplete="off"><button type="button" class="btn" id="psSave">Save this server's settings as a preset</button><button type="button" class="btn" id="psImport" title="Add a preset from a file exported here or on another Supply Crate">Import a preset file…</button><input type="file" id="psImportFile" accept=".json,application/json" hidden></div>`;
   if (changedFiles().length)
     h = html`${h}<div class="help">The preset takes the settings as they are here now, including changes you haven't saved yet.</div>`;
   return h;
@@ -13991,11 +14063,7 @@ async function savePreset() {
     $must('#psName').focus();
     return;
   }
-  if (
-    presetState.presets?.some((p) => p.name.toLowerCase() === name.toLowerCase()) &&
-    !(await askToConfirm(`There's already a preset called ${name}. Replace it?`, { ok: 'Replace' }))
-  )
-    return;
+  if (!(await okToReplace(name))) return;
   const source = openServerName();
   try {
     const j = await apiPut(apiPath('presets'), {
@@ -14008,6 +14076,43 @@ async function savePreset() {
     render();
   } catch (err) {
     toast("Couldn't save the preset: " + errorMessage(err), true);
+  }
+}
+/**
+ * Whether a preset called NAME may be saved: yes when there is none of that name (any case), else ask.
+ * @param {string} name
+ * @returns {Promise<boolean>}
+ */
+async function okToReplace(name) {
+  const k = name.trim().toLowerCase();
+  if (!presetState.presets?.some((p) => p.name.toLowerCase() === k)) return true;
+  return askToConfirm(`There's already a preset called ${name.trim()}. Replace it?`, { ok: 'Replace' });
+}
+/**
+ * Add the preset in a file the user picked (asking before replacing one of the same name). The manager checks it
+ * as any preset and leaves out what is never copied; the message says how many settings that was.
+ * @param {File} file
+ */
+async function importPreset(file) {
+  let p;
+  try {
+    p = presetFromFile(await file.text());
+  } catch (err) {
+    toast(`Couldn't import ${file.name}: ${errorMessage(err)}`, true);
+    return;
+  }
+  if (!(await okToReplace(p.name))) return;
+  try {
+    const j = await apiPut(apiPath('presets'), p);
+    takePresetsAnswer(j);
+    const left = p.settings.length - j.preset.settings.length;
+    toast(
+      `Imported the preset ${j.preset.name} (${j.preset.settings.length} settings).` +
+        (left > 0 ? ` ${left} left out: passwords, ports and the like are never part of a preset.` : ''),
+    );
+    render();
+  } catch (err) {
+    toast(`Couldn't import ${file.name}: ${errorMessage(err)}`, true);
   }
 }
 /**
@@ -14070,6 +14175,15 @@ function wirePresetsPage() {
     b.onclick = () => showChanges(p.settings, `the preset ${p.name}`);
   }
   for (const b of $$('[data-psdel]')) b.onclick = () => deletePreset(presets[Number(b.dataset.psdel)]);
+  for (const b of $$('[data-psexport]')) b.onclick = () => downloadPreset(presets[Number(b.dataset.psexport)]);
+  on('#psImport', () => $must('#psImportFile').click());
+  const pick = /** @type {HTMLInputElement | null} */ ($('#psImportFile'));
+  if (pick)
+    pick.onchange = () => {
+      const file = pick.files?.[0];
+      pick.value = '';
+      if (file) importPreset(file);
+    };
   for (const c of $$('[data-pstick]'))
     c.onchange = () => {
       const i = Number(c.dataset.pstick);

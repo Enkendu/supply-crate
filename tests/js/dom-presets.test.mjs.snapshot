@@ -34,6 +34,7 @@ question:
 </td>
 <td class="a">
 <button type="button" class="btn small" data-psshow="0">Show the changes</button>
+<button type="button" class="btn small" data-psexport="0" title="Download this preset as a file to keep or share">Export</button>
 <button type="button" class="btn small" data-psdel="0">Delete</button>
 </td>
 </tr>
@@ -42,67 +43,68 @@ question:
 <div class="toolbar">
 <input type="text" id="psName" aria-label="Preset name" placeholder="Name for a new preset, e.g. Relaxed PvE" maxlength="60" autocomplete="off">
 <button type="button" class="btn" id="psSave">Save this server's settings as a preset</button>
+<button type="button" class="btn" id="psImport" title="Add a preset from a file exported here or on another Supply Crate">Import a preset file…</button>
+<input type="file" id="psImportFile" accept=".json,application/json" hidden="">
 </div>
 `;
 
 exports[`Presets: applying a preset changes the settings in the editor 3`] = `
-(view 2, changed:
-@@ -8,1 +8,2 @@
--<h2>Copy from another server</h2>
-+<h2>Changes from the preset Relaxed</h2>
-+<div class="help mb-6">Untick what you don't want. Applying changes the settings here in the editor; nothing is written until you click <b>Save</b>.</div>
-@@ -10,4 +11,2 @@
--<select class="btn" id="psSource" aria-label="Server to copy from">
--<option value="test-center">Test Center</option>
--</select>
--<button type="button" class="btn" id="psCopy">Show the changes</button>
-+<button type="button" class="btn small" id="psAll">Tick all</button>
-+<button type="button" class="btn small" id="psNone">Untick all</button>
-@@ -15,1 +14,0 @@
--<h2>Presets</h2>
-@@ -19,2 +17,0 @@
--<th>Preset</th>
--<th class="w">Made from</th>
-@@ -23,0 +19,3 @@
-+<th class="w">Setting</th>
-+<th>Now</th>
-+<th>After</th>
-@@ -27,2 +26,2 @@
--<td class="nm">Relaxed</td>
--<td>from Test Center<div class="help">1/15/2027, 7:00:00 AM · 3 settings</div>
-+<td class="shrink">
-+<input type="checkbox" data-pstick="0" aria-label="Apply Server tame limit" checked="">
-@@ -30,3 +29,1 @@
--<td class="a">
--<button type="button" class="btn small" data-psshow="0">Show the changes</button>
--<button type="button" class="btn small" data-psdel="0">Delete</button>
-+<td>Server tame limit<div class="help">GameUserSettings.ini · MaxTamedDinos</div>
-@@ -34,0 +31,6 @@
-+<td>
-+<code>5000</code>
-+</td>
-+<td>
-+<code>8000</code>
-+</td>
-@@ -35,0 +38,13 @@
-+<tr>
-+<td class="shrink">
-+<input type="checkbox" data-pstick="1" aria-label="Apply XP multiplier" checked="">
-+</td>
-+<td>XP multiplier<div class="help">GameUserSettings.ini · XPMultiplier</div>
-+</td>
-+<td>
-+<span class="help">not set</span>
-+</td>
-+<td>
-+<code>2</code>
-+</td>
-+</tr>
-@@ -38,2 +54,2 @@
--<input type="text" id="psName" aria-label="Preset name" placeholder="Name for a new preset, e.g. Relaxed PvE" maxlength="60" autocomplete="off">
--<button type="button" class="btn" id="psSave">Save this server's settings as a preset</button>
-+<button type="button" class="btn primary" id="psApply">Apply 2 changes</button>
-+<button type="button" class="btn" id="psClose">Cancel</button>
+header: test-island | [test-island] | Discord bot | Running | Players | Presets | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
+menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | *Presets* | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+toast: 
+question: 
+<h2 class="mt-4">Presets and copying settings</h2>
+<div class="note">Copy settings from another server, or keep this server's settings as a preset to use on any server later. You see every change first, and nothing is written until you click <b>Save</b>.
+  Passwords, ports, the server name, mods, RCON and cluster settings are never copied, and neither is server.env (launch options, the session name).</div>
+<h2>Changes from the preset Relaxed</h2>
+<div class="help mb-6">Untick what you don't want. Applying changes the settings here in the editor; nothing is written until you click <b>Save</b>.</div>
+<div class="toolbar">
+<button type="button" class="btn small" id="psAll">Tick all</button>
+<button type="button" class="btn small" id="psNone">Untick all</button>
+</div>
+<table class="bk">
+<thead>
+<tr>
+<th>
+</th>
+<th class="w">Setting</th>
+<th>Now</th>
+<th>After</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="shrink">
+<input type="checkbox" data-pstick="0" aria-label="Apply Server tame limit" checked="">
+</td>
+<td>Server tame limit<div class="help">GameUserSettings.ini · MaxTamedDinos</div>
+</td>
+<td>
+<code>5000</code>
+</td>
+<td>
+<code>8000</code>
+</td>
+</tr>
+<tr>
+<td class="shrink">
+<input type="checkbox" data-pstick="1" aria-label="Apply XP multiplier" checked="">
+</td>
+<td>XP multiplier<div class="help">GameUserSettings.ini · XPMultiplier</div>
+</td>
+<td>
+<span class="help">not set</span>
+</td>
+<td>
+<code>2</code>
+</td>
+</tr>
+</tbody>
+</table>
+<div class="toolbar">
+<button type="button" class="btn primary" id="psApply">Apply 2 changes</button>
+<button type="button" class="btn" id="psClose">Cancel</button>
+</div>
 `;
 
 exports[`Presets: applying a preset changes the settings in the editor 4`] = `
@@ -113,50 +115,23 @@ exports[`Presets: applying a preset changes the settings in the editor 4`] = `
 @@ -3,1 +3,1 @@
 -toast: 
 +toast: Changed 2 settings. Check them, then click Save to write them.
-@@ -41,0 +41,1 @@
+@@ -44,0 +44,1 @@
 +<div class="help">The preset takes the settings as they are here now, including changes you haven't saved yet.</div>
 `;
 
 exports[`Presets: applying a preset changes the settings in the editor 5`] = `
-(view 4, changed:
-@@ -8,29 +8,2 @@
--<h2>Copy from another server</h2>
--<div class="toolbar">
--<select class="btn" id="psSource" aria-label="Server to copy from">
--<option value="test-center">Test Center</option>
--</select>
--<button type="button" class="btn" id="psCopy">Show the changes</button>
--</div>
--<h2>Presets</h2>
--<table class="bk">
--<thead>
--<tr>
--<th>Preset</th>
--<th class="w">Made from</th>
--<th>
--</th>
--</tr>
--</thead>
--<tbody>
--<tr>
--<td class="nm">Relaxed</td>
--<td>from Test Center<div class="help">1/15/2027, 7:00:00 AM · 3 settings</div>
--</td>
--<td class="a">
--<button type="button" class="btn small" data-psshow="0">Show the changes</button>
--<button type="button" class="btn small" data-psdel="0">Delete</button>
--</td>
--</tr>
--</tbody>
--</table>
-+<h2>Changes from the preset Relaxed</h2>
-+<div class="note">Nothing to change: this server already has the same settings.</div>
-@@ -38,2 +11,1 @@
--<input type="text" id="psName" aria-label="Preset name" placeholder="Name for a new preset, e.g. Relaxed PvE" maxlength="60" autocomplete="off">
--<button type="button" class="btn" id="psSave">Save this server's settings as a preset</button>
-+<button type="button" class="btn" id="psClose">Close</button>
-@@ -41,1 +13,0 @@
--<div class="help">The preset takes the settings as they are here now, including changes you haven't saved yet.</div>
+header: test-island | [test-island] | Discord bot | Running | Players | Presets | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo | Save (1 file)
+menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | *Presets* | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+toast: Changed 2 settings. Check them, then click Save to write them.
+question: 
+<h2 class="mt-4">Presets and copying settings</h2>
+<div class="note">Copy settings from another server, or keep this server's settings as a preset to use on any server later. You see every change first, and nothing is written until you click <b>Save</b>.
+  Passwords, ports, the server name, mods, RCON and cluster settings are never copied, and neither is server.env (launch options, the session name).</div>
+<h2>Changes from the preset Relaxed</h2>
+<div class="note">Nothing to change: this server already has the same settings.</div>
+<div class="toolbar">
+<button type="button" class="btn" id="psClose">Close</button>
+</div>
 `;
 
 exports[`Presets: applying a preset changes the settings in the editor 6`] = `
@@ -173,7 +148,7 @@ exports[`Presets: save, replace and delete a preset 10`] = `
 
 exports[`Presets: save, replace and delete a preset 11`] = `
 (view 7, changed:
-@@ -16,21 +16,1 @@
+@@ -16,22 +16,1 @@
 -<table class="bk">
 -<thead>
 -<tr>
@@ -190,6 +165,7 @@ exports[`Presets: save, replace and delete a preset 11`] = `
 -</td>
 -<td class="a">
 -<button type="button" class="btn small" data-psshow="0">Show the changes</button>
+-<button type="button" class="btn small" data-psexport="0" title="Download this preset as a file to keep or share">Export</button>
 -<button type="button" class="btn small" data-psdel="0">Delete</button>
 -</td>
 -</tr>
@@ -237,6 +213,7 @@ question:
 </td>
 <td class="a">
 <button type="button" class="btn small" data-psshow="0">Show the changes</button>
+<button type="button" class="btn small" data-psexport="0" title="Download this preset as a file to keep or share">Export</button>
 <button type="button" class="btn small" data-psdel="0">Delete</button>
 </td>
 </tr>
@@ -245,6 +222,8 @@ question:
 <div class="toolbar">
 <input type="text" id="psName" aria-label="Preset name" placeholder="Name for a new preset, e.g. Relaxed PvE" maxlength="60" autocomplete="off">
 <button type="button" class="btn" id="psSave">Save this server's settings as a preset</button>
+<button type="button" class="btn" id="psImport" title="Add a preset from a file exported here or on another Supply Crate">Import a preset file…</button>
+<input type="file" id="psImportFile" accept=".json,application/json" hidden="">
 </div>
 `;
 
@@ -404,6 +383,7 @@ question:
 </td>
 <td class="a">
 <button type="button" class="btn small" data-psshow="0">Show the changes</button>
+<button type="button" class="btn small" data-psexport="0" title="Download this preset as a file to keep or share">Export</button>
 <button type="button" class="btn small" data-psdel="0">Delete</button>
 </td>
 </tr>
@@ -412,67 +392,68 @@ question:
 <div class="toolbar">
 <input type="text" id="psName" aria-label="Preset name" placeholder="Name for a new preset, e.g. Relaxed PvE" maxlength="60" autocomplete="off">
 <button type="button" class="btn" id="psSave">Save this server's settings as a preset</button>
+<button type="button" class="btn" id="psImport" title="Add a preset from a file exported here or on another Supply Crate">Import a preset file…</button>
+<input type="file" id="psImportFile" accept=".json,application/json" hidden="">
 </div>
 `;
 
 exports[`Presets: show and apply some of a preset, copy from another server, and close without changes 3`] = `
-(view 2, changed:
-@@ -8,1 +8,2 @@
--<h2>Copy from another server</h2>
-+<h2>Changes from the preset Relaxed</h2>
-+<div class="help mb-6">Untick what you don't want. Applying changes the settings here in the editor; nothing is written until you click <b>Save</b>.</div>
-@@ -10,4 +11,2 @@
--<select class="btn" id="psSource" aria-label="Server to copy from">
--<option value="test-center">Test Center</option>
--</select>
--<button type="button" class="btn" id="psCopy">Show the changes</button>
-+<button type="button" class="btn small" id="psAll">Tick all</button>
-+<button type="button" class="btn small" id="psNone">Untick all</button>
-@@ -15,1 +14,0 @@
--<h2>Presets</h2>
-@@ -19,2 +17,0 @@
--<th>Preset</th>
--<th class="w">Made from</th>
-@@ -23,0 +19,3 @@
-+<th class="w">Setting</th>
-+<th>Now</th>
-+<th>After</th>
-@@ -27,2 +26,2 @@
--<td class="nm">Relaxed</td>
--<td>from Test Center<div class="help">1/15/2027, 7:00:00 AM · 3 settings</div>
-+<td class="shrink">
-+<input type="checkbox" data-pstick="0" aria-label="Apply Server tame limit" checked="">
-@@ -30,3 +29,1 @@
--<td class="a">
--<button type="button" class="btn small" data-psshow="0">Show the changes</button>
--<button type="button" class="btn small" data-psdel="0">Delete</button>
-+<td>Server tame limit<div class="help">GameUserSettings.ini · MaxTamedDinos</div>
-@@ -34,0 +31,6 @@
-+<td>
-+<code>5000</code>
-+</td>
-+<td>
-+<code>8000</code>
-+</td>
-@@ -35,0 +38,13 @@
-+<tr>
-+<td class="shrink">
-+<input type="checkbox" data-pstick="1" aria-label="Apply XP multiplier" checked="">
-+</td>
-+<td>XP multiplier<div class="help">GameUserSettings.ini · XPMultiplier</div>
-+</td>
-+<td>
-+<span class="help">not set</span>
-+</td>
-+<td>
-+<code>2</code>
-+</td>
-+</tr>
-@@ -38,2 +54,2 @@
--<input type="text" id="psName" aria-label="Preset name" placeholder="Name for a new preset, e.g. Relaxed PvE" maxlength="60" autocomplete="off">
--<button type="button" class="btn" id="psSave">Save this server's settings as a preset</button>
-+<button type="button" class="btn primary" id="psApply">Apply 2 changes</button>
-+<button type="button" class="btn" id="psClose">Cancel</button>
+header: test-island | [test-island] | Discord bot | Running | Players | Presets | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
+menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | *Presets* | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+toast: 
+question: 
+<h2 class="mt-4">Presets and copying settings</h2>
+<div class="note">Copy settings from another server, or keep this server's settings as a preset to use on any server later. You see every change first, and nothing is written until you click <b>Save</b>.
+  Passwords, ports, the server name, mods, RCON and cluster settings are never copied, and neither is server.env (launch options, the session name).</div>
+<h2>Changes from the preset Relaxed</h2>
+<div class="help mb-6">Untick what you don't want. Applying changes the settings here in the editor; nothing is written until you click <b>Save</b>.</div>
+<div class="toolbar">
+<button type="button" class="btn small" id="psAll">Tick all</button>
+<button type="button" class="btn small" id="psNone">Untick all</button>
+</div>
+<table class="bk">
+<thead>
+<tr>
+<th>
+</th>
+<th class="w">Setting</th>
+<th>Now</th>
+<th>After</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="shrink">
+<input type="checkbox" data-pstick="0" aria-label="Apply Server tame limit" checked="">
+</td>
+<td>Server tame limit<div class="help">GameUserSettings.ini · MaxTamedDinos</div>
+</td>
+<td>
+<code>5000</code>
+</td>
+<td>
+<code>8000</code>
+</td>
+</tr>
+<tr>
+<td class="shrink">
+<input type="checkbox" data-pstick="1" aria-label="Apply XP multiplier" checked="">
+</td>
+<td>XP multiplier<div class="help">GameUserSettings.ini · XPMultiplier</div>
+</td>
+<td>
+<span class="help">not set</span>
+</td>
+<td>
+<code>2</code>
+</td>
+</tr>
+</tbody>
+</table>
+<div class="toolbar">
+<button type="button" class="btn primary" id="psApply">Apply 2 changes</button>
+<button type="button" class="btn" id="psClose">Cancel</button>
+</div>
 `;
 
 exports[`Presets: show and apply some of a preset, copy from another server, and close without changes 4`] = `
@@ -518,6 +499,6 @@ exports[`Presets: show and apply some of a preset, copy from another server, and
 @@ -3,1 +3,1 @@
 -toast: 
 +toast: Changed 1 setting. Check them, then click Save to write them.
-@@ -41,0 +41,1 @@
+@@ -44,0 +44,1 @@
 +<div class="help">The preset takes the settings as they are here now, including changes you haven't saved yet.</div>
 `;

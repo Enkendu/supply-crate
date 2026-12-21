@@ -462,6 +462,8 @@ question:
 <div class="toolbar">
 <input type="text" id="psName" aria-label="Preset name" placeholder="Name for a new preset, e.g. Relaxed PvE" maxlength="60" autocomplete="off">
 <button type="button" class="btn" id="psSave">Save this server's settings as a preset</button>
+<button type="button" class="btn" id="psImport" title="Add a preset from a file exported here or on another Supply Crate">Import a preset file…</button>
+<input type="file" id="psImportFile" accept=".json,application/json" hidden="">
 </div>
 `;
 
@@ -5371,6 +5373,8 @@ question:
 <div class="toolbar">
 <input type="text" id="psName" aria-label="Preset name" placeholder="Name for a new preset, e.g. Relaxed PvE" maxlength="60" autocomplete="off">
 <button type="button" class="btn" id="psSave">Save this server's settings as a preset</button>
+<button type="button" class="btn" id="psImport" title="Add a preset from a file exported here or on another Supply Crate">Import a preset file…</button>
+<input type="file" id="psImportFile" accept=".json,application/json" hidden="">
 </div>
 `;
 
