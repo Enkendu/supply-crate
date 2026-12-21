@@ -2435,6 +2435,7 @@ summary {
     <select class="btn" id="serverSel" hidden title="Choose a server"></select>
     <button type="button" class="btn phone" id="btnDiscord" hidden title="Control your servers from Discord">Discord bot</button>
     <span class="chip" id="srvState" hidden></span>
+    <span class="chip bad" id="diskWarn" hidden></span>
   </div>
   <span class="sp"></span>
   <div class="hgroup page-buttons" id="viewButtons">
@@ -5784,6 +5785,130 @@ function wireUndoCleanup() {
   const keep = /** @type {HTMLSelectElement | null} */ ($('#ucKeep'));
   if (keep) keep.onchange = () => saveCleanup({ keep: Number(keep.value) });
 }
+/* ---------- disk and memory: the Backups page's "Disk and memory" section (free space on the servers' drive,
+   the PC's free memory, each running server's memory use) and the header's low disk space warning ---------- */
+
+/** @import { Html } from './html.js' */
+
+/** @typedef {{ free: number, total: number }} Space */
+/** @typedef {{ free: number, total: number, level: number }} LowDisk */
+/**
+ * GET /api/resources.
+ * @typedef {{ disk: Space | null, diskGb: number, memory: Space | null,
+ *   servers: { id: string, name: string, memory: number }[], docker: boolean }} Resources
+ */
+
+const GIB = 1024 ** 3;
+const RELOAD_AFTER_MS = 60000;
+const NEED_PER_SERVER_GB = 12;
+
+const resourcesState = {
+  /** @type {Resources | null} */ data: null,
+  error: '',
+  loadedAt: 0,
+};
+
+/**
+ * A size in bytes as GB with one decimal (binary GB, as the manager's alerts count them).
+ * @param {number} n
+ * @returns {string}
+ */
+function formatGb(n) {
+  return (n / GIB).toFixed(1) + ' GB';
+}
+
+/**
+ * The drive and memory rows of the table.
+ * @param {Resources} d
+ * @returns {Html[]}
+ */
+function machineRowsHtml(d) {
+  const low = d.disk && d.disk.free < d.diskGb * GIB;
+  const free = d.disk ? `${formatGb(d.disk.free)} free of ${formatGb(d.disk.total)}` : 'Couldn’t read the drive';
+  const disk = low ? html`<td class="text-bad">${free}</td>` : html`<td>${free}</td>`;
+  const mem = d.memory
+    ? html`<td>${formatGb(d.memory.free)} available of ${formatGb(d.memory.total)}</td>`
+    : html`<td>Couldn’t read the memory</td>`;
+  return [html`<tr><td>Servers’ drive</td>${disk}</tr>`, html`<tr><td>Memory</td>${mem}</tr>`];
+}
+
+/**
+ * The section's content for the loaded answer.
+ * @param {Resources} d
+ * @returns {Html}
+ */
+function resourcesTableHtml(d) {
+  const servers = d.servers.map((s) => html`<tr><td>${s.name}</td><td>${formatGb(s.memory)} in use</td></tr>`);
+  const none = d.docker ? 'No server is running.' : 'Docker didn’t answer, so the servers’ memory use is unknown.';
+  const rows = [...machineRowsHtml(d), ...servers];
+  if (!d.servers.length) rows.push(html`<tr><td colspan="2" class="help">${none}</td></tr>`);
+  const lowMem = d.memory && d.memory.free < NEED_PER_SERVER_GB * GIB;
+  const notes = [
+    d.disk && d.disk.free < d.diskGb * GIB
+      ? html`<div class="note bad">Less than ${d.diskGb} GB free on the servers’ drive. Saves, backups and updates need room: delete old backups or undo points, or free space elsewhere on the drive.</div>`
+      : '',
+    lowMem
+      ? html`<div class="note warn">Less than ${NEED_PER_SERVER_GB} GB of memory available: starting another server could run the PC out of memory.</div>`
+      : '',
+  ];
+  return html`<table class="bk"><tbody>${rows}</tbody></table>${notes}<div class="help">The warning level (now ${d.diskGb} GB) and its Discord alert are set on the Discord bot page.</div>`;
+}
+
+/** @returns {Html} the section's content as it stands */
+function resourcesBodyHtml() {
+  if (resourcesState.error) return html`<div class="note bad">${resourcesState.error}</div>`;
+  if (!resourcesState.data) return html`<span class="help">Loading…</span>`;
+  return resourcesTableHtml(resourcesState.data);
+}
+
+/** @returns {Html} the "Disk and memory" section (filled in once loaded) */
+function diskMemoryHtml() {
+  return html`<h2>Disk and memory <span class="help">for all servers</span> <button type="button" class="btn small" id="dmReload">Refresh</button></h2><div id="dmBody">${resourcesBodyHtml()}</div>`;
+}
+
+/** Show the section's content again. */
+function showResources() {
+  const box = $('#dmBody');
+  if (box) setHtml(box, resourcesBodyHtml());
+}
+
+/** Ask the manager for the disk and memory figures, then show them. */
+async function loadResources() {
+  resourcesState.loadedAt = Date.now();
+  resourcesState.error = '';
+  try {
+    resourcesState.data = await apiGet(apiPath('resources'));
+  } catch (err) {
+    resourcesState.data = null;
+    resourcesState.error = 'Couldn’t read the disk and memory figures: ' + errorMessage(err);
+  }
+  showResources();
+}
+
+/** Wire the section: load the figures when they are missing or more than a minute old. */
+function wireDiskMemory() {
+  const reload = $('#dmReload');
+  if (!reload) return;
+  reload.onclick = () => {
+    resourcesState.data = null;
+    showResources();
+    loadResources();
+  };
+  if (!resourcesState.data || Date.now() - resourcesState.loadedAt > RELOAD_AFTER_MS) loadResources();
+}
+
+/**
+ * Show or hide the header's low disk space warning (from GET /api/servers).
+ * @param {LowDisk | null | undefined} low
+ */
+function showLowDisk(low) {
+  const chip = $('#diskWarn');
+  if (!chip) return;
+  chip.hidden = !low;
+  if (!low) return;
+  chip.textContent = 'Low disk: ' + formatGb(low.free) + ' free';
+  chip.title = `Less than ${formatGb(low.level)} free on the servers’ drive. Saves, backups and updates need room.`;
+}
 /* ---------- worlds to import, shared by the new-server wizard and the Backups page. This module owns the list;
    the pages read it through the functions below ---------- */
 
@@ -6120,6 +6245,7 @@ function backupsPageHtml() {
   let h = html`${currentWorldHtml(backupsState.data, busy)}${backupSectionsHtml(backupsState.data.items, busy)}`;
   h = html`${h}<h2>Space used <span class="help">in this server’s folder</span></h2>${spaceUsedHtml(backupsState.data.items)}`;
   h = html`${h}<h2>Clean up undo points <span class="help">off unless you switch it on</span></h2>${undoCleanupHtml()}`;
+  h = html`${h}${diskMemoryHtml()}`;
   h = html`${h}${importSectionHtml()}`;
   h = html`${h}<div class="note mt-18">A restore never deletes anything: the current world is moved to <code>saves-set-aside/</code> in the server folder and shows up above under <b>Undo points</b>, where it stays until you delete it (or the clean-up does, if you switch it on). Backups live in <code>data/backup/</code>; arkmanager removes the oldest ones when they pass <code>MAX_BACKUP_SIZE_MB</code> in compose.yaml.</div>`;
   h = html`${h}<div class="toolbar mt-22"><button type="button" class="btn small danger" id="bkRemove">Remove this server…</button><span class="help">Takes it out of the manager and moves its folder to Archive/. Nothing is deleted.</span></div>`;
@@ -6204,6 +6330,7 @@ function wireBackupsPage() {
   listen('#bkDelOld', 'click', deleteOlderUndoPoints);
   wireImportSection();
   wireUndoCleanup();
+  wireDiskMemory();
   listen('#bkImportJump', 'click', jumpToImport);
   listen('#bkRemove', 'click', () => goToPage(REMOVE_PAGE));
 }
@@ -7393,6 +7520,7 @@ async function initServerMode() {
   }
   state.mode = 'api';
   state.servers = j.servers;
+  showLowDisk(j.lowDisk);
   ['openDir', 'openFiles'].forEach((id) => ($must('#' + id).hidden = true));
   [
     'serverSel',
@@ -7593,6 +7721,7 @@ async function refreshServerStatus() {
   try {
     const j = await apiGet(apiPath('servers'));
     state.servers = j.servers;
+    showLowDisk(j.lowDisk);
   } catch {
     return;
   }
@@ -8395,6 +8524,8 @@ function wireTimedMessages(save) {
  * @property {boolean} starts
  * @property {boolean} stops
  * @property {boolean} manualRestarts
+ * @property {boolean} lowDisk  low disk space alerts (off until switched on)
+ * @property {number} diskGb  the low disk space warning level
  */
 /**
  * One line of Recent activity (sid '' for the manager itself), with the end of the server log for a crash.
@@ -8727,6 +8858,17 @@ function scheduleCardHtml(x) {
   )}`;
   return html`${h}</div>`;
 }
+/** The low disk space warning's choices, in GB (as the manager allows them). */
+const DISK_LEVELS = [5, 10, 20, 30, 50, 100];
+/**
+ * The low disk space warning level.
+ * @param {number} gb
+ * @returns {Html}
+ */
+function diskLevelHtml(gb) {
+  const opts = DISK_LEVELS.map((v) => html`<option value="${v}" ${v === gb ? 'selected' : ''}>under ${v} GB</option>`);
+  return html`<select class="btn" id="scDiskGb" aria-label="Low disk space warning level">${opts}</select>`;
+}
 /**
  * The Discord alert switches (one per kind of alert), for the Discord bot page.
  * @returns {Html}
@@ -8764,6 +8906,11 @@ function scheduleAlertsHtml() {
     'When someone starts, stops or restarts a server by hand: in the manager, or with the bot’s /start and /stop.',
     html`${sw('starts', a.starts, 'Starts')}${sw('stops', a.stops, 'Stops')}${sw('manualRestarts', a.manualRestarts, 'Restarts')}`,
   )}`;
+  h = html`${h}${row(
+    'Low disk space',
+    'When less free space than this is left on the servers’ drive (looked at every 5 minutes). The page header shows a warning too, whether this is on or not.',
+    html`${sw('lowDisk', a.lowDisk, 'Low disk space')}${diskLevelHtml(a.diskGb)}`,
+  )}`;
   if (!d.discord.alertChannel)
     h = html`${h}<div class="note warn">No channel yet: alerts are only listed in the manager until you give a channel ID.</div>`;
   const fail = (d.events || []).find((e) => !e.sid && /Discord/.test(e.text) && d.now - e.t < 86400);
@@ -8786,6 +8933,8 @@ function wireScheduleAlerts() {
     }
   };
   $$('#dcAlerts [data-al]').forEach((el) => (el.onchange = () => save({ [el.dataset.al ?? '']: el.checked })));
+  const dg = $('#scDiskGb');
+  if (dg) dg.onchange = () => save({ diskGb: dg.value });
   const cs = $('#scChSave');
   if (cs) cs.onclick = () => save({ channelId: $must('#scCh').value });
   const ch = $('#scCh');

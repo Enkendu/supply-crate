@@ -11,6 +11,7 @@ const REPO = new URL('../../', import.meta.url);
 /** The fake manager's "now" (seconds since 1970): its times are this or a bit before. */
 export const NOW = 1_800_000_000;
 const SERVER = 'test-island';
+const GIB = 1024 ** 3;
 
 const GUS = `[ServerSettings]
 DifficultyOffset=1.000000
@@ -278,7 +279,14 @@ const GET = {
   }),
   presets: PRESETS,
   'console-buttons': () => ({ buttons: [{ label: 'Noon', command: 'SetTimeOfDay 12:00' }] }),
-  servers: () => ({ servers, docker: true }),
+  servers: () => ({ servers, docker: true, lowDisk: null }),
+  resources: () => ({
+    disk: { free: 412 * GIB, total: 1000 * GIB },
+    diskGb: 20,
+    memory: { free: 30 * GIB, total: 64 * GIB },
+    servers: [{ id: SERVER, name: 'Test Island', memory: 9.5 * GIB }],
+    docker: true,
+  }),
   [`servers/${SERVER}/files`]: () => ({
     files: { G: GUS, M: GAME, env: ENV },
     names: { G: 'GameUserSettings.ini', M: 'Game.ini', env: 'server.env' },
@@ -378,6 +386,8 @@ const GET = {
       starts: true,
       stops: true,
       manualRestarts: true,
+      lowDisk: false,
+      diskGb: 20,
     },
     discord: { hasToken: true, commandChannel: '100000000000000001', alertChannel: '100000000000000001' },
     servers: servers.map(scheduleOf),
@@ -541,3 +551,4 @@ export async function startFakeManager({ api = true, answers = {} } = {}) {
 }
 
 export const FIXTURE_FILES = { GUS, GAME, ENV };
+export { servers as FAKE_SERVERS };

@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from ... import module_command, schedules
+from ... import module_command, resources, schedules
 from ..app import App
 from ..base import SERVER, HandlerBase, Route, requested_by, warn_minutes
 from ..discovery import container_name, docker_states, read_env, servers
@@ -41,6 +41,13 @@ def server_summary(app: App, sid: str, states: dict[str, dict[str, str]] | None)
     }
 
 
+def low_disk_answer(app: App) -> dict[str, int] | None:
+    """{free, total, level} in bytes when the servers' drive has less free space than the warning level, else None."""
+    level = schedules.load()["alerts"]["diskGb"]
+    space = resources.low_disk(app.root, level)
+    return {"free": space["free"], "total": space["total"], "level": level * resources.GB} if space else None
+
+
 class ServerHandlers(HandlerBase):
     """Servers and their jobs: the server list, start, stop, restart, save, force stop."""
 
@@ -48,7 +55,7 @@ class ServerHandlers(HandlerBase):
         """Every server's summary, and whether Docker answers."""
         states = docker_states()
         out = [server_summary(self.app, sid, states) for sid in servers(self.root)]
-        return self.send_json(200, {"servers": out, "docker": states is not None})
+        return self.send_json(200, {"servers": out, "docker": states is not None, "lowDisk": low_disk_answer(self.app)})
 
     def job_status(self, sid: str) -> None:
         """A server's current or last job; also works after the server was removed (its folder is gone)."""

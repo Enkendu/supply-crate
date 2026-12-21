@@ -59,8 +59,15 @@ marked ✅ here with a short "_Done:_" note.
    (Steam/Epic IDs only, backup via `back_up_and_write_paths` to config-backups/, 409 before the first start);
    backups.SETTINGS_FILES restores them. Page: `editor/js/player-lists.js` on Players & console (names from the
    players online; item 8 can add more)._
-6. **Disk and memory watch.** Free disk space for the servers folder and each running server's memory use; a
+6. ✅ **Disk and memory watch.** Free disk space for the servers folder and each running server's memory use; a
    warning on the page and a Discord alert (its own switch) when free disk drops below a threshold.
+   _Done: `supply_crate/resources.py` (disk_space, memory_info from /proc/meminfo, container_memory from
+   `docker stats --no-stream`; the new-server check reads memory through it too). `GET /api/resources`
+   (`web/handlers/resources.py`); `GET /api/servers` has `lowDisk` (null, or free/total/level) for the header's
+   warning chip `#diskWarn`. Alert settings `lowDisk` (off by default) and `diskGb` (5-100, default 20);
+   `scheduler/diskwatch.py` DiskWatch looks every 5 minutes, one event per drop (posted in Discord only with
+   the switch on), again only after the drive was back above the level plus 1 GB. Page: "Disk and memory" on
+   the Backups page (`editor/js/disk-memory.js`); switch and level on the Discord bot page._
 7. **All-server actions.** Save all, Back up all and Restart all (staggered), through the normal per-server jobs:
    busy servers are skipped and each result is reported.
 8. **Player history.** Joins and leaves from the player polling; last seen and total playtime per player and a

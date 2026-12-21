@@ -78,6 +78,7 @@ AREAS = {  # handler module -> heading
     "mods": "Mods and the Steam Workshop",
     "discord": "Discord bot",
     "schedules": "Schedules and alerts",
+    "resources": "Disk and memory",
 }
 
 

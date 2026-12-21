@@ -25,7 +25,7 @@ exports[`Backups: a stopped server with nothing saved; a failed load can be trie
 +</span>
 +<span class="chip off">Stopped</span>
 +</div>
-@@ -7,1 +14,70 @@
+@@ -7,1 +14,92 @@
 -<button type="button" class="btn" id="bkReload">Try again</button>
 +<button type="button" class="btn primary" id="bkNow" disabled="">Back up now</button>
 +<span class="help">Writes a backup of the saved world.</span>
@@ -87,6 +87,28 @@ exports[`Backups: a stopped server with nothing saved; a failed load can be trie
 +<span class="help">Off: nothing is deleted automatically.</span>
 +</div>
 +<div class="help">Every undo point deleted this way is written to <code>manager-admin.log</code> and <code>saves-set-aside/HISTORY.txt</code>. The newest undo point, backups, ARK’s copies and the world itself are never deleted.</div>
++<h2>Disk and memory <span class="help">for all servers</span>
++<button type="button" class="btn small" id="dmReload">Refresh</button>
++</h2>
++<div id="dmBody">
++<table class="bk">
++<tbody>
++<tr>
++<td>Servers’ drive</td>
++<td>412.0 GB free of 1000.0 GB</td>
++</tr>
++<tr>
++<td>Memory</td>
++<td>30.0 GB available of 64.0 GB</td>
++</tr>
++<tr>
++<td>Test Island</td>
++<td>9.5 GB in use</td>
++</tr>
++</tbody>
++</table>
++<div class="help">The warning level (now 20 GB) and its Discord alert are set on the Discord bot page.</div>
++</div>
 +<h2>Import a world <span class="help">Bring in a world from another server, any server’s backup, or an old install in Archive/.</span>
 +</h2>
 +<div class="toolbar">
@@ -393,6 +415,28 @@ question:
 <span class="help">Off: nothing is deleted automatically.</span>
 </div>
 <div class="help">Every undo point deleted this way is written to <code>manager-admin.log</code> and <code>saves-set-aside/HISTORY.txt</code>. The newest undo point, backups, ARK’s copies and the world itself are never deleted.</div>
+<h2>Disk and memory <span class="help">for all servers</span>
+<button type="button" class="btn small" id="dmReload">Refresh</button>
+</h2>
+<div id="dmBody">
+<table class="bk">
+<tbody>
+<tr>
+<td>Servers’ drive</td>
+<td>412.0 GB free of 1000.0 GB</td>
+</tr>
+<tr>
+<td>Memory</td>
+<td>30.0 GB available of 64.0 GB</td>
+</tr>
+<tr>
+<td>Test Island</td>
+<td>9.5 GB in use</td>
+</tr>
+</tbody>
+</table>
+<div class="help">The warning level (now 20 GB) and its Discord alert are set on the Discord bot page.</div>
+</div>
 <h2>Import a world <span class="help">Bring in a world from another server, any server’s backup, or an old install in Archive/.</span>
 </h2>
 <div class="toolbar">
@@ -509,7 +553,7 @@ exports[`Backups: long lists show 8 rows until Show all; a busy server can’t r
 -<button type="button" class="btn small danger" data-bkdel="12" title="Permanently delete this undo point">Delete</button>
 +<button type="button" class="btn small" data-restore="12" disabled="">Restore</button>
 +<button type="button" class="btn small danger" data-bkdel="12" title="Permanently delete this undo point" disabled="">Delete</button>
-@@ -257,1 +258,1 @@
+@@ -279,1 +280,1 @@
 -<button type="button" class="btn" id="imOpen">Import a world…</button>
 +<button type="button" class="btn" id="imOpen" disabled="">Import a world…</button>
 `;
@@ -718,6 +762,28 @@ question:
 <span class="help">Off: nothing is deleted automatically.</span>
 </div>
 <div class="help">Every undo point deleted this way is written to <code>manager-admin.log</code> and <code>saves-set-aside/HISTORY.txt</code>. The newest undo point, backups, ARK’s copies and the world itself are never deleted.</div>
+<h2>Disk and memory <span class="help">for all servers</span>
+<button type="button" class="btn small" id="dmReload">Refresh</button>
+</h2>
+<div id="dmBody">
+<table class="bk">
+<tbody>
+<tr>
+<td>Servers’ drive</td>
+<td>412.0 GB free of 1000.0 GB</td>
+</tr>
+<tr>
+<td>Memory</td>
+<td>30.0 GB available of 64.0 GB</td>
+</tr>
+<tr>
+<td>Test Island</td>
+<td>9.5 GB in use</td>
+</tr>
+</tbody>
+</table>
+<div class="help">The warning level (now 20 GB) and its Discord alert are set on the Discord bot page.</div>
+</div>
 <h2>Import a world <span class="help">Bring in a world from another server, any server’s backup, or an old install in Archive/.</span>
 </h2>
 <div class="toolbar">
@@ -754,115 +820,135 @@ exports[`Backups: opening another server forgets the first one’s list 3`] = `
 `;
 
 exports[`Backups: opening another server forgets the first one’s list 4`] = `
-header: test-center | [test-center] | Discord bot | Running | Players | Presets | Settings | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
-menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | *Backups* | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
-toast: 
-question: 
-<h2 class="mt-4">Current world</h2>
-<div class="cur">
-<b>TheIsland.ark</b>
-<span>last saved Jan 15, 2027, 07:59 AM <span class="help">(just now)</span>
-</span>
-<span class="help">50.0 MB</span>
-<span class="grow">
-</span>
-<span class="chip run">Running</span>
-</div>
-<div class="toolbar">
-<button type="button" class="btn primary" id="bkNow">Back up now</button>
-<span class="help">Saves the world first (players keep playing), then writes a backup.</span>
-<span class="grow">
-</span>
-<button type="button" class="btn small" id="bkImportJump">Import a world…</button>
-<button type="button" class="btn small" id="bkReload">Refresh</button>
-</div>
-<h2>Backups <span class="help">World, players, tribes and mod data. arkmanager makes these on a timer and on every stop; “Back up now” adds one.</span>
-</h2>
-<table class="bk">
-<thead>
-<tr>
-<th>When</th>
-<th class="w">What</th>
-<th>Size</th>
-<th>
-</th>
-</tr>
-</thead>
-<tbody>
-<tr class="">
-<td>
-<div class="when">Jan 15, 2027, 07:59 AM</div>
-<div class="ago">just now</div>
-</td>
-<td class="w">
-<div class="nm">c-1</div>
-</td>
-<td class="sz">30.0 MB</td>
-<td class="a">
-<a class="btn small" href="api/servers/test-center/backups/download?id=c-1" download="" title="Download a copy to this device">Download</a>
-<button type="button" class="btn small" data-restore="0">Restore</button>
-</td>
-</tr>
-</tbody>
-</table>
-<h2>Space used <span class="help">in this server’s folder</span>
-</h2>
-<table class="bk">
-<thead>
-<tr>
-<th class="w">Kind</th>
-<th>How many</th>
-<th>Space</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Backups</td>
-<td>1</td>
-<td class="sz">30.0 MB</td>
-</tr>
-<tr>
-<td>
-<b>All</b>
-</td>
-<td>1</td>
-<td class="sz">
-<b>30.0 MB</b>
-</td>
-</tr>
-</tbody>
-</table>
-<h2>Clean up undo points <span class="help">off unless you switch it on</span>
-</h2>
-<div class="toolbar" id="bkCleanup">
-<label class="sw">
-<input type="checkbox" id="ucOn" aria-label="Delete older undo points automatically">
-<span>
-</span>
-</label>
-<span class="help">keep the newest</span>
-<select class="btn" id="ucKeep" aria-label="Undo points to keep">
-<option value="1">1</option>
-<option value="2">2</option>
-<option value="3" selected="">3</option>
-<option value="5">5</option>
-<option value="10">10</option>
-<option value="20">20</option>
-</select>
-<span class="help">Off: nothing is deleted automatically.</span>
-</div>
-<div class="help">Every undo point deleted this way is written to <code>manager-admin.log</code> and <code>saves-set-aside/HISTORY.txt</code>. The newest undo point, backups, ARK’s copies and the world itself are never deleted.</div>
-<h2>Import a world <span class="help">Bring in a world from another server, any server’s backup, or an old install in Archive/.</span>
-</h2>
-<div class="toolbar">
-<button type="button" class="btn" id="imOpen">Import a world…</button>
-<span class="help">Only worlds for TheIsland can go into this server.</span>
-</div>
-<div class="note mt-18">A restore never deletes anything: the current world is moved to <code>saves-set-aside/</code> in the server folder and shows up above under <b>Undo points</b>, where it stays until you delete it (or the clean-up does, if you switch it on). Backups live in <code>data/backup/</code>; arkmanager removes the oldest ones when they pass <code>MAX_BACKUP_SIZE_MB</code> in compose.yaml.</div>
-<div class="toolbar mt-22">
-<button type="button" class="btn small danger" id="bkRemove">Remove this server…</button>
-<span class="help">Takes it out of the manager and moves its folder to Archive/. Nothing is deleted.</span>
-</div>
+(view 2, changed:
+@@ -1,1 +1,1 @@
+-header: test-island | [test-island] | Discord bot | Running | Players | Presets | Settings | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
++header: test-center | [test-center] | Discord bot | Running | Players | Presets | Settings | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
+@@ -38,2 +38,2 @@
+-<div class="when">Jan 15, 2027, 07:00 AM</div>
+-<div class="ago">60 min ago</div>
++<div class="when">Jan 15, 2027, 07:59 AM</div>
++<div class="ago">just now</div>
+@@ -42,1 +42,1 @@
+-<div class="nm">backup-0</div>
++<div class="nm">c-1</div>
+@@ -46,1 +46,1 @@
+-<a class="btn small" href="api/servers/test-island/backups/download?id=backup-0" download="" title="Download a copy to this device">Download</a>
++<a class="btn small" href="api/servers/test-center/backups/download?id=c-1" download="" title="Download a copy to this device">Download</a>
+@@ -50,98 +50,0 @@
+-<tr class="">
+-<td>
+-<div class="when">Jan 15, 2027, 06:00 AM</div>
+-<div class="ago">2 h ago</div>
+-</td>
+-<td class="w">
+-<div class="nm">backup-1</div>
+-</td>
+-<td class="sz">30.0 MB</td>
+-<td class="a">
+-<a class="btn small" href="api/servers/test-island/backups/download?id=backup-1" download="" title="Download a copy to this device">Download</a>
+-<button type="button" class="btn small" data-restore="1">Restore</button>
+-</td>
+-</tr>
+-<tr class="">
+-<td>
+-<div class="when">Jan 15, 2027, 05:00 AM</div>
+-<div class="ago">3 h ago</div>
+-</td>
+-<td class="w">
+-<div class="nm">backup-2</div>
+-</td>
+-<td class="sz">30.0 MB</td>
+-<td class="a">
+-<a class="btn small" href="api/servers/test-island/backups/download?id=backup-2" download="" title="Download a copy to this device">Download</a>
+-<button type="button" class="btn small" data-restore="2">Restore</button>
+-</td>
+-</tr>
+-<tr class="">
+-<td>
+-<div class="when">Jan 15, 2027, 04:00 AM</div>
+-<div class="ago">4 h ago</div>
+-</td>
+-<td class="w">
+-<div class="nm">backup-3</div>
+-</td>
+-<td class="sz">30.0 MB</td>
+-<td class="a">
+-<a class="btn small" href="api/servers/test-island/backups/download?id=backup-3" download="" title="Download a copy to this device">Download</a>
+-<button type="button" class="btn small" data-restore="3">Restore</button>
+-</td>
+-</tr>
+-<tr class="">
+-<td>
+-<div class="when">Jan 15, 2027, 03:00 AM</div>
+-<div class="ago">5 h ago</div>
+-</td>
+-<td class="w">
+-<div class="nm">backup-4</div>
+-</td>
+-<td class="sz">30.0 MB</td>
+-<td class="a">
+-<a class="btn small" href="api/servers/test-island/backups/download?id=backup-4" download="" title="Download a copy to this device">Download</a>
+-<button type="button" class="btn small" data-restore="4">Restore</button>
+-</td>
+-</tr>
+-<tr class="">
+-<td>
+-<div class="when">Jan 15, 2027, 02:00 AM</div>
+-<div class="ago">6 h ago</div>
+-</td>
+-<td class="w">
+-<div class="nm">backup-5</div>
+-</td>
+-<td class="sz">30.0 MB</td>
+-<td class="a">
+-<a class="btn small" href="api/servers/test-island/backups/download?id=backup-5" download="" title="Download a copy to this device">Download</a>
+-<button type="button" class="btn small" data-restore="5">Restore</button>
+-</td>
+-</tr>
+-<tr class="">
+-<td>
+-<div class="when">Jan 15, 2027, 01:00 AM</div>
+-<div class="ago">7 h ago</div>
+-</td>
+-<td class="w">
+-<div class="nm">backup-6</div>
+-</td>
+-<td class="sz">30.0 MB</td>
+-<td class="a">
+-<a class="btn small" href="api/servers/test-island/backups/download?id=backup-6" download="" title="Download a copy to this device">Download</a>
+-<button type="button" class="btn small" data-restore="6">Restore</button>
+-</td>
+-</tr>
+-<tr class="">
+-<td>
+-<div class="when">Jan 15, 2027, 12:00 AM</div>
+-<div class="ago">8 h ago</div>
+-</td>
+-<td class="w">
+-<div class="nm">backup-7</div>
+-</td>
+-<td class="sz">30.0 MB</td>
+-<td class="a">
+-<a class="btn small" href="api/servers/test-island/backups/download?id=backup-7" download="" title="Download a copy to this device">Download</a>
+-<button type="button" class="btn small" data-restore="7">Restore</button>
+-</td>
+-</tr>
+@@ -150,3 +52,0 @@
+-<div class="toolbar">
+-<button type="button" class="btn small" data-more="backup">Show all 9</button>
+-</div>
+@@ -166,2 +65,2 @@
+-<td>9</td>
+-<td class="sz">270.0 MB</td>
++<td>1</td>
++<td class="sz">30.0 MB</td>
+@@ -173,1 +72,1 @@
+-<td>9</td>
++<td>1</td>
+@@ -175,1 +74,1 @@
+-<b>270.0 MB</b>
++<b>30.0 MB</b>
 `;
 
 exports[`Backups: opening another server forgets the first one’s list 5`] = `
@@ -1118,6 +1204,28 @@ question:
 <span class="help">Off: nothing is deleted automatically.</span>
 </div>
 <div class="help">Every undo point deleted this way is written to <code>manager-admin.log</code> and <code>saves-set-aside/HISTORY.txt</code>. The newest undo point, backups, ARK’s copies and the world itself are never deleted.</div>
+<h2>Disk and memory <span class="help">for all servers</span>
+<button type="button" class="btn small" id="dmReload">Refresh</button>
+</h2>
+<div id="dmBody">
+<table class="bk">
+<tbody>
+<tr>
+<td>Servers’ drive</td>
+<td>412.0 GB free of 1000.0 GB</td>
+</tr>
+<tr>
+<td>Memory</td>
+<td>30.0 GB available of 64.0 GB</td>
+</tr>
+<tr>
+<td>Test Island</td>
+<td>9.5 GB in use</td>
+</tr>
+</tbody>
+</table>
+<div class="help">The warning level (now 20 GB) and its Discord alert are set on the Discord bot page.</div>
+</div>
 <h2>Import a world <span class="help">Bring in a world from another server, any server’s backup, or an old install in Archive/.</span>
 </h2>
 <div class="toolbar">
@@ -1295,6 +1403,28 @@ question:
 <span class="help">Off: nothing is deleted automatically.</span>
 </div>
 <div class="help">Every undo point deleted this way is written to <code>manager-admin.log</code> and <code>saves-set-aside/HISTORY.txt</code>. The newest undo point, backups, ARK’s copies and the world itself are never deleted.</div>
+<h2>Disk and memory <span class="help">for all servers</span>
+<button type="button" class="btn small" id="dmReload">Refresh</button>
+</h2>
+<div id="dmBody">
+<table class="bk">
+<tbody>
+<tr>
+<td>Servers’ drive</td>
+<td>412.0 GB free of 1000.0 GB</td>
+</tr>
+<tr>
+<td>Memory</td>
+<td>30.0 GB available of 64.0 GB</td>
+</tr>
+<tr>
+<td>Test Island</td>
+<td>9.5 GB in use</td>
+</tr>
+</tbody>
+</table>
+<div class="help">The warning level (now 20 GB) and its Discord alert are set on the Discord bot page.</div>
+</div>
 <h2>Import a world <span class="help">Bring in a world from another server, any server’s backup, or an old install in Archive/.</span>
 </h2>
 <div class="toolbar">
@@ -1310,9 +1440,9 @@ question:
 
 exports[`Backups: the import section when looking for worlds fails, finds none, or the import is refused 3`] = `
 (view 2, changed:
-@@ -78,0 +78,1 @@
+@@ -100,0 +100,1 @@
 +<div class="note warn">Couldn’t look for worlds: Made-up refusal</div>
-@@ -79,2 +80,1 @@
+@@ -101,2 +102,1 @@
 -<button type="button" class="btn" id="imOpen">Import a world…</button>
 -<span class="help">Only worlds for TheIsland can go into this server.</span>
 +<button type="button" class="btn" id="imRetry">Try again</button>
@@ -1320,7 +1450,7 @@ exports[`Backups: the import section when looking for worlds fails, finds none, 
 
 exports[`Backups: the import section when looking for worlds fails, finds none, or the import is refused 4`] = `
 (view 3, changed:
-@@ -78,1 +78,13 @@
+@@ -100,1 +100,13 @@
 -<div class="note warn">Couldn’t look for worlds: Made-up refusal</div>
 +<div class="row">
 +<div>
@@ -1335,7 +1465,7 @@ exports[`Backups: the import section when looking for worlds fails, finds none, 
 +<div>
 +</div>
 +</div>
-@@ -80,1 +92,3 @@
+@@ -102,1 +114,3 @@
 -<button type="button" class="btn" id="imRetry">Try again</button>
 +<button type="button" class="btn primary" id="imGo" disabled="">Import</button>
 +<button type="button" class="btn" id="imClose">Cancel</button>
@@ -1348,10 +1478,10 @@ exports[`Backups: the import section when looking for worlds fails, finds none, 
 
 exports[`Backups: the import section when looking for worlds fails, finds none, or the import is refused 6`] = `
 (view 4, changed:
-@@ -81,1 +81,1 @@
+@@ -103,1 +103,1 @@
 -<div class="help">No other worlds for TheIsland found.</div>
 +<div class="help">2 worlds for TheIsland found.</div>
-@@ -86,0 +86,4 @@
+@@ -108,0 +108,4 @@
 +<optgroup label="Your servers">
 +<option value="server:test-center">Test Center: current world</option>
 +<option value="server:other">Other: current world</option>
@@ -1360,12 +1490,12 @@ exports[`Backups: the import section when looking for worlds fails, finds none, 
 
 exports[`Backups: the import section when looking for worlds fails, finds none, or the import is refused 7`] = `
 (view 6, changed:
-@@ -88,1 +88,1 @@
+@@ -110,1 +110,1 @@
 -<option value="server:other">Other: current world</option>
 +<option value="server:other" selected="">Other: current world</option>
-@@ -95,0 +95,1 @@
+@@ -117,0 +117,1 @@
 +<div class="note">Map <b>TheIsland</b> · saved Jan 15, 2027, 06:00 AM · 50.0 MB · 0 players, 0 tribes · classic save format · no mods</div>
-@@ -96,1 +97,1 @@
+@@ -118,1 +119,1 @@
 -<button type="button" class="btn primary" id="imGo" disabled="">Import</button>
 +<button type="button" class="btn primary" id="imGo">Import</button>
 `;
@@ -1396,7 +1526,7 @@ exports[`Backups: unsaved changes are asked about before a settings restore or a
 
 exports[`Backups: unsaved changes are asked about before a settings restore or an import 10`] = `
 (view 4, changed:
-@@ -111,0 +111,16 @@
+@@ -133,0 +133,16 @@
 +<div class="row">
 +<div>
 +<div class="lab">World</div>
@@ -1413,7 +1543,7 @@ exports[`Backups: unsaved changes are asked about before a settings restore or a
 +<div>
 +</div>
 +</div>
-@@ -112,2 +128,3 @@
+@@ -134,2 +150,3 @@
 -<button type="button" class="btn" id="imOpen">Import a world…</button>
 -<span class="help">Only worlds for TheIsland can go into this server.</span>
 +<button type="button" class="btn primary" id="imGo" disabled="">Import</button>
@@ -1423,12 +1553,12 @@ exports[`Backups: unsaved changes are asked about before a settings restore or a
 
 exports[`Backups: unsaved changes are asked about before a settings restore or an import 11`] = `
 (view 10, changed:
-@@ -120,1 +120,1 @@
+@@ -142,1 +142,1 @@
 -<option value="server:test-center">Test Center: current world</option>
 +<option value="server:test-center" selected="">Test Center: current world</option>
-@@ -127,0 +127,1 @@
+@@ -149,0 +149,1 @@
 +<div class="note">Map <b>TheIsland</b> · saved Jan 15, 2027, 06:00 AM · 50.0 MB · 0 players, 0 tribes · <b>world only</b>: no players or tribes in it · classic save format · no mods</div>
-@@ -128,1 +129,1 @@
+@@ -150,1 +151,1 @@
 -<button type="button" class="btn primary" id="imGo" disabled="">Import</button>
 +<button type="button" class="btn primary" id="imGo">Import</button>
 `;
@@ -1797,7 +1927,7 @@ exports[`Backups: unsaved changes are asked about before a settings restore or a
 
 exports[`Backups: unsaved changes are asked about before a settings restore or an import 21`] = `
 (view 13, changed:
-@@ -111,17 +111,0 @@
+@@ -133,17 +133,0 @@
 -<div class="row">
 -<div>
 -<div class="lab">World</div>
@@ -1815,7 +1945,7 @@ exports[`Backups: unsaved changes are asked about before a settings restore or a
 -</div>
 -</div>
 -<div class="note">Map <b>TheIsland</b> · saved Jan 15, 2027, 06:00 AM · 50.0 MB · 0 players, 0 tribes · <b>world only</b>: no players or tribes in it · classic save format · no mods</div>
-@@ -129,3 +112,2 @@
+@@ -151,3 +134,2 @@
 -<button type="button" class="btn primary" id="imGo">Import</button>
 -<button type="button" class="btn" id="imClose">Cancel</button>
 -<span class="help">The server warns players, saves and stops first. Your current world is moved to <code>saves-set-aside/</code> first (an undo point), never deleted.</span>
@@ -1947,6 +2077,28 @@ question:
 <span class="help">Off: nothing is deleted automatically.</span>
 </div>
 <div class="help">Every undo point deleted this way is written to <code>manager-admin.log</code> and <code>saves-set-aside/HISTORY.txt</code>. The newest undo point, backups, ARK’s copies and the world itself are never deleted.</div>
+<h2>Disk and memory <span class="help">for all servers</span>
+<button type="button" class="btn small" id="dmReload">Refresh</button>
+</h2>
+<div id="dmBody">
+<table class="bk">
+<tbody>
+<tr>
+<td>Servers’ drive</td>
+<td>412.0 GB free of 1000.0 GB</td>
+</tr>
+<tr>
+<td>Memory</td>
+<td>30.0 GB available of 64.0 GB</td>
+</tr>
+<tr>
+<td>Test Island</td>
+<td>9.5 GB in use</td>
+</tr>
+</tbody>
+</table>
+<div class="help">The warning level (now 20 GB) and its Discord alert are set on the Discord bot page.</div>
+</div>
 <h2>Import a world <span class="help">Bring in a world from another server, any server’s backup, or an old install in Archive/.</span>
 </h2>
 <div class="toolbar">

@@ -121,7 +121,7 @@ test('Backups: a stopped server with nothing saved; a failed load can be tried a
     assert.equal(page.$('#bkNow').disabled, true);
     assert.equal(page.$('#bkImportJump').disabled, false);
     assert.match(page.text(), /No backups yet\./);
-    assert.equal(page.document.querySelectorAll('#main h2').length, 5); // with Space used and Clean up
+    assert.equal(page.document.querySelectorAll('#main h2').length, 6); // with Space used, Clean up, Disk and memory
     assert.equal(page.document.querySelector('#bkDelOld'), null);
     assert.equal(page.$('#nav a[data-cat="Backups"] .n').textContent, '0');
     await page.click('#bkRemove');

@@ -66,6 +66,8 @@ import { timedMessagesHtml, wireTimedMessages } from './timed-messages.js';
  * @property {boolean} starts
  * @property {boolean} stops
  * @property {boolean} manualRestarts
+ * @property {boolean} lowDisk  low disk space alerts (off until switched on)
+ * @property {number} diskGb  the low disk space warning level
  */
 /**
  * One line of Recent activity (sid '' for the manager itself), with the end of the server log for a crash.
@@ -398,6 +400,17 @@ function scheduleCardHtml(x) {
   )}`;
   return html`${h}</div>`;
 }
+/** The low disk space warning's choices, in GB (as the manager allows them). */
+const DISK_LEVELS = [5, 10, 20, 30, 50, 100];
+/**
+ * The low disk space warning level.
+ * @param {number} gb
+ * @returns {Html}
+ */
+function diskLevelHtml(gb) {
+  const opts = DISK_LEVELS.map((v) => html`<option value="${v}" ${v === gb ? 'selected' : ''}>under ${v} GB</option>`);
+  return html`<select class="btn" id="scDiskGb" aria-label="Low disk space warning level">${opts}</select>`;
+}
 /**
  * The Discord alert switches (one per kind of alert), for the Discord bot page.
  * @returns {Html}
@@ -435,6 +448,11 @@ export function scheduleAlertsHtml() {
     'When someone starts, stops or restarts a server by hand: in the manager, or with the bot’s /start and /stop.',
     html`${sw('starts', a.starts, 'Starts')}${sw('stops', a.stops, 'Stops')}${sw('manualRestarts', a.manualRestarts, 'Restarts')}`,
   )}`;
+  h = html`${h}${row(
+    'Low disk space',
+    'When less free space than this is left on the servers’ drive (looked at every 5 minutes). The page header shows a warning too, whether this is on or not.',
+    html`${sw('lowDisk', a.lowDisk, 'Low disk space')}${diskLevelHtml(a.diskGb)}`,
+  )}`;
   if (!d.discord.alertChannel)
     h = html`${h}<div class="note warn">No channel yet: alerts are only listed in the manager until you give a channel ID.</div>`;
   const fail = (d.events || []).find((e) => !e.sid && /Discord/.test(e.text) && d.now - e.t < 86400);
@@ -457,6 +475,8 @@ export function wireScheduleAlerts() {
     }
   };
   $$('#dcAlerts [data-al]').forEach((el) => (el.onchange = () => save({ [el.dataset.al ?? '']: el.checked })));
+  const dg = $('#scDiskGb');
+  if (dg) dg.onchange = () => save({ diskGb: dg.value });
   const cs = $('#scChSave');
   if (cs) cs.onclick = () => save({ channelId: $must('#scCh').value });
   const ch = $('#scCh');

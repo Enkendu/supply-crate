@@ -2,9 +2,9 @@
 
 The parts (each in its own module here): ScheduleStore (settings and state), Alerter (events and Discord alerts),
 RestartLauncher and DailyRestarts (scheduled restarts), UpdateChecker (update checks), CrashGuard (crashes and
-crash loops), JobFollower (how the scheduler's jobs ended), TimedMessages (in-game messages) and UndoCleanup
-(the undo-point clean-up). The Scheduler builds them, calls them in a fixed order on each tick, and is what the
-manager and its page talk to.
+crash loops), JobFollower (how the scheduler's jobs ended), TimedMessages (in-game messages), UndoCleanup
+(the undo-point clean-up) and DiskWatch (low disk space). The Scheduler builds them, calls them in a fixed order
+on each tick, and is what the manager and its page talk to.
 """
 
 import json
@@ -14,9 +14,10 @@ import time
 from collections.abc import Callable
 from typing import Any
 
-from .. import discordapi, discordbot, workshop
+from .. import discordapi, discordbot, resources, workshop
 from ..dockercli import DockerCli
 from ..interfaces import Clock, DiscordApi, Docker, Steam, SystemClock
+from ..resources import Space
 from ..schedules import (
     Alerts,
     SchedulerState,
@@ -32,6 +33,7 @@ from ..settings import load_settings
 from .alerts import Alerter
 from .cleanup import UndoCleanup
 from .crashguard import CrashGuard
+from .diskwatch import DiskWatch
 from .jobs import JobFollower
 from .messages import TimedMessages
 from .protocol import SchedulerHost, job_running
@@ -49,6 +51,7 @@ class Scheduler:
         host: the manager's side (see SchedulerHost).
         log: where to write log lines (this module's logger if None).
         docker, discord, steam, clock: the outside world (see interfaces); the real ones unless given.
+        disk: free and total bytes of the servers' drive (the settings' servers folder unless given).
     """
 
     def __init__(
@@ -60,6 +63,7 @@ class Scheduler:
         discord: DiscordApi | None = None,
         steam: Steam | None = None,
         clock: Clock | None = None,
+        disk: Callable[[], Space | None] | None = None,
     ) -> None:
         self.host = host
         self.clock: Clock = clock or SystemClock()
@@ -86,6 +90,9 @@ class Scheduler:
         )
         self.messages = TimedMessages(self.store, host)
         self.cleanup = UndoCleanup(host)
+        self.disk = DiskWatch(
+            self.store, self.alerts, disk or (lambda: resources.disk_space(load_settings().servers_root))
+        )
         self.stop_flag = threading.Event()
         self.thread: threading.Thread | None = None
 
@@ -171,6 +178,7 @@ class Scheduler:
                 self.tick_server(sid, states.get(sid), now)
             except Exception:  # one server's problem must not stop the others' checks
                 logger.exception("%s: schedule check failed", sid)
+        self.disk.check(now)
         self.store.save_state()
 
     def tick_server(self, sid: str, state: str | None, now: float) -> None:

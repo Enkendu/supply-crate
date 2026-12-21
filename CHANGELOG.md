@@ -9,6 +9,12 @@ things work; the notes say so when it does.
 
 ### Added
 
+- Disk and memory: the Backups page has a "Disk and memory" section with the free space on the servers' drive,
+  the PC's available memory and the memory each running server uses (from docker stats), with a warning when the
+  drive is under the warning level or less than 12 GB of memory is left. The header shows "Low disk: … free" while
+  the drive is under the level. The level (5 to 100 GB, 20 by default) and a low disk space Discord alert (its own
+  switch, off by default) are on the Discord bot page; the manager looks every 5 minutes and alerts once each time
+  the drive drops under the level. New request `GET /api/resources`; `GET /api/servers` gains `lowDisk`.
 - Switch a server to a saved preset in one go: the header's new Presets button lists the presets; pick one, check
   the list of changes in the one dialog, and Switch saves the files straight away (backed up first, with the same
   changed-on-disk and save-format checks as Save). "Switch and restart now" also runs the normal safe restart. The

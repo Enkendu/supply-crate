@@ -23,6 +23,7 @@ import { openNewServerPage } from './new-server.js';
 import { followServerLog, openServerLog } from './server-log.js';
 import { setButtonText } from './icons.js';
 import { alertJobFinished, getJobAlertReady } from './job-alert.js';
+import { showLowDisk } from './disk-memory.js';
 import { changedFiles, toast, updateSaveButton, updateTabTitle } from './settings-pages.js';
 
 /** @import { CrashSigns, FileId, Job, ServerSummary } from './state.js' */
@@ -41,6 +42,7 @@ export async function initServerMode() {
   }
   state.mode = 'api';
   state.servers = j.servers;
+  showLowDisk(j.lowDisk);
   ['openDir', 'openFiles'].forEach((id) => ($must('#' + id).hidden = true));
   [
     'serverSel',
@@ -241,6 +243,7 @@ export async function refreshServerStatus() {
   try {
     const j = await apiGet(apiPath('servers'));
     state.servers = j.servers;
+    showLowDisk(j.lowDisk);
   } catch {
     return;
   }

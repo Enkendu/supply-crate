@@ -7,7 +7,21 @@ added to Handler's bases and to ROUTES below.
 from typing import ClassVar
 
 from ..base import HandlerBase, Route
-from . import backups, clusters, discord, files, gamedata, logs, mods, players, presets, schedules, servers, worlds
+from . import (
+    backups,
+    clusters,
+    discord,
+    files,
+    gamedata,
+    logs,
+    mods,
+    players,
+    presets,
+    resources,
+    schedules,
+    servers,
+    worlds,
+)
 
 
 class Handler(
@@ -23,6 +37,7 @@ class Handler(
     mods.ModHandlers,
     discord.DiscordHandlers,
     schedules.ScheduleHandlers,
+    resources.ResourceHandlers,
 ):
     """Answers the settings editor: the page itself and the JSON API (see ROUTES)."""
 
@@ -40,6 +55,7 @@ class Handler(
         *mods.ROUTES,
         *discord.ROUTES,
         *schedules.ROUTES,
+        *resources.ROUTES,
     ]
 
 

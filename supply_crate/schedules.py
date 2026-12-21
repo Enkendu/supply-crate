@@ -32,7 +32,7 @@ import time
 from pathlib import Path
 from typing import Any, NotRequired, TypedDict
 
-from . import StrPath, control, discordapi, launchline, workshop
+from . import StrPath, control, discordapi, launchline, resources, workshop
 from . import rcon as rconlib
 from .dockercli import check_game_update
 from .interfaces import Rcon
@@ -128,6 +128,8 @@ class Alerts(TypedDict):
     starts: bool
     stops: bool
     manualRestarts: bool
+    lowDisk: bool  # off until switched on
+    diskGb: int  # warn when less than this many GB are free on the servers' drive
 
 
 class ScheduleConfig(TypedDict):
@@ -270,6 +272,8 @@ ALERT_DEFAULTS: Alerts = {
     "starts": True,
     "stops": True,
     "manualRestarts": True,
+    "lowDisk": False,
+    "diskGb": resources.DISK_DEFAULT,
 }
 # Manual start / stop / restart (manager page or Discord bot): alert kind, emoji, text when done, text when it failed.
 ACTION_ALERTS = {
@@ -400,9 +404,11 @@ def normalize_alerts(data: object, base: Alerts | None = None) -> Alerts:
                 "Right-click the channel → Copy Channel ID."
             )
         a["channelId"] = ch
-    for k in ("crashes", "restarts", "updates", "starts", "stops", "manualRestarts"):
+    for k in ("crashes", "restarts", "updates", "starts", "stops", "manualRestarts", "lowDisk"):
         if k in data:
             a[k] = bool(data[k])
+    if "diskGb" in data:
+        a["diskGb"] = resources.disk_threshold(data["diskGb"])
     return a
 
 

@@ -561,6 +561,30 @@ question:
 <div>
 </div>
 </div>
+<div class="row">
+<div>
+<div class="lab">Low disk space</div>
+<div class="help">When less free space than this is left on the servers’ drive (looked at every 5 minutes). The page header shows a warning too, whether this is on or not.</div>
+</div>
+<div class="ctl nwctl">
+<label class="hstack">
+<label class="sw">
+<input type="checkbox" data-al="lowDisk" aria-label="Low disk space">
+<span>
+</span>
+</label>Low disk space</label>
+<select class="btn" id="scDiskGb" aria-label="Low disk space warning level">
+<option value="5">under 5 GB</option>
+<option value="10">under 10 GB</option>
+<option value="20" selected="">under 20 GB</option>
+<option value="30">under 30 GB</option>
+<option value="50">under 50 GB</option>
+<option value="100">under 100 GB</option>
+</select>
+</div>
+<div>
+</div>
+</div>
 </div>
 <h2>Commands</h2>
 <div class="note">

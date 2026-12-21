@@ -45,7 +45,7 @@ class Alerter:
     ) -> None:
         """Record an event (shown on the page) and post it in Discord if alerts of this kind are on.
 
-        kind: crash, restart, update, start, stop, manual (restart), info. text uses {name} for the server's name.
+        kind: crash, restart, update, start, stop, manual (restart), disk, info. text uses {name} for the server's name.
         log: the last lines of the server log (a crash), shown with the event and in Discord.
         """
         name = self.host.name(sid) if sid else ""
@@ -67,6 +67,7 @@ class Alerter:
             "start": "starts",
             "stop": "stops",
             "manual": "manualRestarts",
+            "disk": "lowDisk",
         }.get(kind)
         if not want or not self.store.cfg["alerts"].get(want):
             return

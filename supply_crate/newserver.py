@@ -31,7 +31,7 @@ from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any, NotRequired, TypedDict
 
-from . import REPO_DIR, StrPath, launchline, worlds
+from . import REPO_DIR, StrPath, launchline, resources, worlds
 from .settings import load_settings
 
 TEMPLATE = REPO_DIR / "templates" / "server"
@@ -884,10 +884,9 @@ def preflight(root: StrPath) -> Preflight:
         )
     except OSError as e:
         checks.append({"level": "warn", "text": f"Couldn't check free disk space: {e}"})
-    mem = _read(load_settings().meminfo)
-    m = re.search(r"^MemAvailable:\s+(\d+)\s*kB", mem or "", re.M)
-    if m:
-        ram = int(m.group(1)) / 1024**2
+    mem = resources.memory_info()
+    if mem:
+        ram = mem["free"] / 1024**3
         lvl = "ok" if ram >= NEED_RAM_GB else "bad"
         checks.append(
             {

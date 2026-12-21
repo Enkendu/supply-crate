@@ -30,7 +30,7 @@ import logging
 import sys
 from pathlib import Path
 
-from . import discordbot, export_pythonpath, scheduler, setup_logging
+from . import discordbot, export_pythonpath, resources, scheduler, setup_logging
 from .settings import DEFAULT_PORT, MANAGER_HOST, load_settings, manager_url
 from .web.app import App, ManagerServer
 from .web.discovery import servers
@@ -81,6 +81,6 @@ def main() -> None:
     logger.info("Open http://%s:%d   (Ctrl+C to quit)", "<this-pc-ip>" if a.lan else "localhost", a.port)
     app.bot = discordbot.Runner(manager_url(a.port), a.password)
     app.bot.apply()  # starts the bot if it's set up and switched on
-    app.scheduler = scheduler.Scheduler(Host(app))
+    app.scheduler = scheduler.Scheduler(Host(app), disk=lambda: resources.disk_space(app.root))
     app.scheduler.start()
     httpd.serve_forever()

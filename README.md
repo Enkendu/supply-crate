@@ -26,7 +26,9 @@ configure and back up all of them, from any PC on your network.
   header, and share presets as files.
 - **Players & RCON console** (with your own one-click command buttons, the join list and the admin list), live server log, the server's full launch line.
 - **Discord bot** (optional): `/status`, `/start`, `/stop`, `/restart` and `/save` from Discord, and alerts for
-  crashes, restarts, updates, starts and stops.
+  crashes, restarts, updates, starts and stops, and (if you switch it on) low disk space.
+- **Disk and memory**: free space on the servers' drive and memory use per running server (Backups page); the
+  header warns when the drive runs low.
 
 Python standard library only: nothing to install besides Docker. In use on a few private servers; issues and ideas
 are welcome.

@@ -21,6 +21,7 @@ import urllib.request
 from pathlib import Path
 
 from supply_crate import discordbot, module_command, scheduler, schedules
+from supply_crate.resources import Space
 
 from . import fake_rcon
 from .support import REPO, CheckCase, Sandbox, free_port, write_program
@@ -234,6 +235,10 @@ class FakeSteam:
         return mods_reply
 
 
+GB = 1024**3
+DISK: Space = {"free": 0, "total": 0}  # the fake servers' drive
+
+
 def fresh(*sids, clock=None):
     shutil.rmtree(os.environ["ARK_MANAGER_CONFIG"], ignore_errors=True)
     for sid in sids:
@@ -242,7 +247,10 @@ def fresh(*sids, clock=None):
     h = Host()
     for sid in sids:
         h.state[sid] = "running"
-    return h, scheduler.Scheduler(h, docker=FakeDocker(), discord=FakeDiscord(), steam=FakeSteam(), clock=clock)
+    DISK["free"], DISK["total"] = 500 * GB, 1000 * GB
+    return h, scheduler.Scheduler(
+        h, docker=FakeDocker(), discord=FakeDiscord(), steam=FakeSteam(), clock=clock, disk=lambda: Space(**DISK)
+    )
 
 
 def events(sc):
@@ -550,6 +558,39 @@ class CrashGuardTest(CheckCase):
             msg,
         )
         self.check("Discord message fits", len(msg) <= 2000, len(msg))
+
+    def test_low_disk_alert(self):
+        """One alert when free space drops under the level (a Discord post only with its switch on); another only
+        after it was back above the level plus 1 GB."""
+        _, sc = fresh("a")
+        discordbot.save_config({**discordbot.load_config(), "token": "tok", "channelId": "111111111111111111"})
+        t = at(12, 0)
+        sc.tick(t)
+        DISK["free"] = 15 * GB
+        sc.tick(t + 60)
+        self.check("looks every 5 minutes", not any("disk" in e for e in events(sc)), events(sc))
+        posted.clear()
+        sc.tick(t + 300)
+        low = [e for e in events(sc) if "Low disk space: 15.0 GB free" in e]
+        self.check("event under 20 GB", len(low) == 1, events(sc))
+        time.sleep(0.2)
+        self.check("no Discord post while the switch is off", posted == [], posted)
+        sc.set_alerts({"lowDisk": True})
+        DISK["free"] = 14 * GB
+        sc.tick(t + 600)
+        self.check("not again while still low", sum("Low disk" in e for e in events(sc)) == 1, events(sc))
+        DISK["free"] = int(20.5 * GB)
+        sc.tick(t + 900)
+        DISK["free"] = 10 * GB
+        sc.tick(t + 1200)
+        self.check("not flapping: still one", sum("Low disk" in e for e in events(sc)) == 1, events(sc))
+        DISK["free"] = 22 * GB
+        sc.tick(t + 1500)
+        DISK["free"] = 10 * GB
+        sc.tick(t + 1800)
+        self.check("again after it was back above", sum("Low disk" in e for e in events(sc)) == 2, events(sc))
+        time.sleep(0.3)
+        self.check("posted with the switch on", any("Low disk space: 10.0 GB" in m for _, m in posted), posted)
 
     def test_log_tail_limits(self):
         d = os.path.join(TMP, "tail")

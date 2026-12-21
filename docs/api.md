@@ -128,3 +128,9 @@ This file is written by `scripts/api_docs.py` from the route table; don't edit i
 | `GET /api/schedules` | Everything the Schedules page shows. |
 | `PUT /api/schedules/{server}` | Save a server's schedule, or the alert settings (server "alerts"). |
 | `POST /api/schedules/{server}/{check\|cancel\|test}` | Check a server for updates now, cancel its scheduled restart, or send a test alert ("alerts"/test). |
+
+## Disk and memory
+
+| Request | What it does |
+|---|---|
+| `GET /api/resources` | Free disk space, free memory, and the memory each running server uses (from docker stats). |
