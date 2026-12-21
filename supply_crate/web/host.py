@@ -57,6 +57,10 @@ class Host:
         """Cancel a scheduled restart's countdown (see Jobs.cancel_scheduled)."""
         return self.app.jobs.cancel_scheduled(sid)
 
+    def rcon(self, sid: str, command: str) -> str:
+        """Run one RCON command on the server (see Players.run); raises RuntimeError."""
+        return self.app.players.run(sid, self.folder(sid), command)
+
     def admin_log(self, sid: str, text: str) -> None:
         """Add a line to the server's admin log, as "schedules"."""
         admin_log(self.folder(sid), "schedules", text)

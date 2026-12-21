@@ -58,6 +58,9 @@ CRASH_LOG_CHARS = 1200  # ... at most this long in all (a Discord message holds 
 CRASH_LOG_LINE_CHARS = 200  # each line cut to this length
 FENCE = "`" * 3  # a Discord code block
 EVERY_CHOICES = (30, 60, 120, 240)
+MESSAGE_EVERY_CHOICES = (5, 10, 15, 30, 60, 120, 240)  # minutes between timed in-game messages
+MAX_MESSAGES = 20  # timed messages per server
+MAX_MESSAGE = 400  # characters in one in-game message (as the page's "Message everyone")
 WARN_POINTS = {60, 45, 30, 20, 15, 10, 5, 4, 3, 2, 1}
 
 
@@ -87,14 +90,23 @@ class UpdateSettings(TypedDict):
     every: int
 
 
+class MessageSettings(TypedDict):
+    """Timed in-game messages: on or off, every how many minutes, and the messages (one is sent each time)."""
+
+    on: bool
+    every: int
+    lines: list[str]
+
+
 class ServerSchedule(TypedDict):
-    """One server's schedule settings."""
+    """One server's schedule settings (settings saved before timed messages existed have no "messages")."""
 
     restart: RestartSettings
     updates: UpdateSettings
     warn: int  # countdown minutes before a scheduled restart
     players: str  # with players online: "countdown" (restart after it) or "wait" (until they leave)
     crashGuard: bool
+    messages: NotRequired[MessageSettings]
 
 
 class Alerts(TypedDict):
@@ -201,6 +213,8 @@ class ServerState(TypedDict, total=False):
     lastUpdateAt: float
     stuckKey: str  # the update already reported as not installed by its restart
     loopHandled: str  # the crash loop already handled (container start time)
+    lastMessage: float  # when the last timed message was sent (or the server was first seen running)
+    messageIndex: int  # the timed message to send next
 
 
 class Event(TypedDict):
@@ -229,7 +243,13 @@ def defaults() -> ServerSchedule:
         "warn": 15,
         "players": "countdown",
         "crashGuard": True,
+        "messages": {"on": False, "every": 30, "lines": []},
     }
+
+
+def message_settings(s: ServerSchedule) -> MessageSettings:
+    """A server's timed-message settings (off with none for settings saved before they existed)."""
+    return s.get("messages") or {"on": False, "every": 30, "lines": []}
 
 
 ALERT_DEFAULTS: Alerts = {
@@ -279,6 +299,31 @@ def _normalize_updates(updates: UpdateSettings, u: dict[str, Any]) -> None:
         updates["every"] = e
 
 
+def _normalize_messages(m: dict[str, Any], base: MessageSettings) -> MessageSettings:
+    """The timed-message part M of a settings change applied to BASE; ValueError with a reason."""
+    out: MessageSettings = {"on": base["on"], "every": base["every"], "lines": list(base["lines"])}
+    if "on" in m:
+        out["on"] = bool(m["on"])
+    if "every" in m:
+        e = int(m["every"]) if str(m["every"]).isdigit() else 0
+        if e not in MESSAGE_EVERY_CHOICES:
+            raise ValueError(f"Send a message every {', '.join(map(str, MESSAGE_EVERY_CHOICES))} minutes.")
+        out["every"] = e
+    if "lines" in m:
+        if not isinstance(m["lines"], list):
+            raise ValueError("Send the messages as a list.")
+        lines = [" ".join(str(x).split()) for x in m["lines"]]
+        lines = [x for x in lines if x]
+        if len(lines) > MAX_MESSAGES:
+            raise ValueError(f"At most {MAX_MESSAGES} timed messages.")
+        if any(len(x) > MAX_MESSAGE for x in lines):
+            raise ValueError(f"A message can be at most {MAX_MESSAGE} characters.")
+        out["lines"] = lines
+    if out["on"] and not out["lines"]:
+        raise ValueError("Write at least one message (or switch timed messages off).")
+    return out
+
+
 def _warn_minutes(value: object) -> int:
     """The countdown in minutes (0 to 60) from the page's value; ValueError otherwise."""
     try:
@@ -306,6 +351,8 @@ def normalize(data: object, base: ServerSchedule | None = None) -> ServerSchedul
         s["players"] = data["players"]
     if "crashGuard" in data:
         s["crashGuard"] = bool(data["crashGuard"])
+    if isinstance(data.get("messages"), dict):
+        s["messages"] = _normalize_messages(data["messages"], message_settings(s))
     if s["restart"]["on"] and not s["restart"]["days"]:
         raise ValueError("Pick at least one day for the daily restart (or switch it off).")
     return s

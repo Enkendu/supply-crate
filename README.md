@@ -12,7 +12,8 @@ configure and back up all of them, from any PC on your network.
 - **Safe start, stop and restart**: in-game countdown, save, and wait until the save has finished. Force stop for a
   server stuck in a crash loop.
 - **Schedules**: daily restarts and restarts for mod and game updates, with a countdown or waiting until everyone has
-  left. A **crash guard** stops a server that keeps crashing.
+  left. A **crash guard** stops a server that keeps crashing. Timed in-game messages, and the Message of the day
+  shown in game without a restart.
 - **Backups**: back up now, restore any backup. The world it replaces is kept as an undo point.
 - **New server wizard** and **world import**, including worlds from an older server install.
 - **Mods** with details and search from the Steam Workshop; **crafting costs**, **stack sizes**, **engrams**,

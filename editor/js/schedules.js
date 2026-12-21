@@ -8,9 +8,11 @@ import { askToConfirm } from './dialog.js';
 import { listen, onEachClick } from './components.js';
 import { openDiscordPage } from './discord.js';
 import { toast } from './settings-pages.js';
+import { timedMessagesHtml, wireTimedMessages } from './timed-messages.js';
 
 /** @import { Html } from './html.js' */
 /** @import { Job } from './state.js' */
+/** @import { MessageSettings } from './timed-messages.js' */
 
 /**
  * A server's schedules: daily restart (time, days 0 = Monday), update restarts (check every N minutes), the
@@ -21,6 +23,7 @@ import { toast } from './settings-pages.js';
  * @property {number} warn
  * @property {string} players
  * @property {boolean} crashGuard
+ * @property {MessageSettings} messages
  */
 /**
  * The last update check: when, whether the game has an update (null: not known), the mods with one, an error.
@@ -172,10 +175,12 @@ async function loadSchedules(quiet) {
   } else refreshSchedulesElsewhere();
   renderNav();
 }
-/** Whether the cursor is in a text, number or list box of the page (then the page isn't redrawn under it). */
+/** Whether the cursor is in a text, number or list box (or a text area) of the page (then the page isn't redrawn under it). */
 function typingInPage() {
   const a = /** @type {HTMLInputElement | null} */ (document.activeElement);
-  return Boolean(a && $must('#main').contains(a) && /^(INPUT|SELECT)$/.test(a.tagName) && a.type !== 'checkbox');
+  return Boolean(
+    a && $must('#main').contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && a.type !== 'checkbox',
+  );
 }
 /** Refresh the schedules summary (Administration) and the alert switches (Discord page, unless in use). */
 function refreshSchedulesElsewhere() {
@@ -499,7 +504,7 @@ function schedulesPageHtml() {
     x = currentServerSchedule();
   if (!x) return html`${h}<div class="empty">Loading…</div>`;
   h = html`${h}<div class="note">Restart this server at a set time or when an update comes out, and stop it if it keeps crashing. Times use this PC’s clock: it’s <b>${d.nowText}</b> ${d.tz} there now. Changes are saved right away.\n    Alerts in Discord are set up on the <a href="#" data-todiscord>Discord bot page</a>${d.discord.hasToken && d.discord.alertChannel ? '' : ' (not set up yet)'}.</div>`;
-  h = html`${h}${scheduleCardHtml(x)}`;
+  h = html`${h}${scheduleCardHtml(x)}${timedMessagesHtml(x.settings.messages, x.state === 'running')}`;
   h = html`${h}<h2>Recent activity</h2><div id="scEvents">${scheduleEventsHtml()}</div>`;
   return h;
 }
@@ -518,7 +523,8 @@ async function saveSchedules(sid, body) {
   if (state.cat === SCHEDULES_PAGE) rerenderSchedulesPage();
 }
 function wireSchedulesPage() {
-  $$('.scc').forEach((card) => wireScheduleCard(card));
+  $$('.scc[data-sid]').forEach((card) => wireScheduleCard(card));
+  wireTimedMessages((body) => saveSchedules(state.server ?? '', body));
   onEachClick('[data-check]', (b) => checkForUpdatesNow(b.dataset.check ?? ''));
   onEachClick('[data-cancel]', (b) => cancelRestart(b.dataset.cancel ?? ''));
   listen('[data-todiscord]', 'click', (el, e) => {

@@ -15,6 +15,10 @@ things work; the notes say so when it does.
   button shows the preset that is active ("Preset: Breeding weekend") until one of its settings is changed, and
   "Switch back to the settings from before" restores what the switch replaced (kept on the manager in
   presets-active.json). Like presets, a switch never touches passwords, ports, the server name or server.env.
+- Schedules: in-game messages. Timed messages are sent to the game chat while the server runs, one each interval
+  (5 minutes to 4 hours), in turn; the first comes one interval after a start, and none while a job (such as a
+  restart's countdown) runs. "Show it in game now" sends the saved Message of the day (Administration) with
+  SetMessageOfTheDay, so a new one shows without a restart. Each message sent is written to manager-admin.log.
 - Players & console: your own console buttons next to the Quick ones. "Edit your buttons" adds a button (for the
   command typed in the console, or any other), renames or removes one. The buttons are kept on the manager
   (console-buttons.json) and shown for every server. A button runs its command as if typed: commands that change

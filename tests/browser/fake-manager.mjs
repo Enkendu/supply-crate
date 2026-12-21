@@ -174,6 +174,7 @@ const scheduleOf = (s) => ({
     warn: 15,
     players: 'countdown',
     crashGuard: true,
+    messages: { on: s.id === SERVER, every: 30, lines: s.id === SERVER ? ['Made-up message'] : [] },
   },
   next: s.id === SERVER ? NOW + 3600 : null,
   nextText: s.id === SERVER ? 'Tomorrow 05:00' : '',
@@ -415,6 +416,7 @@ const GET = {
 const POST = {
   presets: () => ({ preset: { ...PRESET, name: 'Saved' }, ...PRESETS() }),
   'console-buttons': () => ({ buttons: [] }),
+  [`servers/${SERVER}/motd`]: () => ({ motd: 'Welcome' }),
   'presets/delete': () => ({ ...PRESETS(), presets: [] }),
   [`servers/${SERVER}/active-preset`]: () => ({
     ...PRESETS(),

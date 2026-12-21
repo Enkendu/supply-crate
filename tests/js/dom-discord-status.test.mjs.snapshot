@@ -1048,6 +1048,49 @@ question:
 </div>
 </div>
 </div>
+<h2>In-game messages</h2>
+<div class="scc">
+<div class="row">
+<div>
+<div class="lab">Timed messages</div>
+<div class="help">Sent to the game chat while the server runs, one message each time, in turn. The first comes one interval after the server starts. One message per line.</div>
+</div>
+<div class="ctl nwctl">
+<label class="sw">
+<input type="checkbox" id="tmOn" aria-label="Timed messages" checked="">
+<span>
+</span>
+</label>
+<span class="help">every</span>
+<select class="btn" id="tmEvery" aria-label="Send a message every">
+<option value="5">5 min</option>
+<option value="10">10 min</option>
+<option value="15">15 min</option>
+<option value="30" selected="">30 min</option>
+<option value="60">1 hour</option>
+<option value="120">2 hours</option>
+<option value="240">4 hours</option>
+</select>
+<textarea id="tmLines" class="full-width" rows="4" maxlength="8100" aria-label="Timed messages, one per line" placeholder="Join our Discord: discord.gg/…
+Breeding weekend: Friday to Sunday">Made-up message</textarea>
+<button type="button" class="btn small" id="tmSave">Save the messages</button>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Message of the day</div>
+<div class="help">Shown to each player when they join; set under <a href="#" data-toadmin="">Administration</a>. The server shows the saved one from its next start, or now with this button.</div>
+</div>
+<div class="ctl nwctl">
+<span class="help">“Welcome”</span>
+<button type="button" class="btn small" id="tmMotd" title="Send SetMessageOfTheDay with the saved message">Show it in game now</button>
+</div>
+<div>
+</div>
+</div>
+</div>
 <h2>Recent activity</h2>
 <div id="scEvents">
 <table class="bk">

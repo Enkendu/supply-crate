@@ -3,6 +3,7 @@
 from pathlib import Path
 from typing import Any
 
+from ...newserver import ini_get
 from .. import console_buttons
 from ..base import SERVER, HandlerBase, Route
 from ..discovery import admin_log
@@ -31,6 +32,18 @@ class PlayerHandlers(HandlerBase):
         if kind in ("kick", "ban"):
             self.app.players.forget(sid)
         return self.send_json(200, {"reply": reply, "command": command})
+
+    def show_motd(self, sid: str, d: Path) -> None:
+        """Show the saved Message of the day in game now (SetMessageOfTheDay), without a restart."""
+        motd = saved_motd(d)
+        if not motd:
+            raise BadRequestError("There's no Message of the day in the saved settings (Administration).")
+        try:
+            self.app.players.run(sid, d, f"SetMessageOfTheDay {motd}", timeout=15)
+        except RuntimeError as e:
+            raise UpstreamError(str(e)) from e
+        admin_log(d, self.client_address[0], f"message of the day: {motd}")
+        return self.send_json(200, {"motd": motd})
 
     def list_console_buttons(self) -> None:
         """The admin console's own buttons (one list for all servers)."""
@@ -81,12 +94,22 @@ def _player_command(kind: str, data: dict[str, Any]) -> tuple[str, str]:
     return command, f"{kind}: {pid}" + (f" ({name})" if name else "")
 
 
+def saved_motd(d: Path) -> str:
+    """The Message of the day in the server's saved GameUserSettings.ini (on one line), or ""."""
+    try:
+        text = (d / "config" / "GameUserSettings.ini").read_text(encoding="utf-8-sig", errors="replace")
+    except OSError:
+        return ""
+    return " ".join((ini_get(text, "MessageOfTheDay", "Message") or "").split())
+
+
 ADMIN_COMMANDS = {"rcon": _console_command, "broadcast": _broadcast_command}
 
 
 ROUTES = [
     Route("GET", SERVER + r"/players", PlayerHandlers.player_list, server=True),
     Route("POST", SERVER + r"/(rcon|broadcast|kick|ban|unban)", PlayerHandlers.admin_action, server=True),
+    Route("POST", SERVER + r"/motd", PlayerHandlers.show_motd, server=True),
     Route("GET", r"/api/console-buttons", PlayerHandlers.list_console_buttons),
     Route("PUT", r"/api/console-buttons", PlayerHandlers.save_console_buttons),
 ]

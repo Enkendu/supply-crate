@@ -2,8 +2,8 @@
 
 The parts (each in its own module here): ScheduleStore (settings and state), Alerter (events and Discord alerts),
 RestartLauncher and DailyRestarts (scheduled restarts), UpdateChecker (update checks), CrashGuard (crashes and
-crash loops) and JobFollower (how the scheduler's jobs ended). The Scheduler builds them, calls them in a fixed
-order on each tick, and is what the manager and its page talk to.
+crash loops), JobFollower (how the scheduler's jobs ended) and TimedMessages (in-game messages). The Scheduler
+builds them, calls them in a fixed order on each tick, and is what the manager and its page talk to.
 """
 
 import json
@@ -16,11 +16,21 @@ from typing import Any
 from .. import discordapi, discordbot, workshop
 from ..dockercli import DockerCli
 from ..interfaces import Clock, DiscordApi, Docker, Steam, SystemClock
-from ..schedules import Alerts, SchedulerState, ServerSchedule, ServerState, fmt_time, next_daily, update_on_start
+from ..schedules import (
+    Alerts,
+    SchedulerState,
+    ServerSchedule,
+    ServerState,
+    fmt_time,
+    message_settings,
+    next_daily,
+    update_on_start,
+)
 from ..settings import load_settings
 from .alerts import Alerter
 from .crashguard import CrashGuard
 from .jobs import JobFollower
+from .messages import TimedMessages
 from .protocol import SchedulerHost, job_running
 from .restarts import DailyRestarts, RestartLauncher
 from .store import ScheduleStore
@@ -71,6 +81,7 @@ class Scheduler:
             clock=self.clock,
             bases=self.bases,
         )
+        self.messages = TimedMessages(self.store, host)
         self.stop_flag = threading.Event()
         self.thread: threading.Thread | None = None
 
@@ -159,7 +170,10 @@ class Scheduler:
         self.store.save_state()
 
     def tick_server(self, sid: str, state: str | None, now: float) -> None:
-        """One server: follow jobs, crash guard, players-left waits, daily restart, update checks."""
+        """One server: follow jobs, crash guard, players-left waits, daily restart, update checks, timed messages.
+
+        Timed messages pause while a job runs (a restart's countdown sends its own warnings).
+        """
         d, ctr = self.host.folder(sid), self.host.container(sid)
         s, ss = self.store.settings(sid), self.store.sst(sid)
         base, restarts = self.docker.container_started(ctr) if ctr and state in ("running", "restarting") else (None, 0)
@@ -173,6 +187,7 @@ class Scheduler:
         self.daily.check(sid, s["restart"], ss, state, busy, now)
         if self.updates.due(sid, s["updates"], ss, state, base, now):
             self.updates.check_now(sid, auto=True)
+        self.messages.check(sid, message_settings(s), ss, state, busy, now)
 
     def overview(self) -> dict[str, Any]:
         """Everything the Schedules page shows: per-server settings and state, alerts, recent events."""
@@ -205,7 +220,7 @@ class Scheduler:
                     "id": sid,
                     "name": self.host.name(sid),
                     "state": states.get(sid),
-                    "settings": s,
+                    "settings": {**s, "messages": message_settings(s)},
                     "next": nxt,
                     "nextText": fmt_time(nxt, now),
                     "lastCheck": ss.get("lastCheck"),

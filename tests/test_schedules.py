@@ -88,6 +88,24 @@ class SettingsTest(CheckCase):
             schedules.normalize_alerts({"channelId": "<#123456789012345678>"})["channelId"] == "123456789012345678",
         )
 
+    def test_messages(self):
+        """Timed messages: tidied, checked, and off with none for settings saved before they existed."""
+        s = schedules.normalize({"messages": {"on": True, "every": "15", "lines": [" Hello\n there ", "", "Bye"]}})
+        self.check("kept", s["messages"] == {"on": True, "every": 15, "lines": ["Hello there", "Bye"]}, s)
+        old: schedules.ServerSchedule = schedules.defaults()
+        old.pop("messages")
+        self.check("old settings: off", schedules.message_settings(old) == {"on": False, "every": 30, "lines": []})
+        for bad, word in (
+            ({"every": 7}, "every"),
+            ({"lines": "Hi"}, "list"),
+            ({"lines": ["x"] * 21}, "At most"),
+            ({"lines": ["x" * 401]}, "characters"),
+            ({"on": True, "lines": []}, "at least one"),
+        ):
+            with self.subTest(bad), self.assertRaises(ValueError) as e:
+                schedules.normalize({"messages": bad})
+            self.check(f"refused {bad}", word in str(e.exception), str(e.exception))
+
     def test_next_daily(self):
         r: schedules.RestartSettings = {"on": True, "time": "05:00", "days": [0, 1, 2, 3, 4, 5, 6]}
         self.check("next_daily: later today", schedules.next_daily(r, at(3, 0)) == at(5, 0))
@@ -118,6 +136,14 @@ class Host:
         self.state, self.online, self.n = {}, {}, {}
         self.jobs, self.launched, self.logs, self.cancelled = {}, [], [], []
         self.busy_error = None
+        self.rcon_sent: list[tuple[str, str]] = []
+        self.rcon_down = False
+
+    def rcon(self, sid, command):
+        if self.rcon_down:
+            raise RuntimeError("RCON not reachable")
+        self.rcon_sent.append((sid, command))
+        return "Server received, But no response!!"
 
     def servers(self):
         return sorted(self.state)
@@ -225,6 +251,41 @@ def events(sc):
 
 class SchedulerTest(CheckCase):
     """Daily restarts, waiting for players and job results, with a fake host."""
+
+    def test_timed_messages(self):
+        """One message per interval, in turn, from one interval after the server is first seen running; none while
+        a job runs, while RCON doesn't answer (tried again) or while the server is stopped."""
+        h, sc = fresh("a")
+        sc.set_settings("a", {"messages": {"on": True, "every": 10, "lines": ["One", "Two"]}})
+        t = at(12, 0)
+        sc.tick(t)
+        self.check("not at once", h.rcon_sent == [])
+        sc.tick(t + 9 * 60)
+        self.check("not before the interval", h.rcon_sent == [])
+        sc.tick(t + 10 * 60)
+        sc.tick(t + 15 * 60)
+        sc.tick(t + 20 * 60)
+        self.check("in turn", h.rcon_sent == [("a", "ServerChat One"), ("a", "ServerChat Two")], h.rcon_sent)
+        self.check("logged", ("a", "timed message: One") in h.logs, h.logs)
+        h.rcon_down = True
+        sc.tick(t + 30 * 60)
+        h.rcon_down = False
+        h.jobs["a"] = {"running": True, "action": "save"}
+        sc.tick(t + 31 * 60)
+        self.check("none while RCON is down or a job runs", len(h.rcon_sent) == 2, h.rcon_sent)
+        h.jobs.pop("a")
+        sc.tick(t + 32 * 60)
+        self.check("sent once it can", h.rcon_sent[-1] == ("a", "ServerChat One"), h.rcon_sent)
+        h.state["a"] = "exited"
+        sc.tick(t + 50 * 60)
+        h.state["a"] = "running"
+        sc.tick(t + 51 * 60)
+        self.check("stopped: the interval starts again", len(h.rcon_sent) == 3, h.rcon_sent)
+        sc.set_settings("a", {"messages": {"on": False}})
+        sc.tick(t + 90 * 60)
+        self.check("off", len(h.rcon_sent) == 3, h.rcon_sent)
+        page = sc.overview()["servers"][0]["settings"]["messages"]
+        self.check("on the page", page == {"on": False, "every": 10, "lines": ["One", "Two"]}, page)
 
     def test_a_failing_tick_is_logged_with_its_traceback(self):
         """The loop keeps going after a failed tick, and the journal gets the whole error."""

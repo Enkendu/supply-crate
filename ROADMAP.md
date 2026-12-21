@@ -36,8 +36,13 @@ marked ✅ here with a short "_Done:_" note.
    BLOCKED_COMMANDS refused when saving), `GET/PUT /api/console-buttons`, `editor/js/console-buttons.js` (runs
    through the console's own `runConsoleCommand`, so the risky-command question applies). JSON file helpers moved
    from schedules.py to `supply_crate/jsonfiles.py`._
-3. **Timed in-game messages.** Per server, messages broadcast over RCON on a repeating interval, plus a Message of
+3. ✅ **Timed in-game messages.** Per server, messages broadcast over RCON on a repeating interval, plus a Message of
    the Day applied with SetMessageOfTheDay. Only while the server runs and RCON answers.
+   _Done: schedule settings `messages` (on, every 5-240 min, up to 20 lines; old settings read as off);
+   `scheduler/messages.py` TimedMessages (ServerChat through the new `Host.rcon`; waits while a job runs, retries
+   when RCON doesn't answer, restarts the interval after a stop). The Message of the day stays the game's own
+   setting ([MessageOfTheDay] in GameUserSettings.ini, read at every start); `POST servers/{id}/motd` sends the
+   saved one with SetMessageOfTheDay. Section "In-game messages" on the Schedules page (`editor/js/timed-messages.js`)._
 4. **Backup clean-up.** Show how much space undo points and backups use, and an opt-in setting (off by default) to
    keep only the newest N undo points. Never the newest undo point, never anything that isn't an undo point; every
    deletion logged.

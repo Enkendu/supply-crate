@@ -16,6 +16,7 @@ function server(extra = {}) {
       warn: 5,
       players: 'countdown',
       crashGuard: false,
+      messages: { on: false, every: 30, lines: [] },
     },
     next: NOW + 3 * 3600 + 20 * 60,
     nextText: 'Mon 04:00',

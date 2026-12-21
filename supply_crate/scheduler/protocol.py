@@ -39,6 +39,9 @@ class SchedulerHost(Protocol):
     def admin_log(self, sid: str, text: str) -> object:
         """Add a line to the server's admin log."""
 
+    def rcon(self, sid: str, command: str) -> str:
+        """Run one RCON command on the server; its reply. Raises RuntimeError when RCON doesn't answer."""
+
 
 def job_running(host: SchedulerHost, sid: str) -> bool:
     """True while a job (start, stop, restart, ...) runs for the server."""

@@ -142,3 +142,21 @@ class PlayersTest(CheckCase):
         self.start_rcon(srv, rport)
         code, j = call(base, "api/servers/Wrong-Password/rcon", {"command": "ListPlayers"})
         self.check("wrong password explained", code == 502 and "password rejected" in j["error"], j)
+
+    def test_4_message_of_the_day(self):
+        """The saved Message of the day is shown in game with SetMessageOfTheDay; none saved or RCON down refused."""
+        srv, rport = make_server("Motd-Server", "secret")
+        code, j = call(base, "api/servers/Motd-Server/motd", {})
+        self.check("no message saved: 400", code == 400 and "Message of the day" in j["error"], j)
+        Path(os.path.join(srv, "config", "GameUserSettings.ini")).write_text(
+            "[ServerSettings]\nXPMultiplier=2\n\n[MessageOfTheDay]\nMessage=Welcome  to the\\nisland\nDuration=20\n"
+        )
+        code, j = call(base, "api/servers/Motd-Server/motd", {})
+        self.check("RCON down: 502", code == 502, j)
+        self.start_rcon(srv, rport)
+        code, j = call(base, "api/servers/Motd-Server/motd", {})
+        self.check("shown", code == 200 and j["motd"] == "Welcome to the\\nisland", j)
+        sent = Path(os.path.join(srv, "fake-rcon-commands.log")).read_text()
+        self.check("sent as SetMessageOfTheDay", "SetMessageOfTheDay Welcome to the\\nisland" in sent, sent)
+        log = Path(os.path.join(srv, "manager-admin.log")).read_text()
+        self.check("logged", "message of the day: Welcome" in log, log)
