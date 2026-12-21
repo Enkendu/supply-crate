@@ -32,6 +32,8 @@ This file is written by `scripts/api_docs.py` from the route table; don't edit i
 | `GET /api/jobs/{server}` | A server's current or last job; also works after the server was removed (its folder is gone). |
 | `GET /api/servers/{server}/job` | The server's current or last job. |
 | `POST /api/servers/{server}/{start\|stop\|restart\|save\|forcestop}` | Start, stop, restart, save or force stop the server, as its job. |
+| `GET /api/all-servers` | The current or last all-server action (save, backup or restart of every server) and each result. |
+| `POST /api/all-servers/{save\|backup\|restart}` | Save, back up or restart every server, one after another (busy or stopped servers are skipped). |
 
 ## Settings files
 

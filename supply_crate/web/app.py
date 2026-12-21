@@ -6,12 +6,13 @@ from pathlib import Path
 
 from .. import StrPath, gamedata
 from ..interfaces import BotControl, GameDataSource, Rcon, ScheduleControl
+from .all_servers import AllServers
 from .jobs import Jobs
 from .players import Players
 
 
 class App:
-    """Everything the handlers share: the server folders, the password, jobs, players, game data, bot, scheduler.
+    """Everything the handlers share: server folders, password, jobs, players, game data, bot, scheduler and more.
 
     Args:
         root: the folder that holds the server folders.
@@ -43,6 +44,7 @@ class App:
         self.scheduler: ScheduleControl | None = scheduler
         self.jobs = Jobs(on_action_done=self.action_done)
         self.players = Players(self.jobs, rcon)
+        self.all_servers = AllServers(self.root, self.jobs)  # save, back up or restart every server
         self.new_server_lock = threading.Lock()  # one server created at a time (ports and names checked, then written)
 
     def action_done(self, sid: str, action: str, rc: int, by: str) -> None:

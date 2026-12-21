@@ -79,7 +79,7 @@ exports[`Start offers to save unsaved changes first; Save world doesn’t 1`] = 
 
 exports[`Start offers to save unsaved changes first; Save world doesn’t 2`] = `
 header: test-island | [test-island] | Discord bot | Stopped | Players | Presets | Backups | Launch line | Server log | Save world (off) | Start | Stop (off) | Restart (off) | Go to… | Undo (off) | Save (off)
-menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | *Players* | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+menu: Servers | New server | Clusters | All servers | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | *Players* | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="toolbar">
@@ -493,7 +493,7 @@ exports[`a finished import reloads the server; a failed job shows the end of its
 
 exports[`a finished import reloads the server; a failed job shows the end of its log 2`] = `
 header: test-island | [test-island] | Discord bot | Running | Players | Presets | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
-menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | *Players* | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+menu: Servers | New server | Clusters | All servers | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | *Players* | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="toolbar">
@@ -906,7 +906,7 @@ exports[`a finished job reloads what it changed: backups, and the server after a
 
 exports[`a finished job reloads what it changed: backups, and the server after a restore or import 2`] = `
 header: test-island | [test-island] | Discord bot | Running | Players | Presets | Settings | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
-menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | *Backups* | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+menu: Servers | New server | Clusters | All servers | Discord bot | Server | Players & console | Mods | Schedules | *Backups* | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <h2 class="mt-4">Current world</h2>

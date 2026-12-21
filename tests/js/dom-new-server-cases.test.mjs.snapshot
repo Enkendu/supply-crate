@@ -4,7 +4,7 @@ exports[`New server: Create sends the whole form; a started server opens with it
 
 exports[`New server: Create sends the whole form; a started server opens with its log 2`] = `
 header: test-island | [__new] | Discord bot | Running | Players | Presets | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
-menu: Servers | *New server* | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+menu: Servers | *New server* | Clusters | All servers | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="note nwnote">Creates a normal server folder in <code>/servers</code>: <code>compose.yaml</code>, <code>server.env</code>, <code>config/</code>, <code>start.sh</code>, <code>stop.sh</code> and a README. It works on its own with <code>./start.sh</code> and <code>./stop.sh</code>, with or without the manager.</div>
@@ -431,7 +431,7 @@ exports[`New server: an import that starts says so; a new world clears the world
 
 exports[`New server: an import that starts says so; a new world clears the world picked 2`] = `
 header: test-island | [__new] | Discord bot | Running | Players | Presets | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
-menu: Servers | *New server* | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+menu: Servers | *New server* | Clusters | All servers | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="note nwnote">Creates a normal server folder in <code>/servers</code>: <code>compose.yaml</code>, <code>server.env</code>, <code>config/</code>, <code>start.sh</code>, <code>stop.sh</code> and a README. It works on its own with <code>./start.sh</code> and <code>./stop.sh</code>, with or without the manager.</div>
@@ -807,7 +807,7 @@ exports[`New server: copying settings offers that server’s mods; a world on a 
 
 exports[`New server: copying settings offers that server’s mods; a world on a mod map sets the mod map 2`] = `
 header: test-island | [__new] | Discord bot | Running | Players | Presets | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
-menu: Servers | *New server* | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+menu: Servers | *New server* | Clusters | All servers | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="note nwnote">Creates a normal server folder in <code>/servers</code>: <code>compose.yaml</code>, <code>server.env</code>, <code>config/</code>, <code>start.sh</code>, <code>stop.sh</code> and a README. It works on its own with <code>./start.sh</code> and <code>./stop.sh</code>, with or without the manager.</div>
@@ -1080,7 +1080,7 @@ exports[`New server: failed loads can be tried again; Free ports says when it fa
 
 exports[`New server: failed loads can be tried again; Free ports says when it fails 2`] = `
 header: test-island | [__new] | Discord bot | Running | Players | Presets | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
-menu: Servers | *New server* | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+menu: Servers | *New server* | Clusters | All servers | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="note warn">Couldn’t prepare a new server: Made-up refusal</div>
@@ -1261,7 +1261,7 @@ exports[`New server: failed loads can be tried again; Free ports says when it fa
 
 exports[`New server: failed loads can be tried again; Free ports says when it fails 5`] = `
 header: test-island | [test-island] | Discord bot | Running | Players | Presets | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
-menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | *Players* | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+menu: Servers | New server | Clusters | All servers | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | *Players* | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Made-up refusal
 question: 
 <div class="toolbar">
@@ -1584,7 +1584,7 @@ exports[`New server: mod names say which mods aren’t on the Workshop or are fo
 
 exports[`New server: mod names say which mods aren’t on the Workshop or are for another game 2`] = `
 header: test-island | [__new] | Discord bot | Running | Players | Presets | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
-menu: Servers | *New server* | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+menu: Servers | *New server* | Clusters | All servers | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="note nwnote">Creates a normal server folder in <code>/servers</code>: <code>compose.yaml</code>, <code>server.env</code>, <code>config/</code>, <code>start.sh</code>, <code>stop.sh</code> and a README. It works on its own with <code>./start.sh</code> and <code>./stop.sh</code>, with or without the manager.</div>
@@ -1783,7 +1783,7 @@ exports[`New server: the first-start checks, the form’s problems, and a refuse
 
 exports[`New server: the first-start checks, the form’s problems, and a refused create 2`] = `
 header: test-island | [__new] | Discord bot | Running | Players | Presets | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
-menu: Servers | *New server* | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+menu: Servers | *New server* | Clusters | All servers | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="note nwnote">Creates a normal server folder in <code>/servers</code>: <code>compose.yaml</code>, <code>server.env</code>, <code>config/</code>, <code>start.sh</code>, <code>stop.sh</code> and a README. It works on its own with <code>./start.sh</code> and <code>./stop.sh</code>, with or without the manager.</div>
@@ -2019,7 +2019,7 @@ exports[`New server: unsaved changes are asked about; Cancel goes back to the pa
 
 exports[`New server: unsaved changes are asked about; Cancel goes back to the page it came from 2`] = `
 header: test-island | [test-island] | Discord bot | Running | Players | Presets | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
-menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | *Players* | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+menu: Servers | New server | Clusters | All servers | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | *Players* | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="toolbar">
@@ -2343,7 +2343,7 @@ exports[`New server: unsaved changes are asked about; Cancel goes back to the pa
 
 exports[`New server: unsaved changes are asked about; Cancel goes back to the page it came from 4`] = `
 header: test-island | [__new] | Discord bot | Running | Players | Presets | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo | Save (1 file)
-menu: Servers | *New server* | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+menu: Servers | *New server* | Clusters | All servers | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="note nwnote">Creates a normal server folder in <code>/servers</code>: <code>compose.yaml</code>, <code>server.env</code>, <code>config/</code>, <code>start.sh</code>, <code>stop.sh</code> and a README. It works on its own with <code>./start.sh</code> and <code>./stop.sh</code>, with or without the manager.</div>
@@ -2546,7 +2546,7 @@ exports[`New server: unsaved changes are asked about; Cancel goes back to the pa
 
 exports[`New server: unsaved changes are asked about; Cancel goes back to the page it came from 9`] = `
 header: test-island | [test-island] | Discord bot | Running | Players | Presets | Settings | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo | Save (1 file)
-menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | *Backups* | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+menu: Servers | New server | Clusters | All servers | Discord bot | Server | Players & console | Mods | Schedules | *Backups* | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <h2 class="mt-4">Current world</h2>

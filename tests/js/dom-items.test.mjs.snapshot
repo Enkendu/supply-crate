@@ -1,6 +1,6 @@
 exports[`Crafting costs: add from the list or by class name, search, multiply and remove 1`] = `
 header: test-island | [test-island] | Discord bot | Running | Players | Presets | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo | Save (1 file)
-menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | *Crafting costs* | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+menu: Servers | New server | Clusters | All servers | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | *Crafting costs* | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Normal recipe filled in. Click Save to keep it.
 question: 
 <div class="note">Change what an item costs to craft. Each entry replaces the item’s whole recipe, so list every resource it should need. Works for mod items too.
@@ -493,7 +493,7 @@ exports[`Crafting costs: add from the list or by class name, search, multiply an
 
 exports[`Crafting costs: copies, unreadable lines, editing resources and the normal recipe 1`] = `
 header: test-island | [test-island] | Discord bot | Running | Players | Presets | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
-menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | *Crafting costs* | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+menu: Servers | New server | Clusters | All servers | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | *Crafting costs* | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <div class="note">Change what an item costs to craft. Each entry replaces the item’s whole recipe, so list every resource it should need. Works for mod items too.
@@ -602,7 +602,7 @@ exports[`Crafting costs: copies, unreadable lines, editing resources and the nor
 
 exports[`Crafting costs: copies, unreadable lines, editing resources and the normal recipe 14`] = `
 header: test-island | [test-island] | Discord bot | Running | Players | Presets | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo | Save (1 file)
-menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | *Crafting costs* | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+menu: Servers | New server | Clusters | All servers | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | *Crafting costs* | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Normal recipe filled in. Click Save to keep it.
 question: 
 <div class="note">Change what an item costs to craft. Each entry replaces the item’s whole recipe, so list every resource it should need. Works for mod items too.
@@ -855,7 +855,7 @@ exports[`Crafting costs: copies, unreadable lines, editing resources and the nor
 
 exports[`Engrams: level, points, hidden, prerequisites, free at a level, normal, add and remove 1`] = `
 header: test-island | [test-island] | Discord bot | Running | Players | Presets | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo | Save (1 file)
-menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | *Engrams* | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+menu: Servers | New server | Clusters | All servers | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | *Engrams* | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Changed 2 items. Click Save to keep it.
 question: 
 <div class="note">Change the level and engram points an engram needs, hide it, or give it to every player for free at a level. Works for mod engrams too. Changes take effect after <b>Save</b> and a <b>Restart</b>. Stored in Game.ini as <code>OverrideNamedEngramEntries</code> and <code>EngramEntryAutoUnlocks</code>.</div>
@@ -1108,7 +1108,7 @@ exports[`Engrams: level, points, hidden, prerequisites, free at a level, normal,
 
 exports[`Stack sizes: copies, change, normal, ignore the multiplier, add, set many and remove 1`] = `
 header: test-island | [test-island] | Discord bot | Running | Players | Presets | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo | Save (1 file)
-menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | *Stack sizes* | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+menu: Servers | New server | Clusters | All servers | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | *Stack sizes* | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Changed 1 item. Click Save to keep it.
 question: 
 <div class="note">Change how many of an item fit in one inventory slot. Works for mod items too. Changes take effect after <b>Save</b> and a <b>Restart</b>. Stored in Game.ini as <code>ConfigOverrideItemMaxQuantity</code>.
@@ -1300,7 +1300,7 @@ exports[`Stack sizes: copies, change, normal, ignore the multiplier, add, set ma
 
 exports[`Stack sizes: copies, change, normal, ignore the multiplier, add, set many and remove 17`] = `
 header: test-island | [test-island] | Discord bot | Running | Players | Presets | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo | Save (1 file)
-menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | *Stack sizes* | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+menu: Servers | New server | Clusters | All servers | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | *Stack sizes* | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Changed 2 items. Click Save to keep it.
 question: 
 <div class="note">Change how many of an item fit in one inventory slot. Works for mod items too. Changes take effect after <b>Save</b> and a <b>Restart</b>. Stored in Game.ini as <code>ConfigOverrideItemMaxQuantity</code>.

@@ -4,7 +4,7 @@ exports[`Presets: applying a preset changes the settings in the editor 1`] = `
 
 exports[`Presets: applying a preset changes the settings in the editor 2`] = `
 header: test-island | [test-island] | Discord bot | Running | Players | Presets | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
-menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | *Presets* | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+menu: Servers | New server | Clusters | All servers | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | *Presets* | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <h2 class="mt-4">Presets and copying settings</h2>
@@ -50,7 +50,7 @@ question:
 
 exports[`Presets: applying a preset changes the settings in the editor 3`] = `
 header: test-island | [test-island] | Discord bot | Running | Players | Presets | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
-menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | *Presets* | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+menu: Servers | New server | Clusters | All servers | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | *Presets* | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <h2 class="mt-4">Presets and copying settings</h2>
@@ -121,7 +121,7 @@ exports[`Presets: applying a preset changes the settings in the editor 4`] = `
 
 exports[`Presets: applying a preset changes the settings in the editor 5`] = `
 header: test-island | [test-island] | Discord bot | Running | Players | Presets | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo | Save (1 file)
-menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | *Presets* | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+menu: Servers | New server | Clusters | All servers | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | *Presets* | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Changed 2 settings. Check them, then click Save to write them.
 question: 
 <h2 class="mt-4">Presets and copying settings</h2>
@@ -183,7 +183,7 @@ exports[`Presets: save, replace and delete a preset 12`] = `
 
 exports[`Presets: save, replace and delete a preset 2`] = `
 header: test-island | [test-island] | Discord bot | Running | Players | Presets | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
-menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | *Presets* | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+menu: Servers | New server | Clusters | All servers | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | *Presets* | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <h2 class="mt-4">Presets and copying settings</h2>
@@ -353,7 +353,7 @@ exports[`Presets: show and apply some of a preset, copy from another server, and
 
 exports[`Presets: show and apply some of a preset, copy from another server, and close without changes 2`] = `
 header: test-island | [test-island] | Discord bot | Running | Players | Presets | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
-menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | *Presets* | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+menu: Servers | New server | Clusters | All servers | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | *Presets* | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <h2 class="mt-4">Presets and copying settings</h2>
@@ -399,7 +399,7 @@ question:
 
 exports[`Presets: show and apply some of a preset, copy from another server, and close without changes 3`] = `
 header: test-island | [test-island] | Discord bot | Running | Players | Presets | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
-menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | *Presets* | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+menu: Servers | New server | Clusters | All servers | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | *Presets* | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <h2 class="mt-4">Presets and copying settings</h2>

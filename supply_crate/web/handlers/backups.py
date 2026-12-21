@@ -9,7 +9,8 @@ from pathlib import Path
 from typing import Any
 
 from ... import backups as backuplib
-from ... import module, module_command
+from ... import module
+from ..actions import backup_command
 from ..base import SERVER, HandlerBase, Route, warn_minutes
 from ..discovery import admin_log, container_name, container_state
 from ..errors import BadRequestError, ConflictError, NotFoundError, ServerFaultError
@@ -139,14 +140,7 @@ class BackupHandlers(HandlerBase):
 
     def create_backup(self, sid: str, d: Path) -> None:
         """Save first if the server is running, then write the archive."""
-        bpy, rcon = module("backups"), module("rcon")
-        ctr = container_name(d)
-        if (container_state(ctr) if ctr else None) == "running":
-            script = 'set -e; "$1" -m "$2" . --save-and-wait; "$1" -m "$3" create .'
-            cmd = ["bash", "-c", script, "backup", sys.executable, rcon, bpy]
-            self.app.jobs.saved_now(sid)
-        else:
-            cmd = module_command("backups", "create", ".")
+        cmd = backup_command(self.app.jobs, sid, d)
         return self.start_job(sid, d, "backup", cmd)
 
 

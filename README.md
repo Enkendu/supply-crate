@@ -27,6 +27,7 @@ configure and back up all of them, from any PC on your network.
 - **Players & RCON console** (with your own one-click command buttons, the join list and the admin list), live server log, the server's full launch line.
 - **Discord bot** (optional): `/status`, `/start`, `/stop`, `/restart` and `/save` from Discord, and alerts for
   crashes, restarts, updates, starts and stops, and (if you switch it on) low disk space.
+- **All servers**: save, back up or restart every server in one go, one after another (busy servers are skipped).
 - **Disk and memory**: free space on the servers' drive and memory use per running server (Backups page); the
   header warns when the drive runs low.
 

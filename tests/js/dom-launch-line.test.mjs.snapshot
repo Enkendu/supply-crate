@@ -4,7 +4,7 @@ exports[`Launch line: a stopped server shows its last logged line; a world not s
 
 exports[`Launch line: a stopped server shows its last logged line; a world not saved yet; a failed load 2`] = `
 header: test-island | [test-island] | Discord bot | Running | Players | Presets | Backups | Settings | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
-menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | *Launch line* | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+menu: Servers | New server | Clusters | All servers | Discord bot | Server | Players & console | Mods | Schedules | Backups | *Launch line* | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <h2 class="mt-4">Save format</h2>
@@ -136,7 +136,7 @@ exports[`Launch line: a stopped server shows its last logged line; a world not s
 
 exports[`Launch line: a stopped server shows its last logged line; a world not saved yet; a failed load 5`] = `
 header: test-center | [test-center] | Discord bot | Stopped | Players | Presets | Backups | Settings | Server log | Save world (off) | Start | Stop (off) | Restart (off) | Go to… | Undo (off) | Save (off)
-menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | *Launch line* | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+menu: Servers | New server | Clusters | All servers | Discord bot | Server | Players & console | Mods | Schedules | Backups | *Launch line* | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: Refreshing…
 question: 
 <div class="note warn">Couldn’t load the launch line: no fake answer for GET servers/test-center/launch</div>
@@ -201,7 +201,7 @@ exports[`Launch line: the lines and their parts, copying, refreshing, and a chan
 
 exports[`Launch line: the lines and their parts, copying, refreshing, and a change found by the 20 s refresh 2`] = `
 header: test-island | [test-island] | Discord bot | Running | Players | Presets | Backups | Settings | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
-menu: Servers | New server | Clusters | Discord bot | Server | Players & console | Mods | Schedules | Backups | *Launch line* | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+menu: Servers | New server | Clusters | All servers | Discord bot | Server | Players & console | Mods | Schedules | Backups | *Launch line* | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
 toast: 
 question: 
 <h2 class="mt-4">Save format</h2>

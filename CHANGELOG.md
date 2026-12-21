@@ -9,6 +9,11 @@ things work; the notes say so when it does.
 
 ### Added
 
+- All servers page (Servers menu): Save all, Back up all and Restart all. Each server's normal job runs, one
+  server after another; a busy server is skipped, and so is a stopped one for a save or a restart. Restarts wait 3
+  minutes after each server (with the players' warning you choose) so the servers don't all load at once. The page
+  lists every server's result (done, skipped and why, or failed with the exit code). New requests
+  `GET /api/all-servers` and `POST /api/all-servers/{save|backup|restart}`.
 - Disk and memory: the Backups page has a "Disk and memory" section with the free space on the servers' drive,
   the PC's available memory and the memory each running server uses (from docker stats), with a warning when the
   drive is under the warning level or less than 12 GB of memory is left. The header shows "Low disk: … free" while

@@ -13,13 +13,11 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
-from types import SimpleNamespace
-from typing import Any, cast
 
 from supply_crate.web import base as webbase
+from supply_crate.web.actions import action_command
 from supply_crate.web.app import App
 from supply_crate.web.errors import BadRequestError
-from supply_crate.web.handlers.servers import ServerHandlers
 
 from .support import REPO, CheckCase, InProcessManager, Sandbox, write_program
 
@@ -133,9 +131,8 @@ class StopRequestTest(CheckCase):
         self.check(
             "the stop ran (nothing to stop: the fake docker has no containers)", job and job["exitCode"] == 0, job
         )
-        handler = ServerHandlers.__new__(ServerHandlers)  # only its command, no request
-        handler.server = cast(Any, SimpleNamespace(app=App(os.path.join(tmp, "root"))))  # what handler.app reads
-        cmd = handler.server_action_command("Alpha", Path(srv), "stop", webbase.warn_minutes({"warnMinutes": "7"}))
+        jobs = App(os.path.join(tmp, "root")).jobs
+        cmd = action_command(jobs, "Alpha", Path(srv), "stop", webbase.warn_minutes({"warnMinutes": "7"}))
         self.check("the stop gets 7 minutes", cmd[-4:] == ["supply_crate.control", "stop", srv, "7"], cmd)
 
 

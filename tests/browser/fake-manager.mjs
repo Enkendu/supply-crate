@@ -12,6 +12,17 @@ const REPO = new URL('../../', import.meta.url);
 export const NOW = 1_800_000_000;
 const SERVER = 'test-island';
 const GIB = 1024 ** 3;
+/** An all-server action of the two servers: running (the first one's job running) or finished. */
+const ALL_RUN = (action, running) => ({
+  action,
+  warnMinutes: '5',
+  started: NOW,
+  running,
+  rows: [
+    { id: SERVER, name: 'Test Island', result: running ? 'running' : 'done', ok: running ? null : true },
+    { id: 'test-center', name: 'Test Center', result: running ? 'waiting' : 'skipped: not running', ok: null },
+  ],
+});
 
 const GUS = `[ServerSettings]
 DifficultyOffset=1.000000
@@ -280,6 +291,7 @@ const GET = {
   presets: PRESETS,
   'console-buttons': () => ({ buttons: [{ label: 'Noon', command: 'SetTimeOfDay 12:00' }] }),
   servers: () => ({ servers, docker: true, lowDisk: null }),
+  'all-servers': () => ({ run: null }),
   resources: () => ({
     disk: { free: 412 * GIB, total: 1000 * GIB },
     diskGb: 20,
@@ -442,6 +454,7 @@ const POST = {
     active: { [SERVER]: { preset: 'Relaxed', switched: NOW, previous: [] } },
   }),
   [`servers/${SERVER}/active-preset/clear`]: () => ({ ...PRESETS(), active: {} }),
+  'all-servers/save': () => ({ run: ALL_RUN('save', true) }),
   'clusters/plan': () => ({
     changes: [
       {
@@ -551,4 +564,4 @@ export async function startFakeManager({ api = true, answers = {} } = {}) {
 }
 
 export const FIXTURE_FILES = { GUS, GAME, ENV };
-export { servers as FAKE_SERVERS };
+export { servers as FAKE_SERVERS, ALL_RUN };

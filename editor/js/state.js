@@ -132,6 +132,7 @@ export const LOOT_PAGE = 'Loot crates';
 export const DINO_PAGE = 'Dino spawns';
 export const PRESETS_PAGE = 'Presets';
 export const CLUSTERS_PAGE = 'Clusters';
+export const ALL_SERVERS_PAGE = 'All servers';
 
 /**
  * Where setting c is kept: [[file, section]], Game.ini first for settings kept in both.

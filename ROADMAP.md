@@ -68,8 +68,13 @@ marked ✅ here with a short "_Done:_" note.
    `scheduler/diskwatch.py` DiskWatch looks every 5 minutes, one event per drop (posted in Discord only with
    the switch on), again only after the drive was back above the level plus 1 GB. Page: "Disk and memory" on
    the Backups page (`editor/js/disk-memory.js`); switch and level on the Discord bot page._
-7. **All-server actions.** Save all, Back up all and Restart all (staggered), through the normal per-server jobs:
+7. ✅ **All-server actions.** Save all, Back up all and Restart all (staggered), through the normal per-server jobs:
    busy servers are skipped and each result is reported.
+   _Done: `supply_crate/web/all_servers.py` AllServers (on App): one action at a time (409 while one runs), each
+   server in turn through `Jobs.launch` with the same commands as the buttons (moved to `web/actions.py`);
+   skipped when its job runs, when stopped (save, restart) or when the command is refused (a save made a moment
+   ago); waits for each job; restarts 3 minutes apart. `GET /api/all-servers`, `POST /api/all-servers/{action}`.
+   Page "All servers" in the Servers menu (`editor/js/all-servers.js`), refreshed every 3 s while a run goes on._
 8. **Player history.** Joins and leaves from the player polling; last seen and total playtime per player and a
    peak-players chart per server; the stored history is bounded.
 

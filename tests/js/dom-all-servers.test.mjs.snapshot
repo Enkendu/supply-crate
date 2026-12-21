@@ -1,0 +1,115 @@
+exports[`All servers: Save all asks first, then shows each server’s result until the run is over 1`] = `
+(the opening page, unchanged)
+`;
+
+exports[`All servers: Save all asks first, then shows each server’s result until the run is over 2`] = `
+header: test-island | [test-island] | Discord bot | Running | Players | Presets | Backups | Launch line | Server log | Save world | Start (off) | Stop | Restart | Go to… | Undo (off) | Save (off)
+menu: Servers | New server | Clusters | *All servers* | Discord bot | Server | Players & console | Mods | Schedules | Backups | Launch line | Presets | Remove server… | Settings | Administration | Rules | Chat & Notifications | HUD & Visuals | Players | Wild & Tamed Dinos | Taming & Breeding | Environment | Structures | Engrams & Crafting | Transfers (Cross-ARK) | Genesis & Map-specific | Advanced | Crafting costs | Stack sizes | Engrams | Loot crates | Dino spawns | Stats multipliers | Lists & overrides | Other settings in your files | Raw files
+toast: 
+question: 
+<div class="note">Runs each server’s normal job, one server after another: the same safe save, backup or restart as the buttons at the top. A server that is busy is skipped, and so is a stopped server for a save or a restart. Restarts wait 3 minutes after each server, so they don’t all load at once.</div>
+<div class="toolbar">
+<button type="button" class="btn" data-all="save">Save all</button>
+<button type="button" class="btn" data-all="backup">Back up all</button>
+<button type="button" class="btn danger" data-all="restart">Restart all</button>
+<select class="btn" id="allWarn" aria-label="Players' warning before a restart">
+<option value="0">no warning</option>
+<option value="1">1 min warning</option>
+<option value="5" selected="">5 min warning</option>
+<option value="10">10 min warning</option>
+<option value="15">15 min warning</option>
+</select>
+</div>
+`;
+
+exports[`All servers: Save all asks first, then shows each server’s result until the run is over 3`] = `
+(view 2, changed:
+@@ -4,1 +4,1 @@
+-question: 
++question: Restart every running server, one after another (each waits 3 minutes after the one before)? Players get a 5-minute warning on each server.
+`;
+
+exports[`All servers: Save all asks first, then shows each server’s result until the run is over 4`] = `
+(view 2, unchanged)
+`;
+
+exports[`All servers: Save all asks first, then shows each server’s result until the run is over 5`] = `
+(view 2, changed:
+@@ -4,1 +4,1 @@
+-question: 
++question: Save the world of every running server, one after another?
+`;
+
+exports[`All servers: Save all asks first, then shows each server’s result until the run is over 6`] = `
+(view 2, changed:
+@@ -3,1 +3,1 @@
+-toast: 
++toast: Save all: started.
+@@ -7,5 +7,5 @@
+-<button type="button" class="btn" data-all="save">Save all</button>
+-<button type="button" class="btn" data-all="backup">Back up all</button>
+-<button type="button" class="btn danger" data-all="restart">Restart all</button>
+-<select class="btn" id="allWarn" aria-label="Players' warning before a restart">
+-<option value="0">no warning</option>
++<button type="button" class="btn" data-all="save" disabled="">Save all</button>
++<button type="button" class="btn" data-all="backup" disabled="">Back up all</button>
++<button type="button" class="btn danger" data-all="restart" disabled="">Restart all</button>
++<select class="btn" id="allWarn" aria-label="Players' warning before a restart" disabled="">
++<option value="0" selected="">no warning</option>
+@@ -13,1 +13,1 @@
+-<option value="5" selected="">5 min warning</option>
++<option value="5">5 min warning</option>
+@@ -18,0 +18,19 @@
++<h2>Save all: running</h2>
++<table class="bk">
++<thead>
++<tr>
++<th class="w">Server</th>
++<th>Result</th>
++</tr>
++</thead>
++<tbody>
++<tr>
++<td>Test Island</td>
++<td class="">Running…</td>
++</tr>
++<tr>
++<td>Test Center</td>
++<td class="help">waiting</td>
++</tr>
++</tbody>
++</table>
+`;
+
+exports[`All servers: Save all asks first, then shows each server’s result until the run is over 7`] = `
+(view 2, changed:
+@@ -3,1 +3,1 @@
+-toast: 
++toast: Save all: started.
+@@ -11,1 +11,1 @@
+-<option value="0">no warning</option>
++<option value="0" selected="">no warning</option>
+@@ -13,1 +13,1 @@
+-<option value="5" selected="">5 min warning</option>
++<option value="5">5 min warning</option>
+@@ -18,0 +18,19 @@
++<h2>Save all: finished</h2>
++<table class="bk">
++<thead>
++<tr>
++<th class="w">Server</th>
++<th>Result</th>
++</tr>
++</thead>
++<tbody>
++<tr>
++<td>Test Island</td>
++<td class="help">done</td>
++</tr>
++<tr>
++<td>Test Center</td>
++<td class="help">skipped: not running</td>
++</tr>
++</tbody>
++</table>
+`;
