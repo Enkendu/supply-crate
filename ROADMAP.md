@@ -50,8 +50,15 @@ marked ✅ here with a short "_Done:_" note.
    1-50; old settings read as off); `scheduler/cleanup.py` UndoCleanup calls `backups.clean_up_undo_points`
    (keeps at least the newest; goes through `delete_undo_points`, so only real undo-point folders; links left
    alone) when `undo_point_count` is over the limit and no job runs. README "Good to know" says so._
-5. **Whitelist and admin lists.** Edit the join whitelist and the admin list per server, with player names where
+5. ✅ **Whitelist and admin lists.** Edit the join whitelist and the admin list per server, with player names where
    known; backed up before writing.
+   _Done: the hermsi image copies only the two INIs from config/ at start; it never touches these lists, and ARK
+   reads them from the data folder (`ShooterGame/Binaries/Linux/PlayersJoinNoCheckList.txt`,
+   `ShooterGame/Saved/AllowedCheaterSteamIDs.txt`) when it starts, so they are edited in place (not through
+   config/). `supply_crate/web/player_lists.py`, `GET servers/{id}/player-lists`, `PUT .../player-lists/{whitelist|admins}`
+   (Steam/Epic IDs only, backup via `back_up_and_write_paths` to config-backups/, 409 before the first start);
+   backups.SETTINGS_FILES restores them. Page: `editor/js/player-lists.js` on Players & console (names from the
+   players online; item 8 can add more)._
 6. **Disk and memory watch.** Free disk space for the servers folder and each running server's memory use; a
    warning on the page and a Discord alert (its own switch) when free disk drops below a threshold.
 7. **All-server actions.** Save all, Back up all and Restart all (staggered), through the normal per-server jobs:

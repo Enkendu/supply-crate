@@ -1,14 +1,15 @@
-"""Players and admin commands over RCON: who is online, console, broadcast, kick, ban; the console's own buttons."""
+"""Players: who is online, admin commands over RCON, the console's own buttons, the join and admin lists."""
 
 from pathlib import Path
 from typing import Any
 
 from ...newserver import ini_get
-from .. import console_buttons
+from .. import console_buttons, player_lists
 from ..base import SERVER, HandlerBase, Route
 from ..discovery import admin_log
-from ..errors import BadRequestError, ServerFaultError, UpstreamError
+from ..errors import BadRequestError, ConflictError, ServerFaultError, UpstreamError
 from ..players import BLOCKED_COMMANDS, MAX_BROADCAST, MAX_COMMAND, PLAYER_ID
+from .files import back_up_and_write_paths
 
 
 class PlayerHandlers(HandlerBase):
@@ -44,6 +45,27 @@ class PlayerHandlers(HandlerBase):
             raise UpstreamError(str(e)) from e
         admin_log(d, self.client_address[0], f"message of the day: {motd}")
         return self.send_json(200, {"motd": motd})
+
+    def read_player_lists(self, _sid: str, d: Path) -> None:
+        """The join list (no password needed) and the admin list."""
+        return self.send_json(200, {kind: player_lists.read_list(d, kind) for kind in player_lists.LISTS})
+
+    def save_player_list(self, _sid: str, d: Path, kind: str) -> None:
+        """Save one list (the old file is backed up to config-backups/ first); it applies from the next start."""
+        data = self.request_json()
+        try:
+            ids = player_lists.clean_ids(data.get("ids") if isinstance(data, dict) else None)
+        except ValueError as e:
+            raise BadRequestError(str(e)) from e
+        if not player_lists.can_write(d, kind):
+            raise ConflictError("The game isn't installed in this server folder yet: start the server once first.")
+        try:
+            stamp = back_up_and_write_paths(d, {player_lists.list_path(kind): "".join(i + "\n" for i in ids)})
+        except OSError as e:
+            raise ServerFaultError(f"Couldn't save the list: {e}") from e
+        admin_log(d, self.client_address[0], f"{kind} list saved: {len(ids)} player(s)")
+        lists = {k: player_lists.read_list(d, k) for k in player_lists.LISTS}
+        return self.send_json(200, {**lists, "backup": f"config-backups/{stamp}"})
 
     def list_console_buttons(self) -> None:
         """The admin console's own buttons (one list for all servers)."""
@@ -109,6 +131,8 @@ ADMIN_COMMANDS = {"rcon": _console_command, "broadcast": _broadcast_command}
 ROUTES = [
     Route("GET", SERVER + r"/players", PlayerHandlers.player_list, server=True),
     Route("POST", SERVER + r"/(rcon|broadcast|kick|ban|unban)", PlayerHandlers.admin_action, server=True),
+    Route("GET", SERVER + r"/player-lists", PlayerHandlers.read_player_lists, server=True),
+    Route("PUT", SERVER + r"/player-lists/(whitelist|admins)", PlayerHandlers.save_player_list, server=True),
     Route("POST", SERVER + r"/motd", PlayerHandlers.show_motd, server=True),
     Route("GET", r"/api/console-buttons", PlayerHandlers.list_console_buttons),
     Route("PUT", r"/api/console-buttons", PlayerHandlers.save_console_buttons),

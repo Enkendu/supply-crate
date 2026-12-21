@@ -52,6 +52,10 @@ SETTINGS_FILES = {
     "GameUserSettings.ini": str(Path("config", "GameUserSettings.ini")),
     "Game.ini": str(Path("config", "Game.ini")),
     "server.env": "server.env",
+    "PlayersJoinNoCheckList.txt": str(
+        Path("data", "server", "ShooterGame", "Binaries", "Linux", "PlayersJoinNoCheckList.txt")
+    ),
+    "AllowedCheaterSteamIDs.txt": str(Path("data", "server", "ShooterGame", "Saved", "AllowedCheaterSteamIDs.txt")),
 }
 BAK_KINDS = {
     "AntiCorruptionBackup": "ARK's anti-corruption copy of the world",

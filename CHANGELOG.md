@@ -15,6 +15,11 @@ things work; the notes say so when it does.
   button shows the preset that is active ("Preset: Breeding weekend") until one of its settings is changed, and
   "Switch back to the settings from before" restores what the switch replaced (kept on the manager in
   presets-active.json). Like presets, a switch never touches passwords, ports, the server name or server.env.
+- Players & console: the join list (players who join without the server password, PlayersJoinNoCheckList.txt)
+  and the admin list (AllowedCheaterSteamIDs.txt), with the names of players seen online. Add a player by ID or
+  pick one who is online (making an admin asks first), remove one after asking. The manager writes the files where
+  ARK reads them at start, after copying the old one to config-backups/ (restorable on the Backups page, which now
+  also restores these two files); each save is written to manager-admin.log. Changes apply from the next start.
 - Backups: a Space used table (how many backups, undo points, ARK's copies and settings backups there are, and
   the space each kind takes), and an undo-point clean-up, off unless you switch it on: it keeps the newest N undo
   points (1 to 20 on the page) and deletes older ones automatically. It never deletes the newest undo point or

@@ -63,6 +63,8 @@ This file is written by `scripts/api_docs.py` from the route table; don't edit i
 |---|---|
 | `GET /api/servers/{server}/players` | Who is online. |
 | `POST /api/servers/{server}/{rcon\|broadcast\|kick\|ban\|unban}` | One admin command over RCON (console, message to everyone, kick, ban, unban), logged. |
+| `GET /api/servers/{server}/player-lists` | The join list (no password needed) and the admin list. |
+| `PUT /api/servers/{server}/player-lists/{whitelist\|admins}` | Save one list (the old file is backed up to config-backups/ first); it applies from the next start. |
 | `POST /api/servers/{server}/motd` | Show the saved Message of the day in game now (SetMessageOfTheDay), without a restart. |
 | `GET /api/console-buttons` | The admin console's own buttons (one list for all servers). |
 | `PUT /api/console-buttons` | Replace the console's own buttons with the list sent (shutdown commands are refused). |

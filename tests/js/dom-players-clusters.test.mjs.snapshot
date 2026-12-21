@@ -463,6 +463,40 @@ question:
 <button type="button" class="btn small" id="mbEdit">Edit your buttons</button>
 </div>
 </div>
+<h2>Join list and admins</h2>
+<div id="plLists">
+<h3>Join without the password</h3>
+<div class="help mb-6">These players can join even when the server has a join password.</div>
+<table class="bk">
+<tbody>
+<tr>
+<td>Player One</td>
+<td>
+<code>0002000000000000</code>
+</td>
+<td class="a">
+<button type="button" class="btn small" data-plremove="whitelist:0002000000000000">Remove</button>
+</td>
+</tr>
+</tbody>
+</table>
+<div class="toolbar">
+<input class="tin" id="pl-whitelist-id" placeholder="Steam or Epic player ID" aria-label="Player ID to add to Join without the password" autocomplete="off" spellcheck="false">
+<button type="button" class="btn small" data-pladd="whitelist">Add</button>
+</div>
+<h3>Admins</h3>
+<div class="help mb-6">These players can use admin commands in game (after enablecheats with the admin password).</div>
+<div class="help">Nobody yet.</div>
+<div class="toolbar">
+<input class="tin" id="pl-admins-id" placeholder="Steam or Epic player ID" aria-label="Player ID to add to Admins" autocomplete="off" spellcheck="false">
+<button type="button" class="btn small" data-pladd="admins">Add</button>
+<select class="btn" data-plonline="admins" aria-label="Add a player who is online to Admins">
+<option value="">Add a player online…</option>
+<option value="0002000000000000">Player One</option>
+</select>
+</div>
+<div class="help mt-8">Changes apply from the server’s next start. The old file is backed up to <code>config-backups/</code> first (restore it on the Backups page). In the server folder: <code>data/server/ShooterGame/Binaries/Linux/PlayersJoinNoCheckList.txt</code> and <code>data/server/ShooterGame/Saved/AllowedCheaterSteamIDs.txt</code>.</div>
+</div>
 `;
 
 exports[`Players & console: kick, ban, message everyone and run admin commands 3`] = `

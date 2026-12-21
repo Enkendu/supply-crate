@@ -300,6 +300,14 @@ const GET = {
     checks: [{ level: 'ok', id: 'classic-ok', text: 'The world is in the classic save format.' }],
     flags: { '-forceallowcaveflyers': 'Allow flyers in caves', '-servergamelog': 'Write a server game log' },
   }),
+  [`servers/${SERVER}/player-lists`]: () => ({
+    whitelist: {
+      ids: ['0002000000000000'],
+      path: 'data/server/ShooterGame/Binaries/Linux/PlayersJoinNoCheckList.txt',
+      exists: true,
+    },
+    admins: { ids: [], path: 'data/server/ShooterGame/Saved/AllowedCheaterSteamIDs.txt', exists: false },
+  }),
   [`servers/${SERVER}/players`]: () => ({
     online: true,
     players: [{ n: 1, name: 'Player One', id: '0002000000000000' }],

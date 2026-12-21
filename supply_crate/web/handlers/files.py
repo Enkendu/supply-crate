@@ -104,15 +104,20 @@ def changed_on_disk(d: Path, changes: dict[str, str], base: dict[str, str | None
 
 def back_up_and_write(d: Path, changes: dict[str, str]) -> str:
     """Copy the files about to change into config-backups/<stamp>/, then write the new text. Returns the stamp."""
+    return back_up_and_write_paths(d, {FILES[fid]: text for fid, text in changes.items()})
+
+
+def back_up_and_write_paths(d: Path, changes: dict[str, str]) -> str:
+    """As back_up_and_write, for files given by their path in the server folder. Returns the stamp."""
     stamp = datetime.datetime.now().strftime("%Y-%m-%d-%H-%M-%S")
     bdir = d / "config-backups" / stamp
     bdir.mkdir(parents=True, exist_ok=True)
-    for fid in changes:
-        p = d / FILES[fid]
+    for rel in changes:
+        p = d / rel
         if p.is_file():
             (bdir / p.name).write_bytes(p.read_bytes())
-    for fid, text in changes.items():
-        atomic_write(d / FILES[fid], text)
+    for rel, text in changes.items():
+        atomic_write(d / rel, text)
     return stamp
 
 
