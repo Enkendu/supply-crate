@@ -6,6 +6,37 @@ The goal is a complete server manager as a web page you can open from any PC or 
 
 This is a living document: ✅ = done, **bold** = being worked on next.
 
+## Features 2 (current)
+
+Nine features picked by the maintainer (2026-12-20): the presets switch first, then the rest from easiest to
+hardest, **in this order**, one at a time. Each: its own commit(s), tests, all checks pass, a CHANGELOG note, and
+marked ✅ here with a short "_Done:_" note.
+
+0. **One-click rate presets.** Switch the open server to a saved preset (such as "Breeding weekend") in one go
+   from the header: one confirm dialog lists the changes, then the files are saved with the usual backup,
+   changed-on-disk check and -newsaveformat guard. The settings it replaced are remembered, so "Switch back"
+   restores them the same way. The page shows which preset is active (until its settings are edited by hand) and
+   says the new rates take effect at the next restart, with an optional "and restart now" (the normal safe
+   restart job). Presets stay limited as they are (no passwords, ports or server.env).
+1. **Preset files.** Export a saved preset as a .json file and import one from a file (checked the same way as
+   saving one; excluded keys dropped again; a name clash asks before replacing).
+2. **Your own console buttons.** On Players & console, save often used RCON commands as one-click buttons next to
+   the fixed ones (add, rename, remove; kept on the manager). Commands that change things still ask first;
+   shutdown commands stay blocked.
+3. **Timed in-game messages.** Per server, messages broadcast over RCON on a repeating interval, plus a Message of
+   the Day applied with SetMessageOfTheDay. Only while the server runs and RCON answers.
+4. **Backup clean-up.** Show how much space undo points and backups use, and an opt-in setting (off by default) to
+   keep only the newest N undo points. Never the newest undo point, never anything that isn't an undo point; every
+   deletion logged.
+5. **Whitelist and admin lists.** Edit the join whitelist and the admin list per server, with player names where
+   known; backed up before writing.
+6. **Disk and memory watch.** Free disk space for the servers folder and each running server's memory use; a
+   warning on the page and a Discord alert (its own switch) when free disk drops below a threshold.
+7. **All-server actions.** Save all, Back up all and Restart all (staggered), through the normal per-server jobs:
+   busy servers are skipped and each result is reported.
+8. **Player history.** Joins and leaves from the player polling; last seen and total playtime per player and a
+   peak-players chart per server; the stored history is bounded.
+
 ## Features (done)
 
 **All seven are done (2026-12-06).**
