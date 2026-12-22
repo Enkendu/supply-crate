@@ -4,8 +4,8 @@ The parts (each in its own module here): ScheduleStore (settings and state), Ale
 RestartLauncher and DailyRestarts (scheduled restarts), UpdateChecker (update checks), CrashGuard (crashes and
 crash loops), JobFollower (how the scheduler's jobs ended), PresetCalendar (preset switches on a plan),
 TimedMessages (in-game messages), UndoCleanup (the undo-point clean-up), PlayerPoll (who is online, for the player
-history) and DiskWatch (low disk space). The Scheduler builds them, calls them in a fixed order on each tick, and
-is what the manager and its page talk to.
+history), PlayerAlerts (joins and leaves) and DiskWatch (low disk space). The Scheduler builds them, calls them in a
+fixed order on each tick, and is what the manager and its page talk to.
 """
 
 import json
@@ -33,12 +33,14 @@ from ..schedules import (
     update_on_start,
 )
 from ..settings import load_settings
+from ..web.players import Player
 from .alerts import Alerter
 from .cleanup import UndoCleanup
 from .crashguard import CrashGuard
 from .diskwatch import DiskWatch
 from .jobs import JobFollower
 from .messages import TimedMessages
+from .playeralerts import PlayerAlerts
 from .playerpoll import PlayerPoll
 from .presetcalendar import PresetCalendar
 from .protocol import SchedulerHost, job_running
@@ -113,6 +115,7 @@ class Scheduler:
         self.messages = TimedMessages(self.store, host)
         self.cleanup = UndoCleanup(host)
         self.player_poll = PlayerPoll(host)
+        self.player_alerts = PlayerAlerts(self.alerts)
         self.disk = DiskWatch(
             self.store, self.alerts, disk or (lambda: resources.disk_space(load_settings().servers_root))
         )
@@ -160,6 +163,10 @@ class Scheduler:
     def action_done(self, sid: str, action: str, exit_code: int, by: str = "") -> None:
         """A manual start, stop, force stop or restart finished: alert with who asked and whether it worked."""
         self.alerts.action_done(sid, action, exit_code, by)
+
+    def players_seen(self, sid: str, players: list[Player] | None, _when: float = 0) -> None:
+        """A look at who is online on a server (the manager's player list calls this): join and leave alerts."""
+        self.player_alerts.seen(sid, players)
 
     def test_alert(self) -> None:
         """Post a test message in the alert channel. Raises ValueError or discordapi.DiscordError."""
@@ -228,6 +235,8 @@ class Scheduler:
         self.messages.check(sid, message_settings(s), ss, state, busy, now)
         self.cleanup.check(sid, cleanup_settings(s), busy)
         self.player_poll.check(sid, state, now)
+        if state != "running":
+            self.player_alerts.stopped(sid)
 
     def overview(self) -> dict[str, Any]:
         """Everything the Schedules page shows: per-server settings and state, alerts, recent events."""

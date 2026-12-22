@@ -17,7 +17,7 @@ import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass
 from http import HTTPStatus
-from typing import TYPE_CHECKING, Any, TypeAlias
+from typing import TYPE_CHECKING, Any, NamedTuple, TypeAlias
 
 from .discordapi import EPHEMERAL, CallbackType, DiscordError, Interaction, InteractionType
 from .discordgateway import BotAccount, StatusBoard
@@ -32,6 +32,7 @@ logger = logging.getLogger(__name__)
 UP_TIMEOUT = 45 * 60  # how long to wait for a started server to answer before giving up
 JOB_TIMEOUT = 90 * 60  # stop following a stop or restart after this many seconds
 SAVE_TIMEOUT = 10 * 60  # stop following a save after this many seconds (the save job itself gives up after 5)
+BACKUP_TIMEOUT = 60 * 60  # stop following a backup after this many seconds (a big world takes a while)
 NEED_RAM_GB = 12
 
 # One server of the manager's /api/servers answer: JSON.
@@ -291,6 +292,7 @@ SERVER_OPTION: dict[str, Any] = {
     "required": True,
     "autocomplete": True,
 }
+PLAYERS_SERVER_OPTION: dict[str, Any] = {**SERVER_OPTION, "description": "Only this server", "required": False}
 MINUTES_OPTION: dict[str, Any] = {
     "type": 4,
     "name": "minutes",
@@ -303,6 +305,24 @@ CONFIRMED: dict[str, tuple[str, str]] = {  # action -> (button word, what happen
     "stop": ("Stop", "Players are warned, the world is saved, then it stops."),
     "restart": ("Restart", "Players are warned, the world is saved, then it stops and starts again."),
 }
+
+
+class JobTexts(NamedTuple):
+    """What a job command (/save, /backup) says: emoji, "Saving", the first answer's end, "is saved", "Not saving"."""
+
+    emoji: str
+    what: str
+    ending: str
+    done: str
+    refused: str
+
+
+def time_online(seconds: float) -> str:
+    """'under a minute', '25 min', '2 h 5 min'."""
+    m = int(seconds // 60)
+    if m < 1:
+        return "under a minute"
+    return f"{m} min" if m < 60 else f"{m // 60} h" + (f" {m % 60} min" if m % 60 else "")
 
 
 @dataclass(frozen=True)
@@ -572,33 +592,107 @@ class SlashCommands:
     @slash_command("save", "Save an ARK server's world now (says when the save has been written)", SERVER_OPTION)
     def cmd_save(self, it: Interaction) -> None:
         """/save: save the world as the server's job, then say when the save has been written."""
+        s = self.free_server(it, "there's nothing to save")
+        if s:
+            self.run_job(
+                it,
+                s,
+                "save",
+                JobTexts("💾", "Saving", "… I'll say here when it's written.", "is saved", "Not saving"),
+                SAVE_TIMEOUT,
+            )
+
+    @slash_command("backup", "Back up an ARK server now (a running one is saved first)", SERVER_OPTION)
+    def cmd_backup(self, it: Interaction) -> None:
+        """/backup: back up the server as its job (as the page's Back up now), then say when it's done."""
+        s = self.free_server(it, None)
+        if s:
+            self.run_job(
+                it,
+                s,
+                "backups/create",
+                JobTexts(
+                    "📦", "Backing up", "… I'll say here when the backup is written.", "is backed up", "Not backing up"
+                ),
+                BACKUP_TIMEOUT,
+            )
+
+    @slash_command("players", "Who is online on the ARK servers, and for how long", PLAYERS_SERVER_OPTION)
+    def cmd_players(self, it: Interaction) -> None:
+        """/players: the players online on each running server (or the one asked for), with their time online."""
+        o = options_of(it)
+        self.replies.respond(it, CallbackType.DEFERRED_CHANNEL_MESSAGE)
+        servers = self.mgr.servers()
+        if o.get("server"):
+            s = find_server(servers, o.get("server"))
+            if not s:
+                return self.replies.edit_original(
+                    it, f"There's no server called “{o.get('server')}”. Pick one from the list."
+                )
+            servers = [s]
+        running = [s for s in servers if label(s) == "running"]
+        if not running:
+            names = ", ".join(f"**{s['name']}**" for s in servers)
+            return self.replies.edit_original(it, f"Not running: {names}." if servers else "No servers found.")
+        return self.replies.edit_original(it, "\n".join(self.players_lines(s) for s in running))
+
+    def players_lines(self, s: ServerInfo) -> str:
+        """Server S's line for /players: who is on and since when (from the player history)."""
+        q = urllib.parse.quote(s["id"])
+        st, p = self.mgr.call("GET", f"/api/servers/{q}/players", timeout=20)
+        if st != HTTPStatus.OK or not p.get("online"):
+            return f"🟡 **{s['name']}**: not answering yet (still loading?)"
+        players = p.get("players") or []
+        if not players:
+            return f"🟢 **{s['name']}**: nobody online"
+        hst, h = self.mgr.call("GET", f"/api/servers/{q}/player-history", timeout=20)
+        since = {x.get("id"): x.get("since") for x in (h.get("players") or [])} if hst == HTTPStatus.OK else {}
+        now = self.watcher.clock.time()
+        names = []
+        for x in players:
+            t = since.get(x.get("id"))
+            names.append(
+                f"{x.get('name') or '?'}" + (f" ({time_online(now - t)})" if isinstance(t, (int, float)) else "")
+            )
+        count = f"{len(players)} player{'s' if len(players) != 1 else ''}"
+        return f"🟢 **{s['name']}** · {count}: " + ", ".join(names)
+
+    def free_server(self, it: Interaction, not_running: str | None) -> ServerInfo | None:
+        """The server the command names when it has no job (and runs, unless NOT_RUNNING is None); else None, replied.
+
+        NOT_RUNNING: the reply's ending for a server that isn't running.
+        """
         o = options_of(it)
         self.replies.respond(it, CallbackType.DEFERRED_CHANNEL_MESSAGE)
         s = find_server(self.mgr.servers(), o.get("server"))
         if not s:
-            return self.replies.edit_original(
-                it, f"There's no server called “{o.get('server')}”. Pick one from the list."
-            )
-        if s.get("job") and s["job"].get("running"):
-            return self.replies.edit_original(it, f"**{s['name']}** is busy ({label(s)}). Try again when that's done.")
-        if label(s) != "running":
-            return self.replies.edit_original(
-                it, f"**{s['name']}** isn't running ({label(s)}): there's nothing to save."
-            )
-        _, uname, _ = self.who(it)
-        st, j = self.mgr.call("POST", f"/api/servers/{urllib.parse.quote(s['id'])}/save", {"by": uname})
-        if st != HTTPStatus.ACCEPTED:  # 409: another job runs; 429: a save was just made
-            return self.replies.edit_original(it, f"Not saving **{s['name']}**: {j.get('error') or st}")
-        self.board.note(f"Saving {s['id']}.")
-        self.replies.edit_original(
-            it, f"💾 Saving **{s['name']}** (asked by {uname})… I'll say here when it's written."
-        )
-        jb = self.watcher.wait_for_job(s["id"], SAVE_TIMEOUT)
-        if jb is None:
+            self.replies.edit_original(it, f"There's no server called “{o.get('server')}”. Pick one from the list.")
             return None
+        if s.get("job") and s["job"].get("running"):
+            self.replies.edit_original(it, f"**{s['name']}** is busy ({label(s)}). Try again when that's done.")
+            return None
+        if not_running and label(s) != "running":
+            self.replies.edit_original(it, f"**{s['name']}** isn't running ({label(s)}): {not_running}.")
+            return None
+        return s
+
+    def run_job(self, it: Interaction, s: ServerInfo, action: str, texts: "JobTexts", timeout: float) -> None:
+        """Start server S's ACTION job (POST /api/servers/{id}/ACTION), say so, and edit the answer when it ends."""
+        emoji, what, ending, done, refused = texts
+        _, uname, _ = self.who(it)
+        st, j = self.mgr.call("POST", f"/api/servers/{urllib.parse.quote(s['id'])}/{action}", {"by": uname})
+        if st != HTTPStatus.ACCEPTED:  # 409: another job runs; 429: a save was just made
+            self.replies.edit_original(it, f"{refused} **{s['name']}**: {j.get('error') or st}")
+            return
+        self.board.note(f"{what} {s['id']}.")
+        self.replies.edit_original(it, f"{emoji} {what} **{s['name']}** (asked by {uname}){ending}")
+        jb = self.watcher.wait_for_job(s["id"], timeout)
+        if jb is None:
+            return
         if jb.get("exitCode") == 0:
-            return self.replies.edit_original(it, f"💾 **{s['name']}** is saved (asked by {uname}).")
-        return self.replies.edit_original(it, self.watcher.job_failed(f"Saving **{s['name']}**", jb))
+            self.replies.edit_original(it, f"{emoji} **{s['name']}** {done} (asked by {uname}).")
+            return
+        self.replies.edit_original(it, self.watcher.job_failed(f"{what} **{s['name']}**", jb))
 
     def confirm(self, it: Interaction, action: str) -> None:
         """/stop or /restart (ACTION): check the server, then ask with the action's button and Cancel (private)."""

@@ -166,6 +166,12 @@ test('the Discord alert switches follow the settings, and say what is missing', 
   const alerts = String(run('scheduleAlertsHtml()'));
   assert.match(alerts, /data-al="crashes" aria-label="Crashes and the crash guard" checked/);
   assert.match(alerts, /data-al="restarts" aria-label="Scheduled restarts" >/);
+  const kinds = [...alerts.matchAll(/data-al="(\w+)"/g)].map((m) => m[1]);
+  assert.deepEqual(
+    kinds,
+    ['crashes', 'restarts', 'updates', 'starts', 'stops', 'manualRestarts', 'lowDisk', 'presets', 'players'],
+    'every alert kind has its own switch',
+  );
   assert.match(alerts, /id="scTest" disabled/);
   assert.match(alerts, /No channel yet/);
   assert.match(alerts, /00:39: Discord refused the message\./);

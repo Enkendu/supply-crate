@@ -560,7 +560,9 @@ class DiscordBotTest(CheckCase):
         reg = rest_calls(lambda r: r[0] == "PUT" and r[1] == f"/applications/{APP}/guilds/{GUILD}/commands")
         self.check(
             "slash commands registered in the Discord server",
-            reg and sorted(c["name"] for c in reg[0][2]) == ["restart", "save", "start", "status", "stop"],
+            reg
+            and sorted(c["name"] for c in reg[0][2])
+            == ["backup", "players", "restart", "save", "start", "status", "stop"],
             reg,
         )
         self.check(
@@ -670,6 +672,29 @@ class DiscordBotTest(CheckCase):
             out and "Alpha Island**: running · 3 players: Rex Rider" in out[-1],
             out,
         )
+
+    def test_07b_players_and_backup(self):
+        """/players: who is on and for how long, per running server; /backup: the server's backup job."""
+        make_running(ALPHA)
+        make_stopped(BETA)
+        connect_bot()
+        call("GET", f"/api/servers/{ALPHA}/players?fresh=1")  # a first look, so the history knows since when
+        out = edits(interaction(2, cmd("players")), want="players")
+        self.check(
+            "/players: the running server's players and their time online",
+            out and "Alpha Island** · 3 players: Rex Rider (under a minute)" in out[-1] and "Beta" not in out[-1],
+            out,
+        )
+        out = edits(interaction(2, cmd("players", server=BETA)), want="Not running")
+        self.check("/players for a stopped server: says so", out and "Not running: **Beta Center**" in out[-1], out)
+        Path(SERVERS[BETA]["saves"]).mkdir(parents=True, exist_ok=True)
+        Path(SERVERS[BETA]["saves"], "TheIsland.ark").write_bytes(b"made-up world")
+        it = interaction(2, cmd("backup", server=BETA))
+        out = edits(it, want="Backing up")
+        self.check("/backup: backing up, as the server's job", out and "Backing up **Beta Center**" in out[-1], out)
+        out = edits(it, timeout=60, want="backed up")
+        self.check("/backup: says when the backup is written", out and "**Beta Center** is backed up" in out[-1], out)
+        self.check("the backup job ran", call("GET", f"/api/jobs/{BETA}")[1]["job"]["action"] == "backup")
 
     def test_08_stop(self):
         """Confirm, cancel, a stranger's press, confirm; then a stopped server."""

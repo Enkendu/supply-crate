@@ -9,6 +9,12 @@ things work; the notes say so when it does.
 
 ### Added
 
+- Discord: `/players` lists who is online on each running server (or the one you name) and for how long, from
+  the player history; `/backup` backs a server up now, the same as the Back up now button (a running server is saved
+  first, one job per server), and says when the backup is written or why it failed. A new alert says who joined or
+  left a running server (looked at once a minute; only posted in Discord, off by default). Every alert kind now has
+  its own switch on the Discord bot page. `GET /api/servers/{id}/player-history` gains `since` for the players
+  online.
 - Preset calendar on the Schedules page: switch a server to a saved preset at set times and back again, every
   week (for example Friday 18:00 to Monday 06:00) or once between two dates. Each plan says when the settings
   apply: at the next restart, or by restarting at each switch (the scheduled restart, with the countdown and the

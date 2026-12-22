@@ -71,7 +71,11 @@ class SlashCommandsTest(CheckCase):
     def test_registry(self) -> None:
         """Every command is registered once, in Discord's order, and answered by its cmd_ method."""
         names = list(discordcommands.COMMANDS)
-        self.check("the commands, in order", names == ["status", "start", "stop", "restart", "save"], names)
+        self.check(
+            "the commands, in order",
+            names == ["status", "start", "stop", "restart", "save", "backup", "players"],
+            names,
+        )
         for name, cmd in discordcommands.COMMANDS.items():
             self.check(f"/{name} answered by cmd_{name}", cmd.handler.__name__ == f"cmd_{name}", cmd.handler)
             d = cmd.definition()
@@ -89,7 +93,10 @@ class SlashCommandsTest(CheckCase):
         self.check("PUT to the guild's commands", method == "PUT" and path.endswith("/guilds/2/commands"), path)
         self.check("all definitions", body == [c.definition() for c in discordcommands.COMMANDS.values()], body)
         self.check("registered", cmds.registered == {"2"})
-        self.check("noted", "Commands /status, /start, /stop, /restart, /save ready" in cmds.board.events[-1])
+        self.check(
+            "noted",
+            "Commands /status, /start, /stop, /restart, /save, /backup, /players ready" in cmds.board.events[-1],
+        )
 
     def test_unknown_command(self) -> None:
         """A command the bot doesn't know gets a private "Unknown command." answer."""

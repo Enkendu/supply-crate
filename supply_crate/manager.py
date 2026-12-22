@@ -9,7 +9,8 @@ config/GameUserSettings.ini, config/Game.ini and server.env directly, plus
 start/stop the server with its start.sh / stop.sh, talk to it over RCON
 (player list, broadcast, admin console, kick/ban), manage backups, show the launch line,
 create new server folders, import worlds and remove servers (moved to Archive/, never deleted),
-run the optional Discord bot (/status, /start, /stop; outgoing connection only, nothing exposed),
+run the optional Discord bot (/status, /players, /start, /stop, /restart, /save, /backup; outgoing connection
+only, nothing exposed),
 show Steam Workshop details for each server's mods, and run schedules (daily restart, restart for updates)
 and the crash guard (stops a server that keeps crashing, alerts in Discord).
 
@@ -28,6 +29,7 @@ import argparse
 import errno
 import logging
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 from . import discordbot, export_pythonpath, resources, scheduler, setup_logging
@@ -36,6 +38,9 @@ from .web.app import App, ManagerServer
 from .web.discovery import servers
 from .web.handlers import Handler
 from .web.host import Host
+from .web.players import Player
+
+LookListener = Callable[[str, list[Player] | None, float], object]  # (server id, players or None, when)
 
 logger = logging.getLogger(__name__)
 
@@ -52,6 +57,16 @@ def listen(host: str, port: int, app: App) -> ManagerServer:
         if e.errno != errno.EADDRINUSE:
             raise
         sys.exit(f"Port {port} is already in use: is the manager already running (in a terminal or in Docker)?")
+
+
+def looks_for(*listeners: LookListener) -> LookListener:
+    """One on_look for the player list that tells each of LISTENERS (the player history, the join and leave alerts)."""
+
+    def on_look(sid: str, players: list[Player] | None, when: float) -> None:
+        for listen_to in listeners:
+            listen_to(sid, players, when)
+
+    return on_look
 
 
 def main() -> None:
@@ -82,5 +97,6 @@ def main() -> None:
     app.bot = discordbot.Runner(manager_url(a.port), a.password)
     app.bot.apply()  # starts the bot if it's set up and switched on
     app.scheduler = scheduler.Scheduler(Host(app), disk=lambda: resources.disk_space(app.root))
+    app.players.on_look = looks_for(app.player_history.record, app.scheduler.players_seen)
     app.scheduler.start()
     httpd.serve_forever()

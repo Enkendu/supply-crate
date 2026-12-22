@@ -26,9 +26,9 @@ configure and back up all of them, from any PC on your network.
   header, or on a calendar (every week or once), and share presets as files.
 - **Players & RCON console** (with your own one-click command buttons, the join list, the admin list and a player
   history: last seen, playtime, most players online each day), live server log, the server's full launch line.
-- **Discord bot** (optional): `/status`, `/start`, `/stop`, `/restart` and `/save` from Discord, and alerts for
-  crashes, restarts, updates, starts and stops, and (if you switch them on) low disk space and preset calendar
-  switches.
+- **Discord bot** (optional): `/status`, `/players`, `/start`, `/stop`, `/restart`, `/save` and `/backup` from Discord, and alerts for
+  crashes, restarts, updates, starts and stops, and (if you switch them on) low disk space, preset calendar
+  switches and players joining or leaving.
 - **All servers**: save, back up or restart every server in one go, one after another (busy servers are skipped).
 - **Disk and memory**: free space on the servers' drive and memory use per running server (Backups page); the
   header warns when the drive runs low.

@@ -155,6 +155,7 @@ class Alerts(TypedDict):
     manualRestarts: bool
     lowDisk: bool  # off until switched on
     presets: bool  # preset calendar switches (off until switched on)
+    players: bool  # players joining and leaving (off until switched on)
     diskGb: int  # warn when less than this many GB are free on the servers' drive
 
 
@@ -312,6 +313,7 @@ ALERT_DEFAULTS: Alerts = {
     "manualRestarts": True,
     "lowDisk": False,
     "presets": False,
+    "players": False,
     "diskGb": resources.DISK_DEFAULT,
 }
 # Manual start / stop / restart (manager page or Discord bot): alert kind, emoji, text when done, text when it failed.
@@ -552,7 +554,7 @@ def normalize_alerts(data: object, base: Alerts | None = None) -> Alerts:
                 "Right-click the channel → Copy Channel ID."
             )
         a["channelId"] = ch
-    for k in ("crashes", "restarts", "updates", "starts", "stops", "manualRestarts", "lowDisk", "presets"):
+    for k in ("crashes", "restarts", "updates", "starts", "stops", "manualRestarts", "lowDisk", "presets", "players"):
         if k in data:
             a[k] = bool(data[k])
     if "diskGb" in data:

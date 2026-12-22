@@ -11834,7 +11834,7 @@ question:
 </span>
 <button type="button" class="btn small" id="dcBackBtn">← Back to Test Island</button>
 </div>
-<div class="note">Start, stop, restart, save and check your servers from Discord with <code>/status</code>, <code>/start</code>, <code>/stop</code>, <code>/restart</code> and <code>/save</code>, from anywhere.
+<div class="note">Start, stop, restart, save, back up and check your servers from Discord with <code>/status</code>, <code>/players</code>, <code>/start</code>, <code>/stop</code>, <code>/restart</code>, <code>/save</code> and <code>/backup</code>, from anywhere.
   The bot connects <b>out</b> to Discord, like a browser does: nothing on this PC is opened to the internet and no router changes are needed.
   It can only do those things, and only for the people you list below. Nothing to install.</div>
 <h2>Status</h2>
@@ -11843,7 +11843,7 @@ question:
 <span class="chip run">Connected</span>
 <span>Connected</span>
 </div>
-<div class="help">In Discord server: <b>Test guild</b>. The commands are <code>/status</code>, <code>/start</code>, <code>/stop</code>, <code>/restart</code> and <code>/save</code>.</div>
+<div class="help">In Discord server: <b>Test guild</b>. The commands are <code>/status</code>, <code>/players</code>, <code>/start</code>, <code>/stop</code>, <code>/restart</code>, <code>/save</code> and <code>/backup</code>.</div>
 <details class="mt-8" id="dcLogBox">
 <summary class="help">Recent activity (1)</summary>
 <pre class="rmlog mt-6">Connected to Discord</pre>
@@ -11892,7 +11892,7 @@ question:
 </div>
 </div>
 <div class="note">Control access in Discord: put the bot in a private channel that only the right people can see (and set <b>Only in this channel</b> below),
-      and/or open <b>Server Settings → Integrations → Test bot → Manage</b> to choose which roles and channels may use <code>/start</code>, <code>/stop</code>, <code>/restart</code>, <code>/save</code> and <code>/status</code>.
+      and/or open <b>Server Settings → Integrations → Test bot → Manage</b> to choose which roles and channels may use <code>/start</code>, <code>/stop</code>, <code>/restart</code>, <code>/save</code>, <code>/backup</code>, <code>/status</code> and <code>/players</code>.
       Without that, <b>everyone</b> in your Discord server who can see a channel with the bot can start and stop your servers.</div>
 <div class="row">
 <div>
@@ -11926,7 +11926,7 @@ question:
 </div>
 <h2>Alerts</h2>
 <div id="dcAlerts">
-<div class="note">The bot can post an alert when a server crashes, when the crash guard stops one, when a scheduled restart starts and finishes, when an update is found, and whenever a server is started, stopped or restarted by hand (here or with the bot). Schedules and the crash guard are set per server on each server’s <b>Schedules</b> page.</div>
+<div class="note">The bot can post an alert when a server crashes, when the crash guard stops one, when a scheduled restart starts and finishes, when an update is found, whenever a server is started, stopped or restarted by hand (here or with the bot), and, if you switch them on, when disk space runs low, when the preset calendar switches a server, and when players join or leave. Each kind has its own switch. Schedules and the crash guard are set per server on each server’s <b>Schedules</b> page.</div>
 <div class="row">
 <div>
 <div class="lab">Channel for alerts</div>
@@ -12036,10 +12036,27 @@ question:
 <div>
 </div>
 </div>
+<div class="row">
+<div>
+<div class="lab">Players</div>
+<div class="help">When players join or leave a running server (looked at once a minute). Only posted in Discord: the joins and leaves are in the player history on Players &amp; console.</div>
+</div>
+<div class="ctl nwctl">
+<label class="hstack">
+<label class="sw">
+<input type="checkbox" data-al="players" aria-label="Players joining and leaving">
+<span>
+</span>
+</label>Players joining and leaving</label>
+</div>
+<div>
+</div>
+</div>
 </div>
 <h2>Commands</h2>
 <div class="note">
 <b>/status</b>: which servers are up, who is online, and free memory on this PC.<br>
+<b>/players</b> [<i>server</i>]: who is online on each running server (or just that one), and for how long.<br>
 <b>/start</b>
 <i>server</i>: starts it (refuses if this PC has less than 12 GB of free memory, unless you add <i>force</i>), then posts when the server is ready for players.<br>
 <b>/stop</b>
@@ -12048,6 +12065,8 @@ question:
 <i>server</i> [<i>minutes</i>]: asks you to confirm, then the same safe stop, starts the server again and posts when it’s ready.<br>
 <b>/save</b>
 <i>server</i>: saves the world now and says when the save has been written. While a save, stop or restart runs, the other commands wait their turn: nothing can stop a server in the middle of a save.<br>
+<b>/backup</b>
+<i>server</i>: backs the server up now, as the Back up now button does (a running server is saved first), and says when the backup is written.<br>
    Server names fill in as you type. Settings are kept in <code>discord.json</code>, readable only by you.</div>
 `;
 

@@ -72,6 +72,7 @@ import { presetCalendarHtml, wirePresetCalendar } from './preset-calendar.js';
  * @property {boolean} manualRestarts
  * @property {boolean} lowDisk  low disk space alerts (off until switched on)
  * @property {boolean} presets  preset calendar switches (off until switched on)
+ * @property {boolean} players  players joining and leaving (off until switched on)
  * @property {number} diskGb  the low disk space warning level
  */
 /**
@@ -427,7 +428,7 @@ export function scheduleAlertsHtml() {
       ? html`<div class="note warn">Couldn’t load the alert settings: ${schedulesState.err}</div>`
       : html`<div class="help">Loading…</div>`;
   const a = d.alerts;
-  const intro = html`<div class="note">The bot can post an alert when a server crashes, when the crash guard stops one, when a scheduled restart starts and finishes, when an update is found, and whenever a server is started, stopped or restarted by hand (here or with the bot). Schedules and the crash guard are set per server on each server’s <b>Schedules</b> page.</div>`;
+  const intro = html`<div class="note">The bot can post an alert when a server crashes, when the crash guard stops one, when a scheduled restart starts and finishes, when an update is found, whenever a server is started, stopped or restarted by hand (here or with the bot), and, if you switch them on, when disk space runs low, when the preset calendar switches a server, and when players join or leave. Each kind has its own switch. Schedules and the crash guard are set per server on each server’s <b>Schedules</b> page.</div>`;
   if (!d.discord.hasToken)
     return html`${intro}<div class="note warn">Save the bot token above first: the bot posts the alerts.</div>`;
   /** @type {(lab: string, help: string, ctl: Html) => Html} */
@@ -462,6 +463,11 @@ export function scheduleAlertsHtml() {
     'Preset calendar',
     'When a server is switched to a preset on its plan and back, or a switch is skipped (set on each server’s Schedules page).',
     sw('presets', a.presets, 'Preset calendar switches'),
+  )}`;
+  h = html`${h}${row(
+    'Players',
+    'When players join or leave a running server (looked at once a minute). Only posted in Discord: the joins and leaves are in the player history on Players & console.',
+    sw('players', a.players, 'Players joining and leaving'),
   )}`;
   if (!d.discord.alertChannel)
     h = html`${h}<div class="note warn">No channel yet: alerts are only listed in the manager until you give a channel ID.</div>`;

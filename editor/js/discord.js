@@ -155,7 +155,7 @@ function discordStatusText(d, st) {
 function discordGuildsHtml(st) {
   if (!st.guilds?.length)
     return html`<div class="note warn">The bot isn’t in any Discord server yet. Use <b>Invite the bot</b> below.</div>`;
-  return html`<div class="help">In Discord server${st.guilds.length > 1 ? 's' : ''}: <b>${st.guilds.map((g) => g.name).join(', ')}</b>. The commands are <code>/status</code>, <code>/start</code>, <code>/stop</code>, <code>/restart</code> and <code>/save</code>.</div>`;
+  return html`<div class="help">In Discord server${st.guilds.length > 1 ? 's' : ''}: <b>${st.guilds.map((g) => g.name).join(', ')}</b>. The commands are <code>/status</code>, <code>/players</code>, <code>/start</code>, <code>/stop</code>, <code>/restart</code>, <code>/save</code> and <code>/backup</code>.</div>`;
 }
 function refreshDiscordStatusOnly() {
   const b = $('#dcStatus');
@@ -210,7 +210,7 @@ function discordIntroHtml(d) {
   const back = state.server
     ? `Back to ${state.servers.find((x) => x.id === state.server)?.name || state.server}`
     : 'Back';
-  return html`<div class="title-row mb-8"><span class="grow"></span><button type="button" class="btn small" id="dcBackBtn">← ${back}</button></div>\n  <div class="note">Start, stop, restart, save and check your servers from Discord with <code>/status</code>, <code>/start</code>, <code>/stop</code>, <code>/restart</code> and <code>/save</code>, from anywhere.\n  The bot connects <b>out</b> to Discord, like a browser does: nothing on this PC is opened to the internet and no router changes are needed.\n  It can only do those things, and only for the people you list below. Nothing to install.</div>\n  <h2>Status</h2><div id="dcStatus">${discordStatusHtml(d)}</div>`;
+  return html`<div class="title-row mb-8"><span class="grow"></span><button type="button" class="btn small" id="dcBackBtn">← ${back}</button></div>\n  <div class="note">Start, stop, restart, save, back up and check your servers from Discord with <code>/status</code>, <code>/players</code>, <code>/start</code>, <code>/stop</code>, <code>/restart</code>, <code>/save</code> and <code>/backup</code>, from anywhere.\n  The bot connects <b>out</b> to Discord, like a browser does: nothing on this PC is opened to the internet and no router changes are needed.\n  It can only do those things, and only for the people you list below. Nothing to install.</div>\n  <h2>Status</h2><div id="dcStatus">${discordStatusHtml(d)}</div>`;
 }
 /**
  * @param {DiscordSettings} d
@@ -266,7 +266,7 @@ function discordAccessHtml(d, f) {
  * @returns {Html}
  */
 function discordDecidesNoteHtml(d) {
-  return html`<div class="note">Control access in Discord: put the bot in a private channel that only the right people can see (and set <b>Only in this channel</b> below),\n      and/or open <b>Server Settings → Integrations → ${d.status?.user || 'your bot'} → Manage</b> to choose which roles and channels may use <code>/start</code>, <code>/stop</code>, <code>/restart</code>, <code>/save</code> and <code>/status</code>.\n      Without that, <b>everyone</b> in your Discord server who can see a channel with the bot can start and stop your servers.</div>`;
+  return html`<div class="note">Control access in Discord: put the bot in a private channel that only the right people can see (and set <b>Only in this channel</b> below),\n      and/or open <b>Server Settings → Integrations → ${d.status?.user || 'your bot'} → Manage</b> to choose which roles and channels may use <code>/start</code>, <code>/stop</code>, <code>/restart</code>, <code>/save</code>, <code>/backup</code>, <code>/status</code> and <code>/players</code>.\n      Without that, <b>everyone</b> in your Discord server who can see a channel with the bot can start and stop your servers.</div>`;
 }
 /**
  * @param {DiscordForm} f
@@ -289,7 +289,7 @@ function discordListsHtml(f) {
  * @returns {Html}
  */
 function discordCommandsHtml(d) {
-  return html`<h2>Commands</h2><div class="note"><b>/status</b>: which servers are up, who is online, and free memory on this PC.<br>\n   <b>/start</b> <i>server</i>: starts it (refuses if this PC has less than 12 GB of free memory, unless you add <i>force</i>), then posts when the server is ready for players.<br>\n   <b>/stop</b> <i>server</i> [<i>minutes</i>]: asks you to confirm, then does the same safe stop as the Stop button (warning, save, stop) and posts when it’s done.<br>\n   <b>/restart</b> <i>server</i> [<i>minutes</i>]: asks you to confirm, then the same safe stop, starts the server again and posts when it’s ready.<br>\n   <b>/save</b> <i>server</i>: saves the world now and says when the save has been written. While a save, stop or restart runs, the other commands wait their turn: nothing can stop a server in the middle of a save.<br>\n   Server names fill in as you type. Settings are kept in <code>${d.configFile}</code>, readable only by you.</div>`;
+  return html`<h2>Commands</h2><div class="note"><b>/status</b>: which servers are up, who is online, and free memory on this PC.<br>\n   <b>/players</b> [<i>server</i>]: who is online on each running server (or just that one), and for how long.<br>\n   <b>/start</b> <i>server</i>: starts it (refuses if this PC has less than 12 GB of free memory, unless you add <i>force</i>), then posts when the server is ready for players.<br>\n   <b>/stop</b> <i>server</i> [<i>minutes</i>]: asks you to confirm, then does the same safe stop as the Stop button (warning, save, stop) and posts when it’s done.<br>\n   <b>/restart</b> <i>server</i> [<i>minutes</i>]: asks you to confirm, then the same safe stop, starts the server again and posts when it’s ready.<br>\n   <b>/save</b> <i>server</i>: saves the world now and says when the save has been written. While a save, stop or restart runs, the other commands wait their turn: nothing can stop a server in the middle of a save.<br>\n   <b>/backup</b> <i>server</i>: backs the server up now, as the Back up now button does (a running server is saved first), and says when the backup is written.<br>\n   Server names fill in as you type. Settings are kept in <code>${d.configFile}</code>, readable only by you.</div>`;
 }
 function wireDiscordPage() {
   listen('#dcBackBtn', 'click', () => leaveManagerPage());

@@ -39,7 +39,7 @@ test('Discord bot: the status of each bot state, its Discord servers and its rec
     await page.open('Discord bot');
     assert.equal(
       status(page),
-      'Connected In Discord server: Tribe A. The commands are /status, /start, /stop, /restart and /save.',
+      'Connected In Discord server: Tribe A. The commands are /status, /players, /start, /stop, /restart, /save and /backup.',
     );
     assert.equal(page.$('#dcStatus .chip').className, 'chip run');
 

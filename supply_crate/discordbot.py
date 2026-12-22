@@ -2,10 +2,12 @@
 
 The bot connects OUT to Discord (like a browser does) and listens for these slash commands:
     /status                      which servers are up, and who is online
+    /players [server]            who is online on each running server, and for how long
     /start  server [force]       start a server (checks free memory first; force skips that check)
     /stop   server [minutes]     safe stop: in-game warning, save, stop (asks for a confirm click first)
     /restart server [minutes]    safe stop, then start again (asks for a confirm click first)
     /save   server               save the world now, and say when the save has been written
+    /backup server               back the server up now (a running one is saved first), and say when it's done
 
 Each of these is the server's one job in the manager, as with the page's buttons: while a save, stop, restart or
 backup runs, the others are refused for that server, so a stop can never cut a save short.

@@ -23,6 +23,8 @@ from pathlib import Path
 from supply_crate import discordbot, module_command, presets, scheduler, schedules
 from supply_crate.inifile import IniLines
 from supply_crate.resources import Space
+from supply_crate.scheduler.alerts import ALERT_SWITCHES
+from supply_crate.scheduler.playeralerts import names_text
 
 from . import fake_rcon
 from .support import REPO, CheckCase, Sandbox, free_port, write_program
@@ -1367,3 +1369,51 @@ class PresetCalendarTest(CheckCase):
         presets.delete_preset("Breeding weekend")
         sc.tick(at(18, 0, 18))
         self.check("preset gone: skipped", any("no preset of that name" in e for e in events(sc)), events(sc))
+
+
+class PlayerAlertsTest(CheckCase):
+    def test_join_and_leave_alerts(self):
+        """Posted only with the switch on, not for the first look, a look without an answer, or a stopped server's
+        players; not listed under Recent activity."""
+        h, sc = fresh("a")
+        discordbot.save_config({**discordbot.load_config(), "token": "tok", "channelId": "111111111111111111"})
+
+        def look(*names):
+            sc.players_seen("a", [{"n": i, "name": n, "id": f"id{n}"} for i, n in enumerate(names)], 0)
+            time.sleep(0.2)
+
+        posted.clear()
+        look("Ann")
+        sc.set_alerts({"players": False})
+        look("Ann", "Bob")
+        self.check("switch off: nothing posted", posted == [], posted)
+        sc.set_alerts({"players": True})
+        look("Ann", "Bob")
+        self.check("no change: nothing", posted == [], posted)
+        look("Bob", "Cy", "Di")
+        self.check(
+            "joins and leaves in one post",
+            [m for _, m in posted] == ["👋 **Server a**: Cy and Di joined. Ann left."],
+            posted,
+        )
+        sc.players_seen("a", None, 0)
+        look("Bob", "Cy", "Di")
+        self.check("no answer: changes nothing", len(posted) == 1, posted)
+        h.state["a"] = "exited"
+        sc.tick(at(12, 0))
+        h.state["a"] = "running"
+        look("Ed")
+        self.check("after a stop: only who joined", [m for _, m in posted][-1] == "👋 **Server a**: Ed joined.", posted)
+        self.check("not in Recent activity", not any("joined" in e for e in events(sc)), events(sc))
+
+    def test_every_alert_kind_has_a_switch(self):
+        switches = {k for k, v in schedules.ALERT_DEFAULTS.items() if isinstance(v, bool)}
+        self.check("each switch belongs to a kind and back", set(ALERT_SWITCHES.values()) == switches, switches)
+        self.check(
+            "new kinds start off", not any(schedules.ALERT_DEFAULTS[k] for k in ("lowDisk", "presets", "players"))
+        )
+
+    def test_names_text(self):
+        self.check("one", names_text(["A"]) == "A")
+        self.check("three", names_text(["A", "B", "C"]) == "A, B and C")
+        self.check("many", names_text([str(i) for i in range(12)]) == "0, 1, 2, 3, 4, 5, 6, 7, 8, 9 and 2 more")

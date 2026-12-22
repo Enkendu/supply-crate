@@ -73,6 +73,12 @@ def _clean(data: object) -> ServerHistory:
     return h
 
 
+def _since(h: ServerHistory, pid: str) -> float | None:
+    """When player PID joined, if they are online now."""
+    o = h["online"].get(pid)
+    return o["since"] if o else None
+
+
 class PlayerHistory:
     """Records each look at who is online (see Players.get) and answers the page.
 
@@ -157,7 +163,7 @@ class PlayerHistory:
         with self.lock:
             h = self._all().get(sid) or _fresh()
             players = [
-                {"id": pid, "online": pid in h["online"], **p}
+                {"id": pid, "online": pid in h["online"], "since": _since(h, pid), **p}
                 for pid, p in sorted(h["players"].items(), key=lambda kv: kv[1]["last"], reverse=True)
             ]
             events = [{"t": e[0], "kind": e[1], "id": e[2], "name": e[3]} for e in reversed(h["events"][-50:])]

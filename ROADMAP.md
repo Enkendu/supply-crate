@@ -22,10 +22,12 @@ tests, all checks pass, a CHANGELOG note, and marked ✅ here with a short "_Don
    _Done:_ Schedules page section (editor/js/preset-calendar.js); supply_crate/presetswitch.py writes the switch
    (supply_crate/inifile.py, the page's INI rules), scheduler/presetcalendar.py runs the plans (`presetPlans` in
    schedules.json; `presetOn`/`presetLast` in the state); alert kind "preset" with its own switch.
-3. **More from Discord.** /players (who is online, per server) and /backup (the same rules as the page's Back up:
+3. ✅ **More from Discord.** /players (who is online, per server) and /backup (the same rules as the page's Back up:
    one job per server), an alert when players join or leave (from the player history), and its own on/off switch
    on the Discord bot page for every alert kind (the new join/leave and preset calendar alerts too). New alerts
    start off.
+   _Done:_ discordcommands.py cmd_players / cmd_backup (free_server and run_job shared with /save);
+   scheduler/playeralerts.py (Discord only, no event); alerts.ALERT_SWITCHES maps each kind to its switch.
 4. **Clone server.** "Clone this server" opens the New server wizard filled in from the server (settings, mods,
    launch options) with new ports and passwords, a new name, and either an empty world or a copy of the current
    world (from its latest save; the source's files are only read). Nothing starts unless asked.

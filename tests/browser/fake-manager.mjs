@@ -436,6 +436,7 @@ const GET = {
       manualRestarts: true,
       lowDisk: false,
       presets: false,
+      players: false,
       diskGb: 20,
     },
     discord: { hasToken: true, commandChannel: '100000000000000001', alertChannel: '100000000000000001' },

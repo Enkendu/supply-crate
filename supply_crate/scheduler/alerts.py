@@ -9,6 +9,18 @@ from ..schedules import ACTION_ALERTS, Event, discord_log_block
 from .protocol import SchedulerHost
 from .store import ScheduleStore
 
+ALERT_SWITCHES = {  # alert kind -> its switch in the alert settings (an "info" event is never posted)
+    "crash": "crashes",
+    "restart": "restarts",
+    "update": "updates",
+    "start": "starts",
+    "stop": "stops",
+    "manual": "manualRestarts",
+    "disk": "lowDisk",
+    "preset": "presets",
+    "players": "players",
+}
+
 
 class Alerter:
     """Records events and posts alerts in the alert channel.
@@ -45,7 +57,7 @@ class Alerter:
     ) -> None:
         """Record an event (shown on the page) and post it in Discord if alerts of this kind are on.
 
-        kind: crash, restart, update, start, stop, manual (restart), disk, preset, info.
+        kind: one of ALERT_SWITCHES, or info (shown on the page only).
         text uses {name} for the server's name.
         log: the last lines of the server log (a crash), shown with the event and in Discord.
         """
@@ -61,21 +73,17 @@ class Alerter:
         self._log(f"{sid}: {plain}")
         if sid:
             self.host.admin_log(sid, plain)
-        want = {
-            "crash": "crashes",
-            "restart": "restarts",
-            "update": "updates",
-            "start": "starts",
-            "stop": "stops",
-            "manual": "manualRestarts",
-            "disk": "lowDisk",
-            "preset": "presets",
-        }.get(kind)
+        self.post(kind, sid, emoji, text, discord_extra)
+
+    def post(self, kind: str, sid: str, emoji: str, text: str, discord_extra: str = "") -> None:
+        """Post an alert of KIND in Discord when alerts of that kind are on (no event: see alert)."""
+        want = ALERT_SWITCHES.get(kind)
         if not want or not self.store.cfg["alerts"].get(want):
             return
         token, ch = self.alert_target()
         if not token or not ch:
             return
+        name = self.host.name(sid) if sid else ""
         msg = f"{emoji} " + text.replace("{name}", f"**{name}**") + discord_extra
         threading.Thread(target=self._post, args=(token, ch, msg), daemon=True).start()
 
