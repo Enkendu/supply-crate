@@ -463,7 +463,7 @@ question:
 <button type="button" class="btn small" id="mbEdit">Edit your buttons</button>
 </div>
 </div>
-<h2>Join list and admins</h2>
+<h2>Join list, admins and bans</h2>
 <div id="plLists">
 <h3>Join without the password</h3>
 <div class="help mb-6">These players can join even when the server has a join password.</div>
@@ -496,6 +496,9 @@ question:
 </select>
 </div>
 <div class="help mt-8">Changes apply from the server’s next start. The old file is backed up to <code>config-backups/</code> first (restore it on the Backups page). In the server folder: <code>data/server/ShooterGame/Binaries/Linux/PlayersJoinNoCheckList.txt</code> and <code>data/server/ShooterGame/Saved/AllowedCheaterSteamIDs.txt</code>.</div>
+<h3>Banned players</h3>
+<div class="help mb-6">Everyone banned on this server, in game or here. The game keeps the list in <code>data/server/ShooterGame/Binaries/Linux/BanList.txt</code>; an unban goes to the game and is written to <code>manager-admin.log</code>.</div>
+<div class="help">Nobody is banned.</div>
 </div>
 <h2>Player history <button type="button" class="btn small" id="phReload">Refresh</button>
 </h2>
@@ -614,7 +617,7 @@ exports[`Players & console: kick, ban, message everyone and run admin commands 7
 +
 +ID: 0002000000000000
 +
-+They are kicked now and can’t rejoin until unbanned (console: UnbanPlayer 0002000000000000).
++They are kicked now and can’t rejoin until unbanned (under Banned players on this page).
 `;
 
 exports[`Players & console: kick, ban, message everyone and run admin commands 8`] = `

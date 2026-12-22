@@ -11,8 +11,11 @@ This is a living document: ✅ = done, **bold** = being worked on next.
 Four features picked by the maintainer (2026-12-22), **in this order**, one at a time. Each: its own commit(s),
 tests, all checks pass, a CHANGELOG note, and marked ✅ here with a short "_Done:_" note.
 
-1. **Ban list.** On Players & console, everyone banned on the server (from the game's ban list), with names where
+1. ✅ **Ban list.** On Players & console, everyone banned on the server (from the game's ban list), with names where
    the player history knows them, and an Unban button for each (asks first, written to manager-admin.log).
+   _Done:_ the game writes data/server/ShooterGame/Binaries/Linux/BanList.txt ("<ID>," lines; checked on a real
+   server with a made-up ID, banned and unbanned at once); web/player_lists.read_bans, editor/js/player-lists.js
+   (Unban while the server runs, through the existing unban request).
 2. ✅ **Preset calendar.** Per server, a planned switch to a preset and back (for example "Breeding weekend" Friday
    18:00 to Monday 06:00), every week or once on a date, through the one-click switch and switch back (backup and
    checks as usual). New settings apply at a restart, so each plan says either "at the next scheduled restart" or

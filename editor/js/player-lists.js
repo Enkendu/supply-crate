@@ -1,11 +1,12 @@
-/* ---------- the join list (players who join without the server password) and the admin list, on Players &
-   console. The manager keeps them in the server's own files (ARK reads them when it starts) and backs up the old
-   file before each save. Names come from the players the manager has seen on the server (player history) and
-   those online now. ---------- */
+/* ---------- the join list (players who join without the server password), the admin list and the ban list, on
+   Players & console. The manager keeps the first two in the server's own files (ARK reads them when it starts) and
+   backs up the old file before each save; the ban list is the game's own file, changed with UnbanPlayer while the
+   server runs. Names come from the players the manager has seen on the server (player history) and those online
+   now. ---------- */
 
 import { html, setHtml } from './html.js';
-import { $, $$, openServerId } from './state.js';
-import { apiGet, apiPath, apiPut, errorMessage } from './api.js';
+import { $, $$, openServerId, state } from './state.js';
+import { apiGet, apiPath, apiPost, apiPut, errorMessage } from './api.js';
 import { askToConfirm } from './dialog.js';
 import { toast } from './settings-pages.js';
 /** @import { Html } from './html.js' */
@@ -14,7 +15,7 @@ import { toast } from './settings-pages.js';
  * One list as the manager sends it.
  * @typedef {{ ids: string[], path: string, exists: boolean }} PlayerList
  */
-/** @typedef {{ whitelist: PlayerList, admins: PlayerList, names?: Record<string, string> }} PlayerLists */
+/** @typedef {{ whitelist: PlayerList, admins: PlayerList, bans: PlayerList, names?: Record<string, string> }} PlayerLists */
 /** @typedef {{ name: string, id: string }} KnownPlayer */
 
 /** The two lists: kind, heading, what being on it means. */
@@ -55,6 +56,41 @@ function listHtml(kind, title, help, online) {
   return html`<h3>${title}</h3><div class="help mb-6">${help}</div>${table}<div class="toolbar"><input class="tin" id="pl-${kind}-id" placeholder="Steam or Epic player ID" aria-label="Player ID to add to ${title}" autocomplete="off" spellcheck="false"><button type="button" class="btn small" data-pladd="${kind}">Add</button>${choices.length ? html`<select class="btn" data-plonline="${kind}" aria-label="Add a player who is online to ${title}"><option value="">Add a player online…</option>${choices}</select>` : ''}</div>`;
 }
 
+/** @returns {boolean} whether the open server is running (an unban goes to the game over RCON) */
+const serverRunning = () => state.servers.find((x) => x.id === state.server)?.state === 'running';
+
+/** @returns {Html} the players banned on the server, each with Unban */
+function bansHtml() {
+  const bans = listsState.lists?.bans ?? { ids: [], path: '', exists: false };
+  const running = serverRunning();
+  const rows = bans.ids.map(
+    (id) =>
+      html`<tr><td>${listsState.names.get(id) ?? html`<span class="help">name not known</span>`}</td><td><code>${id}</code></td><td class="a"><button type="button" class="btn small" data-plunban="${id}" ${running ? '' : 'disabled'} title="${running ? 'Unban this player' : 'Start the server to unban: the game changes its ban list itself'}">Unban</button></td></tr>`,
+  );
+  const table = bans.ids.length
+    ? html`<table class="bk"><tbody>${rows}</tbody></table>`
+    : html`<div class="help">Nobody is banned.</div>`;
+  const note = running ? '' : html`<div class="help mt-6">Unban works while the server is running.</div>`;
+  return html`<h3>Banned players</h3><div class="help mb-6">Everyone banned on this server, in game or here. The game keeps the list in <code>${bans.path}</code>; an unban goes to the game and is written to <code>manager-admin.log</code>.</div>${table}${note}`;
+}
+
+/**
+ * Unban player ID after asking, then read the lists again.
+ * @param {string} id
+ * @param {() => KnownPlayer[]} online
+ */
+async function unbanPlayer(id, online) {
+  const who = listsState.names.get(id) ?? id;
+  if (!(await askToConfirm(`Unban ${who}?\n\nID: ${id}\n\nThey can join this server again.`, { ok: 'Unban' }))) return;
+  try {
+    await apiPost(apiPath('servers', openServerId(), 'unban'), { id, name: listsState.names.get(id) ?? '' });
+    toast(`Unbanned ${who}.`);
+  } catch (err) {
+    toast("Couldn't unban: " + errorMessage(err), true);
+  }
+  await reloadPlayerLists(online);
+}
+
 /**
  * The section's content.
  * @param {KnownPlayer[]} online
@@ -64,12 +100,12 @@ function listsBodyHtml(online) {
   if (listsState.error) return html`<div class="note warn">${listsState.error}</div>`;
   if (!listsState.lists) return html`<div class="help">Loading…</div>`;
   const { whitelist, admins } = listsState.lists;
-  return html`${LIST_KINDS.map(([k, t, h]) => listHtml(k, t, h, online))}<div class="help mt-8">Changes apply from the server’s next start. The old file is backed up to <code>config-backups/</code> first (restore it on the Backups page). In the server folder: <code>${whitelist.path}</code> and <code>${admins.path}</code>.</div>`;
+  return html`${LIST_KINDS.map(([k, t, h]) => listHtml(k, t, h, online))}<div class="help mt-8">Changes apply from the server’s next start. The old file is backed up to <code>config-backups/</code> first (restore it on the Backups page). In the server folder: <code>${whitelist.path}</code> and <code>${admins.path}</code>.</div>${bansHtml()}`;
 }
 
 /** @returns {Html} the section, filled in once the lists are loaded */
 export function playerListsHtml() {
-  return html`<h2>Join list and admins</h2><div id="plLists">${listsBodyHtml([])}</div>`;
+  return html`<h2>Join list, admins and bans</h2><div id="plLists">${listsBodyHtml([])}</div>`;
 }
 
 /**
@@ -156,6 +192,7 @@ function wireLists(online) {
       if (s.value) addToList(kind, s.value, online);
     };
   }
+  for (const b of $$('[data-plunban]')) b.onclick = () => unbanPlayer(b.dataset.plunban ?? '', online);
   for (const b of $$('[data-plremove]')) {
     const [kind, id] = (b.dataset.plremove ?? '').split(':');
     b.onclick = () => removeFromList(/** @type {'whitelist' | 'admins'} */ (kind), id, online);
@@ -172,6 +209,14 @@ export async function wirePlayerLists(online) {
     return;
   }
   listsState.server = openServerId();
+  await reloadPlayerLists(online);
+}
+
+/**
+ * Read the open server's lists again (after a ban or an unban), then show them.
+ * @param {() => KnownPlayer[]} online  the players online now
+ */
+export async function reloadPlayerLists(online) {
   listsState.lists = null;
   listsState.error = '';
   try {

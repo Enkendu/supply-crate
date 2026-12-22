@@ -35,7 +35,7 @@ test('Players & console: kick, ban, message everyone and run admin commands', as
     assert.deepEqual(sent(page, `POST /api/servers/${SID}/kick`), [{ id: '0002000000000000', name: 'Player One' }]);
     assert.match(page.toast(), /Kicked Player One\./);
     await page.click('[data-ban="0"]');
-    assert.match(page.question(), /Ban Player One\?.*UnbanPlayer 0002000000000000/s);
+    assert.match(page.question(), /Ban Player One\?.*until unbanned \(under Banned players on this page\)/s);
     await page.answer(true);
     assert.match(page.toast(), /Made-up refusal/);
     assert.deepEqual(output(page), ['c|> KickPlayer 0002000000000000', '|(no reply)', 'e|Made-up refusal']);

@@ -47,8 +47,9 @@ class PlayerHandlers(HandlerBase):
         return self.send_json(200, {"motd": motd})
 
     def read_player_lists(self, sid: str, d: Path) -> None:
-        """The join list (no password needed) and the admin list, with the names of players seen on the server."""
+        """The join list, the admin list and the ban list, with the names of players seen on the server."""
         lists: dict[str, object] = {kind: player_lists.read_list(d, kind) for kind in player_lists.LISTS}
+        lists["bans"] = player_lists.read_bans(d)
         return self.send_json(200, {**lists, "names": self.app.player_history.names(sid)})
 
     def player_history(self, sid: str, _d: Path) -> None:
@@ -69,7 +70,8 @@ class PlayerHandlers(HandlerBase):
         except OSError as e:
             raise ServerFaultError(f"Couldn't save the list: {e}") from e
         admin_log(d, self.client_address[0], f"{kind} list saved: {len(ids)} player(s)")
-        lists = {k: player_lists.read_list(d, k) for k in player_lists.LISTS}
+        lists: dict[str, object] = {k: player_lists.read_list(d, k) for k in player_lists.LISTS}
+        lists["bans"] = player_lists.read_bans(d)
         return self.send_json(200, {**lists, "backup": f"config-backups/{stamp}"})
 
     def list_console_buttons(self) -> None:

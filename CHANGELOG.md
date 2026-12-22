@@ -9,6 +9,11 @@ things work; the notes say so when it does.
 
 ### Added
 
+- Ban list on Players & console: everyone banned on the server, in game or from the manager, read from the game's
+  own ban list (`data/server/ShooterGame/Binaries/Linux/BanList.txt`), with names where the player history knows
+  them, and an Unban button for each (asks first; sent to the game with UnbanPlayer while the server runs, written
+  to manager-admin.log). A ban from the players list shows up there at once. `GET /api/servers/{id}/player-lists`
+  gains `bans`.
 - Discord: `/players` lists who is online on each running server (or the one you name) and for how long, from
   the player history; `/backup` backs a server up now, the same as the Back up now button (a running server is saved
   first, one job per server), and says when the backup is written or why it failed. A new alert says who joined or

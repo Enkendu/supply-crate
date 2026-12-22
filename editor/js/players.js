@@ -6,7 +6,7 @@ import { pageToReturnTo, registerPage, rememberPageToReturnTo, render } from './
 import { apiGet, apiPath, apiPost, errorMessage } from './api.js';
 import { askToConfirm, showTextToCopy } from './dialog.js';
 import { consoleButtonsHtml, wireConsoleButtons } from './console-buttons.js';
-import { playerListsHtml, wirePlayerLists } from './player-lists.js';
+import { playerListsHtml, reloadPlayerLists, wirePlayerLists } from './player-lists.js';
 import { playerHistoryHtml, wirePlayerHistory } from './player-history.js';
 import { toast } from './settings-pages.js';
 import { emptyStateHtml } from './components.js';
@@ -128,8 +128,8 @@ async function refreshPlayers() {
 async function kickOrBanPlayer(kind, p) {
   const msg =
     kind === 'ban'
-      ? `Ban ${p.name}?\n\nID: ${p.id}\n\nThey are kicked now and can’t rejoin until unbanned (console: ` +
-        `UnbanPlayer ${p.id}).`
+      ? `Ban ${p.name}?\n\nID: ${p.id}\n\nThey are kicked now and can’t rejoin until unbanned (under Banned ` +
+        `players on this page).`
       : `Kick ${p.name}?\n\nID: ${p.id}\n\nThey are removed from the server but can rejoin.`;
   if (!(await askToConfirm(msg))) return;
   try {
@@ -137,6 +137,7 @@ async function kickOrBanPlayer(kind, p) {
     appendConsoleOutput('c', '> ' + j.command);
     appendConsoleOutput('', j.reply || '(no reply)');
     toast(`${kind === 'ban' ? 'Banned' : 'Kicked'} ${p.name}.`);
+    if (kind === 'ban') reloadPlayerLists(() => playersState.data?.players ?? []);
     setTimeout(refreshPlayers, 1500);
   } catch (err) {
     toast(errorMessage(err), true);

@@ -363,6 +363,7 @@ const GET = {
       exists: true,
     },
     admins: { ids: [], path: 'data/server/ShooterGame/Saved/AllowedCheaterSteamIDs.txt', exists: false },
+    bans: { ids: [], path: 'data/server/ShooterGame/Binaries/Linux/BanList.txt', exists: false },
   }),
   [`servers/${SERVER}/players`]: () => ({
     online: true,

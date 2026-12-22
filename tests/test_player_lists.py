@@ -72,3 +72,19 @@ class PlayerListsTest(CheckCase):
             self.check(f"refused {str(bad)[:30]}", status == 400, j)
         status, j = self.call(self.url + "/bans", {"ids": []})
         self.check("unknown list: 404", status == 404, j)
+
+    def test_bans(self) -> None:
+        """The game's ban list is read (its "<ID>," lines), never written by the manager."""
+        status, j = self.call(self.url)
+        self.check(
+            "no ban file yet",
+            status == 200 and j["bans"] == {"ids": [], "path": player_lists.BAN_LIST, "exists": False},
+            j,
+        )
+        bans = self.srv / player_lists.BAN_LIST
+        bans.parent.mkdir(parents=True, exist_ok=True)
+        bans.write_text(f"{STEAM},\r\n{EPIC},\r\n\r\n{STEAM},\r\nnot an id,\r\n")
+        status, j = self.call(self.url)
+        self.check("each banned ID once, in file order", j["bans"]["ids"] == [STEAM, EPIC] and j["bans"]["exists"], j)
+        status, j = self.call(self.url + "/whitelist", {"ids": []})
+        self.check("a list save answers the bans too", status == 200 and j["bans"]["ids"] == [STEAM, EPIC], j)

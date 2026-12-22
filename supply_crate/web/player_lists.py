@@ -5,6 +5,9 @@ the INI files), one Steam or Epic ID per line:
     data/server/ShooterGame/Binaries/Linux/PlayersJoinNoCheckList.txt   join without the password ("whitelist")
     data/server/ShooterGame/Saved/AllowedCheaterSteamIDs.txt            admins (may use admin commands in game)
 Saving one copies the old file to config-backups/<time>/ first (restorable on the Backups page).
+
+The ban list is only read here: the game itself writes data/server/ShooterGame/Binaries/Linux/BanList.txt (one
+"<player ID>," line per ban) when a player is banned or unbanned, in game or over RCON (BanPlayer, UnbanPlayer).
 """
 
 from pathlib import Path
@@ -18,6 +21,7 @@ LISTS = {  # kind -> file name (its place in the server folder is in backups.SET
     "admins": "AllowedCheaterSteamIDs.txt",
 }
 MAX_IDS = 500
+BAN_LIST = str(Path("data", "server", "ShooterGame", "Binaries", "Linux", "BanList.txt"))
 
 
 class PlayerList(TypedDict):
@@ -35,13 +39,17 @@ def list_path(kind: str) -> str:
 
 def read_list(d: Path, kind: str) -> PlayerList:
     """One list of server folder D (IDs once each, in file order; other lines left out)."""
-    p = d / list_path(kind)
+    return _read_ids(d, list_path(kind))
+
+
+def _read_ids(d: Path, rel: str) -> PlayerList:
+    """The player IDs in file REL of server folder D: each line's first comma-separated field, once each."""
     try:
-        text = p.read_text(encoding="utf-8-sig", errors="replace")
+        text = (d / rel).read_text(encoding="utf-8-sig", errors="replace")
     except OSError:
-        return {"ids": [], "path": list_path(kind), "exists": False}
-    ids = [w for w in (line.strip() for line in text.splitlines()) if PLAYER_ID.fullmatch(w)]
-    return {"ids": list(dict.fromkeys(ids)), "path": list_path(kind), "exists": True}
+        return {"ids": [], "path": rel, "exists": False}
+    ids = [w for w in (line.split(",", 1)[0].strip() for line in text.splitlines()) if PLAYER_ID.fullmatch(w)]
+    return {"ids": list(dict.fromkeys(ids)), "path": rel, "exists": True}
 
 
 def clean_ids(ids: object) -> list[str]:
@@ -60,3 +68,8 @@ def clean_ids(ids: object) -> list[str]:
 def can_write(d: Path, kind: str) -> bool:
     """Whether the list's folder is there (the game has been installed by a first start)."""
     return (d / list_path(kind)).parent.is_dir()
+
+
+def read_bans(d: Path) -> PlayerList:
+    """The players banned on server folder D, from the game's BanList.txt (IDs once each, in file order)."""
+    return _read_ids(d, BAN_LIST)

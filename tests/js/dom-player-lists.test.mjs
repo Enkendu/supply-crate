@@ -15,6 +15,7 @@ function keepingLists() {
   const lists = {
     whitelist: { ids: [ONLINE], path: 'data/.../PlayersJoinNoCheckList.txt', exists: true },
     admins: { ids: [], path: 'data/.../AllowedCheaterSteamIDs.txt', exists: false },
+    bans: { ids: [], path: 'data/.../BanList.txt', exists: false },
   };
   const put = (kind) => (body) => {
     lists[kind] = { ...lists[kind], ids: body.ids, exists: true };
