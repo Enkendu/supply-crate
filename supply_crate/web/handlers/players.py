@@ -3,13 +3,13 @@
 from pathlib import Path
 from typing import Any
 
+from ...configfiles import back_up_and_write_paths
 from ...newserver import ini_get
 from .. import console_buttons, player_lists
 from ..base import SERVER, HandlerBase, Route
 from ..discovery import admin_log
 from ..errors import BadRequestError, ConflictError, ServerFaultError, UpstreamError
 from ..players import BLOCKED_COMMANDS, MAX_BROADCAST, MAX_COMMAND, PLAYER_ID
-from .files import back_up_and_write_paths
 
 
 class PlayerHandlers(HandlerBase):

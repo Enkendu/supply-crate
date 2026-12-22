@@ -20,7 +20,8 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from supply_crate import discordbot, module_command, scheduler, schedules
+from supply_crate import discordbot, module_command, presets, scheduler, schedules
+from supply_crate.inifile import IniLines
 from supply_crate.resources import Space
 
 from . import fake_rcon
@@ -1151,3 +1152,218 @@ class ApiTest(CheckCase):
         self.check("API: check now -> 202", st == 202 and j["checking"])
         st, j = call("GET", "/api/servers")
         self.check("API: /api/servers still has crash info", st == 200 and "loop" in j["servers"][0]["crash"], j)
+
+
+# ---------------------------------------------------------------- the preset calendar
+GUS = "; my notes\n[ServerSettings]\nXPMultiplier=1.0\nDifficultyOffset=1\n\n[MessageOfTheDay]\nMessage=Hi\n"
+GAME = "[/script/shootergame.shootergamemode]\nMatingIntervalMultiplier=1.0\n"
+WEEKEND = {
+    "preset": "Breeding weekend",
+    "repeat": "weekly",
+    "start": {"day": 4, "time": "18:00"},
+    "end": {"day": 0, "time": "06:00"},
+    "apply": "next",
+}
+
+
+class PresetCalendarTest(CheckCase):
+    """Switching to a preset and back on a plan's times, through the scheduler with a fake host."""
+
+    def calendar(self, sid="a", **plan):
+        h, sc = fresh(sid)
+        d = Path(ROOT, sid)
+        (d / "config" / "GameUserSettings.ini").write_text(GUS)
+        (d / "config" / "Game.ini").write_text(GAME)
+        presets.save_preset(
+            {
+                "name": "Breeding weekend",
+                "settings": [
+                    {"file": "G", "section": "ServerSettings", "key": "XPMultiplier", "values": ["3.0"]},
+                    {
+                        "file": "M",
+                        "section": "/script/shootergame.shootergamemode",
+                        "key": "MatingIntervalMultiplier",
+                        "values": ["0.1"],
+                    },
+                    {
+                        "file": "M",
+                        "section": "/script/shootergame.shootergamemode",
+                        "key": "BabyMatureSpeedMultiplier",
+                        "values": ["20"],
+                    },
+                ],
+            }
+        )
+        sc.set_settings(sid, {"presetPlans": [{**WEEKEND, **plan}]})
+        return h, sc, d
+
+    def files(self, d):
+        return (d / "config" / "GameUserSettings.ini").read_text(), (d / "config" / "Game.ini").read_text()
+
+    def test_ini_lines(self):
+        ini = IniLines("\ufeff; c\r\n[A]\r\nk=1\r\nK=2\r\n\r\n[B]\r\nx=1\r\n")
+        self.check("values in file order, keys without case", ini.get_all("a", "K") == ["1", "2"])
+        ini.put("A", "k", ["5"])
+        self.check("one value: first line changed, the rest dropped", ini.get_all("A", "k") == ["5"], ini.lines)
+        ini.put("A", "list", ["a", "b"])
+        self.check(
+            "a list is added before the blank line", ini.lines[2:6] == ["k=5", "list=a", "list=b", ""], ini.lines
+        )
+        ini.put("C", "new", ["1"])
+        self.check("a new section at the end", ini.lines[-3:] == ["", "[C]", "new=1"], ini.lines)
+        ini.put("A", "list", [])
+        self.check("[] drops the key", ini.get_all("A", "list") == [], ini.lines)
+        ini.put("D", "none", [])
+        self.check("[] for a missing section adds nothing", "[D]" not in ini.lines)
+        self.check(
+            "comment kept, one line end", ini.text().startswith("; c\n[A]\nk=5\n") and ini.text().endswith("new=1\n")
+        )
+
+    def test_plan_window(self):
+        plan = schedules.normalize({"presetPlans": [WEEKEND]})["presetPlans"][0]
+        self.check(
+            "weekly: in effect on Saturday", schedules.plan_window(plan, at(12, 0, 5)) == (at(18, 0, 4), at(6, 0, 7))
+        )
+        self.check(
+            "weekly: on Monday morning, the next one",
+            schedules.plan_window(plan, at(7, 0)) == (at(18, 0, 4), at(6, 0, 7)),
+        )
+        self.check(
+            "weekly: after it ended, next week's",
+            schedules.plan_window(plan, at(6, 0, 7)) == (at(18, 0, 11), at(6, 0, 14)),
+        )
+        once = {
+            **WEEKEND,
+            "repeat": "once",
+            "start": {"date": "2026-12-24", "time": "12:00"},
+            "end": {"date": "2026-12-26", "time": "12:00"},
+        }
+        plan = schedules.normalize({"presetPlans": [once]})["presetPlans"][0]
+        self.check("once: its dates", schedules.plan_window(plan, at(0, 0)) == (at(12, 0, 17), at(12, 0, 19)))
+        self.check("a new plan gets an id", len(plan["id"]) == 8)
+        for bad, word in (
+            ({"repeat": "daily"}, "every week"),
+            ({"apply": "now"}, "apply"),
+            ({"preset": ""}, "preset"),
+            ({"start": {"day": 7, "time": "18:00"}}, "day of the week"),
+            ({"start": {"day": 4, "time": "25:00"}}, "hours:minutes"),
+            ({"end": {"day": 4, "time": "18:00"}}, "after"),
+            (
+                {
+                    "repeat": "once",
+                    "start": {"date": "2026-12-26", "time": "12:00"},
+                    "end": {"date": "2026-12-24", "time": "12:00"},
+                },
+                "after",
+            ),
+            (
+                {
+                    "repeat": "once",
+                    "start": {"date": "soon", "time": "12:00"},
+                    "end": {"date": "2026-12-24", "time": "12:00"},
+                },
+                "date",
+            ),
+        ):
+            with self.subTest(bad), self.assertRaises(ValueError) as e:
+                schedules.normalize({"presetPlans": [{**WEEKEND, **bad}]})
+            self.check(f"refused {bad}", word in str(e.exception), str(e.exception))
+        with self.assertRaises(ValueError):
+            schedules.normalize({"presetPlans": [WEEKEND] * 11})
+
+    def test_switch_and_back(self):
+        """At the start the preset's settings are written (backed up first) and remembered; at the end they go back."""
+        h, sc, d = self.calendar()
+        before = self.files(d)
+        sc.tick(at(17, 59, 4))
+        self.check("nothing before the time", self.files(d) == before)
+        sc.tick(at(18, 0, 4))
+        gus, game = self.files(d)
+        self.check(
+            "switched",
+            "XPMultiplier=3.0" in gus
+            and "MatingIntervalMultiplier=0.1" in game
+            and "BabyMatureSpeedMultiplier=20" in game,
+            (gus, game),
+        )
+        self.check("other lines kept", gus.startswith("; my notes\n") and "Message=Hi" in gus)
+        self.check("backed up first", len(list((d / "config-backups").iterdir())) == 1)
+        active = presets.load_active()["a"]
+        self.check(
+            "the page sees the preset", active["preset"] == "Breeding weekend" and len(active["previous"]) == 3, active
+        )
+        self.check("no restart: applies at the next one", h.launched == [], h.launched)
+        self.check(
+            "alert",
+            any("Switched Server a to Breeding weekend (3 settings)" in e and "next restart" in e for e in events(sc)),
+            events(sc),
+        )
+        nxt = sc.overview()["servers"][0]["presetSwitches"]
+        self.check(
+            "the switch back is listed",
+            [x["from"] for x in nxt] == ["Breeding weekend"] and nxt[0]["at"] == at(6, 0, 7),
+            nxt,
+        )
+        sc.tick(at(12, 0, 5))
+        self.check("only once", len(list((d / "config-backups").iterdir())) == 1)
+        sc.tick(at(6, 0, 7))
+        self.check("switched back to the same text", self.files(d) == before, self.files(d))
+        self.check("switch forgotten", "a" not in presets.load_active())
+        self.check(
+            "alert for the switch back",
+            any("Switched Server a back from Breeding weekend" in e for e in events(sc)),
+            events(sc),
+        )
+        sc.tick(at(18, 0, 11))
+        self.check("again the next week", "XPMultiplier=3.0" in self.files(d)[0])
+
+    def test_restart_and_stopped(self):
+        """apply "restart": a running server restarts at the switch (the scheduled way); a stopped one doesn't."""
+        h, sc, d = self.calendar(apply="restart")
+        sc.tick(at(18, 0, 4))
+        self.check(
+            "restart at the switch",
+            [x[1] for x in h.launched] == ["restart"] and "switch to Breeding weekend" in h.launched[0][3],
+            h.launched,
+        )
+        finish(h, "a", 0)
+        h.state["a"] = "exited"
+        sc.tick(at(6, 0, 7))
+        self.check(
+            "stopped: switched back, no restart",
+            len(h.launched) == 1 and "XPMultiplier=1.0" in self.files(d)[0],
+            h.launched,
+        )
+        self.check("applies when it starts", any("when it next starts" in e for e in events(sc)), events(sc))
+
+    def test_waits_and_skips(self):
+        """A switch waits for a running job; it is skipped when the server is already on a preset; the switch back
+        is skipped when the settings were edited since."""
+        h, sc, d = self.calendar()
+        h.jobs["a"] = {"running": True, "action": "restart"}
+        sc.tick(at(18, 0, 4))
+        self.check("waits while a job runs", "XPMultiplier=1.0" in self.files(d)[0])
+        h.jobs.pop("a")
+        sc.tick(at(18, 1, 4))
+        self.check("then switches", "XPMultiplier=3.0" in self.files(d)[0])
+        p = d / "config" / "GameUserSettings.ini"
+        p.write_text(p.read_text().replace("XPMultiplier=3.0", "XPMultiplier=2.5"))
+        sc.tick(at(6, 0, 7))
+        self.check(
+            "edited: not switched back",
+            "XPMultiplier=2.5" in self.files(d)[0] and "MatingIntervalMultiplier=0.1" in self.files(d)[1],
+        )
+        self.check(
+            "edited: alert names the setting",
+            any("wasn't switched back" in e and "XPMultiplier" in e for e in events(sc)),
+            events(sc),
+        )
+        self.check("edited: Switch back on the page still works", "a" in presets.load_active())
+        sc.tick(at(18, 0, 11))
+        self.check(
+            "on a preset: skipped", any("it is on the preset Breeding weekend" in e for e in events(sc)), events(sc)
+        )
+        presets.clear_active("a")
+        presets.delete_preset("Breeding weekend")
+        sc.tick(at(18, 0, 18))
+        self.check("preset gone: skipped", any("no preset of that name" in e for e in events(sc)), events(sc))

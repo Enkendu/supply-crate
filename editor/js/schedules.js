@@ -9,10 +9,12 @@ import { listen, onEachClick } from './components.js';
 import { openDiscordPage } from './discord.js';
 import { toast } from './settings-pages.js';
 import { timedMessagesHtml, wireTimedMessages } from './timed-messages.js';
+import { presetCalendarHtml, wirePresetCalendar } from './preset-calendar.js';
 
 /** @import { Html } from './html.js' */
 /** @import { Job } from './state.js' */
 /** @import { MessageSettings } from './timed-messages.js' */
+/** @import { PresetPlan, PresetSwitch } from './preset-calendar.js' */
 
 /**
  * A server's schedules: daily restart (time, days 0 = Monday), update restarts (check every N minutes), the
@@ -24,6 +26,7 @@ import { timedMessagesHtml, wireTimedMessages } from './timed-messages.js';
  * @property {string} players
  * @property {boolean} crashGuard
  * @property {MessageSettings} messages
+ * @property {PresetPlan[]} presetPlans
  */
 /**
  * The last update check: when, whether the game has an update (null: not known), the mods with one, an error.
@@ -51,6 +54,7 @@ import { timedMessagesHtml, wireTimedMessages } from './timed-messages.js';
  * @property {CrashStop | null} crashStop
  * @property {Job | null} job  a job a schedule or the crash guard started
  * @property {boolean} updateOnStart
+ * @property {PresetSwitch[]} presetSwitches  the coming preset calendar switches
  */
 /**
  * When and why the crash guard stopped a server (force: without saving).
@@ -67,6 +71,7 @@ import { timedMessagesHtml, wireTimedMessages } from './timed-messages.js';
  * @property {boolean} stops
  * @property {boolean} manualRestarts
  * @property {boolean} lowDisk  low disk space alerts (off until switched on)
+ * @property {boolean} presets  preset calendar switches (off until switched on)
  * @property {number} diskGb  the low disk space warning level
  */
 /**
@@ -453,6 +458,11 @@ export function scheduleAlertsHtml() {
     'When less free space than this is left on the servers’ drive (looked at every 5 minutes). The page header shows a warning too, whether this is on or not.',
     html`${sw('lowDisk', a.lowDisk, 'Low disk space')}${diskLevelHtml(a.diskGb)}`,
   )}`;
+  h = html`${h}${row(
+    'Preset calendar',
+    'When a server is switched to a preset on its plan and back, or a switch is skipped (set on each server’s Schedules page).',
+    sw('presets', a.presets, 'Preset calendar switches'),
+  )}`;
   if (!d.discord.alertChannel)
     h = html`${h}<div class="note warn">No channel yet: alerts are only listed in the manager until you give a channel ID.</div>`;
   const fail = (d.events || []).find((e) => !e.sid && /Discord/.test(e.text) && d.now - e.t < 86400);
@@ -525,6 +535,7 @@ function schedulesPageHtml() {
   if (!x) return html`${h}<div class="empty">Loading…</div>`;
   h = html`${h}<div class="note">Restart this server at a set time or when an update comes out, and stop it if it keeps crashing. Times use this PC’s clock: it’s <b>${d.nowText}</b> ${d.tz} there now. Changes are saved right away.\n    Alerts in Discord are set up on the <a href="#" data-todiscord>Discord bot page</a>${d.discord.hasToken && d.discord.alertChannel ? '' : ' (not set up yet)'}.</div>`;
   h = html`${h}${scheduleCardHtml(x)}${timedMessagesHtml(x.settings.messages, x.state === 'running')}`;
+  h = html`${h}${presetCalendarHtml(x.settings.presetPlans, x.presetSwitches, x.settings.restart.on)}`;
   h = html`${h}<h2>Recent activity</h2><div id="scEvents">${scheduleEventsHtml()}</div>`;
   return h;
 }
@@ -545,6 +556,13 @@ async function saveSchedules(sid, body) {
 function wireSchedulesPage() {
   $$('.scc[data-sid]').forEach((card) => wireScheduleCard(card));
   wireTimedMessages((body) => saveSchedules(state.server ?? '', body));
+  const x = currentServerSchedule();
+  if (x)
+    wirePresetCalendar(
+      x.settings.presetPlans,
+      (presetPlans) => saveSchedules(x.id, { presetPlans }),
+      rerenderSchedulesPage,
+    );
   onEachClick('[data-check]', (b) => checkForUpdatesNow(b.dataset.check ?? ''));
   onEachClick('[data-cancel]', (b) => cancelRestart(b.dataset.cancel ?? ''));
   listen('[data-todiscord]', 'click', (el, e) => {

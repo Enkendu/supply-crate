@@ -25,6 +25,7 @@ import json
 import logging
 import os
 import re
+import secrets
 import signal
 import sys
 import threading
@@ -32,7 +33,7 @@ import time
 from pathlib import Path
 from typing import Any, NotRequired, TypedDict
 
-from . import StrPath, control, discordapi, launchline, resources, workshop
+from . import StrPath, control, discordapi, launchline, presets, resources, workshop
 from . import rcon as rconlib
 from .dockercli import check_game_update
 from .interfaces import Rcon
@@ -62,6 +63,7 @@ MESSAGE_EVERY_CHOICES = (5, 10, 15, 30, 60, 120, 240)  # minutes between timed i
 MAX_MESSAGES = 20  # timed messages per server
 MAX_MESSAGE = 400  # characters in one in-game message (as the page's "Message everyone")
 MAX_UNDO_KEEP = 50  # the most undo points the clean-up can be set to keep
+MAX_PRESET_PLANS = 10  # preset calendar entries per server
 WARN_POINTS = {60, 45, 30, 20, 15, 10, 5, 4, 3, 2, 1}
 
 
@@ -106,6 +108,28 @@ class CleanupSettings(TypedDict):
     keep: int
 
 
+class PlanTime(TypedDict):
+    """When a preset plan switches: the day (0 = Monday) of a weekly plan, or the date of a one-off, and the time."""
+
+    day: int  # weekly plans
+    date: str  # one-off plans: "2026-12-24" ("" for weekly ones)
+    time: str  # "18:00"
+
+
+class PresetPlan(TypedDict):
+    """A preset calendar entry: switch to PRESET at START and back at END, every week or once.
+
+    apply: "next" (the settings apply at the next restart) or "restart" (restart at each switch, the scheduled way).
+    """
+
+    id: str
+    preset: str
+    repeat: str  # "weekly" or "once"
+    start: PlanTime
+    end: PlanTime
+    apply: str
+
+
 class ServerSchedule(TypedDict):
     """One server's schedule settings (settings saved before timed messages existed have no "messages")."""
 
@@ -116,6 +140,7 @@ class ServerSchedule(TypedDict):
     crashGuard: bool
     messages: NotRequired[MessageSettings]
     cleanup: NotRequired[CleanupSettings]
+    presetPlans: NotRequired[list[PresetPlan]]
 
 
 class Alerts(TypedDict):
@@ -129,6 +154,7 @@ class Alerts(TypedDict):
     stops: bool
     manualRestarts: bool
     lowDisk: bool  # off until switched on
+    presets: bool  # preset calendar switches (off until switched on)
     diskGb: int  # warn when less than this many GB are free on the servers' drive
 
 
@@ -209,6 +235,16 @@ class CrashStop(TypedDict):
     why: str
 
 
+class PresetOn(TypedDict):
+    """A preset calendar switch in effect: the plan, the preset, when to switch back and what the switch wrote."""
+
+    plan: str
+    preset: str
+    end: float
+    apply: str
+    applied: list[presets.PresetSetting]
+
+
 class ServerState(TypedDict, total=False):
     """One server's scheduler state, kept in the state file across manager restarts."""
 
@@ -226,6 +262,8 @@ class ServerState(TypedDict, total=False):
     loopHandled: str  # the crash loop already handled (container start time)
     lastMessage: float  # when the last timed message was sent (or the server was first seen running)
     messageIndex: int  # the timed message to send next
+    presetOn: PresetOn  # a preset calendar switch in effect
+    presetLast: dict[str, float]  # plan id -> start of the last switch it made (or skipped)
 
 
 class Event(TypedDict):
@@ -273,6 +311,7 @@ ALERT_DEFAULTS: Alerts = {
     "stops": True,
     "manualRestarts": True,
     "lowDisk": False,
+    "presets": False,
     "diskGb": resources.DISK_DEFAULT,
 }
 # Manual start / stop / restart (manager page or Discord bot): alert kind, emoji, text when done, text when it failed.
@@ -338,6 +377,108 @@ def _normalize_messages(m: dict[str, Any], base: MessageSettings) -> MessageSett
     return out
 
 
+def preset_plans(s: ServerSchedule) -> list[PresetPlan]:
+    """A server's preset calendar ([] for settings saved before it existed)."""
+    return s.get("presetPlans") or []
+
+
+def _clock_time(value: object) -> str:
+    """The time as HH:MM from the page's value; ValueError otherwise."""
+    m = re.fullmatch(r"(\d{1,2}):(\d{2})", str(value or "").strip())
+    if not m or int(m.group(1)) > 23 or int(m.group(2)) > 59:
+        raise ValueError("Give each time as hours:minutes, for example 18:00.")
+    return f"{int(m.group(1)):02d}:{m.group(2)}"
+
+
+def _plan_time(t: object, repeat: str) -> PlanTime:
+    """When a plan switches, from the page: a weekday (weekly) or a date (once), and a time; ValueError."""
+    t = t if isinstance(t, dict) else {}
+    out: PlanTime = {"day": 0, "date": "", "time": _clock_time(t.get("time"))}
+    if repeat == "weekly":
+        day = t.get("day")
+        if not (isinstance(day, int) and 0 <= day <= 6):
+            raise ValueError("Pick a day of the week for each switch.")
+        out["day"] = day
+    else:
+        try:
+            out["date"] = datetime.date.fromisoformat(str(t.get("date") or "")).isoformat()
+        except ValueError:
+            raise ValueError("Pick a date for each switch.") from None
+    return out
+
+
+def _normalize_plan(p: object, taken: set[str]) -> PresetPlan:
+    """One preset calendar entry from the page, checked (a new one gets an id); ValueError with a reason."""
+    if not isinstance(p, dict):
+        raise ValueError("Each plan must be an object.")
+    name = " ".join(str(p.get("preset") or "").split())
+    if not name or len(name) > presets.MAX_NAME:
+        raise ValueError("Pick the preset to switch to.")
+    repeat, apply = p.get("repeat"), p.get("apply")
+    if repeat not in ("weekly", "once"):
+        raise ValueError("A plan repeats every week or happens once.")
+    if apply not in ("next", "restart"):
+        raise ValueError("Say when the settings apply: at the next restart, or by restarting at the switch.")
+    pid = str(p.get("id") or "")
+    if not re.fullmatch(r"[0-9a-f]{8}", pid) or pid in taken:
+        pid = secrets.token_hex(4)
+    plan: PresetPlan = {
+        "id": pid,
+        "preset": name,
+        "repeat": repeat,
+        "start": _plan_time(p.get("start"), repeat),
+        "end": _plan_time(p.get("end"), repeat),
+        "apply": apply,
+    }
+    a, b = plan["start"], plan["end"]
+    same = (a["day"], a["date"], a["time"]) == (b["day"], b["date"], b["time"])
+    start, end = plan_window(plan, 0)
+    if same or end <= start:
+        raise ValueError("The switch back must come after the switch.")
+    return plan
+
+
+def _normalize_plans(plans: object) -> list[PresetPlan]:
+    """The preset calendar from the page; ValueError with a reason."""
+    if not isinstance(plans, list) or len(plans) > MAX_PRESET_PLANS:
+        raise ValueError(f"At most {MAX_PRESET_PLANS} preset plans per server.")
+    out: list[PresetPlan] = []
+    for p in plans:
+        out.append(_normalize_plan(p, {x["id"] for x in out}))
+    return out
+
+
+def _local(day: datetime.date, hhmm: str) -> datetime.datetime:
+    """DAY at HH:MM on this PC's clock."""
+    h, m = map(int, hhmm.split(":"))
+    return datetime.datetime.combine(day, datetime.time(h, m))
+
+
+def plan_window(plan: PresetPlan, now: float) -> tuple[float, float]:
+    """(switch, switch back) of PLAN: the one in effect at NOW, else the next (a one-off's only one, even if past)."""
+    a, b = plan["start"], plan["end"]
+    if plan["repeat"] == "once":
+        start = _local(datetime.date.fromisoformat(a["date"]), a["time"])
+        return start.timestamp(), _local(datetime.date.fromisoformat(b["date"]), b["time"]).timestamp()
+    length = ((b["day"] - a["day"]) * 1440 + _minutes(b["time"]) - _minutes(a["time"])) % (7 * 1440) or 7 * 1440
+    here = datetime.datetime.fromtimestamp(now)
+    back = (here.weekday() - a["day"]) % 7
+    start = _local(here.date() - datetime.timedelta(days=back), a["time"])
+    if start.timestamp() > now:
+        start -= datetime.timedelta(days=7)
+    end = start + datetime.timedelta(minutes=length)
+    if end.timestamp() <= now:
+        start += datetime.timedelta(days=7)
+        end += datetime.timedelta(days=7)
+    return start.timestamp(), end.timestamp()
+
+
+def _minutes(hhmm: str) -> int:
+    """Minutes after midnight of "HH:MM"."""
+    h, m = map(int, hhmm.split(":"))
+    return h * 60 + m
+
+
 def cleanup_settings(s: ServerSchedule) -> CleanupSettings:
     """A server's undo-point clean-up settings (off for settings saved before it existed)."""
     return s.get("cleanup") or {"on": False, "keep": 3}
@@ -367,6 +508,16 @@ def _warn_minutes(value: object) -> int:
     return w
 
 
+def _normalize_extras(s: ServerSchedule, data: dict[str, Any]) -> None:
+    """Apply the timed messages, undo-point clean-up and preset calendar parts of a settings change DATA to S."""
+    if isinstance(data.get("messages"), dict):
+        s["messages"] = _normalize_messages(data["messages"], message_settings(s))
+    if isinstance(data.get("cleanup"), dict):
+        s["cleanup"] = _normalize_cleanup(data["cleanup"], cleanup_settings(s))
+    if "presetPlans" in data:
+        s["presetPlans"] = _normalize_plans(data["presetPlans"])
+
+
 def normalize(data: object, base: ServerSchedule | None = None) -> ServerSchedule:
     """Settings for one server from the page (partial is fine); raises ValueError with a readable message."""
     s: ServerSchedule = json.loads(json.dumps(base or defaults()))
@@ -383,10 +534,7 @@ def normalize(data: object, base: ServerSchedule | None = None) -> ServerSchedul
         s["players"] = data["players"]
     if "crashGuard" in data:
         s["crashGuard"] = bool(data["crashGuard"])
-    if isinstance(data.get("messages"), dict):
-        s["messages"] = _normalize_messages(data["messages"], message_settings(s))
-    if isinstance(data.get("cleanup"), dict):
-        s["cleanup"] = _normalize_cleanup(data["cleanup"], cleanup_settings(s))
+    _normalize_extras(s, data)
     if s["restart"]["on"] and not s["restart"]["days"]:
         raise ValueError("Pick at least one day for the daily restart (or switch it off).")
     return s
@@ -404,7 +552,7 @@ def normalize_alerts(data: object, base: Alerts | None = None) -> Alerts:
                 "Right-click the channel → Copy Channel ID."
             )
         a["channelId"] = ch
-    for k in ("crashes", "restarts", "updates", "starts", "stops", "manualRestarts", "lowDisk"):
+    for k in ("crashes", "restarts", "updates", "starts", "stops", "manualRestarts", "lowDisk", "presets"):
         if k in data:
             a[k] = bool(data[k])
     if "diskGb" in data:

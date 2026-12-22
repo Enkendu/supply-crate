@@ -13,12 +13,15 @@ tests, all checks pass, a CHANGELOG note, and marked ✅ here with a short "_Don
 
 1. **Ban list.** On Players & console, everyone banned on the server (from the game's ban list), with names where
    the player history knows them, and an Unban button for each (asks first, written to manager-admin.log).
-2. **Preset calendar.** Per server, a planned switch to a preset and back (for example "Breeding weekend" Friday
+2. ✅ **Preset calendar.** Per server, a planned switch to a preset and back (for example "Breeding weekend" Friday
    18:00 to Monday 06:00), every week or once on a date, through the one-click switch and switch back (backup and
    checks as usual). New settings apply at a restart, so each plan says either "at the next scheduled restart" or
    "restart at the switch time" (the normal safe restart with its in-game countdown). The Schedules page lists the
    upcoming switches. If the settings were edited by hand since the switch, the switch back is skipped with an
    alert instead.
+   _Done:_ Schedules page section (editor/js/preset-calendar.js); supply_crate/presetswitch.py writes the switch
+   (supply_crate/inifile.py, the page's INI rules), scheduler/presetcalendar.py runs the plans (`presetPlans` in
+   schedules.json; `presetOn`/`presetLast` in the state); alert kind "preset" with its own switch.
 3. **More from Discord.** /players (who is online, per server) and /backup (the same rules as the page's Back up:
    one job per server), an alert when players join or leave (from the player history), and its own on/off switch
    on the Discord bot page for every alert kind (the new join/leave and preset calendar alerts too). New alerts

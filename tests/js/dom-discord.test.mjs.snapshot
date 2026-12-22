@@ -268,6 +268,22 @@ question:
 <div>
 </div>
 </div>
+<div class="row">
+<div>
+<div class="lab">Preset calendar</div>
+<div class="help">When a server is switched to a preset on its plan and back, or a switch is skipped (set on each server’s Schedules page).</div>
+</div>
+<div class="ctl nwctl">
+<label class="hstack">
+<label class="sw">
+<input type="checkbox" data-al="presets" aria-label="Preset calendar switches">
+<span>
+</span>
+</label>Preset calendar switches</label>
+</div>
+<div>
+</div>
+</div>
 </div>
 <h2>Commands</h2>
 <div class="note">
@@ -573,6 +589,22 @@ question:
 <option value="50">under 50 GB</option>
 <option value="100">under 100 GB</option>
 </select>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Preset calendar</div>
+<div class="help">When a server is switched to a preset on its plan and back, or a switch is skipped (set on each server’s Schedules page).</div>
+</div>
+<div class="ctl nwctl">
+<label class="hstack">
+<label class="sw">
+<input type="checkbox" data-al="presets" aria-label="Preset calendar switches">
+<span>
+</span>
+</label>Preset calendar switches</label>
 </div>
 <div>
 </div>

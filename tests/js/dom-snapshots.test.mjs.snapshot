@@ -12020,6 +12020,22 @@ question:
 <div>
 </div>
 </div>
+<div class="row">
+<div>
+<div class="lab">Preset calendar</div>
+<div class="help">When a server is switched to a preset on its plan and back, or a switch is skipped (set on each server’s Schedules page).</div>
+</div>
+<div class="ctl nwctl">
+<label class="hstack">
+<label class="sw">
+<input type="checkbox" data-al="presets" aria-label="Preset calendar switches">
+<span>
+</span>
+</label>Preset calendar switches</label>
+</div>
+<div>
+</div>
+</div>
 </div>
 <h2>Commands</h2>
 <div class="note">
@@ -12422,6 +12438,87 @@ Breeding weekend: Friday to Sunday">Made-up message</textarea>
 <div class="ctl nwctl">
 <span class="help">“Welcome”</span>
 <button type="button" class="btn small" id="tmMotd" title="Send SetMessageOfTheDay with the saved message">Show it in game now</button>
+</div>
+<div>
+</div>
+</div>
+</div>
+<h2>Preset calendar</h2>
+<div class="note">Switch this server to a saved preset at set times and back again, for example a breeding weekend. Each switch backs up the settings files first. If the settings were changed by hand in the meantime, the switch back is skipped and you get an alert. A restart at a switch uses the countdown set above.</div>
+<div class="scc">
+<div class="row">
+<div>
+<div class="lab">Plans</div>
+</div>
+<div class="ctl stack">
+<table class="bk">
+<tbody>
+<tr>
+<td class="nm">Relaxed</td>
+<td>Every week, Friday 18:00 to Monday 06:00</td>
+<td class="help">Applies at the next restart</td>
+<td class="a">
+<button type="button" class="btn small danger" data-pc-del="0">Delete</button>
+</td>
+</tr>
+</tbody>
+</table>
+<div class="lab mt-12">Coming switches</div>
+<table class="bk">
+<tbody>
+<tr>
+<td class="when shrink">Fri 18:00</td>
+<td>Switch to <b>Relaxed</b>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div>
+</div>
+</div>
+<div class="row">
+<div>
+<div class="lab">Add a plan</div>
+<div class="help">New settings take effect when the server starts, so pick when they apply.</div>
+</div>
+<div class="ctl nwctl">
+<select class="btn" id="pcPreset" aria-label="Preset to switch to">
+<option value="Relaxed" selected="">Relaxed</option>
+</select>
+<button type="button" class="btn small primary" data-pc-repeat="weekly">Every week</button>
+<button type="button" class="btn small " data-pc-repeat="once">Once</button>
+<div class="full-width hstack">
+<span class="help">Switch</span>
+<select class="btn" data-pc-day="start" aria-label="Switch: day">
+<option value="0">Monday</option>
+<option value="1">Tuesday</option>
+<option value="2">Wednesday</option>
+<option value="3">Thursday</option>
+<option value="4" selected="">Friday</option>
+<option value="5">Saturday</option>
+<option value="6">Sunday</option>
+</select>
+<input type="time" class="tin sct" data-pc-time="start" aria-label="Switch: time" value="18:00">
+</div>
+<div class="full-width hstack">
+<span class="help">Switch back</span>
+<select class="btn" data-pc-day="end" aria-label="Switch back: day">
+<option value="0" selected="">Monday</option>
+<option value="1">Tuesday</option>
+<option value="2">Wednesday</option>
+<option value="3">Thursday</option>
+<option value="4">Friday</option>
+<option value="5">Saturday</option>
+<option value="6">Sunday</option>
+</select>
+<input type="time" class="tin sct" data-pc-time="end" aria-label="Switch back: time" value="06:00">
+</div>
+<div class="full-width hstack">
+<button type="button" class="btn small primary" data-pc-apply="next">At the next restart</button>
+<button type="button" class="btn small " data-pc-apply="restart">Restart at each switch</button>
+</div>
+<button type="button" class="btn primary" id="pcAdd">Add the plan</button>
 </div>
 <div>
 </div>

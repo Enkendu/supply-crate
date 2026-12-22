@@ -9,6 +9,15 @@ things work; the notes say so when it does.
 
 ### Added
 
+- Preset calendar on the Schedules page: switch a server to a saved preset at set times and back again, every
+  week (for example Friday 18:00 to Monday 06:00) or once between two dates. Each plan says when the settings
+  apply: at the next restart, or by restarting at each switch (the scheduled restart, with the countdown and the
+  players-online choice). The manager writes the settings files itself (backed up first, lines edited in place, only
+  GameUserSettings.ini and Game.ini), so the page's Presets button shows the active preset. A switch waits while a
+  job runs and is skipped when the server is already on a preset; the switch back is skipped, with an alert, when a
+  setting the switch wrote was changed since or the switch was undone by hand. The coming switches are listed, and
+  the Discord bot page has a switch for preset calendar alerts (off by default). `PUT /api/schedules/{id}` takes
+  `presetPlans`; `GET /api/schedules` gains `presetSwitches` per server.
 - Player history on Players & console: every player seen on the server, newest first, with when they were last
   seen and their total playtime; a chart of the most players online each day for the last 14 days; and the recent
   joins and leaves. The manager looks at who is online once a minute while a server runs (and once after it stops)

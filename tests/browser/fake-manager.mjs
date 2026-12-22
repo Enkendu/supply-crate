@@ -188,7 +188,21 @@ const scheduleOf = (s) => ({
     crashGuard: true,
     messages: { on: s.id === SERVER, every: 30, lines: s.id === SERVER ? ['Made-up message'] : [] },
     cleanup: { on: false, keep: 3 },
+    presetPlans:
+      s.id === SERVER
+        ? [
+            {
+              id: '0a1b2c3d',
+              preset: 'Relaxed',
+              repeat: 'weekly',
+              start: { day: 4, date: '', time: '18:00' },
+              end: { day: 0, date: '', time: '06:00' },
+              apply: 'next',
+            },
+          ]
+        : [],
   },
+  presetSwitches: s.id === SERVER ? [{ at: NOW + 7200, atText: 'Fri 18:00', to: 'Relaxed', from: '' }] : [],
   next: s.id === SERVER ? NOW + 3600 : null,
   nextText: s.id === SERVER ? 'Tomorrow 05:00' : '',
   lastCheck: NOW - 600,
@@ -421,6 +435,7 @@ const GET = {
       stops: true,
       manualRestarts: true,
       lowDisk: false,
+      presets: false,
       diskGb: 20,
     },
     discord: { hasToken: true, commandChannel: '100000000000000001', alertChannel: '100000000000000001' },

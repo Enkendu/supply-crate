@@ -211,6 +211,8 @@ function changesHtml() {
   );
   return html`${h}<table class="bk"><thead><tr><th></th><th class="w">Setting</th><th>Now</th><th>After</th></tr></thead><tbody>${rows}</tbody></table>\n  <div class="toolbar"><button type="button" class="btn primary" id="psApply" ${presetState.ticked.size ? '' : 'disabled'}>Apply ${presetState.ticked.size} change${presetState.ticked.size === 1 ? '' : 's'}</button><button type="button" class="btn" id="psClose">Cancel</button></div>`;
 }
+/** @returns {boolean} whether the saved presets have been loaded */
+export const presetsLoaded = () => presetState.presets !== null;
 /** @returns {Preset[]} the saved presets as last loaded */
 export function savedPresets() {
   return presetState.presets ?? [];

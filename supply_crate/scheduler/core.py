@@ -2,9 +2,10 @@
 
 The parts (each in its own module here): ScheduleStore (settings and state), Alerter (events and Discord alerts),
 RestartLauncher and DailyRestarts (scheduled restarts), UpdateChecker (update checks), CrashGuard (crashes and
-crash loops), JobFollower (how the scheduler's jobs ended), TimedMessages (in-game messages), UndoCleanup
-(the undo-point clean-up), PlayerPoll (who is online, for the player history) and DiskWatch (low disk space). The
-Scheduler builds them, calls them in a fixed order on each tick, and is what the manager and its page talk to.
+crash loops), JobFollower (how the scheduler's jobs ended), PresetCalendar (preset switches on a plan),
+TimedMessages (in-game messages), UndoCleanup (the undo-point clean-up), PlayerPoll (who is online, for the player
+history) and DiskWatch (low disk space). The Scheduler builds them, calls them in a fixed order on each tick, and
+is what the manager and its page talk to.
 """
 
 import json
@@ -27,6 +28,8 @@ from ..schedules import (
     fmt_time,
     message_settings,
     next_daily,
+    plan_window,
+    preset_plans,
     update_on_start,
 )
 from ..settings import load_settings
@@ -37,12 +40,29 @@ from .diskwatch import DiskWatch
 from .jobs import JobFollower
 from .messages import TimedMessages
 from .playerpoll import PlayerPoll
+from .presetcalendar import PresetCalendar
 from .protocol import SchedulerHost, job_running
 from .restarts import DailyRestarts, RestartLauncher
 from .store import ScheduleStore
 from .updates import UpdateChecker
 
 logger = logging.getLogger(__name__)
+
+
+def preset_switches(s: ServerSchedule, ss: ServerState, now: float) -> list[dict[str, Any]]:
+    """The server's coming preset switches, soonest first: the switch back in effect, then each plan's next."""
+    out: list[dict[str, Any]] = []
+    on = ss.get("presetOn")
+    if on:
+        out.append({"at": on["end"], "atText": fmt_time(on["end"], now), "to": "", "from": on["preset"]})
+    for p in preset_plans(s):
+        start, end = plan_window(p, now)
+        if end <= now or (on and on["plan"] == p["id"]):
+            continue
+        if start > now:
+            out.append({"at": start, "atText": fmt_time(start, now), "to": p["preset"], "from": ""})
+        out.append({"at": end, "atText": fmt_time(end, now), "to": "", "from": p["preset"]})
+    return sorted(out, key=lambda x: x["at"])
 
 
 class Scheduler:
@@ -89,6 +109,7 @@ class Scheduler:
             clock=self.clock,
             bases=self.bases,
         )
+        self.calendar = PresetCalendar(self.store, self.alerts, host, self.launcher)
         self.messages = TimedMessages(self.store, host)
         self.cleanup = UndoCleanup(host)
         self.player_poll = PlayerPoll(host)
@@ -184,7 +205,7 @@ class Scheduler:
         self.store.save_state()
 
     def tick_server(self, sid: str, state: str | None, now: float) -> None:
-        """One server: jobs, crash guard, players-left waits, daily restart, updates, messages, clean-up, players.
+        """One server: jobs, crash guard, waits, preset calendar, daily restart, updates, messages, clean-up, players.
 
         Timed messages pause while a job runs (a restart's countdown sends its own warnings).
         """
@@ -198,6 +219,9 @@ class Scheduler:
         self.guard.crash_check(sid, d, s, ss, state, base, restarts, busy, now)
         busy = job_running(self.host, sid)
         self.launcher.follow_pending(sid, ss, state, busy, now)
+        busy = job_running(self.host, sid)
+        self.calendar.check(sid, preset_plans(s), ss, state, busy, now)  # before the daily restart, which applies it
+        busy = job_running(self.host, sid)
         self.daily.check(sid, s["restart"], ss, state, busy, now)
         if self.updates.due(sid, s["updates"], ss, state, base, now):
             self.updates.check_now(sid, auto=True)
@@ -236,7 +260,13 @@ class Scheduler:
                     "id": sid,
                     "name": self.host.name(sid),
                     "state": states.get(sid),
-                    "settings": {**s, "messages": message_settings(s), "cleanup": cleanup_settings(s)},
+                    "settings": {
+                        **s,
+                        "messages": message_settings(s),
+                        "cleanup": cleanup_settings(s),
+                        "presetPlans": preset_plans(s),
+                    },
+                    "presetSwitches": preset_switches(s, ss, now),
                     "next": nxt,
                     "nextText": fmt_time(nxt, now),
                     "lastCheck": ss.get("lastCheck"),
