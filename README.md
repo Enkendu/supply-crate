@@ -16,7 +16,8 @@ configure and back up all of them, from any PC on your network.
   shown in game without a restart.
 - **Backups**: back up now, restore any backup. The world it replaces is kept as an undo point. See the space each
   kind of backup takes, and optionally keep only the newest few undo points.
-- **New server wizard** and **world import**, including worlds from an older server install.
+- **New server wizard** and **world import**, including worlds from an older server install, and **Clone this
+  server** (its settings and mods, new ports and passwords, an empty world or a copy of its world).
 - **Mods** with details and search from the Steam Workshop; **crafting costs**, **stack sizes**, **engrams**,
   **loot crates** and **dino spawns** editors that know the items and creatures of the game and of the server's
   mods.

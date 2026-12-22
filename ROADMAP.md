@@ -6,7 +6,9 @@ The goal is a complete server manager as a web page you can open from any PC or 
 
 This is a living document: ✅ = done, **bold** = being worked on next.
 
-## Features 3 (current)
+## Features 3 (done)
+
+**All four are done (2026-12-22).**
 
 Four features picked by the maintainer (2026-12-22), **in this order**, one at a time. Each: its own commit(s),
 tests, all checks pass, a CHANGELOG note, and marked ✅ here with a short "_Done:_" note.
@@ -31,9 +33,13 @@ tests, all checks pass, a CHANGELOG note, and marked ✅ here with a short "_Don
    start off.
    _Done:_ discordcommands.py cmd_players / cmd_backup (free_server and run_job shared with /save);
    scheduler/playeralerts.py (Discord only, no event); alerts.ALERT_SWITCHES maps each kind to its switch.
-4. **Clone server.** "Clone this server" opens the New server wizard filled in from the server (settings, mods,
+4. ✅ **Clone server.** "Clone this server" opens the New server wizard filled in from the server (settings, mods,
    launch options) with new ports and passwords, a new name, and either an empty world or a copy of the current
    world (from its latest save; the source's files are only read). Nothing starts unless asked.
+   _Done:_ "Clone this server…" on the Backups page; new-server.js cloneForm/cloneServer (copyFrom for settings and
+   launch options, the mods and map, new admin password, a new join password when the source has one, fresh
+   ports); the World row offers Empty world / Copy of X's world (server:<id>, the existing world import) / Another
+   world. newserver defaults gain hasJoinPassword.
 
 ## Features 2 (done)
 

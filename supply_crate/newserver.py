@@ -317,20 +317,24 @@ def unique_folder(root: StrPath, base: str) -> str:
 
 
 # ---------------------------------------------------------------- the plan (validated request)
+def _copy_choice(d: Path) -> dict[str, Any]:
+    """A server the wizard can copy (or clone): its name, map, mods and whether it has a join password."""
+    env = launchline.read_env_file(d / "server.env")
+    return {
+        "id": d.name,
+        "name": env.get("SESSION_NAME") or d.name,
+        "map": compose_value(d, "SERVER_MAP") or "",
+        "mods": env.get("GAME_MOD_IDS", ""),
+        "hasJoinPassword": bool(env.get("SERVER_PASSWORD")),
+    }
+
+
 def defaults(root: StrPath) -> dict[str, Any]:
     """What the wizard starts with."""
     servers = server_folders(root)
     return {
         "maps": [{"id": m, "name": n} for m, n in MAPS],
-        "servers": [
-            {
-                "id": s,
-                "name": launchline.read_env_file(Path(root, s, "server.env")).get("SESSION_NAME") or s,
-                "map": compose_value(Path(root, s), "SERVER_MAP") or "",
-                "mods": launchline.read_env_file(Path(root, s, "server.env")).get("GAME_MOD_IDS", ""),
-            }
-            for s in servers
-        ],
+        "servers": [_copy_choice(Path(root, s)) for s in servers],
         "ports": suggest_ports(root),
         "adminPassword": generate_password(),
         "preflight": preflight(root),

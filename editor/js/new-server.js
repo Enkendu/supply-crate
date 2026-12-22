@@ -18,7 +18,7 @@ import { findWorld, loadWorlds, worldInfoHtml, worldSelectHtml, worldsError, wor
 /**
  * A map the wizard offers, or a server whose settings can be copied (with its map and mod IDs).
  * @typedef {{ id: string, name: string }} MapChoice
- * @typedef {{ id: string, name: string, map: string, mods: string }} CopyChoice
+ * @typedef {{ id: string, name: string, map: string, mods: string, hasJoinPassword?: boolean }} CopyChoice
  */
 /** @typedef {{ game: number, query: number, rcon: number }} FreePorts */
 /**
@@ -55,6 +55,7 @@ import { findWorld, loadWorlds, worldInfoHtml, worldSelectHtml, worldsError, wor
  * @property {number | string} query
  * @property {number | string} rcon
  * @property {boolean} start
+ * @property {string} [cloneOf]  the server this form clones ('' or missing: none)
  */
 /** @typedef {{ name: string, folder: string, container: string, world: string }} PlanSummary */
 /**
@@ -70,7 +71,8 @@ import { findWorld, loadWorlds, worldInfoHtml, worldSelectHtml, worldsError, wor
  *   def: NewServerDefaults | null, err: string | null, f: NewServerForm | null, problems: string[],
  *   plan: PlanSummary | null, touched: { mods?: boolean }, busy: boolean,
  *   timer: ReturnType<typeof setTimeout> | undefined, seq: number, modNames: Html | null,
- *   modNamesFor: string | null, mnTimer: ReturnType<typeof setTimeout> | undefined
+ *   modNamesFor: string | null, mnTimer: ReturnType<typeof setTimeout> | undefined,
+ *   cloneNext: string
  * }}
  */
 const newServerState = {
@@ -86,6 +88,7 @@ const newServerState = {
   modNames: null,
   modNamesFor: null,
   mnTimer: undefined,
+  cloneNext: '', // the server to clone once the defaults are loaded ('' for a blank form)
 };
 /**
  * The form, which the handlers only use once it is open.
@@ -127,6 +130,46 @@ function blankNewServerForm(d) {
     start: false,
   };
 }
+/**
+ * A form that clones server SID: its settings (and so its launch options), mods and map, with a new name, new
+ * ports and a new admin password (and a new join password if it has one). Its world is chosen on the form.
+ * @param {NewServerDefaults} d
+ * @param {string} sid
+ * @returns {NewServerForm}
+ */
+export function cloneForm(d, sid) {
+  const f = blankNewServerForm(d);
+  const src = d.servers.find((s) => s.id === sid);
+  if (!src) return f;
+  const mods = src.mods.split(',').filter(Boolean);
+  const official = d.maps.some((m) => m.id === src.map);
+  return {
+    ...f,
+    cloneOf: sid,
+    name: `${src.name} (copy)`,
+    copyFrom: sid,
+    mods: mods.join('\n'),
+    map: official ? src.map : f.map,
+    modMap: !official && !!src.map,
+    mapName: official ? '' : src.map,
+    mapModId: official ? '' : (mods[0] ?? ''),
+    joinPassword: src.hasJoinPassword ? generatePassword(10) : '',
+  };
+}
+/**
+ * Open the New server page filled in to clone server SID (with fresh ports and passwords). Nothing is made until
+ * Create is clicked, and nothing starts unless asked.
+ * @param {string} sid
+ */
+export function cloneServer(sid) {
+  newServerState.cloneNext = sid;
+  newServerState.f = null;
+  newServerState.def = null;
+  newServerState.touched = {};
+  newServerState.problems = [];
+  newServerState.plan = null;
+  openNewServerPage();
+}
 /** Ask the manager for the wizard's starting values, then show the page (with an empty form the first time). */
 async function loadNewServerDefaults() {
   newServerState.err = null;
@@ -134,7 +177,9 @@ async function loadNewServerDefaults() {
     /** @type {NewServerDefaults} */
     const def = await apiGet(apiPath('new-server'));
     newServerState.def = def;
-    if (!newServerState.f) newServerState.f = blankNewServerForm(def);
+    if (!newServerState.f)
+      newServerState.f = newServerState.cloneNext ? cloneForm(def, newServerState.cloneNext) : blankNewServerForm(def);
+    newServerState.cloneNext = '';
   } catch (err) {
     newServerState.err = errorMessage(err);
   }
@@ -217,6 +262,10 @@ function newServerPageHtml() {
  */
 function nwNameAndMapHtml(f, d) {
   let h = html`<div class="note nwnote">Creates a normal server folder in <code>${d.root}</code>: <code>compose.yaml</code>, <code>server.env</code>, <code>config/</code>, <code>start.sh</code>, <code>stop.sh</code> and a README. It works on its own with <code>./start.sh</code> and <code>./stop.sh</code>, with or without the manager.</div>\n  <h2>Name and map</h2>`;
+  if (f.cloneOf) {
+    const src = d.servers.find((s) => s.id === f.cloneOf)?.name ?? f.cloneOf;
+    h = html`${h}<div class="note ok">Cloning <b>${src}</b>: its settings, launch options and mods, with a new name, new ports and new passwords. ${src} itself isn’t changed, and the new server doesn’t start unless you tick it below.</div>`;
+  }
   h = html`${h}${formRowHtml(
     'Server name',
     'Shown in the in-game server list.',
@@ -238,6 +287,7 @@ function nwNameAndMapHtml(f, d) {
  * @returns {Html}
  */
 function nwWorldRowHtml(f) {
+  if (f.cloneOf) return nwCloneWorldRowHtml(f, f.cloneOf);
   const imp = f.worldMode === 'import';
   let wctl = html`<button type="button" class="btn ${imp ? '' : 'primary'}" data-wm="">New world</button><button type="button" class="btn ${imp ? 'primary' : ''}" data-wm="import">Import a world</button>`;
   if (imp) wctl = html`${wctl}<div class="flex-break"></div>${nwWorldListHtml(f)}`;
@@ -247,6 +297,29 @@ function nwWorldRowHtml(f) {
       ? 'Copies a world in before the first start: from one of your servers, a backup, or an old install in Archive/. The original is left untouched. Sets the map and suggests the mods it was played with; the save format’s launch option is set for you.'
       : 'A fresh world, or bring one in from another server, a backup or an old install.',
     wctl,
+  );
+}
+/**
+ * The world of a clone: empty, a copy of the cloned server's world, or another world.
+ * @param {NewServerForm} f
+ * @param {string} sid  the server cloned
+ * @returns {Html}
+ */
+function nwCloneWorldRowHtml(f, sid) {
+  const name = loadedNewServerDefaults().servers.find((s) => s.id === sid)?.name ?? sid;
+  const copy = f.worldMode === 'import' && f.world === `server:${sid}`;
+  const other = f.worldMode === 'import' && !copy;
+  /** @type {(v: string, on: boolean, label: string) => Html} */
+  const b = (v, on, label) =>
+    html`<button type="button" class="btn ${on ? 'primary' : ''}" data-wm="${v}">${label}</button>`;
+  let ctl = html`${b('', !f.worldMode, 'Empty world')}${b('clone', copy, `Copy of ${name}’s world`)}${b('import', other, 'Another world…')}`;
+  if (other) ctl = html`${ctl}<div class="flex-break"></div>${nwWorldListHtml(f)}`;
+  return formRowHtml(
+    'World',
+    copy
+      ? `Copies ${name}’s world from its latest save (waiting for a save in progress). ${name}’s own files are only read.`
+      : 'An empty world, a copy of the cloned server’s world, or a world from another server, a backup or an old install.',
+    ctl,
   );
 }
 /**
@@ -505,7 +578,12 @@ async function pickFreePorts() {
  */
 function chooseWorldMode(v) {
   const f = openNewServerForm();
-  if (v === f.worldMode) return;
+  if (v === 'clone') {
+    chooseClonedWorld(f);
+    return;
+  }
+  if (v === 'import' && f.cloneOf && f.world === `server:${f.cloneOf}`) f.world = '';
+  else if (v === f.worldMode) return;
   f.worldMode = v;
   if (!v) f.world = '';
   if (v === 'import' && !worldsListedFor(undefined))
@@ -513,6 +591,20 @@ function chooseWorldMode(v) {
       if (state.cat === NEW_PAGE) setNewServerField('world', openNewServerForm().world, true);
     });
   setNewServerField('worldMode', v, true);
+}
+/**
+ * A clone's world is to be a copy of the cloned server's (the worlds are looked up for its details first).
+ * @param {NewServerForm} f
+ */
+function chooseClonedWorld(f) {
+  const id = `server:${f.cloneOf}`;
+  f.worldMode = 'import';
+  if (worldsListedFor(undefined)) chooseWorldToImport(id);
+  else
+    loadWorlds(undefined, () => {
+      if (state.cat === NEW_PAGE) chooseWorldToImport(id);
+    });
+  setNewServerField('worldMode', 'import', true);
 }
 /**
  * A world to import was picked: take its map, and offer its mods.

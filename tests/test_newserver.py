@@ -540,6 +540,18 @@ class NewServerTest(CheckCase):
             r.stdout + r.stderr,
         )
 
+    def test_08b_copy_choice(self):
+        """A server to copy or clone: name, map, mods, and whether it has a join password (never the password)."""
+        d = Path(root, "Island-Server")
+        choice = newserver._copy_choice(d)
+        self.check("with a join password", choice["hasJoinPassword"] and "oldjoin" not in str(choice), choice)
+        env = d / "server.env"
+        env.write_text(env.read_text().replace("SERVER_PASSWORD=oldjoin", "SERVER_PASSWORD="))
+        choice = newserver._copy_choice(d)
+        self.check(
+            "without one", not choice["hasJoinPassword"] and choice["id"] == "Island-Server" and choice["map"], choice
+        )
+
     def test_09_manager_api(self):
         proc = start_manager()
         try:
@@ -550,7 +562,7 @@ class NewServerTest(CheckCase):
                 and j["ports"]["game"]
                 and len(j["adminPassword"]) == 16
                 and any(m["id"] == "Fjordur" for m in j["maps"])
-                and any(x["id"] == "Island-Server" and x["mods"] for x in j["servers"])
+                and any(x["id"] == "Island-Server" and x["mods"] and x["hasJoinPassword"] for x in j["servers"])
                 and "checks" in j["preflight"],
                 j,
             )

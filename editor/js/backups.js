@@ -11,6 +11,7 @@ import { openServerLog } from './server-log.js';
 import { changedFiles, toast } from './settings-pages.js';
 import { undoCleanupHtml, wireUndoCleanup } from './undo-cleanup.js';
 import { diskMemoryHtml, wireDiskMemory } from './disk-memory.js';
+import { cloneServer } from './new-server.js';
 import {
   findWorld,
   forgetWorlds,
@@ -197,7 +198,8 @@ function backupsPageHtml() {
   h = html`${h}${diskMemoryHtml()}`;
   h = html`${h}${importSectionHtml()}`;
   h = html`${h}<div class="note mt-18">A restore never deletes anything: the current world is moved to <code>saves-set-aside/</code> in the server folder and shows up above under <b>Undo points</b>, where it stays until you delete it (or the clean-up does, if you switch it on). Backups live in <code>data/backup/</code>; arkmanager removes the oldest ones when they pass <code>MAX_BACKUP_SIZE_MB</code> in compose.yaml.</div>`;
-  h = html`${h}<div class="toolbar mt-22"><button type="button" class="btn small danger" id="bkRemove">Remove this server…</button><span class="help">Takes it out of the manager and moves its folder to Archive/. Nothing is deleted.</span></div>`;
+  h = html`${h}<div class="toolbar mt-22"><button type="button" class="btn small" id="bkClone">Clone this server…</button><span class="help">A new server with this one’s settings and mods, and an empty world or a copy of this one.</span></div>`;
+  h = html`${h}<div class="toolbar"><button type="button" class="btn small danger" id="bkRemove">Remove this server…</button><span class="help">Takes it out of the manager and moves its folder to Archive/. Nothing is deleted.</span></div>`;
   return h;
 }
 /**
@@ -282,6 +284,7 @@ function wireBackupsPage() {
   wireDiskMemory();
   listen('#bkImportJump', 'click', jumpToImport);
   listen('#bkRemove', 'click', () => goToPage(REMOVE_PAGE));
+  listen('#bkClone', 'click', () => cloneServer(openServerId()));
 }
 /** Show all / fewer, Restore and Delete in the tables. */
 function wireBackupRows() {

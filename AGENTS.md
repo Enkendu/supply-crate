@@ -3,8 +3,8 @@
 Read this before changing anything in Supply Crate. It applies in every new chat or session.
 
 ## Stay on track
-1. Current list: "Features 3" in `ROADMAP.md`. The earlier lists (features, "Features 2", code quality plans 1
-   to 3) are all done, and their standards apply to everything new (see "Every change" below). When the
+1. No current list: "Features 3" in `ROADMAP.md` and the earlier lists (features, "Features 2", code quality plans
+   1 to 3) are all done, and their standards apply to everything new (see "Every change" below). When the
    maintainer picks new work, it goes in `ROADMAP.md` as a numbered list, done in the order given, one item at a
    time, each marked ✅ when done.
 2. Work on what the maintainer asks for. Do not start new features, redesigns or unrelated clean-ups on your own;

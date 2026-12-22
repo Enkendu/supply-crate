@@ -9,6 +9,10 @@ things work; the notes say so when it does.
 
 ### Added
 
+- Clone this server (Backups page): opens New server filled in from the server: its settings and launch options,
+  mods and map, a new name, fresh ports, a new admin password (and a new join password if it has one). The world
+  is an empty one, a copy of the server's world from its latest save (its files are only read), or another world.
+  Nothing starts unless ticked. `GET /api/new-server` servers gain `hasJoinPassword`.
 - Ban list on Players & console: everyone banned on the server, in game or from the manager, read from the game's
   own ban list (`data/server/ShooterGame/Binaries/Linux/BanList.txt`), with names where the player history knows
   them, and an Unban button for each (asks first; sent to the game with UnbanPlayer while the server runs, written

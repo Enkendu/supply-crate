@@ -12732,6 +12732,10 @@ question:
 </div>
 <div class="note mt-18">A restore never deletes anything: the current world is moved to <code>saves-set-aside/</code> in the server folder and shows up above under <b>Undo points</b>, where it stays until you delete it (or the clean-up does, if you switch it on). Backups live in <code>data/backup/</code>; arkmanager removes the oldest ones when they pass <code>MAX_BACKUP_SIZE_MB</code> in compose.yaml.</div>
 <div class="toolbar mt-22">
+<button type="button" class="btn small" id="bkClone">Clone this server…</button>
+<span class="help">A new server with this one’s settings and mods, and an empty world or a copy of this one.</span>
+</div>
+<div class="toolbar">
 <button type="button" class="btn small danger" id="bkRemove">Remove this server…</button>
 <span class="help">Takes it out of the manager and moves its folder to Archive/. Nothing is deleted.</span>
 </div>
